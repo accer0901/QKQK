@@ -13,7 +13,7 @@
   })();
   const gmmOn = () => !!GMM.on && (!ONLINE || !!(window.CLOUD && CLOUD.gm));
   //   // ETC_MULT：藥水／卷軸等一般道具掉落倍率（太多了，砍到 1/4）；   // EQ_MULT：武器防具掉落倍率（原機率太高，背包被塞爆）
-  const GH_ASSETS = 'https://kid0924.github.io/ISENTEST/assets/';
+  const GH_ASSETS = 'https://accer0901.github.io/QKQK/assets/';
   const ICF = i => ({ 40737: '40737c', 41244: '41244c', 49099: '49099c', 40418: '40418c' })[i] || i;
   if (window.GRD && !GRD[20023]) GRD[20023] = 18;
   const MADDG = { 1603: 1, 1644: 1, 1646: 1, 1820: 1 };
