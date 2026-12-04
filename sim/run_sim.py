@@ -174,8 +174,8 @@ SCROLL_WEAPON_PERFECT = 90087
 SCROLL_GOLD_COIN = 49100
 GOLD_ID = 40308
 
-NO_DROP = {41246, 40056, 40005, 40126, 40119, 40319}
-NO_SELL = {172, 40743, 40319, 40308, 49100}
+NO_DROP = {40738, 40740, 40001, 40065, 40002, 40317, 40315, 41160, 40182, 40189, 40196, 40197, 40208, 40223, 40227, 40229, 40230, 40231, 40261, 40269, 49130, 49133, 49134, 49135, 49136, 41246, 84072, 40056, 40005, 40126, 40119, 40319, 40033, 40034, 40035, 40036, 40037, 40038}
+NO_SELL = {172, 40743, 40319, 40308, 49100, 49500}
 MATK = {
     40513: 1 / 3,
     40499: 6.75,
@@ -2522,7 +2522,7 @@ def simulate_tick(
                                 if mat_id in db.items:
                                     self_bag_add(npc, mat_id, 0, 1, None)
                                     _rec_drop(mat_id, 0, 1)
-                            if rng.random() < 0.014 * diff["bossrw"]:
+                            if 84072 not in db.no_drop and rng.random() < 0.014 * diff["bossrw"]:
                                 self_bag_add(npc, 84072, 0, 1, None)
                                 _rec_drop(84072, 0, 1)
                             for dr in bmon.get("drops", []):
@@ -2595,7 +2595,7 @@ def simulate_tick(
                                 if mat_id in db.items:
                                     self_bag_add(npc, mat_id, 0, 1, None)
                                     _rec_drop(mat_id, 0, 1)
-                        if rng.random() < 0.04 * diff["bossrw"]:
+                        if 84072 not in db.no_drop and rng.random() < 0.04 * diff["bossrw"]:
                             self_bag_add(npc, 84072, 0, 1, None)
                             _rec_drop(84072, 0, 1)
                         for dr in bmon.get("drops", []):
