@@ -134,8 +134,8 @@ CLASS_WEAPONS = {
     "elf": {"bow"},  # 遊戲規則：精靈僅用弓
     "mage": {"staff", "dagger", "sword"},
     "darkelf": {"claw", "edoryu", "dagger", "sword"},
-    "dk": {"tohandsword", "sword", "blunt", "tohandblunt", "spear"},
-    "ill": {"staff", "blunt", "tohandblunt"},
+    "dk": {"tohandsword", "sword", "blunt", "tohandblunt", "spear", "chainsword"},
+    "ill": {"staff", "blunt", "tohandblunt", "kiringku"},
 }
 TWO_HAND_WEAPONS = {"tohandsword", "tohandblunt", "bow", "spear", "claw", "edoryu"}
 
