@@ -14,7 +14,7 @@
   const gmmOn = () => !!GMM.on && (!ONLINE || !!(window.CLOUD && CLOUD.gm));
   //   // ETC_MULT：藥水／卷軸等一般道具掉落倍率（太多了，砍到 1/4）；   // EQ_MULT：武器防具掉落倍率（原機率太高，背包被塞爆）
   const GH_ASSETS = 'https://accer0901.github.io/QKQK/assets/';
-  const ICF = i => ({ 40737: '40737c', 41244: '41244c', 49099: '49099c', 40418: '40418c' })[i] || i;
+  const ICF = i => ({ 40737: '40737c', 41244: '41244c', 49099: '49099c', 40418: '40418c', 140074: '140074g', 140087: '140087g', 240074: '240074r', 240087: '240087r', 340074: '90074', 340087: '90087' })[i] || i;
   if (window.GRD && !GRD[20023]) GRD[20023] = 18;
   /*V184 傲慢之塔新增物品 18 件(數值照資料庫)與飾品不疊加*/
   try {
@@ -45,6 +45,47 @@
     const _v184Fx = { "20298": { "tGold": 5 }, "20304": { "tBlue": 5 }, "20300": { "tForm": 0.05 }, "20302": { "rzRes": 0.05 }, "20285": { "fsRes": 0.1 }, "20260": { "dbRes": 0.4 } };
     for (const k in _v184Fx) { if (ITEMS[k]) { ITEMS[k].fx = _v184Fx[k]; ITEMS[k].uq = 1; } }
   } catch (e) { }
+  /*V357 new treasure items (stats follow the original data), chain swords, scrolls*/
+  try {
+    (function () {
+      Object.assign(ITEMS, {
+        "55": { "id": 55, "name": "黑暗之劍", "kind": "weapon", "type": "sword", "inv": 1917, "dmgS": 15, "dmgL": 12, "safe": 6, "hit": 0, "dmg": 1, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "107": { "id": 107, "name": "深紅長矛", "kind": "weapon", "type": "spear", "inv": 38, "dmgS": 19, "dmgL": 19, "safe": 6, "hit": 4, "dmg": 0, "elf": 0, "minlvl": 0, "add": { "hp": 50 }, "bowHit": 0, "bowDmg": 0 },
+        "164": { "id": 164, "name": "暗黑鋼爪", "kind": "weapon", "type": "claw", "inv": 1079, "dmgS": 22, "dmgL": 18, "safe": 6, "hit": 4, "dmg": 5, "elf": 0, "minlvl": 0, "add": { "str": 1 }, "bowHit": 0, "bowDmg": 0 },
+        "16": { "id": 16, "name": "復仇之劍", "kind": "weapon", "type": "tohandsword", "inv": 1241, "dmgS": 21, "dmgL": 30, "safe": 0, "hit": 3, "dmg": 7, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "160": { "id": 160, "name": "獸王鋼爪", "kind": "weapon", "type": "claw", "inv": 1951, "dmgS": 25, "dmgL": 20, "safe": 0, "hit": 0, "dmg": 10, "elf": 0, "minlvl": 0, "add": { "dex": 2 }, "bowHit": 0, "bowDmg": 0 },
+        "12": { "id": 12, "name": "風刃短劍", "kind": "weapon", "type": "dagger", "inv": 1947, "dmgS": 23, "dmgL": 15, "safe": 0, "hit": 15, "dmg": 16, "elf": 1, "minlvl": 0, "add": { "hp": 100 }, "bowHit": 0, "bowDmg": 0 },
+        "86": { "id": 86, "name": "紅影雙刀", "kind": "weapon", "type": "edoryu", "inv": 1949, "dmgS": 30, "dmgL": 20, "safe": 0, "hit": 10, "dmg": 18, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "272": { "id": 272, "name": "消滅者鎖鏈劍", "kind": "weapon", "type": "chainsword", "inv": 3033, "dmgS": 17, "dmgL": 13, "safe": 6, "hit": 5, "dmg": 3, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "367": { "id": 367, "name": "火焰鞭劍", "kind": "weapon", "type": "chainsword", "inv": 35, "dmgS": 18, "dmgL": 16, "safe": 6, "hit": 1, "dmg": 3, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "273": { "id": 273, "name": "破滅者鎖鏈劍", "kind": "weapon", "type": "chainsword", "inv": 3056, "dmgS": 21, "dmgL": 17, "safe": 6, "hit": 5, "dmg": 3, "elf": 0, "minlvl": 0, "add": { "str": 1 }, "bowHit": 0, "bowDmg": 0 },
+        "354": { "id": 354, "name": "惡元素鎖鏈劍", "kind": "weapon", "type": "chainsword", "inv": 3713, "dmgS": 22, "dmgL": 16, "safe": 6, "hit": 0, "dmg": 0, "elf": 0, "minlvl": 0, "add": {}, "bowHit": 0, "bowDmg": 0 },
+        "20320": { "id": 20320, "name": "泰坦皮帶", "kind": "armor", "type": "belt", "slot": "belt", "inv": 698, "ac": 0, "safe": 0, "elf": 1, "minlvl": 0, "add": {}, "mdef": 0, "bowHit": 0, "bowDmg": 0, "hit": 0, "dmg": 0, "dr": 0 },
+        "20319": { "id": 20319, "name": "精神腰帶", "kind": "armor", "type": "belt", "slot": "belt", "inv": 635, "ac": 0, "safe": 0, "elf": 1, "minlvl": 0, "add": { "mp": 50 }, "mdef": 0, "bowHit": 0, "bowDmg": 0, "hit": 0, "dmg": 0, "dr": 0 },
+        "20313": { "id": 20313, "name": "黑暗腰帶", "kind": "armor", "type": "belt", "slot": "belt", "inv": 1916, "ac": -1, "safe": 0, "elf": 1, "minlvl": 0, "add": { "dex": 3 }, "mdef": 0, "bowHit": 0, "bowDmg": 0, "hit": 0, "dmg": 0, "dr": 0 }
+      });
+      if (typeof ITEMUSE !== 'undefined') {
+        Object.assign(ITEMUSE, { "55": "1100110", "107": "1100000", "164": "0000100", "16": "0100010", "160": "0000100", "12": "1111100", "86": "0000100", "272": "0000010", "367": "0000010", "273": "0000010", "354": "0000010", "20320": "1111111", "20319": "1111111", "20313": "1111111" });
+      }
+      try { const b = ITEMS[23], c = ITEMS[272]; if (b && c) { for (const k of ['dmgS', 'dmgL', 'hit', 'dmg']) c[k] = b[k] || 0; c.add = {}; } } catch (e) { }
+      const F = { "55": { "ltLow": 0.2 }, "107": { "ltFirst": 0.5 }, "164": { "ltDbl": 0.25 }, "16": { "ltRev": 0.25 }, "160": { "ltDbl": 0.3, "ltStack": 0.05 }, "12": { "ltGust": 0.1 }, "86": { "ltDbl": 0.25, "ltExec": 0.15 }, "20320": { "ltTouch": 0.15 }, "20319": { "ltCd": 0.05 }, "20313": { "ltGold": 0.08 }, "272": { "ltBoom": 0.3 }, "367": { "ltTrail": 0.3 }, "273": { "ltCrowd": 0.2 }, "354": { "ltWave": 0.2, "hpTR": 2 } };
+      for (const k in F) if (ITEMS[k]) { ITEMS[k].fx = F[k]; ITEMS[k].uq = 1; }
+      const sc = (id, base, nm) => { const b = ITEMS[base]; if (b) ITEMS[id] = Object.assign({}, b, { id: id, name: nm }); };
+      sc(240074, 40074, '[受詛咒]對盔甲施法的卷軸');
+      sc(240087, 40087, '[受詛咒]對武器施法的卷軸');
+      sc(340074, 40074, '[管理員]對盔甲施法的卷軸');
+      sc(340087, 40087, '[管理員]對武器施法的卷軸');
+      try {
+        if (!DATA.monsters.some(m => m.id === 990912)) {
+          DATA.monsters.push({ "id": 990912, "x": 1, "name": "鑽石高崙", "lvl": 51, "hp": 2000, "gfx": 4912, "shadow": 4913, "drops": [], "ac": -70, "mr": 70, "acts": { "walk": { "name": "walk", "seq": [[0, 0, 4, false], [0, 1, 4, false], [0, 2, 4, false], [0, 3, 4, false], [0, 4, 4, false], [0, 5, 4, false], [0, 6, 4, false], [0, 7, 4, false]] }, "idle": { "name": "breath", "seq": [[8, 11, 4, false], [8, 0, 4, false], [8, 1, 4, false], [8, 2, 4, false], [8, 3, 4, false], [8, 4, 4, false], [8, 5, 4, false], [8, 6, 4, false], [8, 7, 4, false], [8, 8, 4, false], [8, 9, 4, false], [8, 10, 4, false]] }, "attack": { "name": "attack", "seq": [[0, 0, 4, false], [16, 0, 3, false], [16, 1, 3, false], [16, 2, 4, false], [16, 3, 4, false], [16, 4, 3, false], [16, 5, 5, true], [16, 6, 4, false], [16, 7, 4, false]] }, "damage": { "name": "damage", "seq": [[0, 0, 4, false], [0, 0, 0, false], [32, 0, 6, false], [32, 1, 4, false]] }, "death": { "name": "death", "seq": [[40, 12, 4, false], [40, 0, 4, false], [40, 1, 4, false], [40, 2, 4, false], [40, 3, 4, false], [40, 4, 4, false], [40, 5, 4, false], [40, 6, 4, false], [40, 7, 4, false], [40, 8, 4, false], [40, 9, 4, false], [40, 10, 4, false], [40, 11, 4, false]] } } });
+        }
+        if (typeof META !== 'undefined') {
+          const S = { "4912": { "0": { "frames": 8, "cellW": 72, "cellH": 90, "anchorX": 26, "anchorY": 67, "cols": 8, "rows": 1 }, "1": { "frames": 8, "cellW": 72, "cellH": 93, "anchorX": 14, "anchorY": 73, "cols": 8, "rows": 1 }, "2": { "frames": 8, "cellW": 85, "cellH": 90, "anchorX": 13, "anchorY": 69, "cols": 8, "rows": 1 }, "3": { "frames": 8, "cellW": 80, "cellH": 86, "anchorX": -3, "anchorY": 61, "cols": 8, "rows": 1 }, "4": { "frames": 8, "cellW": 73, "cellH": 90, "anchorX": 4, "anchorY": 57, "cols": 8, "rows": 1 }, "5": { "frames": 8, "cellW": 72, "cellH": 88, "anchorX": 15, "anchorY": 48, "cols": 8, "rows": 1 }, "6": { "frames": 8, "cellW": 84, "cellH": 82, "anchorX": 29, "anchorY": 50, "cols": 8, "rows": 1 }, "7": { "frames": 8, "cellW": 80, "cellH": 82, "anchorX": 41, "anchorY": 59, "cols": 8, "rows": 1 }, "8": { "frames": 12, "cellW": 77, "cellH": 75, "anchorX": 23, "anchorY": 55, "cols": 12, "rows": 1 }, "9": { "frames": 12, "cellW": 85, "cellH": 65, "anchorX": 21, "anchorY": 50, "cols": 12, "rows": 1 }, "10": { "frames": 12, "cellW": 73, "cellH": 79, "anchorX": 10, "anchorY": 57, "cols": 12, "rows": 1 }, "11": { "frames": 12, "cellW": 44, "cellH": 89, "anchorX": -6, "anchorY": 58, "cols": 12, "rows": 1 }, "12": { "frames": 12, "cellW": 78, "cellH": 82, "anchorX": 12, "anchorY": 51, "cols": 12, "rows": 1 }, "13": { "frames": 12, "cellW": 85, "cellH": 66, "anchorX": 21, "anchorY": 44, "cols": 12, "rows": 1 }, "14": { "frames": 12, "cellW": 74, "cellH": 83, "anchorX": 21, "anchorY": 51, "cols": 12, "rows": 1 }, "15": { "frames": 12, "cellW": 45, "cellH": 87, "anchorX": 8, "anchorY": 56, "cols": 12, "rows": 1 }, "16": { "frames": 8, "cellW": 123, "cellH": 78, "anchorX": 35, "anchorY": 58, "cols": 8, "rows": 1 }, "17": { "frames": 8, "cellW": 110, "cellH": 77, "anchorX": 32, "anchorY": 54, "cols": 8, "rows": 1 }, "18": { "frames": 8, "cellW": 107, "cellH": 89, "anchorX": 15, "anchorY": 62, "cols": 8, "rows": 1 }, "19": { "frames": 8, "cellW": 121, "cellH": 85, "anchorX": 43, "anchorY": 60, "cols": 8, "rows": 1 }, "20": { "frames": 8, "cellW": 123, "cellH": 78, "anchorX": 45, "anchorY": 57, "cols": 8, "rows": 1 }, "21": { "frames": 8, "cellW": 111, "cellH": 80, "anchorX": 36, "anchorY": 56, "cols": 8, "rows": 1 }, "22": { "frames": 8, "cellW": 107, "cellH": 82, "anchorX": 49, "anchorY": 57, "cols": 8, "rows": 1 }, "23": { "frames": 8, "cellW": 121, "cellH": 72, "anchorX": 35, "anchorY": 51, "cols": 8, "rows": 1 }, "24": { "frames": 8, "cellW": 83, "cellH": 92, "anchorX": 19, "anchorY": 74, "cols": 8, "rows": 1 }, "25": { "frames": 8, "cellW": 68, "cellH": 98, "anchorX": 13, "anchorY": 75, "cols": 8, "rows": 1 }, "26": { "frames": 8, "cellW": 84, "cellH": 98, "anchorX": 18, "anchorY": 73, "cols": 8, "rows": 1 }, "27": { "frames": 8, "cellW": 115, "cellH": 91, "anchorX": 36, "anchorY": 69, "cols": 8, "rows": 1 }, "28": { "frames": 8, "cellW": 84, "cellH": 107, "anchorX": 22, "anchorY": 72, "cols": 8, "rows": 1 }, "29": { "frames": 8, "cellW": 67, "cellH": 120, "anchorX": 12, "anchorY": 78, "cols": 8, "rows": 1 }, "30": { "frames": 8, "cellW": 84, "cellH": 108, "anchorX": 23, "anchorY": 75, "cols": 8, "rows": 1 }, "31": { "frames": 8, "cellW": 115, "cellH": 89, "anchorX": 37, "anchorY": 68, "cols": 8, "rows": 1 }, "32": { "frames": 2, "cellW": 82, "cellH": 69, "anchorX": 41, "anchorY": 54, "cols": 2, "rows": 1 }, "33": { "frames": 2, "cellW": 71, "cellH": 93, "anchorX": 13, "anchorY": 75, "cols": 2, "rows": 1 }, "34": { "frames": 2, "cellW": 82, "cellH": 93, "anchorX": 3, "anchorY": 73, "cols": 2, "rows": 1 }, "35": { "frames": 2, "cellW": 89, "cellH": 72, "anchorX": -7, "anchorY": 52, "cols": 2, "rows": 1 }, "36": { "frames": 2, "cellW": 96, "cellH": 67, "anchorX": 5, "anchorY": 49, "cols": 2, "rows": 1 }, "37": { "frames": 2, "cellW": 89, "cellH": 66, "anchorX": 15, "anchorY": 39, "cols": 2, "rows": 1 }, "38": { "frames": 2, "cellW": 93, "cellH": 68, "anchorX": 42, "anchorY": 43, "cols": 2, "rows": 1 }, "39": { "frames": 2, "cellW": 96, "cellH": 73, "anchorX": 51, "anchorY": 52, "cols": 2, "rows": 1 }, "40": { "frames": 13, "cellW": 164, "cellH": 128, "anchorX": 61, "anchorY": 72, "cols": 13, "rows": 1 }, "41": { "frames": 13, "cellW": 148, "cellH": 134, "anchorX": 48, "anchorY": 72, "cols": 13, "rows": 1 }, "42": { "frames": 13, "cellW": 163, "cellH": 119, "anchorX": 63, "anchorY": 65, "cols": 13, "rows": 1 }, "43": { "frames": 13, "cellW": 186, "cellH": 109, "anchorX": 78, "anchorY": 64, "cols": 13, "rows": 1 }, "44": { "frames": 13, "cellW": 164, "cellH": 123, "anchorX": 60, "anchorY": 70, "cols": 13, "rows": 1 }, "45": { "frames": 13, "cellW": 141, "cellH": 128, "anchorX": 50, "anchorY": 71, "cols": 13, "rows": 1 }, "46": { "frames": 13, "cellW": 169, "cellH": 117, "anchorX": 57, "anchorY": 62, "cols": 13, "rows": 1 }, "47": { "frames": 13, "cellW": 181, "cellH": 112, "anchorX": 65, "anchorY": 64, "cols": 13, "rows": 1 }, "48": { "frames": 6, "cellW": 85, "cellH": 116, "anchorX": 16, "anchorY": 87, "cols": 6, "rows": 1 }, "49": { "frames": 6, "cellW": 104, "cellH": 89, "anchorX": 20, "anchorY": 69, "cols": 6, "rows": 1 }, "50": { "frames": 6, "cellW": 92, "cellH": 72, "anchorX": 15, "anchorY": 50, "cols": 6, "rows": 1 }, "51": { "frames": 6, "cellW": 83, "cellH": 75, "anchorX": 7, "anchorY": 54, "cols": 6, "rows": 1 }, "52": { "frames": 6, "cellW": 84, "cellH": 70, "anchorX": 26, "anchorY": 52, "cols": 6, "rows": 1 }, "53": { "frames": 6, "cellW": 104, "cellH": 92, "anchorX": 41, "anchorY": 68, "cols": 6, "rows": 1 }, "54": { "frames": 6, "cellW": 92, "cellH": 122, "anchorX": 34, "anchorY": 89, "cols": 6, "rows": 1 }, "55": { "frames": 6, "cellW": 84, "cellH": 132, "anchorX": 34, "anchorY": 96, "cols": 6, "rows": 1 } }, "4913": { "0": { "frames": 8, "cellW": 72, "cellH": 44, "anchorX": 25, "anchorY": 8, "cols": 8, "rows": 1 }, "1": { "frames": 8, "cellW": 71, "cellH": 44, "anchorX": 12, "anchorY": 16, "cols": 8, "rows": 1 }, "2": { "frames": 8, "cellW": 86, "cellH": 38, "anchorX": 12, "anchorY": 7, "cols": 8, "rows": 1 }, "3": { "frames": 8, "cellW": 80, "cellH": 38, "anchorX": -5, "anchorY": 0, "cols": 8, "rows": 1 }, "4": { "frames": 8, "cellW": 73, "cellH": 45, "anchorX": 2, "anchorY": -1, "cols": 8, "rows": 1 }, "5": { "frames": 8, "cellW": 72, "cellH": 45, "anchorX": 14, "anchorY": -7, "cols": 8, "rows": 1 }, "6": { "frames": 8, "cellW": 83, "cellH": 40, "anchorX": 27, "anchorY": -5, "cols": 8, "rows": 1 }, "7": { "frames": 8, "cellW": 81, "cellH": 40, "anchorX": 40, "anchorY": 1, "cols": 8, "rows": 1 }, "8": { "frames": 12, "cellW": 78, "cellH": 41, "anchorX": 23, "anchorY": 7, "cols": 12, "rows": 1 }, "9": { "frames": 12, "cellW": 86, "cellH": 28, "anchorX": 21, "anchorY": 0, "cols": 12, "rows": 1 }, "10": { "frames": 12, "cellW": 73, "cellH": 43, "anchorX": 10, "anchorY": 8, "cols": 12, "rows": 1 }, "11": { "frames": 12, "cellW": 43, "cellH": 46, "anchorX": -8, "anchorY": 7, "cols": 12, "rows": 1 }, "12": { "frames": 12, "cellW": 77, "cellH": 36, "anchorX": 11, "anchorY": -1, "cols": 12, "rows": 1 }, "13": { "frames": 12, "cellW": 84, "cellH": 22, "anchorX": 20, "anchorY": -11, "cols": 12, "rows": 1 }, "14": { "frames": 12, "cellW": 74, "cellH": 38, "anchorX": 20, "anchorY": -1, "cols": 12, "rows": 1 }, "15": { "frames": 12, "cellW": 46, "cellH": 45, "anchorX": 7, "anchorY": 6, "cols": 12, "rows": 1 }, "16": { "frames": 8, "cellW": 123, "cellH": 45, "anchorX": 33, "anchorY": 7, "cols": 8, "rows": 1 }, "17": { "frames": 8, "cellW": 109, "cellH": 63, "anchorX": 30, "anchorY": 11, "cols": 8, "rows": 1 }, "18": { "frames": 8, "cellW": 107, "cellH": 61, "anchorX": 14, "anchorY": 8, "cols": 8, "rows": 1 }, "19": { "frames": 8, "cellW": 122, "cellH": 53, "anchorX": 42, "anchorY": 7, "cols": 8, "rows": 1 }, "20": { "frames": 8, "cellW": 124, "cellH": 56, "anchorX": 44, "anchorY": 1, "cols": 8, "rows": 1 }, "21": { "frames": 8, "cellW": 111, "cellH": 62, "anchorX": 34, "anchorY": 14, "cols": 8, "rows": 1 }, "22": { "frames": 8, "cellW": 107, "cellH": 66, "anchorX": 48, "anchorY": 16, "cols": 8, "rows": 1 }, "23": { "frames": 8, "cellW": 122, "cellH": 60, "anchorX": 34, "anchorY": 12, "cols": 8, "rows": 1 }, "24": { "frames": 8, "cellW": 86, "cellH": 49, "anchorX": 19, "anchorY": 7, "cols": 8, "rows": 1 }, "25": { "frames": 8, "cellW": 68, "cellH": 62, "anchorX": 11, "anchorY": 11, "cols": 8, "rows": 1 }, "26": { "frames": 8, "cellW": 82, "cellH": 51, "anchorX": 16, "anchorY": 6, "cols": 8, "rows": 1 }, "27": { "frames": 8, "cellW": 112, "cellH": 37, "anchorX": 33, "anchorY": -1, "cols": 8, "rows": 1 }, "28": { "frames": 8, "cellW": 82, "cellH": 42, "anchorX": 19, "anchorY": -2, "cols": 8, "rows": 1 }, "29": { "frames": 8, "cellW": 69, "cellH": 51, "anchorX": 11, "anchorY": 7, "cols": 8, "rows": 1 }, "30": { "frames": 8, "cellW": 86, "cellH": 42, "anchorX": 23, "anchorY": 1, "cols": 8, "rows": 1 }, "31": { "frames": 8, "cellW": 116, "cellH": 38, "anchorX": 36, "anchorY": -1, "cols": 8, "rows": 1 }, "32": { "frames": 2, "cellW": 60, "cellH": 40, "anchorX": 21, "anchorY": 6, "cols": 2, "rows": 1 }, "33": { "frames": 2, "cellW": 70, "cellH": 36, "anchorX": 11, "anchorY": 9, "cols": 2, "rows": 1 }, "34": { "frames": 2, "cellW": 76, "cellH": 31, "anchorX": 0, "anchorY": 4, "cols": 2, "rows": 1 }, "35": { "frames": 2, "cellW": 70, "cellH": 35, "anchorX": -7, "anchorY": -1, "cols": 2, "rows": 1 }, "36": { "frames": 2, "cellW": 63, "cellH": 38, "anchorX": -4, "anchorY": -8, "cols": 2, "rows": 1 }, "37": { "frames": 2, "cellW": 71, "cellH": 40, "anchorX": 14, "anchorY": -7, "cols": 2, "rows": 1 }, "38": { "frames": 2, "cellW": 78, "cellH": 35, "anchorX": 30, "anchorY": -6, "cols": 2, "rows": 1 }, "39": { "frames": 2, "cellW": 67, "cellH": 39, "anchorX": 31, "anchorY": 1, "cols": 2, "rows": 1 }, "40": { "frames": 13, "cellW": 164, "cellH": 82, "anchorX": 61, "anchorY": 26, "cols": 13, "rows": 1 }, "41": { "frames": 13, "cellW": 132, "cellH": 92, "anchorX": 48, "anchorY": 30, "cols": 13, "rows": 1 }, "42": { "frames": 13, "cellW": 163, "cellH": 83, "anchorX": 63, "anchorY": 28, "cols": 13, "rows": 1 }, "43": { "frames": 13, "cellW": 182, "cellH": 68, "anchorX": 74, "anchorY": 22, "cols": 13, "rows": 1 }, "44": { "frames": 13, "cellW": 164, "cellH": 83, "anchorX": 60, "anchorY": 29, "cols": 13, "rows": 1 }, "45": { "frames": 13, "cellW": 133, "cellH": 93, "anchorX": 42, "anchorY": 35, "cols": 13, "rows": 1 }, "46": { "frames": 13, "cellW": 162, "cellH": 84, "anchorX": 57, "anchorY": 28, "cols": 13, "rows": 1 }, "47": { "frames": 13, "cellW": 181, "cellH": 67, "anchorX": 65, "anchorY": 18, "cols": 13, "rows": 1 }, "48": { "frames": 6, "cellW": 88, "cellH": 45, "anchorX": 15, "anchorY": 8, "cols": 6, "rows": 1 }, "49": { "frames": 6, "cellW": 107, "cellH": 46, "anchorX": 20, "anchorY": 10, "cols": 6, "rows": 1 }, "50": { "frames": 6, "cellW": 92, "cellH": 55, "anchorX": 14, "anchorY": 5, "cols": 6, "rows": 1 }, "51": { "frames": 6, "cellW": 82, "cellH": 64, "anchorX": 5, "anchorY": 6, "cols": 6, "rows": 1 }, "52": { "frames": 6, "cellW": 81, "cellH": 53, "anchorX": 23, "anchorY": 2, "cols": 6, "rows": 1 }, "53": { "frames": 6, "cellW": 102, "cellH": 40, "anchorX": 38, "anchorY": -6, "cols": 6, "rows": 1 }, "54": { "frames": 6, "cellW": 91, "cellH": 34, "anchorX": 32, "anchorY": -1, "cols": 6, "rows": 1 }, "55": { "frames": 6, "cellW": 84, "cellH": 45, "anchorX": 32, "anchorY": 6, "cols": 6, "rows": 1 } } };
+          for (const g in S) if (!META[g]) META[g] = S[g];
+        }
+      } catch (e) { }
+    })();
+  } catch (e) { try { console.error('v357 items', e); } catch (_) { } }
   const MADDG = { 1603: 1, 1644: 1, 1646: 1, 1820: 1 };
   const MWALK = new Set([3031, 3032, 3033, 3034]);
   const OBX = new Set([72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 360, 2601, 2602, 2603, 2701, 2702, 2711, 2712, 3031, 3032, 3033, 3034, 101, 111, 121, 131, 141, 151, 161, 171, 181, 191]);
@@ -73,7 +114,7 @@
   try { const o = JSON.parse(localStorage.getItem('l1s_mres') || 'null'); if (o) { MRES.map = new Set((o.map || []).map(String)); MRES.gfx = new Set((o.gfx || []).map(String)); } } catch (e) { }
   function mresSet(o) { MRES.map = new Set((o.map || []).map(String)); MRES.gfx = new Set((o.gfx || []).map(String)); try { localStorage.setItem('l1s_mres', JSON.stringify({ map: o.map || [], gfx: o.gfx || [] })); } catch (e) { } }
   function mresOn() { const o = window.OPT; return MR_TOUCH && !(o && o.mobLite === false); }
-  function mresFetch() { if (!window.CLOUD || !/^https?:$/.test(location.protocol)) return; CLOUD.api('GET', '/api/mres').then(mresSet).catch(() => { }); }
+  function mresFetch() { if (!window.CLOUD || !CLOUD.online || !/^https?:$/.test(location.protocol)) return; CLOUD.api('GET', '/api/mres').then(mresSet).catch(() => { }); }
   setTimeout(mresFetch, 300);
   function mapDirName(b) { return String(b || MAPBASE).replace(/\/+$/, '').split('/').pop(); }   // 地圖資料夾名字（例如 ../maps/map21/ → map21），手機小圖清單用這個當代號
   const _sprMissing = new Set();
@@ -352,6 +393,7 @@
       if (!ok) continue; const d = (gx - cx) ** 2 + (gy - cy) ** 2; if (d < bd) { bd = d; best = [gx, gy]; }
     }
     if (!best) { for (let gx = 0; gx < MCELLS && !best; gx++)for (let gy = 0; gy < MCELLS; gy++)if (WALK[gx * MCELLS + gy]) { best = [gx, gy]; break; } }
+    if (!best) return { x: MOX + 24, y: MOY + 12 };
     return cellToXY(best[0], best[1]);
   }
   function tryMove(o, dx, dy) {
@@ -440,7 +482,8 @@
     // V182 亞丁／V184 傲慢之塔怪物與影子圖檔（67 組走 GitHub 圖床，控制 1_完整版 總檔案數 < 20,000）
     '1477', '1478', '1642', '1643', '1542', '1543', '1555', '1556', '1569', '1570', '92727', '2788', '2789', '92972', '92973', '92974', '92752', '92747', '92741', '92738', '92749', '2755', '2756', '2421', '2422',
     '2535', '2536', '2407', '2408', '11319', '11320', '2392', '2393', '2332', '2524', '2525', '2379', '2381', '2409', '2410', '1121', '1122', '2807', '2808', '2773', '2774', '2803', '2804', '2757', '2758',
-    '3180', '3181', '3086', '3088', '3066', '3067', '3049', '2495', '2496', '3391', '3387', '3388', '7723', '4467', '91820', '91321', '91318'
+    '3180', '3181', '3086', '3088', '3066', '3067', '3049', '2495', '2496', '3391', '3387', '3388', '7723', '4467', '91820', '91321', '91318',
+    '4912', '4913'
   ]);
   const EMPTY_SHADOW_IDS = new Set([
     '1151', '1185', '1203', '1205', '1577', '1598', '1611', '2148', '2418', '2444', '2490',
@@ -964,13 +1007,15 @@
     else buildPartyForRun();
     if (!vill && window.__ck === 'mage') P.openPick = 1;   // 【V050】法師戰局開始→三選一（2級光箭/冰箭/風刃）
   }
-  const MON = DATA.monsters.filter(m => !m.boss && !m.x).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);
-  const BOSS = DATA.monsters.find(m => m.id === 45600);
+  const TI_IDS = [45005, 45008, 45009, 45010, 45011, 45012, 45016, 45021, 45023, 45065, 45060, 45024, 45068, 45107, 45121, 45122, 45126, 45136, 45157, 45161, 45173, 45184, 45215], TI_SET = new Set(TI_IDS), TI_POOL = TI_IDS.map(id => DATA.monsters.find(m => m.id === id)).filter(Boolean);
+  const MON = DATA.monsters.filter(m => !m.boss && !m.x && TI_SET.has(m.id)).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);
   if (typeof AUDIO_MON !== 'undefined') AUDIO_MON[45600] = { attack: [11], skill: [11], damage: [29], death: [27] };   // 黑騎士隊長（原版圖 3101）：攻擊♪11、受傷♪29＝客戶端 list.spr 原版；死亡♪27 原版沒定義，借同系黑騎士的
+  const BOSS = DATA.monsters.find(m => m.id === 45600);
   const BAPH = DATA.monsters.find(m => m.id === 45573);
   const UNAW = Object.assign({}, BAPH, { id: 45573.5, name: '未甦醒的巴風特', hp: Math.round(BAPH.hp * 0.5), unaw: true });
   const byNames = ns => MON.filter(m => ns.includes(m.name));
-  let XALL = DATA.monsters.filter(m => !m.boss && !m.gi).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);   // 含古魯丁新增的怪
+  const STRAY = new Set(DATA.monsters.filter(m => !m.boss && !m.x && !TI_SET.has(m.id)));
+  let XALL = DATA.monsters.filter(m => !m.boss && !m.gi && !STRAY.has(m)).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);   // 含古魯丁新增的怪（排除說話之島外流怪）
   const byNamesX = ns => XALL.filter(m => ns.includes(m.name));
   const BX = id => DATA.monsters.find(m => m.id === id);
   const byIds = ids => ids.map(BX).filter(Boolean).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);   // 奇岩：用編號挑怪（避免跟舊地圖同名的怪混在一起）
@@ -1027,10 +1072,10 @@
   const AU={"970004":{"attack":[923],"skill":[],"damage":[924],"death":[925]},"970005":{"attack":[859],"skill":[860],"damage":[942],"death":[861]},"970011":{"attack":[900],"skill":[943],"damage":[944],"death":[945]},"970015":{"attack":[793],"skill":[794],"damage":[946],"death":[795]},"970022":{"attack":[872],"skill":[873],"damage":[941],"death":[874]},"970024":{"attack":[862],"skill":[863],"damage":[916],"death":[865]},"970045":{"attack":[867],"skill":[866],"damage":[940],"death":[868]},"970046":{"attack":[790],"skill":[789,791],"damage":[937],"death":[792]},"970051":{"attack":[411],"skill":[411],"damage":[417],"death":[418]},"970081":{"attack":[983],"skill":[984],"damage":[1007],"death":[986]},"970082":{"attack":[993],"skill":[994],"damage":[1005],"death":[996]},"970083":{"attack":[989],"skill":[990],"damage":[1008],"death":[991]},"970084":{"attack":[998],"skill":[998],"damage":[1006],"death":[1000]},"970091":{"attack":[1047],"skill":[1058,1048],"damage":[1033],"death":[1049]},"970092":{"attack":[1041],"skill":[1042],"damage":[1008],"death":[1043]},"970097":{"attack":[1044],"skill":[1045],"damage":[1056],"death":[1046]},"970101":{"attack":[983],"skill":[984],"damage":[1007],"death":[986]},"970102":{"attack":[993],"skill":[994],"damage":[1005],"death":[996]},"970103":{"attack":[998],"skill":[998],"damage":[1006],"death":[1000]},"970104":{"attack":[989],"skill":[990],"damage":[1008],"death":[991]},"970105":{"attack":[1053],"skill":[1054],"damage":[946],"death":[1055]},"970106":{"attack":[1041],"skill":[1042],"damage":[1008],"death":[1043]},"970107":{"attack":[1047],"skill":[1058,1048],"damage":[1033],"death":[1049]},"970108":{"attack":[1044],"skill":[1045],"damage":[1056],"death":[1046]},"970109":{"attack":[917],"skill":[919],"damage":[920],"death":[921]},"970110":{"attack":[1156],"skill":[1160],"damage":[1157],"death":[1158]},"970111":{"attack":[1607],"skill":[1609],"damage":[1612],"death":[1613]},"970201":{"attack":[1156],"skill":[1160],"damage":[1157],"death":[1158]}};if(typeof AUDIO_MON!=='undefined')for(const id in AU)if(!AUDIO_MON[id])AUDIO_MON[id]=AU[id];
   if(typeof AUDIO_MUSIC!=="undefined"&&AUDIO_MUSIC.map){for(const k of [101,111,121,131,141,151,161,171,181,191])if(!AUDIO_MUSIC.map[k])AUDIO_MUSIC.map[k]=[20];}})();}catch(e){console.error("tower clone",e);}
   for (const m of DATA.monsters) { if (Array.isArray(m.drops)) m.drops = m.drops.map(d => Array.isArray(d) ? { item: d[0], name: (ITEMS[d[0]] && ITEMS[d[0]].name) || ('道具#' + d[0]), min: d[1] || 1, max: d[2] || d[1] || 1, chance: d[3] || 0 } : d); }
-  XALL = DATA.monsters.filter(m => !m.boss && !m.gi).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);
+  XALL = DATA.monsters.filter(m => !m.boss && !m.gi && !STRAY.has(m)).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);
   const GL_POOL_D = ['夏洛伯', '骷髏斧手', '骷髏弓箭手', '楊果里恩', '骷髏槍兵', '食屍鬼', '長者', '食人妖精'];
   const STAGES = [
-    { mapId: 0, name: '說話之島', sub: '探索並生存下去', len: 360, boss: BOSS, eliteBase: '夏洛伯', pool: () => MON },   // 黑騎士隊長回來了：420 秒後登場，打倒他過關
+    { mapId: 0, name: '說話之島', sub: '探索並生存下去', len: 360, boss: BOSS, eliteBase: '夏洛伯', pool: () => TI_POOL },   // 黑騎士隊長回來了：420 秒後登場，打倒他過關
 
     { mapId: 1, name: '冒險洞窟 1F', sub: '黑暗中有東西在沉睡……', len: 360, boss: UNAW, eliteBase: '食屍鬼', pool: () => byNames(['史萊姆', '人形殭屍', '骷髏', '骷髏弓箭手', '食屍鬼', '漂浮之眼', '夏洛伯', '史巴托']) },
     { mapId: 2, name: '冒險洞窟 2F', sub: '巴風特甦醒了', len: 360, boss: BAPH, eliteBase: '長者', last: true, pool: () => byNames(['骷髏弓箭手', '食屍鬼', '史巴托', '楊果里恩', '萊肯', '高侖石頭怪', '長者', '妖魔法師', '夏洛伯']) },
@@ -1090,7 +1135,7 @@
     { mapId: 2603, name: '火龍窟 內層', sub: '深處熔岩核心，不死鳥的巢', len: 360, last: true, eliteBase: '烈炎獸', boss: BX(45617), hl: 1, box: [0, 999999, 0, 999999], spawn: [256, 256], pool: () => byNamesX(['烈炎獸', '阿西塔基奧', '爆彈花', '火炎蛋']) },
     { mapId: 360, name: '歐瑞村莊', sub: '歐瑞商店村外圍', len: 360, eliteBase: '歐瑞歐吉', or: 1, box: [0, 999999, 0, 999999], spawn: [289, 282], pool: () => byNamesX(["歐瑞歐吉", "歐瑞歐熊", "波若斯妖魔戰士", "波若斯妖魔斧頭兵", "波若斯妖魔弓箭手", "波若斯妖魔魔法師"]) },
     { mapId: 2701, name: '歐瑞週邊', sub: '侏儒與雪壁的狩獵場', len: 360, eliteBase: '侏儒戰士', boss: BX(950891), or: 1, box: [0, 999999, 0, 999999], spawn: [408, 347], pool: () => byNamesX(["侏儒戰士", "侏儒咒術師", "侏儒劍士", "侏儒槍兵", "侏儒斧頭兵", "侏儒弓手", "雪壁的冰原老虎", "雪壁的雪怪", "雪壁的冰人", "冰人", "冰石高崙", "鋼鐵高崙"]) },
-    { mapId: 2702, name: '艾爾摩激戰地', sub: '不死大軍的戰場', len: 360, eliteBase: '暗黑的殭屍', boss: BX(950778), or: 1, box: [0, 999999, 0, 999999], spawn: [266, 283], pool: () => byNamesX(["暗黑的殭屍", "艾爾摩士兵", "艾爾摩法師", "艾爾摩將軍", "暗黑的艾爾摩將軍", "暗黑的艾爾摩魔法師", "波若斯妖魔戰士", "波若斯妖魔斧頭兵", "波若斯妖魔弓箭手", "波若斯妖魔魔法師", "暗黑的艾爾摩兵士"]) },
+    { mapId: 2702, name: '艾爾摩激戰地', sub: '不死大軍的戰場', len: 360, eliteBase: '暗黑的殭屍', boss: BX(950778), or: 1, box: [0, 999999, 0, 999999], spawn: [266, 283], pool: () => byNamesX(["暗黑的殭屍", "艾爾摩士兵", "艾爾摩法師", "艾爾摩將軍", "暗黑的艾爾摩將軍", "暗黑的艾爾摩魔法師", "波若斯妖魔戰士", "波若斯妖魔斧頭兵", "波若斯妖魔弓箭手", "波若斯妖魔魔法師"]) },
     { mapId: 75, name: '象牙塔 1F', sub: '魔法師的進修聖地', len: 360, eliteBase: '紙人', or: 1, box: [0, 999999, 0, 999999], spawn: [65, 57], pool: () => byNamesX(["紙人", "侏儒戰士", "侏儒咒術師", "侏儒劍士", "侏儒槍兵", "侏儒斧頭兵", "侏儒弓手"]) },
     { mapId: 76, name: '象牙塔 2F', sub: '魔法書與精靈水晶', len: 360, eliteBase: '紙人', or: 1, box: [0, 999999, 0, 999999], spawn: [66, 58], pool: () => byNamesX(["紙人", "雪壁的冰原老虎", "雪壁的冰人", "雪壁的雪怪", "冰石高崙", "冰人", "鋼鐵高崙"]) },
     { mapId: 77, name: '象牙塔 3F', sub: '通往炎魔陣營', len: 360, eliteBase: '紙人', or: 1, box: [0, 999999, 0, 999999], spawn: [66, 58], pool: () => byNamesX(["紙人", "雪壁的冰原老虎", "雪壁的冰人", "雪壁的雪怪", "冰石高崙", "冰人", "鋼鐵高崙"]) },
@@ -1121,6 +1166,38 @@
     { mapId: 181, name: '傲慢之塔 81～90 樓', sub: '90 樓首領：不滅的巫妖', len: 99999, tw: 9, appear: {}, eliteBase: '馬昆斯吸血鬼', boss: BX(970109), or: 1, box: [0, 999999, 0, 999999], spawn: [96, 95], pool: () => twPool(8) },
     { mapId: 191, name: '傲慢之塔 91～100 樓', sub: '100 樓首領：邪惡的鐮刀死神', len: 99999, tw: 10, appear: {}, eliteBase: '騎士范德', boss: BX(970110), last: true, or: 1, box: [0, 999999, 0, 999999], spawn: [96, 95], pool: () => twPool(9) }
   ];
+  /* V357 單機模擬掉落補齊：受詛咒的強化卷軸與 13 件新神裝（272 於武器店購買，990912 亦入無限塔池） */
+  try {
+    (function () {
+      const addDrop = (m, item, ch) => {
+        if (!m || !ITEMS[item]) return;
+        m.drops = m.drops || [];
+        if (!m.drops.some(d => d.item === item)) m.drops.push({ item, name: ITEMS[item].name, min: 1, max: 1, chance: ch });
+      };
+      for (const st of STAGES) {
+        const mi = st.mapId;
+        const cz = (mi >= 2601 && mi <= 2603) || (mi >= 72 && mi <= 82 && mi !== 75 && mi !== 76 && mi !== 77 && mi !== 78) || mi === 360 || mi === 2701 || mi === 2702 || st.ad || st.tw;
+        if (!cz) continue;
+        const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
+        if (st.boss) mobs.push(st.boss);
+        for (const m of mobs) {
+          addDrop(m, 240074, m.boss ? 120000 : 10000);
+          addDrop(m, 240087, m.boss ? 120000 : 12000);
+        }
+      }
+      const giveIds = (ids, item, ch) => { for (const id of ids) addDrop(BX(id), item, ch); };
+      giveIds([45515, 45617], 367, 8000);
+      giveIds([950891, 950778], 55, 10000); giveIds([950891, 950778], 107, 10000);
+      giveIds([961555, 961569], 16, 4000); giveIds([961555, 961569], 273, 5000); giveIds([961555, 961569], 20320, 3000);
+      addDrop(BX(962421), 16, 20000); addDrop(BX(962421), 273, 25000); addDrop(BX(962421), 20320, 25000);
+      giveIds([962741, 962755], 12, 20000); giveIds([962747, 962755], 160, 20000); giveIds([962738, 962755], 20319, 25000);
+      giveIds([970045, 970046], 164, 3500); addDrop(BX(970105), 164, 30000);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 86, 3500);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 354, 3500);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 20313, 2500);
+      addDrop(BX(970110), 86, 30000); addDrop(BX(970110), 354, 30000); addDrop(BX(970110), 20313, 25000);
+    })();
+  } catch (e) { }
   const GL_START = STAGES.findIndex(s => s.mapId === 4), DS_START = STAGES.findIndex(s => s.mapId === 4001), GI_START = STAGES.findIndex(s => s.mapId === 4100), DV_START = STAGES.findIndex(s => s.mapId === 4201), DD_START = STAGES.findIndex(s => s.mapId === 30);
   const FO_START = STAGES.findIndex(s => s.mapId === 4301);
   const HY_START = STAGES.findIndex(s => s.mapId === 4401), HYE = { e252: STAGES.findIndex(s => s.mapId === 252), e253: STAGES.findIndex(s => s.mapId === 253), e254: STAGES.findIndex(s => s.mapId === 254) };   // 海音：主線 59→60→61→63（1F~4F）；252/253/254 是活動地圖，目前只有 GM 能進（閘門裡只有 GM 看得到按鈕）
@@ -1423,6 +1500,7 @@
     dollStats(st, T);
     mcardSockStats(st, T);
     st.wLeech = WX.leech || 0; st.wDrain = WX.drain || 0; st.fxMag = WX.mag || 0; st.tGold = WX.tGold || 0; st.tBlue = WX.tBlue || 0; st.tForm = WX.tForm || 0; st.rzRes = Math.min(.9, WX.rzRes || 0); st.fsRes = Math.min(.9, WX.fsRes || 0); st.dbRes = Math.min(.9, WX.dbRes || 0); st.dr += WX.dr || 0; T.dx.expMul *= 1 + (WX.exp || 0); T.dx.spd *= 1 + (WX.spd || 0); T.dx.hpTR += WX.hpTR || 0; T.dx.mpTR += WX.mpTR || 0;   // 高階裝備特效
+    for (const k of LTK) st[k] = WX[k] || 0; st.ltAny = LTK.some(k => st[k] > 0);
     T.dx.eva += OR.er;
     T.st = st;
     T.maxhp = Math.round((T.baseHp + st.hp) * M.hp * ((isL && typeof RCH === 'object' && RCH && RCH.giant) ? 1.25 : 1)); T.maxmp = Math.round((T.baseMp + st.mp) * M.mp);
@@ -1595,7 +1673,9 @@
     if (m && m.brkT > time) d *= 1 + (m.brkA || 0);   // 騎士破甲劍氣：破甲中的怪受到的傷害增加
     if (m && m.boss && ckSlayOn(T)) d *= 1 + CKV.slayer.up;
     d *= M.dmg * (skill ? M.skill : 1) * ((m && m.boss) ? M.boss : 1);   // 天賦樹
-    return d * (0.85 + Math.random() * 0.3) * ((m && m.dr) ? 1 - m.dr : 1) * (isL && typeof rcDmg === 'function' ? rcDmg() * rcBrk(m) : 1);
+    let _d = d * (0.85 + Math.random() * 0.3) * ((m && m.dr) ? 1 - m.dr : 1) * (isL && typeof rcDmg === 'function' ? rcDmg() * rcBrk(m) : 1);
+    if (!skill && isL && st.ltAny) _d = ltHit(m, _d);
+    return _d;
   }
   function shotRoll(m, mul, sure, skill) { return shotRollActor(P, m, mul, sure, skill); }
   function avgShotActor(a) {
@@ -1704,6 +1784,8 @@
   function dpsNow() { try { return dpsBasic(); } catch (e) { return 0; } }
   /* V241 強化視窗：左邊放裝備、右邊選卷軸與按鈕（單機圖示改走 GH_ASSETS + 'icons/' + ICF(...)） */
   const ENW = { el: null, kind: null, sid: 0, tk: null, busy: 0, auto: 0, arm: 0, tm: 0, fx: '', msg: '' };
+  function ltCz(id) { return id === 240074 || id === 240087; }
+  function ltGs(id) { return id === 340074 || id === 340087; }
   function enwIsSc(d) { return !!d && /Scroll(Enchant|Ench)|ScrollEnchant/.test(d.cls || ''); }
   function enwScKind(d) { return /Weapon/.test(d.cls || '') ? 'weapon' : /Armor/.test(d.cls || '') ? 'armor' : null; }
   function enwScrolls() { const m = {}; for (const i of inv) { const d = idef(i); if (!enwIsSc(d) || !(i.n > 0) || i.ench) continue; const k = enwScKind(d); if (ENW.kind && k && k !== ENW.kind) continue; (m[i.id] = m[i.id] || { id: i.id, n: 0, name: d.name }).n += i.n; } return Object.values(m).sort((a, b) => a.id - b.id); }
@@ -1729,13 +1811,14 @@
       const o0 = document.getElementById('enwAsk'); if (o0) o0.remove();
       const d = document.createElement('div'); d.id = 'enwAsk'; d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif';
       const B = 'flex:1;text-align:center;padding:9px 6px;border-radius:6px;cursor:pointer;font-weight:700;font-size:14px;';
-      d.innerHTML = '<div style="width:min(88vw,390px);background:linear-gradient(#2f333b,#1d2026);border:1px solid #5a606b;border-radius:10px;padding:16px 18px;color:#e6e8eb;box-shadow:0 10px 40px #000"><div style="font-size:17px;font-weight:700;color:#9fc7ff;margin-bottom:8px">你選的是祝福卷軸</div><div style="font-size:14px;line-height:1.75">‧ 每次強化只會 +1<br>‧ 超過安定值後，成功率比一般卷軸高<br>‧ 安定值以下和一般卷軸效果一樣，建議留到超過安定值再用</div><div style="display:flex;gap:8px;margin-top:14px"><div id="enwAskN" style="' + B + 'background:#3a3f48;border:1px solid #5a606b;color:#cfd3d8">取消</div><div id="enwAskY" style="' + B + 'flex:1.6;background:#2c4a78;border:1px solid #6fa3e6;color:#fff">確定使用祝福卷軸</div></div></div>';
+      const isCz = ltCz(id);
+      d.innerHTML = '<div style="width:min(88vw,390px);background:linear-gradient(#2f333b,#1d2026);border:1px solid #5a606b;border-radius:10px;padding:16px 18px;color:#e6e8eb;box-shadow:0 10px 40px #000"><div style="font-size:17px;font-weight:700;color:' + (isCz ? '#ff7a6a' : '#9fc7ff') + ';margin-bottom:8px">' + (isCz ? '你選的是詛咒卷軸' : '你選的是祝福卷軸') + '</div><div style="font-size:14px;line-height:1.75">' + (isCz ? '‧ 有機會一次 +2<br>‧ 也可能倒退、沒有任何變化，或讓裝備直接消失<br>‧ 只能用在還沒超過安定值的裝備，不會扣到 +0 以下<br>‧ 風險很高，請確定要用再按確定' : '‧ 未達安定值使用：必定成功，且隨機 <b>+1～+3</b>（可跨過安定值，最高跳至 +9）<br>‧ 超過安定值後：每次成功 +1，成功率比一般卷軸高（×1.5 倍）<br>‧ 一般卷上限 +9，祝福卷可挑戰防具 +10／武器 +21') + '</div><div style="display:flex;gap:8px;margin-top:14px"><div id="enwAskN" style="' + B + 'background:#3a3f48;border:1px solid #5a606b;color:#cfd3d8">取消</div><div id="enwAskY" style="' + B + 'flex:1.6;background:' + (isCz ? '#6a2626;border:1px solid #d96b6b' : '#2c4a78;border:1px solid #6fa3e6') + ';color:#fff">' + (isCz ? '確定使用詛咒卷軸' : '確定使用祝福卷軸') + '</div></div></div>';
       document.body.appendChild(d);
       d.querySelector('#enwAskY').onclick = () => { d.remove(); ENW.sid = id; ENW.arm = 0; enwDraw(); };
       d.querySelector('#enwAskN').onclick = () => { d.remove(); if (open) { const alt = enwScrolls().find(x => x.id < 140000); if (alt) { ENW.sid = alt.id; ENW.arm = 0; enwDraw(); } else enwClose(); } };
     } catch (e) { }
   }
-  function enwOpen(sc) { const r = enwOpen0(sc); try { if (r && sc && sc.id >= 140000 && ENW.sid === sc.id) enwAsk(sc.id, 1); } catch (e) { } return r; }
+  function enwOpen(sc) { const r = enwOpen0(sc); try { if (r && sc && sc.id >= 140000 && !ltGs(sc.id) && !GM_SURE.has(sc.id) && ENW.sid === sc.id) enwAsk(sc.id, 1); } catch (e) { } return r; }
   function enwOpen0(sc) {
     try {
       if (typeof document === 'undefined' || !pubOn()) return false;
@@ -1745,7 +1828,7 @@
         const el = ENW.el = document.createElement('div'); el.id = 'enw'; el.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center';
         el.addEventListener('mousedown', e => e.stopPropagation());
         el.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === el && !ENW.busy) enwClose(); });
-        el.addEventListener('click', e => { e.stopPropagation(); const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a; if (a === 'x') { if (!ENW.busy) enwClose(); } else if (a === 'sc') { if (!ENW.busy && !ENW.auto) { const sid9 = +t.dataset.id; if (sid9 >= 140000 && sid9 !== ENW.sid) enwAsk(sid9, 0); else { ENW.sid = sid9; ENW.arm = 0; enwDraw(); } } } else if (a === 'it') { enwPick(enwItems()[+t.dataset.i]); } else if (a === 'tb') enwTab(t.dataset.t); else if (a === 'one') enwOne(); else if (a === 'safe') enwAuto(); else if (a === 'go') enwGo(); });
+        el.addEventListener('click', e => { e.stopPropagation(); const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a; if (a === 'x') { if (!ENW.busy) enwClose(); } else if (a === 'sc') { if (!ENW.busy && !ENW.auto) { const sid9 = +t.dataset.id; if (sid9 >= 140000 && !ltGs(sid9) && !GM_SURE.has(sid9) && sid9 !== ENW.sid) enwAsk(sid9, 0); else { ENW.sid = sid9; ENW.arm = 0; enwDraw(); } } } else if (a === 'it') { enwPick(enwItems()[+t.dataset.i]); } else if (a === 'tb') enwTab(t.dataset.t); else if (a === 'one') enwOne(); else if (a === 'safe') enwAuto(); else if (a === 'go') enwGo(); });
         el.addEventListener('dragstart', e => { const t = e.target.closest('[data-a=it]'); if (t && e.dataTransfer) { e.dataTransfer.setData('text/plain', 'enw:' + t.dataset.i); e.dataTransfer.effectAllowed = 'move'; } });
         el.addEventListener('dragover', e => { if (e.target.closest('#enwSlot')) e.preventDefault(); });
         el.addEventListener('drop', e => { if (!e.target.closest('#enwSlot')) return; e.preventDefault(); const v = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || ''; if (v.indexOf('enw:') === 0) enwPick(enwItems()[+v.slice(4)]); });
@@ -1813,7 +1896,7 @@
       if (sl) sl.style.boxShadow = '0 0 ' + (8 + p * 38).toFixed(0) + 'px ' + (p * 13).toFixed(0) + 'px ' + (fall ? '#ff4a2a' : '#ffd24a') + ',inset 0 0 ' + (p * 26).toFixed(0) + 'px ' + (fall ? '#7a1408' : '#fff3b0');
       if (bt) bt.textContent = txt;
     } catch (_) { }
-    if (fin) { enwSndStop(ENWS.run); ENWS.run = null; d.on = 0; clearInterval(d.iv); const r = d.res; ENW.dr = null; enwFlush(d); ENW.cd = r[0] ? 1800 : 1500; ENW.ov = (r[1] | 0) - enwSafe({ id: ENW.fid }); enwRes(r[0], r[1]); if (r[0]) { if (!enwImFx('ok')) enwBurst(); } else enwBoom(enwImFx('boom')); }
+    if (fin) { enwSndStop(ENWS.run); ENWS.run = null; d.on = 0; clearInterval(d.iv); const r = d.res; ENW.dr = null; enwFlush(d); ENW.cd = r[0] ? 1800 : 1500; ENW.ov = (r[1] | 0) - enwSafe({ id: ENW.fid }); enwRes(r[0], r[1], r[2]); if (r[2] === 'none' || r[2] === 'dn') { } else if (r[0]) { if (!enwImFx('ok')) enwBurst(); } else enwBoom(enwImFx('boom')); }
   }
   function enwDrGo() {
     enwImP(); try { const t9 = enwTg(); if (t9) enwImT((t9.ench | 0) + 1 - enwSafe(t9)); } catch (_) { } ENWS.run = enwSnd('406', 1.2); ENW.busy = 1; ENW.fx = ''; ENW.msg = ''; enwDraw(); const w = [], t = 1200;
@@ -1824,9 +1907,9 @@
   function enwClose() { try { const o9 = document.getElementById('enwAsk'); if (o9) o9.remove(); } catch (e) { } try { ENW.auto = 0; ENW.busy = 0; clearTimeout(ENW.tm); if (ENW.el) ENW.el.style.display = 'none'; } catch (e) { } }
   function enwDraw() {
     const el = ENW.el; if (!el || el.style.display === 'none') return; if (ENW.dr && ENW.dr.on) return;
-    const tg = enwTg(), td = tg && idef(tg), sf = tg ? enwSafe(tg) : 0, en = tg ? (tg.ench || 0) : 0, scs = enwScrolls(), sc = scs.find(x => x.id === ENW.sid), bl = ENW.sid >= 140000, its = enwItems();
+    const tg = enwTg(), td = tg && idef(tg), sf = tg ? enwSafe(tg) : 0, en = tg ? (tg.ench || 0) : 0, scs = enwScrolls(), sc = scs.find(x => x.id === ENW.sid), _cz = ltCz(ENW.sid), _gs = ltGs(ENW.sid) || GM_SURE.has(ENW.sid), bl = ENW.sid >= 140000 && !_cz && !_gs, its = enwItems();
     const E = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    let why = ''; if (!tg) why = '先把要強化的裝備放到左邊的格子'; else if (!sc) why = '沒有可以用的強化卷軸'; else if (en >= enchCapOf(td)) why = '已經是最高的 +' + enchCapOf(td) + ' 了'; else if (!bl && en >= ENCH_MAX) why = '一般卷軸最高到 +' + ENCH_MAX + '，要用祝福的卷軸才能再衝';
+    let why = ''; if (!tg) why = '先把要強化的裝備放到左邊的格子'; else if (!sc) why = '沒有可以用的強化卷軸'; else if (en >= enchCapOf(td)) why = '已經是最高的 +' + enchCapOf(td) + ' 了'; else if (_cz && en > sf) why = '詛咒的卷軸只能用在還沒超過安定值的裝備上（安定 +' + sf + '）'; else if (!bl && !_gs && !_cz && en >= ENCH_MAX) why = '一般卷軸最高到 +' + ENCH_MAX + '，要用祝福的卷軸才能再衝';
     const canSafe = tg && sc && !why && en < sf && !ENW.busy, canGo = tg && sc && !why && en >= sf && !ENW.busy;
     const slotFx = ENW.fx === 'ok' ? 'animation:enwGold 1s ease-out' : ENW.fx === 'big' ? 'animation:enwBig 1.5s ease-out' : '';
     let h = '<div style="width:min(580px,96vw);max-height:94vh;overflow-x:hidden;overflow-y:auto;background:linear-gradient(#30343a,#1a1c20);border:1px solid #5b626c;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#e6e8eb;font:14px \'Microsoft JhengHei\',sans-serif;padding:12px 14px;box-sizing:border-box">';
@@ -1840,7 +1923,7 @@
     h += '</div><div style="margin-top:8px;min-height:40px">' + (tg ? '<b>' + E(td.name) + '</b><br><span style="color:#aeb4bc">安定值 +' + sf + (en < sf ? '（到這裡之前不會失敗）' : '（已達安定值）') + '</span>' : '') + '</div></div>';
     h += '<div style="flex:1 1 220px"><div style="color:#aeb4bc;margin-bottom:2px">使用的卷軸</div><div>';
     if (!scs.length) h += '<span style="color:#ff8a6a">身上沒有強化卷軸</span>'; for (const x of scs) h += '<span class="s' + (x.id === ENW.sid ? ' on' : '') + '" data-a="sc" data-id="' + x.id + '">' + E(x.name) + ' ×' + x.n + '</span>';
-    h += '</div>' + (ENW.sid >= 140000 ? '<div id="enwBl" style="color:#9fc7ff;font-size:12px;line-height:1.35;margin:1px 0 5px">祝福卷軸：每次只會 +1；超過安定值後，成功率比一般卷軸高</div>' : '') + '<div style="display:flex;gap:6px"><div class="b' + (canSafe && !ENW.auto ? '' : ' off') + '" style="flex:1" data-a="one">強化一次</div><div class="b' + (canSafe || ENW.auto ? '' : ' off') + '" style="flex:1.5" data-a="safe">' + (ENW.auto ? '強化中…按一下停止' : '強化到安定值' + (tg && en < sf ? '（+' + sf + '）' : '')) + '</div></div>';
+    h += '</div>' + (_cz ? '<div id="enwBl" style="color:#ff8a7a;font-size:12px;line-height:1.35;margin:1px 0 5px">詛咒卷軸：有機會一次 +2，也可能倒退、沒有變化或讓裝備消失；只能用在還沒超過安定值的裝備</div>' : _gs ? '<div id="enwBl" style="color:#7fe6ff;font-size:12px;line-height:1.35;margin:1px 0 5px">管理員／必成功卷軸：必定 +1（可一路衝至最高上限）</div>' : bl ? '<div id="enwBl" style="color:#9fc7ff;font-size:12px;line-height:1.35;margin:1px 0 5px">祝福卷軸：未達安定值時隨機 +1～+3；超過安定值後成功率 ×1.5（防具 +10／武器 +21）</div>' : '') + '<div style="display:flex;gap:6px"><div class="b' + (canSafe && !ENW.auto ? '' : ' off') + '" style="flex:1" data-a="one">強化一次</div><div class="b' + (canSafe || ENW.auto ? '' : ' off') + '" style="flex:1.5" data-a="safe">' + (ENW.auto ? '強化中…按一下停止' : '強化到安定值' + (tg && en < sf ? '（+' + sf + '）' : '')) + '</div></div>';
     h += '<div class="b' + (canGo ? (ENW.arm ? ' red' : '') : ' off') + '" data-a="go">' + (ENW.arm && canGo ? '失敗的話裝備會消失，確定要衝？' : (tg && en < sf ? '到安定值後才能挑戰更高' : '挑戰 +' + (tg ? Math.min(enchCapOf(td), en + 1) : '?') + '（超過安定值）')) + '</div>';
     h += '<div style="min-height:38px;color:' + (ENW.msgC || '#ffb347') + ';font-size:13px;line-height:1.4">' + E(ENW.msg || why || (canGo ? '已經到安定值。再往上衝有可能失敗，失敗裝備會消失。' : '')) + '</div></div></div>';
     h += enwBarH(tg); h += enwTabsH(); h += '<div style="margin-top:4px;padding-top:6px;border-top:1px solid #3d434b;max-height:150px;overflow:auto">';
@@ -1856,7 +1939,7 @@
   }
   function enwOne() { if (ENW.busy || ENW.auto) return; const tg = enwTg(); if (!tg || (tg.ench || 0) >= enwSafe(tg) || !enwScrolls().some(x => x.id === ENW.sid)) return; enwImP(); enwSndP(); ENW.arm = 0; enwFire(); }
   function enwStop() { if (!ENW.auto) return; ENW.auto = 0; if (!ENW.busy) { clearTimeout(ENW.tm); ENW.msg = '已停止'; ENW.msgC = '#ffb347'; } enwDraw(); }
-  function enwAuto() { if (ENW.auto) { enwStop(); return; } if (ENW.busy) return; enwImP(); enwSndP(); const tg = enwTg(); if (!tg || (tg.ench || 0) >= enwSafe(tg) || !enwScrolls().some(x => x.id === ENW.sid)) return; ENW.auto = 1; ENW.arm = 0; enwFire(); }
+  function enwAuto() { if (ENW.auto) { enwStop(); return; } if (ENW.busy) return; if (ltCz(ENW.sid)) { ENW.msg = '詛咒卷軸不能自動連衝'; ENW.msgC = '#ff8a6a'; enwDraw(); return; } enwImP(); enwSndP(); const tg = enwTg(); if (!tg || (tg.ench || 0) >= enwSafe(tg) || !enwScrolls().some(x => x.id === ENW.sid)) return; ENW.auto = 1; ENW.arm = 0; enwFire(); }
   function enwGo() { if (ENW.busy || ENW.auto) return; const tg = enwTg(); if (!tg || (tg.ench || 0) < enwSafe(tg) || !enwScrolls().some(x => x.id === ENW.sid)) return; if (!ENW.arm) { ENW.arm = 1; enwDraw(); clearTimeout(ENW.at); ENW.at = setTimeout(() => { if (ENW.arm && !ENW.busy) { ENW.arm = 0; enwDraw(); } }, 5000); return; } ENW.arm = 0; enwDrGo(); }
   function enwCard(k, n) {
     try {
@@ -1866,10 +1949,11 @@
       d.addEventListener('click', () => d.remove()); document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) { } }, k === 'ok' ? 1500 : 2100);
     } catch (e) { }
   }
-  function enwRes(ok, ench) {
+  function enwRes(ok, ench, cz) {
     try {
-      if (ENW.dr && ENW.dr.on) { if (!ENW.dr.res) { ENW.dr.res = [ok, ench]; clearTimeout(ENW.tm); } return; }
+      if (ENW.dr && ENW.dr.on) { if (!ENW.dr.res) { ENW.dr.res = [ok, ench, cz]; clearTimeout(ENW.tm); } return; }
       if (!ENW.el || ENW.el.style.display === 'none' || !ENW.busy) return; clearTimeout(ENW.tm); ENW.busy = 0;
+      if (ok && (cz === 'none' || cz === 'dn')) { ENW.auto = 0; if (ENW.tk) { ENW.tk.ench = ench | 0; enwRel(); } enwSnd(cz === 'dn' ? '137' : '383'); ENW.fx = ''; ENW.msg = cz === 'dn' ? '被詛咒侵蝕，降為　+' + (ench | 0) : '詛咒消散了，裝備沒有變化'; ENW.msgC = cz === 'dn' ? '#ff8a6a' : '#c58bff'; enwDraw(); return; }
       if (ok) {
         const risky = ENW.tk && ENW.be >= enwSafe({ id: ENW.fid }), jp = (ench | 0) - (ENW.be | 0); ENW.tk.ench = ench | 0; enwRel(); { const sf9 = enwSafe({ id: ENW.fid }), e9 = ench | 0; enwSnd(risky ? String(417 + Math.max(1, Math.min(5, e9 - sf9))) : jp >= 3 ? '421' : jp === 2 ? '419' : e9 >= sf9 ? '417' : '405'); } ENW.fx = risky ? 'big' : 'ok'; ENW.msg = '強化成功　+' + (ench | 0); ENW.msgC = enwGl((ench | 0) - enwSafe({ id: ENW.fid }))[1]; enwDraw();
         const t2 = enwTg(); if (ENW.auto) { if (t2 && (t2.ench || 0) < enwSafe(t2) && enwScrolls().some(x => x.id === ENW.sid)) { ENW.tm = setTimeout(() => { if (!ENW.auto) return; const t3 = enwTg(); if (t3 && t3.id === ENW.fid && (t3.ench || 0) < enwSafe(t3)) enwFire(); else { ENW.auto = 0; ENW.arm = 0; enwDraw(); } }, jp >= 3 ? 1800 : jp >= 2 ? 1350 : 520); } else { ENW.auto = 0; ENW.msg = '已經強化到安定值　+' + (ench | 0); enwDraw(); } } if (jp >= 2) enwJump(jp);
@@ -1883,27 +1967,41 @@
     if (isW && td.kind !== 'weapon') { addChat('這張卷軸只能對武器使用。', 'warn'); return false; }
     if (isA && td.kind !== 'armor') { addChat('這張卷軸只能對防具使用。', 'warn'); return false; }
     if (td.kind !== 'weapon' && td.kind !== 'armor') { addChat('這個道具無法強化。', 'warn'); return false; }
-    const blessed = sc.id >= 140000, safe = Math.max(0, td.safe < 0 ? 0 : td.safe);
+    const _cz = ltCz(sc.id), _gs = ltGs(sc.id) || (!ONLINE && GM_SURE.has(sc.id)), blessed = sc.id >= 140000 && !_cz && !_gs, safe = Math.max(0, td.safe < 0 ? 0 : td.safe);
+    if (_cz && (tg.ench || 0) > safe) { addChat('詛咒的卷軸只能用在還沒超過安定值的裝備上（這件的安定值是 +' + safe + '）。', 'warn'); return false; }
     if ((tg.ench || 0) >= enchCapOf(td)) { addChat('已經是最高的 +' + enchCapOf(td) + ' 了。', 'warn'); return false; }
-    if (!blessed && (tg.ench || 0) >= ENCH_MAX) { addChat('一般卷軸最高只能強化到 +' + ENCH_MAX + '，要用祝福的卷軸才有機會衝 +' + enchCapOf(td) + '。', 'warn'); return false; }
+    if (!blessed && !_gs && !_cz && (tg.ench || 0) >= ENCH_MAX) { addChat('一般卷軸最高只能強化到 +' + ENCH_MAX + '，要用祝福的卷軸才有機會衝 +' + enchCapOf(td) + '。', 'warn'); return false; }
     if (SRV()) {
       const tsel = { id: tg.id, ench: tg.ench || 0, eq: tg.eq || '' };
       srvDo('enchant', { scroll: sc.id, tgt: tsel }, r => {
         enwLater(() => {
-          if (r.ok) { enwSay(td.name, r.ench, safe, isW); }
+          if (r.ok && r.cz === 'none') { addChat('詛咒的力量消散了，你的 ' + td.name + ' 沒有任何變化。', 'sys'); }
+          else if (r.ok && r.cz === 'dn') { addChat('你的 ' + td.name + ' 被詛咒侵蝕，降為 +' + r.ench + '。', 'warn'); try { pop(P.x, P.y - 90, '+' + r.ench + ' ' + td.name, '#c58bff', 1.6); } catch (_) { } }
+          else if (r.ok) { enwSay(td.name, r.ench, safe, isW); }
           else { addChat('你的 ' + td.name + ' 承受不住強化的力量，化為灰燼了。', 'warn'); pop(P.x, P.y - 90, '強化失敗', '#ff8a6a', 1.6); }
         });
-        recalc(); invDirty = true; enwRes(!!r.ok, r.ench);
+        recalc(); invDirty = true; enwRes(!!r.ok, r.ench, r.cz);
       });
       return true;
     }
     takeItem(sc.id, 1);
-    let ok, add = 1;
-    if (!ONLINE && GM_SURE.has(sc.id)) { ok = true; }   // 必成功卷軸：直接 +1
-    else if (tg.ench < safe) { ok = true; add = Math.max(1, Math.min(add, ENCH_MAX - tg.ench)); }
+    let ok, add = 1, cz = null;
+    if (_gs) { ok = true; }   // 管理員／必成功卷軸：直接 +1（可衝至上限）
+    else if (_cz) {
+      const r = Math.random();
+      if (r < 0.25) { ok = true; add = Math.min(2, Math.max(1, enchCapOf(td) - (tg.ench || 0))); }
+      else if (r < 0.50) { ok = true; add = 0; cz = 'dn'; tg.ench = Math.max(0, (tg.ench || 0) - 1); }
+      else if (r < 0.80) { ok = true; add = 0; cz = 'none'; }
+      else { ok = false; }
+    }
+    else if ((tg.ench || 0) < safe) { ok = true; if (blessed) add = rndi(1, 3); add = Math.max(1, Math.min(add, ENCH_MAX - (tg.ench || 0))); }
     else { const ch = enchRate(td.kind, tg.ench, safe, blessed); ok = Math.random() < ch; }
-    if (ok) {
-      tg.ench += add;
+    if (ok && cz === 'none') {
+      enwLater(() => { addChat('詛咒的力量消散了，你的 ' + td.name + ' 沒有任何變化。', 'sys'); });
+    } else if (ok && cz === 'dn') {
+      { const e9 = tg.ench; enwLater(() => { addChat('你的 ' + td.name + ' 被詛咒侵蝕，降為 +' + e9 + '。', 'warn'); try { pop(P.x, P.y - 90, '+' + e9 + ' ' + td.name, '#c58bff', 1.6); } catch (_) { } }); }
+    } else if (ok) {
+      tg.ench = (tg.ench || 0) + add;
       { const e9 = tg.ench; enwLater(() => { enwSay(td.name, e9, safe, isW); }); }
     } else {
       const was = iname(tg);
@@ -1913,7 +2011,7 @@
         pop(P.x, P.y - 90, '強化失敗', '#ff8a6a', 1.6);
       });
     }
-    recalc(); invDirty = true; dqProg('en', 1); enwRes(!!ok, tg.ench); return true;
+    recalc(); invDirty = true; dqProg('en', 1); enwRes(!!ok, tg.ench, cz); return true;
   }
   let scrollMode = null, scrollAt = 0;   // scrollAt：剛對裝備點下卷軸的時間；之後 0.7 秒內同一次「快速點兩下」的第二下不再當成穿上／脫下
   // 【測試用，測完刪除】必成功強化卷軸（金色圖示是原卷軸圖示染成金色；只有裝備測試員會給）
@@ -1939,7 +2037,21 @@
     tForm: v => '升級時額外出現變身卡的機率 +' + Math.round(v * 100) + '%',
     rzRes: v => '毒圈造成的傷害減少 ' + Math.round(v * 100) + '%',
     fsRes: v => '首領全畫面攻擊的傷害減少 ' + Math.round(v * 100) + '%',
-    dbRes: v => '怪物的負面效果（緩速、冰凍、中毒、燃燒）減少 ' + Math.round(v * 100) + '%'
+    dbRes: v => '怪物的負面效果（緩速、冰凍、中毒、燃燒）減少 ' + Math.round(v * 100) + '%',
+    ltLow: v => '生命低於 30% 時，普通攻擊傷害 +' + Math.round(v * 100) + '%',
+    ltFirst: v => '攻擊滿血的怪物時，普通攻擊傷害 +' + Math.round(v * 100) + '%',
+    ltDbl: v => '普通攻擊有機會造成雙倍傷害',
+    ltRev: v => '受到傷害後 3 秒內，普通攻擊傷害 +' + Math.round(v * 100) + '%',
+    ltStack: v => '連續攻擊同一隻怪，每一下傷害 +' + Math.round(v * 100) + '%，最多 +30%',
+    ltGust: v => '打倒怪物時有機會刮起旋風，吹退周圍的怪並造成傷害',
+    ltExec: v => '一般怪物生命低於 ' + Math.round(v * 100) + '% 時直接斬殺（菁英與首領無效）',
+    ltTouch: v => '怪物碰撞造成的傷害 -' + Math.round(v * 100) + '%',
+    ltCd: v => '技能冷卻 -' + Math.round(v * 100) + '%',
+    ltGold: v => '戰局獲得的金幣 +' + Math.round(v * 100) + '%',
+    ltBoom: v => '鞭擊打倒怪物時屍體爆開，波及周圍的怪',
+    ltTrail: v => '鞭擊在地上留下火痕 2 秒，灼燒碰到的怪',
+    ltCrowd: v => '鞭擊一次打中 5 隻以上傷害 +' + Math.round(v * 100) + '%，10 隻以上 +' + Math.round(v * 200) + '%',
+    ltWave: v => '鞭梢命中時有機會甩出一道貫穿的衝擊波'
   };
   const _stv = k => (typeof P !== 'undefined' && P && P.st && P.st[k]) || 0;
   for (const k in ITEMFX) if (ITEMS[k] && Object.keys(ITEMFX[k]).length) ITEMS[k].fx = ITEMFX[k];
@@ -2456,7 +2568,100 @@
     S(962747,390,[{proj:2748,spd:320,mul:1.5,snd:969,n:'暴炎火球'}],1);                                              /*火精靈王*/
   })();}catch(e){console.error('aden skill',e);}
   /*V182 泰坦．米洛斯「呼喚傳送術」:每隔一段時間把離太遠的玩家拉回面前(照資料庫的技能;玩家被拉過來,不是瞬殺)*/
-  let _adPullT=0;
+  let _adPullT = 0;
+  const ADG = new Set([961542, 961555]), AD_BEAR = 961642, AD_WW = 961477, AD_WOLF = 45043, AD_BSP = 900; let ADLN = [], ADFX = [], _adWD;
+  function adWolfDef() { if (_adWD !== undefined) return _adWD; let d = null; try { d = DATA.monsters.find(x => x.id === AD_WOLF && x.acts && x.acts.walk) || null; if (d && window.__loadGfx) { window.__loadGfx(d.gfx); if (d.shadow) window.__loadGfx(d.shadow); } } catch (e) { d = null; } return _adWD = d; }
+  function adSpawnX(m) {
+    const ST = STAGES[stageIdx]; if (village || !ST || !ST.ad) return; m.adx = 1; if (m.boss) return; const id = m.def.id;
+    if (ADG.has(id)) { m.aj = 1; m.ajc = rnd(0.5, 1.8); } else if (id === AD_BEAR) { m.abr = 1; m.bcd = rnd(0.8, 2.5); } else if (id === AD_WW) { m.aww = 1; m.wcd = rnd(3, 5); adWolfDef(); }
+  }
+  /* 單機寬鬆設定：保留亞丁怪物主動機制（巨人跳斬／熊衝撞／狼人召狼），不納入近身強制觸碰扣血 adTouchDmg */
+  function adMon(m, dt) {
+    const px = P.x - m.x, py = P.y - m.y, pd = Math.hypot(px, py) || 1;
+    if (m.stunT > 0 || m.frzT > 0) return false;
+    if (m.awf) { m.speed = P.speed * 1.1; return false; }
+    if (m.aj) {
+      if (m.jmp) return false; m.state = 'walk'; m.ajc -= dt;
+      if (m.ajc <= 0) {
+        let n = 0; for (const o of mons) if (o.aj && o.jmp && !o.dead) n++;
+        if (n >= 5) { m.ajc = 0.3; return true; }
+        let tx = 0, ty = 0, ok = false; for (let i = 0; i < 8 && !ok; i++) { const a = rnd(0, 6.283), r = rnd(0, 240); tx = P.x + Math.cos(a) * r; ty = P.y + Math.sin(a) * r * 0.8; ok = walkable(tx, ty); }
+        if (!ok) { m.ajc = 0.5; return true; }
+        m.jmp = { t: 0, w: 0.1, fl: 0.5, hz: 190, sx: m.x, sy: m.y, tx, ty, sp: 0 }; m.spl = null;
+        addZone(tx, ty, { k: 'slam', r: 80, tele: 0.6, dur: 0.2, fx: 1805 }, m.dmg * 1.2, m.def.name + (m.elite ? '（菁英）' : '') + '的跳躍重擊');
+        ADFX.push({ k: 'ring', x: tx, y: ty, r: 80, t: 0, d: 0.6 }, { k: 'slam', x: tx, y: ty, r: 80, t: -0.6, d: 0.5, sh: 1 });
+        m.ajc = rnd(1.6, 3.0);
+      }
+      return true;
+    }
+    if (m.abr) {
+      if (m.bds === 1) { m.state = 'walk'; m.dir = dirFromVec(m.bdx, m.bdy); m.bdt -= dt; if (m.bdt <= 0) { m.bds = 2; m.bdt = m.bdL / AD_BSP; m.bdh = 0; } return true; }
+      if (m.bds === 2) {
+        m.state = 'walk'; m.dir = dirFromVec(m.bdx, m.bdy); m.bdt -= dt; const s = AD_BSP * dt, ox = m.x, oy = m.y; tryMove(m, m.bdx * s, m.bdy * s);
+        if (!m.bdh && Math.hypot(P.x - m.x, P.y - m.y) < 40) { m.bdh = 1; _src = m.def.name + '的衝撞'; hurtPlayer(m.dmg * 1.8); }
+        if (m.bdt <= 0 || Math.abs(m.x - ox) + Math.abs(m.y - oy) < s * 0.2) { m.bds = 0; m.bcd = rnd(4, 7); m.cd = 0.5; } return true;
+      }
+      m.bcd -= dt;
+      if (m.bcd <= 0 && m.state === 'walk' && pd > 180 && pd < 1500 && ADLN.length < 6) {
+        m.bds = 1; m.bdt = 0.8; m.bdx = px / pd; m.bdy = py / pd; m.bdL = Math.min(1600, pd + 340);
+        ADLN.push({ x: m.x, y: m.y, ux: m.bdx, uy: m.bdy, L: m.bdL, t: 0, tele: 0.8, dur: 0.8 + m.bdL / AD_BSP, m }); try { pop(m.x, m.y - 60, '！', '#ff3b30', 0.8); } catch (e) { } return true;
+      }
+      return false;
+    }
+    if (m.aww) {
+      m.wcd -= dt;
+      if (m.wcd <= 0) {
+        m.wcd = rnd(3, 5);
+        if (pd < 1000) {
+          let n = 0; for (const o of mons) if (o.awf && !o.dead) n++; const D = n < 14 ? adWolfDef() : null;
+          if (D) {
+            const k = spawnMon(D, false, false, null);
+            if (k) {
+              const a = rnd(0, 6.283), x = m.x + Math.cos(a) * 40, y = m.y + Math.sin(a) * 26; if (walkable(x, y)) { k.x = x; k.y = y; } else { k.x = m.x; k.y = m.y; }
+              k.awf = 1; k.adx = 1; k.elite = null; k.eAff = null; k.rg = null; k.hp = k.maxhp = Math.max(1, Math.round((m.maxhp || m.hp) * 0.02)); k.speed = P.speed * 1.1;
+              ADFX.push({ k: 'summon', x: k.x, y: k.y, r: 62, t: 0, d: 0.9 });
+              try { pop(m.x, m.y - 60, '召喚狼', '#cfe8ff', 0.7); } catch (e) { }
+            }
+          }
+        }
+      }
+      return false;
+    }
+    return false;
+  }
+  function adIm(n) { try { return fx2(n); } catch (e) { return null; } }
+  function adLnDraw() {
+    if (village) { if (ADLN.length) ADLN.length = 0; if (ADFX.length) ADFX.length = 0; return; }
+    for (let i = ADFX.length - 1; i >= 0; i--) {
+      const f = ADFX[i]; f.t += 0.016; if (f.t > f.d) { ADFX.splice(i, 1); continue; } if (f.t < 0) continue;
+      const u = f.t / f.d; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 0.8);
+      if (f.k === 'ring') {
+        const im = adIm('mnfx_ring'), s = f.r * 2.5 * (0.92 + 0.08 * Math.sin(f.t * (16 + 34 * u))); ctx.globalAlpha = 0.78 + 0.22 * Math.sin(f.t * (16 + 34 * u));
+        ctx.fillStyle = 'rgba(150,0,0,.42)'; ctx.beginPath(); ctx.arc(0, 0, f.r, 0, 6.2832); ctx.fill(); ctx.strokeStyle = 'rgba(110,0,0,.95)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = 'rgba(255,70,50,1)'; ctx.lineWidth = 3; ctx.stroke(); if (im) { ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.drawImage(im, -s / 2, -s / 2, s, s); }
+      } else if (f.k === 'slam') {
+        if (f.sh) { f.sh = 0; try { fxShake(7, 0.3); } catch (e) { } } const im = adIm('mnfx_slam'), s = f.r * 3.3 * (0.55 + 0.6 * Math.min(1, u * 3.2)); ctx.globalAlpha = u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45);
+        if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); else { ctx.fillStyle = 'rgba(255,170,60,.8)'; ctx.beginPath(); ctx.arc(0, 0, f.r * (0.5 + u), 0, 6.2832); ctx.fill(); }
+      } else if (f.k === 'summon') {
+        const im = adIm('mnfx_summon'), s = f.r * 2.3 * (0.6 + 0.4 * Math.min(1, u * 4)); ctx.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4); ctx.rotate(f.t * 1.6);
+        if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); else { ctx.strokeStyle = 'rgba(140,210,255,1)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, f.r, 0, 6.2832); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+    for (let i = ADLN.length - 1; i >= 0; i--) {
+      const l = ADLN[i]; l.t += 0.016; if (l.t > l.dur || (l.m && l.m.dead)) { ADLN.splice(i, 1); continue; }
+      const pre = l.t < l.tele, u = pre ? l.t / l.tele : 0, ang = Math.atan2(l.uy, l.ux), li = adIm('mnfx_line');
+      ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(ang);
+      if (li) {
+        ctx.globalAlpha = pre ? (0.72 + 0.28 * Math.sin(l.t * (14 + 40 * u))) : 0.5 * Math.max(0, 1 - (l.t - l.tele) / Math.max(0.01, l.dur - l.tele)); const hh = pre ? 110 + 20 * u : 90;
+        if (pre) { const _ga = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(120,0,0,.5)'; ctx.lineWidth = 46; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(l.L, 0); ctx.stroke(); ctx.strokeStyle = 'rgba(255,40,30,.9)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(l.L, 0); ctx.stroke(); ctx.globalAlpha = _ga; }
+        ctx.drawImage(li, -10, -hh / 2, l.L + 20, hh);
+      } else {
+        const al = pre ? (0.55 + 0.4 * u) : 0.4 * (1 - (l.t - l.tele) / Math.max(0.01, l.dur - l.tele)); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(175,8,8,' + (al * 0.7) + ')'; ctx.lineWidth = 56; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(l.L, 0); ctx.stroke(); ctx.strokeStyle = 'rgba(255,60,40,' + al + ')'; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(l.L, 0); ctx.stroke();
+      }
+      ctx.restore();
+      if (!pre && l.m && !l.m.dead) { const di = adIm('mnfx_dash'); if (di) { ctx.save(); ctx.translate(l.m.x, l.m.y - 18); ctx.rotate(ang); ctx.globalAlpha = 1; ctx.drawImage(di, -330, -62, 380, 124); ctx.restore(); } }
+    }
+  }
   function adTick(dt){
     if(village||over||!boss||boss.dead||!boss.def||boss.def.id!==962421){_adPullT=0;return;}
     _adPullT+=dt;if(_adPullT<9)return;
@@ -2729,7 +2934,7 @@
   function rockFill(z) { const n = 5; for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / (n - 1) + Math.random() * 0.5, rr = i === 0 ? 0 : z.r * (0.35 + Math.random() * 0.1); spawnFx(1805, z.x - 14 + Math.cos(a) * rr, z.y + Math.sin(a) * rr * 0.5); } }   // 落石術：岩牢（技能 30）一次落好幾個，全部落在紅霧範圍內
   function fireFill(z) { spawnFx(z.fx, z.x - 20, z.y + 25); }   // 火風暴原圖的火焰中心偏在定位點的右上（約 +20、-42），往左下補回去，火焰才會落在預警圈正中
   function updZones(dt) {
-    trackPV(dt); orFogTick(dt); rzTick(dt); if (typeof adTick === 'function') adTick(dt); if (typeof twTick === 'function') twTick(dt); rcTick(dt);
+    trackPV(dt); orFogTick(dt); rzTick(dt); if (typeof adTick === 'function') adTick(dt); if (typeof twTick === 'function') twTick(dt); rcTick(dt); ltTick(dt);
     for (const z of zones) {
       z.t += dt;
       if (z.t < z.tele) continue;
@@ -2760,7 +2965,7 @@
   }
   const _zc = {}; function zRGB(c) { if (!c) return '175,8,8'; if (c[0] !== '#') return c; let r = _zc[c]; if (!r) { const h = c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1); r = _zc[c] = parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16); } return r; }   // 區域顏色可以寫 #ffd27a 或 '255,0,0'，都轉成 rgb 字串（以前寫 # 的會讓整個畫面繪製出錯卡住）
   function drawZones() {
-    rzDraw(); orFogDraw(); if (typeof twDraw === 'function') twDraw();
+    rzDraw(); orFogDraw(); if (typeof twDraw === 'function') twDraw(); adLnDraw(); ltDrawG();
     for (let i = BLR.length - 1; i >= 0; i--) { const b = BLR[i]; b.t += 0.016; if (b.t > 0.7) { BLR.splice(i, 1); continue; } const pg = b.t / 0.7; ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.scale(1, 0.5); ctx.strokeStyle = 'rgba(190,160,255,' + (0.7 * (1 - pg)) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 14 + 16 * pg, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(150,110,255,' + (0.3 * (1 - pg)) + ')'; ctx.beginPath(); ctx.arc(0, 0, 12 + 8 * pg, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     for (const z of zones) {
       const pre = z.t < z.tele, pg = pre ? z.t / z.tele : 1;
@@ -3230,7 +3435,7 @@
     if (BLINKER[def.id]) m.far = Math.random() < 0.5;   // 思克巴／女皇：一半遠距離放吸血鬼之吻，一半瞬移進場近戰
     if (!isBoss) { m.role = roleOv || roleOf(def); m.fs = Math.random() < 0.5 ? 1 : -1; { const r = Math.random(); m.sa = r < 0.3 ? rnd(-0.5, 0.5) : r < 0.65 ? (Math.random() < 0.5 ? 1 : -1) * rnd(0.9, 1.6) : r < 0.8 ? Math.PI + rnd(-0.6, 0.6) : rnd(-3.14, 3.14); m.sa0 = rnd(0, 6.283); m.sr = rnd(0.7, 1.3); } }   // 戰術站位：每隻怪各有自己想卡的角度
     if (isBoss) { try { SND.play(363, 0.95, 0); } catch (e) { } scnBoss(def); }
-    mons.push(m); try { orSpawn(m); } catch (e) { } return m;
+    mons.push(m); try { orSpawn(m); } catch (e) { } try { adSpawnX(m); } catch (e) { } return m;
   }
 const HVIDS={45546:1,87005:1,45422:1,45487:1,45733:1};
 // HZ declared near mproj  
@@ -3483,6 +3688,22 @@ function hv(m,dt,d){
       setTimeout(() => window.__l1sShowSettleCards(_rwSnap), 400);
     }
   }
+  function stageSpawn(ST, mi) {
+    if (ST.mapId === 0) return { x: (START_GX + START_GY) * 24 + MOX + 24, y: (START_GY - START_GX) * 12 + MOY + 12 };
+    // 新版裁切地圖（CROPSET）的 spawn 已是 0 基準格座標，不可再扣 mi.sx/mi.sy（避免歸零跑到地圖外黑區）
+    if (CROPSET.has(ST.mapId)) {
+      for (const p of [ST.spawn, mi && mi.spawn]) {
+        if (!p) continue;
+        const pt = cellToXY(p[0], p[1]);
+        if (!chunkSet || chunkSet.has(Math.floor(pt.x / MCH) + '_' + Math.floor(pt.y / MCH) + '.webp')) return pt;
+      }
+      if (chunkSet && chunkSet.size) {
+        const [ck] = chunkSet; const [ci, cj] = ck.replace('.webp', '').split('_').map(Number);
+        return { x: (ci + 0.5) * MCH, y: (cj + 0.5) * MCH };
+      }
+    }
+    return (ST.spawn && mi && mi.sx != null) ? cellToXY(ST.spawn[0] - mi.sx, ST.spawn[1] - mi.sy) : openSpot();
+  }
   function enterStage(i, cb) { const _mid = STAGES[i] && STAGES[i].mapId; if (window.ensureMap && _mid != null && window.__mapReady && !window.__mapReady(_mid)) { window.ensureMap(_mid, () => { enterStage0(i); if (cb) cb(); }); return; } enterStage0(i); if (cb) cb(); }
   function enterStage0(i) {
     if (RUNON) { const _mp = STAGES[i].mapId; if (!RUNREP.st.includes(_mp)) RUNREP.st.push(_mp); }
@@ -3492,7 +3713,7 @@ function hv(m,dt,d){
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; fiss = []; sarrows = []; fxs = [];
     const ST = STAGES[i]; if (ST.hpb && HPL.length) ST.boss = HPL[Math.floor(Math.random() * HPL.length)]; setMap(ST.mapId); inBattle = false; battleT = 0; SND.music(mapMusic(ST.mapId));
     const mi = window.MAPS && MAPS[ST.mapId];
-    const sp = ST.mapId === 0 ? { x: (START_GX + START_GY) * 24 + MOX + 24, y: (START_GY - START_GX) * 12 + MOY + 12 } : (ST.spawn && mi && mi.sx != null) ? cellToXY(ST.spawn[0] - mi.sx, ST.spawn[1] - mi.sy) : openSpot();
+    const sp = stageSpawn(ST, mi);
     if (ST.mapId >= 30 && ST.mapId <= 37 && !inDiamond(sp.x, sp.y)) {   // 出生點在範圍外：改站到範圍中間最近的可走地方
       const cx = DCX, cy = DCY; let f = null;
       for (let r = 0; r < 1400 && !f; r += 48)for (let k = 0; k < (r ? 16 : 1) && !f; k++) { const a = k / 16 * 6.283, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5; if (walkable(x, y)) f = { x, y }; }
@@ -3691,6 +3912,7 @@ function hv(m,dt,d){
       if (Math.random() < ch) {
         let n = d.min + Math.floor(Math.random() * (d.max - d.min + 1));
         if (d.item === 40308 && STAGES[stageIdx] && STAGES[stageIdx].cash) n *= CASHZ.gold;   // 刷錢專區：金幣 +100%
+        if (d.item === 40308 && _stv('ltGold')) n = Math.round(n * (1 + _stv('ltGold')));
         if (d.item === 40308 && gmmOn()) n = Math.round(n * Math.max(1, GMM.gm));
         giveLoot(d.name || ('道具#' + d.item), d.item, n, m);
       }
@@ -4506,6 +4728,7 @@ function hv(m,dt,d){
       if (RCB.vortex > time && !m.boss && !m.inv) { const _vx = RCB.vx - m.x, _vy = RCB.vy - m.y, _vd = Math.hypot(_vx, _vy); if (_vd < 360) { if (_vd > 30) { const _sp = Math.min(_vd - 24, 520 * dt); tryMove(m, _vx / _vd * _sp, _vy / _vd * _sp); } m.state = 'walk'; continue; } }
       if (ORFOG && ORFOG.m === m && !m.flyS && !m.jmp) { m.state = 'walk'; m.actK = null; m.spl = null; m.chs = 0; m.dashT = 0; m.cd = Math.max(m.cd, 0.9); continue; }
       if (m.orx && orTick(m, dt, dx, dy, d)) continue;
+      if (m.adx && adMon(m, dt)) continue;
       if (m.jmp) {
         const J = m.jmp; J.t += dt;   // 安塔瑞斯跳躍：蓄力 0.7 秒（地上紅霧預警）→ 0.2 秒飛到玩家當時的位置落地
         if (J.t < J.w) { m.dir = dirFromVec(J.tx - m.x, J.ty - m.y); }
@@ -4952,7 +5175,7 @@ function hv(m,dt,d){
   }
   function ckTickActor(a, dt) {
     const T = a || P; if ((village && !isVillageRaid()) || !T || T.dead || !(dt > 0) || T.hp <= 0) return; const S = ckState(T), ck = actCk(T);
-    { const wr = actWm(T).rate * (1 + actTM(T).cdr); for (const k in S.cd) if (S.cd[k] > 0) S.cd[k] -= dt * wr; }
+    { const wr = actWm(T).rate * (1 + actTM(T).cdr) / (1 - Math.min(0.8, (T.st && T.st.ltCd) || 0)); for (const k in S.cd) if (S.cd[k] > 0) S.cd[k] -= dt * wr; }
     for (let i = S.q.length - 1; i >= 0; i--) { const q = S.q[i]; q.t -= dt; if (q.t <= 0) { q.a.owner = T; q.a.x = T.x; q.a.y = T.y - 22; arrows.push(q.a); if (q.more) for (const z of q.more) { z.owner = T; z.x = T.x; z.y = T.y - 22; arrows.push(z); } if (q.dbl) spawnFx(CKFX.double, T.x, T.y, T === P); S.q.splice(i, 1); } }
     const vx = (T.x - S.px) / dt, vy = (T.y - S.py) / dt; S.px = T.x; S.py = T.y; const sp = Math.hypot(vx, vy);
     if (sp > 25) { const k = Math.min(1, dt * 10); S.mx = (S.mx || 0) + ((vx / sp) - (S.mx || 0)) * k; S.my = (S.my || 0) + ((vy / sp) - (S.my || 0)) * k; const l = Math.hypot(S.mx, S.my) || 1; S.fx = S.mx / l; S.fy = S.my / l; S.moving = true; }
@@ -5061,6 +5284,7 @@ function hv(m,dt,d){
   const DEPZ = { t: -1, n: 0 };
   function dePzOn(m) { return !!(m && m.psnN > 0 && m.psnT > time && !m.dead); }
   function dePzFilter() { return false; }
+  function dePzGlow(m) { if (fx2('defx_psnic')) return; try { const g = ctx.globalAlpha; ctx.globalAlpha = 0.5; ctx.fillStyle = '#39e03a'; ctx.beginPath(); ctx.ellipse(m.x, m.y - 2, 15, 7, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = g; } catch (e) { } }
   const MOBST = ['st_frz', 'st_blind', 'st_conf', 'st_fear', 'st_stun', 'defx_psnic', 'st_burn', 'st_brk', 'st_mark', 'st_slow'];
   const _mobL = [];
   function mobIcons(m, cx, y) {
@@ -5188,9 +5412,9 @@ function hv(m,dt,d){
       const now = performance.now();
       if (!SCN.cur && SCN.q.length && !ULTS.act) {
         const o = SCN.q.shift();
-        if (!(o.live && (!RUNON || village || over))) { o.t0 = now; SCN.cur = o; scnCv(); SCN.cv.style.pointerEvents = o.block ? 'auto' : 'none'; setTimeout(() => { if (SCN.cur === o) { SCN.cur = null; scnClear(); } }, (o.dur + 1.5) * 1000); try { if (P && (o.frz || o.inv)) P.invul = Math.max(P.invul || 0, o.dur + 0.6); } catch (e) { } if (o.snd) { try { SND.play(o.snd, 0.9, 0, 2); } catch (e) { } } }
+        if (!(o.live && (!running || village || over))) { o.t0 = now; SCN.cur = o; scnCv(); SCN.cv.style.pointerEvents = o.block ? 'auto' : 'none'; setTimeout(() => { if (SCN.cur === o) { SCN.cur = null; scnClear(); } }, (o.dur + 1.5) * 1000); try { if (P && (o.frz || o.inv)) P.invul = Math.max(P.invul || 0, o.dur + 0.6); } catch (e) { } if (o.snd) { try { SND.play(o.snd, 0.9, 0, 2); } catch (e) { } } }
       }
-      const c = SCN.cur; if (c) { const it = (now - c.t0) / 1000; if (it >= c.dur || (c.live && (village || !RUNON))) { SCN.cur = null; scnClear(); } else scnDraw(c, it); }
+      const c = SCN.cur; if (c) { const it = (now - c.t0) / 1000; if (it >= c.dur || (c.live && (village || !running))) { SCN.cur = null; scnClear(); } else scnDraw(c, it); }
     } catch (e) { SCN.cur = null; try { scnClear(); } catch (_) { } }
     if (SCN.cur || SCN.q.length) SCN.raf = requestAnimationFrame(scnLoop);
   }
@@ -5286,22 +5510,22 @@ function hv(m,dt,d){
   function mqNext() { if (MQC.on || !MQC.q.length) return; const t = MQC.q.shift(), b = mqEl(); b.innerHTML = ''; b.style.display = 'block'; const s = document.createElement('div'); s.textContent = t; s.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;color:#5dff7a;letter-spacing:1px;text-shadow:0 0 6px #063,0 1px 2px #000,0 0 2px #000;will-change:transform'; b.appendChild(s); const W0 = b.clientWidth || innerWidth, w = s.offsetWidth || 600, d = Math.round((W0 + w) / Math.max(140, W0 / 8) * 1000); s.style.transform = 'translateX(' + W0 + 'px)'; MQC.on = 1; try { s.animate([{ transform: 'translateX(' + W0 + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }], { duration: d, easing: 'linear', fill: 'forwards' }); } catch (e) { } setTimeout(() => { MQC.on = 0; try { s.remove(); } catch (e) { } if (MQC.q.length) mqNext(); else b.style.display = 'none'; }, d + 60); }
   function mqMe() { let n = ''; try { n = NET.name || localStorage.getItem('l1s_name') || ''; } catch (e) { } return n || '冒險者'; }
   function mqLocE(nm, e, sf, isW) { try { if (SRV()) return; if (isW ? e >= 8 : e >= (sf | 0) + 2) mqShow('【強化成功】玩家「' + mqMe() + '」把 ' + nm + ' 衝上 +' + e + ' 了！'); } catch (_) { } }
-  const SCNHAS = { win: { royal_m: 1, royal_f: 1, knight_m: 1, knight_f: 1, elf_m: 1, mage_m: 1, mage_f: 1, darkelf_m: 1, dk_m: 1, dk_f: 1 }, tw: { 10: 1, 30: 1, 40: 1, 50: 1, 60: 1, 70: 1, 80: 1, 90: 1, 100: 1 } };
+  const SCNHAS = { win: { royal_m: 1, royal_f: 1, knight_m: 1, knight_f: 1, elf_m: 1, elf_f: 1, mage_m: 1, mage_f: 1, darkelf_m: 1, darkelf_f: 1, dk_m: 1, dk_f: 1, ill_m: 1, ill_f: 1 }, tw: { 10: 1, 20: 1, 30: 1, 40: 1, 50: 1, 60: 1, 70: 1, 80: 1, 90: 1, 100: 1 } };
   function scnImg(n) { try { SCN.ic = SCN.ic || {}; let im = SCN.ic[n]; if (!im) { im = SCN.ic[n] = new Image(); im.src = 'assets/fx2/' + n + '.webp'; } return im; } catch (e) { return null; } }
   function scnRdy(im) { return im && im.complete && im.naturalWidth > 0 ? im : null; }
   function scnPre() { try { if (!pubOn()) return; const k = ultCk() + '_' + ulcSex(); if (SCN.pk === k) return; SCN.pk = k; for (let i = 1; i <= 3; i++) { scnImg('scn_boss_' + i); scnImg('scn_awk_' + i); } if (SCNHAS.win[k]) scnImg('scn_win_' + k); } catch (e) { } }
   function scnBossBg(def) { try { const n = String(def.name || ''); let k = 1; if (/龍|安塔瑞斯|法利昂|巴拉卡斯|林德拜爾/.test(n)) k = 3; else { const st = STAGES[stageIdx]; if (st && (st.last || st.tw)) k = 2; } return scnRdy(scnImg('scn_boss_' + k)); } catch (e) { return null; } }
-  function scnTower(n) { try { if (!nuOn() || !SCNHAS.tw[n]) return; const im = scnImg('scn_tw_' + n); scnPush({ k: 'tw', live: 1, frz: 1, dur: 2.0, card: im, c: '#ffd24a', c2: '#fff3b0', seed: n }); } catch (e) { } }
+  function scnTower(n) { try { if (!pubOn() || !SCNHAS.tw[n]) return; const im = scnImg('scn_tw_' + n); scnPush({ k: 'tw', live: 1, frz: 1, dur: 2.0, card: im, c: '#ffd24a', c2: '#fff3b0', seed: n }); } catch (e) { } }
   function scnArt() { try { const ck = ultCk(); if (!ULT.C[ck]) return null; const ic = ulcGet(ck); return ic.im ? { im: ic.im, F: ULC.F[ic.k], dir: ic.sx === 'f' ? -1 : 1, D: ULT.C[ck] } : { im: null, dir: 1, D: ULT.C[ck] }; } catch (e) { return null; } }
   function scnAwk(L, test) {
     try {
-      if (!pubOn()) return; if (!test && (!RUNON || village || !ultOn())) return; const i = ULT.lv.indexOf(L); if (i < 0) return; const a = scnArt(); if (!a) return;
+      if (!pubOn()) return; if (!test && (!running || village || !ultOn())) return; const i = ULT.lv.indexOf(L); if (i < 0) return; const a = scnArt(); if (!a) return;
       scnPush({ k: 'awk', live: !test, frz: 1, dur: 2.6, tier: i + 1, ban: scnRdy(scnImg('scn_awk_' + (i + 1))), im: a.im, F: a.F, dir: a.dir, c: a.D.c, c2: a.D.c2, title: ['大招解放', '大招進化', '大招究極'][i], sub: '「' + a.D.n + '」' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][i] + ' 階', snd: 990201, seed: L });
     } catch (e) { }
   }
   function scnBoss(def, test) {
     try {
-      if (!pubOn()) return; if (!def || (!test && (!RUNON || village))) return; let pic = null; try { const gf = def.gfx; if (gf && PORTRAIT_SET.has(gf)) { SCN.pc = SCN.pc || {}; pic = SCN.pc[gf]; if (!pic) { pic = SCN.pc[gf] = new Image(); pic.src = 'assets/portrait/' + gf + '.png'; } } } catch (e) { }
+      if (!pubOn()) return; if (!def || (!test && (!running || village))) return; let pic = null; try { const gf = def.gfx; if (gf && PORTRAIT_SET.has(gf)) { SCN.pc = SCN.pc || {}; pic = SCN.pc[gf]; if (!pic) { pic = SCN.pc[gf] = new Image(); pic.src = 'assets/portrait/' + gf + '.png'; } } } catch (e) { }
       scnPush({ k: 'boss', live: !test, frz: 1, dur: 1.7, bg: scnBossBg(def), pic, dir: -1, c: '#ff3a2a', c2: '#ffb347', title: String(def.name || '首領'), sub: '首 領 降 臨', seed: (def.id || 7) % 97 });
     } catch (e) { }
   }
@@ -5313,7 +5537,7 @@ function hv(m,dt,d){
   function ultCk() { return (ultGM() && ULTS.gmCk) || window.__ck; }
   function ultLv() { if (ultGM()) return ULTS.gmLv || 3; return level >= ULT.lv[2] ? 3 : level >= ULT.lv[1] ? 2 : level >= ULT.lv[0] ? 1 : 0; }
   function ultDef() { return ULT.C[ultCk()] || ULT.C.elf; }
-  function ultReady() { return ultOn() && !village && running && !paused && !over && RUNON && P && P.hp > 0 && ultLv() > 0 && !(ULTS.cd > 0) && !ULTS.act && !(typeof DUEL !== 'undefined' && DUEL && DUEL.on); }
+  function ultReady() { return ultOn() && !village && running && !paused && !over && P && P.hp > 0 && ultLv() > 0 && !(ULTS.cd > 0) && !ULTS.act && !(typeof DUEL !== 'undefined' && DUEL && DUEL.on); }
   function ultCast() {
     if (!ultReady()) return false; const lv = ultLv(), D = ultDef();
     const ic = ulcGet(ultCk()), inD = ic.im ? ULC.d : 0;
@@ -5340,9 +5564,9 @@ function hv(m,dt,d){
   function ultTick(dt) {
     try {
       if (ULTS.frz > 0) ULTS.frz = Math.max(0, ULTS.frz - dt);
-      if (time < ULTS.lt - 0.5 || !RUNON || village) { ULTS.act = null; ULTS.frz = 0; if (time < ULTS.lt - 0.5 || village) ULTS.cd = 0; } ULTS.lt = time;
+      if (time < ULTS.lt - 0.5 || !running || village) { ULTS.act = null; ULTS.frz = 0; if (time < ULTS.lt - 0.5 || village) ULTS.cd = 0; } ULTS.lt = time;
       if (ULTS.cd > 0 && !paused) ULTS.cd = Math.max(0, ULTS.cd - dt);
-      if (ULTS.lvQ > 0) { if (!RUNON || village) ULTS.lvQ = 0; else if (!ULTS.act && !(ULTS.frz > 0) && !deFlying()) { const q = ULTS.lvQ; ULTS.lvQ = 0; for (let i = 0; i < q; i++) openLevelUp(); } }
+      if (ULTS.lvQ > 0) { if (!running || village) ULTS.lvQ = 0; else if (!ULTS.act && !(ULTS.frz > 0) && !deFlying()) { const q = ULTS.lvQ; ULTS.lvQ = 0; for (let i = 0; i < q; i++) openLevelUp(); } }
       const A = ULTS.act; if (A && A.it < A.inD) { A.it += dt; if (!A.sh && A.it >= 0.17) { A.sh = 1; try { fxShake(7, 0.3); } catch (e) { } } if (A.it >= A.inD) { A.fl = 0.7; if (A.ck === 'darkelf' || A.ck === 'ill') A.t = 0.3; } }
       else if (A) {
         A.t += dt; const H3 = ULT.hit[A.lv - 1];
@@ -5356,13 +5580,13 @@ function hv(m,dt,d){
         if (A.fl > 0) A.fl = Math.max(0, A.fl - dt * 2.2);
         if (A.t >= A.dur) { ULTS.act = null; ultEnd(A); }
       }
-      if (ultOn() && RUNON && !village && (ultGM() || level >= ULT.lv[0] - 6)) ultPre();
+      if (ultOn() && running && !village && (ultGM() || level >= ULT.lv[0] - 6)) ultPre();
       ultGmBar();
       ultBtn();
     } catch (e) { ULTS.act = null; }
   }
   function ultBtn() {
-    let b = ULTS.btn; const show = ultOn() && !village && RUNON && running && !over && ultLv() > 0 && !ULTS.act;
+    let b = ULTS.btn; const show = ultOn() && !village && running && !over && ultLv() > 0 && !ULTS.act;
     if (!b) {
       if (!show) return; const st = document.createElement('style'); st.textContent = '#ultBtn{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:66px;height:66px;border-radius:50%;z-index:31;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 15px/1.05 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;border:3px solid var(--uc,#ffd75e);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.28),rgba(20,10,0,.82) 70%);box-shadow:0 0 14px var(--uc,#ffd75e),inset 0 0 10px rgba(0,0,0,.6);overflow:hidden}#ultBtn.rdy{animation:ultP 1.1s ease-in-out infinite}#ultBtn .cw{position:absolute;inset:0;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 20px sans-serif;color:#fff}#ultBtn small{font:700 10px sans-serif;opacity:.85;margin-top:2px}#ultBtn i{font-style:normal;position:absolute;top:3px;right:9px;font:900 11px sans-serif;color:#ffe27a}@keyframes ultP{0%,100%{box-shadow:0 0 12px var(--uc),inset 0 0 10px rgba(0,0,0,.6)}50%{box-shadow:0 0 30px 6px var(--uc),inset 0 0 10px rgba(0,0,0,.4)}}body.pt #ultBtn{left:auto;right:14px;transform:none;bottom:calc(210px + env(safe-area-inset-bottom,0px))}'; document.head.appendChild(st);
       b = ULTS.btn = document.createElement('div'); b.id = 'ultBtn'; b.innerHTML = '<b></b><small></small><i></i><span class="cw"></span>'; document.body.appendChild(b);
@@ -5437,7 +5661,7 @@ function hv(m,dt,d){
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   function ultGmBar() {
-    let g = ULTS.gb; const show = ultGM() && !village && RUNON && running && !over && !paused;
+    let g = ULTS.gb; const show = ultGM() && !village && running && !over && !paused;
     if (!g) {
       if (!show) return; const st = document.createElement('style'); st.textContent = '#ultGm{position:fixed;left:50%;bottom:calc(224px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:31;display:flex;gap:4px;align-items:center;background:rgba(0,0,0,.6);border:1px solid #a8782f;border-radius:8px;padding:4px 6px;font:700 12px "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#ffe9b0;user-select:none;-webkit-user-select:none;white-space:nowrap}#ultGm b{color:#ff9a9a;margin-right:2px}#ultGm span{padding:4px 7px;border:1px solid #6b5630;border-radius:5px;cursor:pointer;background:#1c1710}#ultGm span.on{background:#a8782f;color:#fff;border-color:#ffd75e}#ultGm i{width:1px;height:18px;background:#6b5630;margin:0 3px}body.pt #ultGm{bottom:calc(290px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;max-width:92vw;justify-content:center}'; document.head.appendChild(st);
       g = ULTS.gb = document.createElement('div'); g.id = 'ultGm'; let h = '<b>GM 大招測試</b>'; for (const k in ULT.C) h += '<span data-c="' + k + '">' + ULT.C[k].n + '</span>'; h += '<i></i>'; for (let l = 1; l <= 3; l++) h += '<span data-l="' + l + '">' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][l] + ' 級</span>'; h += '<i></i><span data-s="m">男</span><span data-s="f">女</span><i></i><span data-p="awk">覺醒</span><span data-p="boss">首領</span><span data-p="win">勝利</span>'; g.innerHTML = h; document.body.appendChild(g);
@@ -5740,15 +5964,16 @@ function hv(m,dt,d){
     if (dkAwake(T)) k *= DK.rage.k; return k;
   }
   function dkRing(R, base, opt, a) {
-    opt = opt || {}; const T = a || P, S = ckState(T), L = dkIn(R, T.x, T.y, T); let n = 0, tip = 0;
+    opt = opt || {}; const T = a || P, S = ckState(T), L = dkIn(R, T.x, T.y, T); let n = 0, tip = 0; const _lm = T === P && LT.main; if (T === P) { LT.main = 0; LT.ringN = _lm ? L.length : 0; }
     for (const m of L) {
       const k = dkMul(m, R, base, T); let dm = shotRollActor(T, m, k, false); if (dm <= 0) continue; m.hp -= dm; m.hurtT = 0.12; ckLeech(dm, T); n++;
       if (Math.hypot(m.x - T.x, (m.y - T.y) / 0.8) >= R * (1 - DK.tipW)) { tip++; const b = actCkLv(T, 'k2_burn'); if (b) { m.dkB = time + DK.burn.sec; m.dkBd = shotAvgActor(T, DK.burn.dps[b - 1], true); m._dkOwn = T; } }
       { const g = actCkLv(T, 'k2_brk'); if (g) { m.brkT = time + DK.brk.sec; m.brkA = Math.max(m.brkT > time ? (m.brkA || 0) : 0, DK.brk.amt[g - 1]); } }
       if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(dm)), tip && Math.hypot(m.x - T.x, (m.y - T.y) / 0.8) >= R * (1 - DK.tipW) ? '#ffd75e' : '#ffffff', 0.6);
       { const lc = actCkLv(T, 'k2_leech'); if (lc && m.hp <= 0) T.hp = Math.min(T.maxhp, T.hp + T.maxhp * DK.leech * lc); }
-      if (m.hp <= 0) { m._lastOwn = T; killMon(m); }
+      if (m.hp <= 0) { if (_lm && _stv('ltBoom')) ltBoom(m, dm); m._lastOwn = T; killMon(m); }
     }
+    if (T === P) { LT.ringN = 0; if (_lm && tip && _stv('ltWave') && Math.random() < _stv('ltWave')) ltWave(); }
     if (!opt.noRage && !dkAwake(T)) { S.dkRg = (S.dkRg || 0) + Math.min(n, DK.rage.cap) * (1 + DK.rageW * actCkLv(T, 'k2_rage')); if (S.dkRg >= DK.rage.max) { S.dkRg = 0; S.dkAw = time + DK.rage.dur; S.dkAwOn = 1; dkPop('龍之覺醒！', '#ff7a3a', T); dkFx({ k: 'burst', g: 'dkfx_awake', r: R * 1.3, d: 0.7, c: '#ff9a3a' }, T); } }
     return { n, tip, L };
   }
@@ -5756,7 +5981,9 @@ function hv(m,dt,d){
     const T = owner || P, S = ckState(T), R = dkR(T), a = Math.atan2((target.y - 18) - (T.y - 22), target.x - T.x); S.dkN = (S.dkN || 0) + 1;
     const aw = dkAwake(T), col = aw ? (actCkLv(T, 'k2_vala') ? '#ff5a2a' : actCkLv(T, 'k2_fafu') ? '#5ac8ff' : actCkLv(T, 'k2_anta') ? '#c9a35a' : '#ffb347') : '#d8e6ff';
     dkFx({ k: 'whip', r: R, a, dir: S.dkN % 2 ? 1 : -1, d: 0.24, c: col, aw }, T);
+    if (T === P) { LT.main = 1; LT.ang = a; }
     const res = dkRing(R, DK.mul, null, T);
+    if (T === P) { LT.main = 0; if (_stv('ltTrail')) ltTrail(R, a); }
     { const b = actCkLv(T, 'k2_back'); if (b && S.dkN % 3 === 0) (S.dkQ || (S.dkQ = [])).push({ t: 0.16, dkBack: 1, lv: b }); }
     if (aw) {
       const an = actCkLv(T, 'k2_anta'), fa = actCkLv(T, 'k2_fafu'), va = actCkLv(T, 'k2_vala');
@@ -6146,6 +6373,7 @@ function hv(m,dt,d){
   ];
   function killMon(m) {
     if (m.dead || m.inv) return;
+    if (m.awf) { m.dead = true; m.deadT = 0; try { SND.mon(m, 'death'); } catch (e) { } return; }
     if (m.boom && !m.boomed) { m.boomed = 1; try { addZone(m.x, m.y, { k: 'slam', r: m.boom, tele: 0.6, dur: 0.3, fx: 1990 }, m.dmg * 1.5, m.def.name + '的自爆'); } catch (e) { } }
     if (m._villageRaid) {
       m.dead = true; m.deadT = 0; SND.mon(m, 'death');
@@ -6171,7 +6399,7 @@ function hv(m,dt,d){
     }
     if (hasAff(m, 'undy') && !m.rev && !m.boss) { m.rev = 1; m.hp = m.maxhp * 0.4; m.dmgK *= 1.4; m.speed *= 1.25; m.state = 'walk'; m.stT = 0; m.cd = 1; m.chs = 0; pop(m.x, m.y - 70, '不滅！復活', '#ffd75e', 1.4); return; }
     const _km = gmmOn() ? Math.max(1, GMM.km | 0) : 1;
-    m.dead = true; m.deadT = 0; kills += _km; SND.mon(m, 'death');
+    m.dead = true; m.deadT = 0; kills += _km; SND.mon(m, 'death'); ltKill(m);
     const doWill = a => { const r = actCk(a) === 'knight' && a && a.hp > 0 && !a.dead ? actCkLv(a, 'k_will') : 0; if (r) a.hp = Math.min(a.maxhp, a.hp + a.maxhp * CKV.will[r - 1]); };
     doWill(P); if (m._lastOwn && m._lastOwn !== P && m._lastOwn.isAlly) doWill(m._lastOwn);   // 騎士的意志：每擊殺回血
     deKillHeal(m._lastOwn || P);
@@ -6194,6 +6422,79 @@ function hv(m,dt,d){
     if (m.boss && m.def.next) { purgeMons(m); PHASEQ.push({ t: 2.4, id: m.def.next, x: m.x, y: m.y }); addChat('「' + m.def.name + '」倒下了…', 'warn'); return; }   // 多階段首領：還沒到最後一階段，不結算、不掉寶
     if (m.boss) { cardDrop(m); purgeMons(m); scnWin(m); stageClear(); }
   }
+  /*V357 treasure effects*/
+  const LTK = ['ltLow', 'ltFirst', 'ltDbl', 'ltRev', 'ltStack', 'ltGust', 'ltExec', 'ltTouch', 'ltCd', 'ltGold', 'ltBoom', 'ltTrail', 'ltCrowd', 'ltWave'];
+  const LT = { main: 0, ang: 0, ringN: 0, revT: 0, claw: 0, g: 0, z: [], fx: [], pre: 0 };
+  function ltHit(m, d) {
+    const st = P.st; if (!st || !m) return d; let k = 1;
+    if (st.ltLow && P.hp < P.maxhp * 0.3) k *= 1 + st.ltLow;
+    if (st.ltFirst && m.maxhp && m.hp >= m.maxhp) k *= 1 + st.ltFirst;
+    if (st.ltRev && LT.revT > time) k *= 1 + st.ltRev;
+    if (st.ltStack) { k *= 1 + Math.min(0.3, st.ltStack * (m.ltN || 0)); m.ltN = (m.ltN || 0) + 1; }
+    if (st.ltCrowd && LT.ringN >= 5) k *= 1 + (LT.ringN >= 10 ? 2 : 1) * st.ltCrowd;
+    if (st.ltDbl && Math.random() < st.ltDbl) { k *= 2; try { if (OPT.dmg) pop(m.x + rnd(-8, 8), m.y - 66, '雙倍！', '#ffd75e', 0.6); } catch (e) { } }
+    d *= k;
+    if (st.ltExec && !m.boss && !m.elite && m.maxhp && m.hp - d > 0 && m.hp - d < m.maxhp * st.ltExec) { d = m.hp + 1; try { pop(m.x, m.y - 66, '斬殺', '#ff5a6a', 0.7); } catch (e) { } }
+    return d;
+  }
+  function ltAoe(x, y, r, dmg, col, kb, skip) {
+    for (const o of mons) {
+      if (o === skip || o.dead || o.inv || o.hid) continue; const dx = o.x - x, dy = o.y - y, dd = Math.hypot(dx, dy / 0.8); if (dd > r + (o.boss ? 18 : 0)) continue;
+      o.hp -= dmg; o.hurtT = 0.12; try { ckLeech(dmg); } catch (e) { } if (kb && !o.boss) { const u = Math.hypot(dx, dy) || 1; try { tryMove(o, dx / u * kb, dy / u * kb); } catch (e) { } }
+      try { if (OPT.dmg) pop(o.x, o.y - 44, String(Math.round(dmg)), col, 0.6); } catch (e) { } if (o.hp <= 0) killMon(o);
+    }
+  }
+  function ltKill(m) {
+    const st = P && P.st; if (LT.g || !st || !st.ltGust || village || Math.random() >= st.ltGust) return; LT.g = 1;
+    try { LT.fx.push({ k: 'gust', x: m.x, y: m.y - 10, t: time, d: 0.6, r: 125 }); ltAoe(m.x, m.y, 125, shotAvg(1.2, false), '#7dffc8', 48, m); } catch (e) { } LT.g = 0;
+  }
+  function ltBoom(m, dm) { if (LT.g) return; LT.g = 1; try { LT.fx.push({ k: 'boom', x: m.x, y: m.y - 14, t: time, d: 0.42, r: 86 }); ltAoe(m.x, m.y, 86, dm * _stv('ltBoom'), '#ff9a4a', 0, m); } catch (e) { } LT.g = 0; }
+  function ltTrail(R, a) { LT.z.push({ x: P.x, y: P.y, R: R, a: a, until: time + 2, acc: 0.2 }); if (LT.z.length > 6) LT.z.shift(); }
+  function ltWave() {
+    const a = LT.ang, ux = Math.cos(a), uy = Math.sin(a) * 0.8, L = 900, dmg = shotAvg(DK.mul * 0.9, true); LT.fx.push({ k: 'wave', x: P.x, y: P.y - 22, a: Math.atan2(uy, ux), t: time, d: 0.45, L: L });
+    if (LT.g) return; LT.g = 1;
+    try {
+      for (const o of mons) {
+        if (o.dead || o.inv || o.hid) continue; const dx = o.x - P.x, dy = o.y - P.y, t = dx * ux + dy * uy, un = Math.hypot(ux, uy) || 1, tt = t / un; if (tt < 0 || tt > L) continue; const px = dx - ux / un * tt, py = dy - uy / un * tt; if (Math.hypot(px, py) > 46 + (o.boss ? 18 : 0)) continue;
+        o.hp -= dmg; o.hurtT = 0.12; try { ckLeech(dmg); } catch (e) { } try { if (OPT.dmg) pop(o.x, o.y - 44, String(Math.round(dmg)), '#e58bff', 0.6); } catch (e) { } if (o.hp <= 0) killMon(o);
+      }
+    } catch (e) { } LT.g = 0; try { fxShake(4, 0.18); } catch (e) { }
+  }
+  function ltTick(dt) {
+    if (village || !running) { if (LT.z.length) LT.z.length = 0; if (LT.fx.length) LT.fx.length = 0; return; }
+    if (!LT.pre) { LT.pre = 1; try { for (const n of ['ltfx_gust', 'ltfx_boom', 'ltfx_trail', 'ltfx_wave', 'mnfx_ring', 'mnfx_slam', 'mnfx_line', 'mnfx_dash', 'mnfx_summon', 'mnfx_claw']) fx2(n); } catch (e) { } }
+    for (let i = LT.z.length - 1; i >= 0; i--) {
+      const z = LT.z[i]; if (time >= z.until) { LT.z.splice(i, 1); continue; } z.acc -= dt; if (z.acc > 0) continue; z.acc = 0.4;
+      if (LT.g) continue; LT.g = 1;
+      try {
+        const dmg = shotAvg(_stv('ltTrail') || 0.3, true);
+        for (const o of mons) {
+          if (o.dead || o.inv || o.hid) continue; const dx = o.x - z.x, dy = (o.y - z.y) / 0.8, dd = Math.hypot(dx, dy); if (Math.abs(dd - z.R) > 34 + (o.boss ? 18 : 0)) continue; let da = Math.atan2(dy, dx) - z.a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; if (Math.abs(da) > 1.15) continue;
+          o.hp -= dmg; o.hurtT = 0.1; try { if (OPT.dmg) pop(o.x + rnd(-6, 6), o.y - 44, String(Math.round(dmg)), '#ff8a3a', 0.5); } catch (e) { } if (o.hp <= 0) killMon(o);
+        }
+      } catch (e) { } LT.g = 0;
+    }
+    for (let i = LT.fx.length - 1; i >= 0; i--) if (time - LT.fx[i].t > LT.fx[i].d) LT.fx.splice(i, 1);
+  }
+  function ltDrawG() {
+    if (village || !LT.z.length) return; const im = fx2('ltfx_trail');
+    for (const z of LT.z) {
+      const left = z.until - time, al = Math.min(1, left / 0.45) * (0.86 + 0.14 * Math.sin(time * 22 + z.a)); ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1, 0.8); ctx.rotate(z.a - 1.5708); ctx.globalAlpha = Math.max(0, al);
+      if (im) { const sc = z.R / 212; ctx.drawImage(im, -261 * sc, -135 * sc, 512 * sc, 512 * sc); } else { ctx.strokeStyle = 'rgba(255,120,30,.95)'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, z.R, 0.45, 2.69); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  function ltDrawTop() {
+    if (village) return;
+    for (const f of LT.fx) {
+      const u = Math.min(1, (time - f.t) / f.d); ctx.save();
+      if (f.k === 'gust') { const im = fx2('ltfx_gust'), s = f.r * 2.3 * (0.45 + 0.55 * Math.min(1, u * 2.2)); ctx.translate(f.x, f.y); ctx.scale(1, 0.8); ctx.rotate(-time * 9); ctx.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4); if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); else { ctx.strokeStyle = 'rgba(120,255,200,1)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, s / 2, 0, 5); ctx.stroke(); } }
+      else if (f.k === 'boom') { const im = fx2('ltfx_boom'), s = f.r * 2.5 * (0.4 + 0.7 * Math.min(1, u * 2.4)); ctx.translate(f.x, f.y); ctx.globalAlpha = u < 0.5 ? 1 : Math.max(0, 1 - (u - 0.5) / 0.5); if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); else { ctx.fillStyle = 'rgba(255,140,50,.9)'; ctx.beginPath(); ctx.arc(0, 0, s / 2, 0, 6.2832); ctx.fill(); } }
+      else if (f.k === 'wave') { const im = fx2('ltfx_wave'), w = 420, h = 176, x = u * (f.L - w * 0.5); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.globalAlpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3); if (im) ctx.drawImage(im, x - w * 0.5, -h / 2, w, h); else { ctx.strokeStyle = 'rgba(220,90,255,1)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(Math.max(0, x - 160), 0); ctx.lineTo(x + 160, 0); ctx.stroke(); } }
+      ctx.restore();
+    }
+    if (LT.claw > time) { const im = fx2('mnfx_claw'), u = 1 - (LT.claw - time) / 0.34; ctx.save(); ctx.translate(P.x, P.y - 30); ctx.globalAlpha = u < 0.5 ? 1 : Math.max(0, 1 - (u - 0.5) / 0.5); const s = 96 * (0.8 + 0.3 * u); if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore(); }
+  }
   let PHASEQ = [], LINGER = [];
   function bossEntry(m) { const A = m.def.acts && m.def.acts.entry; if (!A) return; m.state = 'rise'; m.actK = 'entry'; m.stT = 0; m.hitDone = true; m.spl = null; SND.mon(m, 'entry'); }
   function phaseLogic(dt) {
@@ -6215,6 +6516,8 @@ function hv(m,dt,d){
     if (RCB.inv > time || (P && P.hideT > time)) return;
     d *= rcIn() * deEarly();
     if ((gmmOn() && GMM.god) || (P.invul > 0 && !force) || over || P._vilDown) return;
+    LT.revT = time + 3;
+    if (!force && !tru && _att && !_att.rg && _stv('ltTouch')) d = Math.max(1, d * (1 - Math.min(0.8, _stv('ltTouch'))));
     if (tru) {
       SND.plr('dmg'); lastHurtAt = time; const ab = Math.min(P.mp, d); if (ab > 0) { P.mp -= ab; d -= ab; } P.hurt = 0.2;
       if (ab > 0) pop(P.x, P.y - 60 - (d > 0.01 ? 14 : 0), '-' + Math.round(ab), '#7fb8ff', 0.7);
@@ -6395,7 +6698,7 @@ function hv(m,dt,d){
       ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y)); ctx.scale(o.k, o.k); drawEff(o.act, tt, o.dir, 0, 0); ctx.restore();
     }
     for (const e of ents) {
-      if (e.p) { { const _ga = ctx.globalAlpha; if (P.hideT > time) ctx.globalAlpha = 0.38; if (!deFlyDraw()) drawPlayer(); ctx.globalAlpha = _ga; deDrawClones(P); dkDraw(P); ilMarkDraw(); ilDrawTop(P); } if (village && P.sayT > 0 && P.say) { const hp = playerHead(); drawBubble(hp.x, hp.y - 6, P.say); } continue; }
+      if (e.p) { { const _ga = ctx.globalAlpha; if (P.hideT > time) ctx.globalAlpha = 0.38; if (!deFlyDraw()) drawPlayer(); ctx.globalAlpha = _ga; deDrawClones(P); dkDraw(P); ilMarkDraw(); ilDrawTop(P); ltDrawTop(); } if (village && P.sayT > 0 && P.say) { const hp = playerHead(); drawBubble(hp.x, hp.y - 6, P.say); } continue; }
       if (e.va) { drawVillageAlt(e.va); if (isVillageRaid() && e.va.combat && !e.va.dead) { deDrawClones(e.va); dkDraw(e.va); ilDrawTop(e.va); } continue; }
       if (e.al) { drawAlly(e.al); if (!e.al.dead) { deDrawClones(e.al); dkDraw(e.al); ilDrawTop(e.al); } continue; }
       if (e.rm) { drawRemote(e.rm); continue; }
@@ -6407,6 +6710,7 @@ function hv(m,dt,d){
       // 菁英怪腳底光圈已移除（對不準、不好看）；菁英靠頭上名字顏色辨認
       const _madd = MADDG[def.gfx]; if (_madd) ctx.globalCompositeOperation = 'lighter';
       if (m.inv > 0) ctx.globalAlpha = 0.22;
+      if (!m.boss) { const _pz = dePzOn(m), _pf = _pz && dePzFilter(); if (_pz && !_pf) dePzGlow(m); }
       if (m.dead) {
         const act = a.death; if (!act) { if (_madd) ctx.globalCompositeOperation = 'source-over'; continue; }
         const t = m.deadT; const alpha = Math.max(0, 1 - Math.max(0, t - prep(act).total * TICK) / 700);
@@ -6476,7 +6780,7 @@ function hv(m,dt,d){
   }
   function pKind() { const pl = DATA.player; if (!pl.wmap) return null; const w = weaponIt(); return (w && pl.wmap[idef(w).type]) || null; }
   function playerAtkAct() {
-    const pl = DATA.player; if (window.__ck === 'mage' && pl.acts && pl.acts.spell) return pl.acts.spell;   // 法師：施法動作，不用法杖普攻
+    const pl = DATA.player; if ((window.__ck === 'mage' || window.__ck === 'ill') && pl.acts && pl.acts.spell) return pl.acts.spell;   // 法師／幻術師：施法動作
     if (pl.wmap) { const k = pKind(); return (k && pl.acts[k + '_attack']) || pl.acts.attack; } return pl.acts.bowattack;
   }
   function pActOf(n) { const pl = DATA.player, k = pKind(); return (k && pl.acts[k + '_' + n]) || pl.acts[n]; }
@@ -6507,12 +6811,13 @@ function hv(m,dt,d){
       return { r: bow ? 9 : 11, s: bow ? 'e' : 'c', p: dual ? WFX_FALLBACK.d : bow ? WFX_FALLBACK.b : WFX_FALLBACK.s };
     } catch (_) { return null; }
   }
-  function wfxLv() { try { if (!WFX.on || !pubOn()) return 0; const w = weaponIt(); return w ? (w.ench | 0) : 0; } catch (_) { return 0; } }
-  function wfxCol(l) { if (l >= 21) return '255,205,60'; const T = [[156, 216, 255, 34, 92, 255], [255, 150, 130, 255, 30, 20], [220, 160, 255, 150, 40, 255], [170, 255, 180, 20, 235, 70]][Math.max(0, (l - 5) >> 2)], u = ((l - 5) & 3) / 3; return Math.round(T[0] + (T[3] - T[0]) * u) + ',' + Math.round(T[1] + (T[4] - T[1]) * u) + ',' + Math.round(T[2] + (T[5] - T[2]) * u); }
+  let WFXLO = -1;
+  function wfxLv() { try { if (!WFX.on || !pubOn()) return 0; if (WFXLO >= 0) return WFXLO; const w = weaponIt(); return w ? (w.ench | 0) : 0; } catch (_) { return 0; } }
+  function wfxCol(l) { if (l >= 21) return '255,205,60'; const T = [[52, 120, 255, 10, 52, 255], [255, 104, 84, 255, 16, 6], [160, 84, 255, 116, 14, 255], [92, 246, 128, 4, 220, 48]][Math.max(0, (l - 5) >> 2)], u = ((l - 5) & 3) / 3; return Math.round(T[0] + (T[3] - T[0]) * u) + ',' + Math.round(T[1] + (T[4] - T[1]) * u) + ',' + Math.round(T[2] + (T[5] - T[2]) * u); }
   function wfxK(l) { return Math.min(1, .3 + (l - 5) * .044); }
   function wfxBaseOf(a, act) { if (act._wb !== undefined) return act._wb; let b = null; try { if (act !== a.walk && act !== a.idle && act !== a.attack && act !== a.damage && act !== a.death && act !== a.spell) { let key = ''; for (const k in a) if (a[k] === act) { key = k; break; } b = /walk$/.test(key) ? a.walk : /(idle|breath)$/.test(key) ? (a.idle || a.walk) : /attack$/.test(key) ? a.attack : /damage$/.test(key) ? (a.damage || a.idle) : null; } } catch (_) { b = null; } act._wb = b || null; return act._wb; }
   function wfxKey(gfx, a, act) { if (act._wk !== undefined) return act._wk; let r = null; try { let key = ''; for (const k in a) if (a[k] === act) { key = k; break; } act._kn = key; let ia = null; if (/^bow(walk|breath|attack|damage)$/.test(key)) ia = a.bowbreath; else { const pre = key.replace(/_(walk|idle|attack|damage)$/, ''); if (pre !== key) ia = a[pre + '_idle']; } if (ia && ia.seq && ia.seq.length) r = gfx + '|' + ia.seq[0][0]; } catch (_) { } act._wk = r; act._wt = /walk$/.test(act._kn || '') ? 'w' : /attack$/.test(act._kn || '') ? 'a' : ''; return r; }
-  function wfxBlob(x, y, r, col, al) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + col + ',' + al.toFixed(3) + ')'); g.addColorStop(.45, 'rgba(' + col + ',' + (al * .45).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+  function wfxBlob(x, y, r, col, al) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + col + ',' + al.toFixed(3) + ')'); g.addColorStop(.45, 'rgba(' + col + ',' + (al * .45).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); const _o = ctx.globalCompositeOperation; if (_o === 'lighter') { const _a = ctx.globalAlpha; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = _a * .55; ctx.fill(); ctx.globalAlpha = _a; ctx.globalCompositeOperation = _o; } ctx.fill(); }
   function wfxAura(x0, y0, x1, y1, L, R, col, ak, now) {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const nW = ak > .75 ? 3 : 2, K = 10;
     for (let j = 0; j < nW; j++) {
@@ -6521,21 +6826,108 @@ function hv(m,dt,d){
         const t = i / K; let x, y, dp;
         if (L >= 6) { const len = .45, u = ph * (1 + len) - len + len * t; if (u < 0 || u > 1.04) { ok = 0; continue; } const th = base + u * 5.2, o = Math.sin(th) * R * (.3 + .1 * j) * (.5 + .5 * Math.sin(Math.PI * Math.min(1, u + .08))); dp = Math.cos(th) * .5 + .5; x = x0 + (x1 - x0) * u - (y1 - y0) / L * o; y = y0 + (y1 - y0) * u + (x1 - x0) / L * o - dp * 1.5; }
         else { const u = ph * .7 + t * .5, th = base + u * 6.5; dp = Math.cos(th) * .5 + .5; x = x0 + Math.sin(th) * R * .5 * (1 - u * .35); y = y0 + R * .25 - u * R * 1.5 - dp * 1.5; }
-        if (ok) { const a = ak * fade * (.07 + .2 * dp) * Math.sin(Math.PI * t); if (a > .01) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.strokeStyle = 'rgba(' + col + ',' + a.toFixed(3) + ')'; ctx.lineWidth = 1.2 + 2.6 * dp; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + (a * .55).toFixed(3) + ')'; ctx.lineWidth = .5 + .9 * dp; ctx.stroke(); } }
+        if (ok) { const a = ak * fade * (.07 + .2 * dp) * Math.sin(Math.PI * t); if (a > .01) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); const _go = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(' + col + ',' + Math.min(1, a * 1.5).toFixed(3) + ')'; ctx.lineWidth = 1.2 + 2.6 * dp; ctx.stroke(); ctx.globalCompositeOperation = _go; ctx.strokeStyle = 'rgba(' + col + ',' + (a * .6).toFixed(3) + ')'; ctx.lineWidth = .6 + 1.2 * dp; ctx.stroke(); } }
         px = x; py = y; ok = 1;
       }
     }
   }
-  function wfxDraw(gfx, a, act, t, loop, dir, x, y) {
+  function wfx3B(x, y, r, col, a) { if (a <= .003 || r <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + col + ',' + Math.min(1, a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  function wfx3P(q, u) {
+    const t = q[0], n = (q.length - 1) >> 1;
+    if (t === 'B' && n >= 3) { const cx = 2 * q[3] - (q[1] + q[5]) / 2, cy = 2 * q[4] - (q[2] + q[6]) / 2, v = 1 - u; return [v * v * q[1] + 2 * v * u * cx + u * u * q[5], v * v * q[2] + 2 * v * u * cy + u * u * q[6]]; }
+    if (t === 'P' && n > 2) { let T = 0; for (let i = 1; i < n; i++)T += Math.hypot(q[1 + 2 * i] - q[2 * i - 1], q[2 + 2 * i] - q[2 * i]); T *= u; let s = 0; for (let i = 1; i < n; i++) { const ax = q[2 * i - 1], ay = q[2 * i], bx = q[1 + 2 * i], by = q[2 + 2 * i], l = Math.hypot(bx - ax, by - ay); if (s + l >= T || i === n - 1) { const k = l ? Math.min(1, (T - s) / l) : 0; return [ax + (bx - ax) * k, ay + (by - ay) * k]; } s += l; } }
+    const e = q.length - 2; return [q[1] + (q[e] - q[1]) * u, q[2] + (q[e + 1] - q[2]) * u];
+  }
+  function wfx3(v, D, x, y, l) {
+    const col = wfxCol(l), kk = wfxK(l), tm = performance.now(), R = (D.r || 6) * (.85 + .25 * kk), A = .7 + .45 * kk, W3 = '255,255,255', pk = D.pk, fl = D.f;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const q of v) {
+      if (!q || q.length < 3) continue; const t = q[0], n = (q.length - 1) >> 1;
+      if (t === 'C') { const k = (.85 + .15 * Math.sin(tm / 260)) * A; wfx3B(x + q[1], y + q[2], R * 2.1, col, .55 * k); wfx3B(x + q[1], y + q[2], R * .9, W3, .35 * k); continue; }
+      if (t === 'F') { const px = x + q[1], py = y + q[2]; wfx3B(px, py, R * 1.3, col, .5 * A); wfx3B(px, py, R * .6, W3, .3 * A); for (let i = 0; i < 5; i++) { const ph = (tm / 700 + i / 5) % 1; wfx3B(px + Math.sin(tm / 230 + i * 2.1) * R * .35 * ph, py - ph * R * 3.2, R * (1.05 - .6 * ph), col, .42 * (1 - ph) * A); } continue; }
+      if (n < 2 || (t === 'B' && n < 3)) continue;
+      if (!WFXP) WFXP = [x + q[1], y + q[2], x + q[q.length - 2], y + q[q.length - 1], R * 1.6];
+      let len = 0; if (t === 'P') { for (let i = 1; i < n; i++)len += Math.hypot(q[1 + 2 * i] - q[2 * i - 1], q[2 + 2 * i] - q[2 * i]); } else len = Math.hypot(q[q.length - 2] - q[1], q[q.length - 1] - q[2]) * (t === 'B' ? 1.15 : 1);
+      const N = Math.max(6, Math.round(len / 1.5)), W = t === 'E' ? 1.9 : 1;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, p = wfx3P(q, u), b = pk === 'even' ? .8 : pk === 'mid' ? 1 - .72 * Math.abs(2 * u - 1) : pk === 'end' ? .32 + .68 * u : 1 - .68 * u;
+        let sx = 0; if (fl !== 'none') { const ph = tm / 900, vv = Math.abs(2 * u - 1); let z = fl === 'out' ? vv * 1.4 - ph : fl === 'in' ? vv * 1.4 + ph : fl === 'back' ? u * 1.4 + ph : u * 1.4 - ph; z -= Math.floor(z); sx = Math.pow(1 - z, 3); }
+        const k = b * (.62 + .75 * sx) * A; wfx3B(x + p[0], y + p[1], R * W * (.75 + .45 * b), col, .2 * k); wfx3B(x + p[0], y + p[1], Math.max(1.2, R * W * .3), W3, .26 * k);
+      }
+    }
+    ctx.restore();
+  }
+  let WFXP = null, WFXPH = 0;
+  function wfxDraw(gfx, a, act, t, loop, dir, x, y) { WFXP = null; wfxDraw0(gfx, a, act, t, loop, dir, x, y); if (WFXP) { try { wfxTier(WFXP, x, y, wfxLv()); } catch (_) { } WFXP = null; } }
+  function wfxRn(a, b) { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
+  const WLT = {};
+  function wfxTint(n, col) {
+    const k = n + '|' + col; if (WLT[k]) return WLT[k]; const im = fx2(n); if (!im || !im.width) return null;
+    try {
+      const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, w, h);
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const g2 = c2.getContext('2d'); g2.drawImage(im, 0, 0); g2.globalCompositeOperation = 'destination-in'; g2.drawImage(im, 0, 0); g2.drawImage(im, 0, 0); g2.drawImage(im, 0, 0); g2.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = .5; g.drawImage(c2, 0, 0); WLT[k] = c; return c;
+    } catch (_) { return null; }
+  }
+  function wfxTier(B, x, y, l) {
+    if (l < 9) return; const now = performance.now() / 1000, col = wfxCol(l), W = '255,255,255', R = B[4] || 8;
+    let bx = B[0], by = B[1], tx = B[2], ty = B[3]; if (Math.hypot(bx - x, by - (y - 26)) > Math.hypot(tx - x, ty - (y - 26))) { const a = bx, b = by; bx = tx; by = ty; tx = a; ty = b; }
+    const L = Math.hypot(tx - bx, ty - by) || 1, ux = (tx - bx) / L, uy = (ty - by) / L, nx = -uy, ny = ux;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (l >= 21) {
+      const gx = bx + ux * Math.min(3, L * .1), gy = by + uy * Math.min(3, L * .1), rg = fx2('wg_ring'), st = fx2('wg_star'), pu = .9 + .1 * Math.sin(now * 3.1); ctx.globalCompositeOperation = 'lighter';
+      if (rg && rg.width) { const S = 38; ctx.save(); ctx.translate(gx, gy); ctx.scale(1, .8); ctx.rotate(now * .5); ctx.globalAlpha = .8; ctx.drawImage(rg, -S / 2, -S / 2, S, S); ctx.restore(); }
+      if (st && st.width) { const S = 50 * pu; ctx.globalAlpha = 1; ctx.drawImage(st, gx - S / 2, gy - S / 2, S, S); const tw = Math.max(0, Math.sin(now * 1.7)); if (tw > .6) { const S2 = S * (1 + .5 * (tw - .6) / .4); ctx.globalAlpha = (tw - .6) / .4 * .7; ctx.drawImage(st, gx - S2 / 2, gy - S2 / 2, S2, S2); } }
+      ctx.globalAlpha = 1; for (let i = 0; i < 7; i++) { const ph = (now * .38 + i / 7) % 1, cy = Math.floor(now * .38 + i / 7), u0 = wfxRn(cy, i + 71), px = bx + ux * L * u0 + (wfxRn(cy, i + 73) - .5) * 16 + Math.sin(now * 2 + i) * 2, py = by + uy * L * u0 - ph * 26 + 4, a = Math.sin(Math.PI * ph); wfx3B(px, py, 1.9, '255,236,170', .95 * a); wfx3B(px, py, 4.5, '255,200,70', .3 * a); }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const wind = l >= 17 || l < 13;
+    if (wind) { const st = l >= 21 ? 1 : l >= 17 ? .9 : .55 + .15 * (l - 9) / 3, sp = l >= 17 ? 3.1 : 2.3; wfxAura(bx, by, tx, ty, Math.max(L, 6), R * 1.35, col, st, now * sp + 3.7); wfxAura(bx, by, tx, ty, Math.max(L, 6), R * 1.9, col, st * .8, now * sp * .8 + 9.1); if (l >= 17) wfxAura(bx, by, tx, ty, Math.max(L, 6), R * 2.4, col, st * .6, now * sp * 1.25 + 1.3); }
+    if (l >= 13) {
+      const lc = l >= 21 ? '255,214,96' : l >= 17 ? '96,255,140' : '178,104,255', sl = Math.floor(now / .085);
+      for (let j = 0; j < (l >= 17 ? 2 : 1); j++) { if (wfxRn(sl, j * 5 + l) < .42) continue; const im = l >= 21 ? fx2('wg_s' + (1 + Math.floor(wfxRn(sl, j + 7) * 2))) : wfxTint('wl_s' + [1, 4, 5][Math.floor(wfxRn(sl, j + 7) * 3)], lc); if (!im || !im.width) continue; const u0 = wfxRn(sl, j + 11), S = (15 + 11 * wfxRn(sl, j + 17)) * (l >= 21 ? 1.2 : l >= 17 ? 1.1 : 1), px = bx + ux * L * u0 + nx * (wfxRn(sl, j + 19) - .5) * 5, py = by + uy * L * u0 + ny * (wfxRn(sl, j + 19) - .5) * 5; ctx.save(); ctx.translate(px, py); ctx.rotate(wfxRn(sl, j + 23) * 6.2832); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .8; ctx.drawImage(im, -S / 2, -S / 2, S, S); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5; ctx.drawImage(im, -S / 2, -S / 2, S, S); ctx.restore(); }
+      const G0 = l >= 21, per = G0 ? 1.05 : l >= 17 ? 1.0 : 1.4, nB = G0 ? 4 : 1, tt = now + WFXPH, n = Math.floor(tt / per), off = wfxRn(n, l) * per * .2, te = tt - n * per - off;
+      const a0 = wfxRn(n, 41) * 6.2832;
+      for (let j = 0; j < nB; j++) {
+        if (G0 && j === 3 && wfxRn(n, 97) < .55) continue; if (G0 && j === 2 && wfxRn(n, 98) < .15) continue;
+        const t = te - (G0 ? j * .04 : 0); if (t < 0) continue;
+        const ga = G0 ? a0 + j * (1.45 + .35 * wfxRn(n, j + 42)) : a0, gr = (G0 ? 26 : 22) + 18 * wfxRn(n, j + 43), gx = (x + bx) / 2 + Math.cos(ga) * gr, gy = y + 2 + Math.sin(ga) * gr * .5;
+        const uo = .82 + wfxRn(n, j + 31) * .18, ox = bx + ux * L * uo, oy = by + uy * L * uo;
+        if (t <= .3) {
+          const u = t / .3, fl = Math.floor(t / .06), al = (u < .4 ? 1 : Math.pow(1 - (u - .4) / .6, 2)) * (fl % 2 ? .75 : 1), bi = 1 + Math.floor(wfxRn(n, j + 29) * 5), im = G0 ? fx2('wg_k' + bi) : wfxTint('wl_k' + bi, lc);
+          if (im && im.width) {
+            const M = (G0 ? WGK : WLK)[bi - 1], vx = M[2] - M[0], vy = M[3] - M[1], vl = Math.hypot(vx, vy), dx = gx - ox, dy = gy - oy, dl = Math.hypot(dx, dy) || 1, sc = dl / vl, fx = wfxRn(n, j + 47) < .5 ? -1 : 1, ang = Math.atan2(dy, dx) - Math.atan2(vy, vx * fx);
+            ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang); ctx.scale(sc * fx * 1.75, sc); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.max(0, al); ctx.drawImage(im, -M[0], -M[1]); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, al); ctx.drawImage(im, -M[0], -M[1]); ctx.restore(); ctx.globalAlpha = 1; wfx3B(ox, oy, 6, lc, .7 * al); wfx3B(ox, oy, 2.6, W, .9 * al);
+            if (u < .25) wfx3B(gx, gy, 9, lc, .6 * (1 - u / .25));
+          }
+        }
+        if (G0) {
+          const tr = t - .05; if (tr >= 0 && tr <= .8) { const rg = fx2('wg_r' + (1 + Math.floor(wfxRn(n, j + 61) * 3))); if (rg && rg.width) { const ur = tr / .8, S = 15 + 4 * wfxRn(n, j + 63), ra = ur < .15 ? ur / .15 : Math.pow(1 - (ur - .15) / .85, 1.3); ctx.save(); ctx.translate(gx, gy); ctx.scale(1, .55); ctx.rotate(wfxRn(n, j + 67) * 6.2832); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ra * .9; ctx.drawImage(rg, -S / 2, -S / 2, S, S); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ra * (ur < .3 ? 1 : .5); ctx.drawImage(rg, -S / 2, -S / 2, S, S); ctx.restore(); ctx.globalAlpha = 1; } }
+          for (let q = 0; q < 3; q++) {
+            const ts = t - .1 - q * .07, ds = .2; if (ts < 0 || ts > ds) continue; if (q === 2 && wfxRn(n, j * 7 + q + 71) < .4) continue; const ji = 1 + Math.floor(wfxRn(n, j * 7 + q + 73) * 4), sp = fx2('wg_j' + ji); if (!sp || !sp.width) continue; const us = ts / ds, qa = wfxRn(n, j * 7 + q + 79) * 6.2832, sx = gx + Math.cos(qa) * 6.3, sy = gy + Math.sin(qa) * 3.5, S = 13 + 5 * wfxRn(n, j * 7 + q + 83), gw = Math.min(1, us * 3.5), J = WGJ[ji - 1], k = S / 128, mf = wfxRn(n, j * 7 + q + 89) < .5 ? -1 : 1;
+            ctx.save(); ctx.translate(sx, sy); ctx.rotate((wfxRn(n, j * 7 + q + 91) - .5) * .7); ctx.scale(k * mf, k * (.35 + .65 * gw)); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = us < .6 ? 1 : 1 - (us - .6) / .4; ctx.drawImage(sp, -J[0], -J[1]); ctx.restore(); ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+  }
+  const WGK = [[158.3, 38.3, 159.8, 267.7], [148.7, 34.7, 143.4, 258.0], [169.7, 37.4, 159.2, 264.4], [152.7, 37.8, 230.6, 264.4], [163.1, 34.6, 62.6, 264.1]], WLK = [[159.4, 43.4, 122.5, 276.1], [157.2, 38.7, 157.8, 269.0], [139.1, 37.0, 221.4, 264.4], [162.4, 40.2, 80.9, 265.4], [158.3, 43.3, 160.3, 270.7]], WGJ = [[85.5, 121.5], [28.9, 121.5], [66.3, 121.4], [64.2, 121]];
+  function wfxDraw0(gfx, a, act, t, loop, dir, x, y) {
     try {
       const l = wfxLv(); if (l < 5 || !act || !a) return; if (!wfxBaseOf(a, act)) return; const key = wfxKey(gfx, a, act); if (!key) return; const D = wfxGet(key); if (!D) return; let p = null;
       const s = frameOf(act, t, loop), file = s[0] + dir, m = META[gfx] && META[gfx][file];
       if (m && (act.name.startsWith('walk') || act.name === 'bowwalk' || act.name === 'move')) { if (act.wc) { const w = act.wc[dir], ix = act.items.indexOf(s); if (w && ix >= 0) { x += w[ix][0]; y += w[ix][1]; } } else if (m.frames > 1) { const k = Math.min(s[1], m.frames - 1) / m.frames; x -= WSTEP[dir][0] * k; y -= WSTEP[dir][1] * k; } }
+      if (D.v === 3) { const F3 = act._wt ? D[act._wt.toUpperCase()] : null, f3 = F3 ? F3[dir] : null; if (!f3) return; const v3 = f3[s[0] + ':' + Math.min(s[1] | 0, (m ? m.frames : 1) - 1)]; if (v3) wfx3(v3, D, x, y, l); return; }
       {
         const FT = act._wt ? D[act._wt] : null, fd = FT ? FT[dir] : null; if (fd === 0) return; if (fd) p = fd[s[0] + ':' + Math.min(s[1] | 0, (m ? m.frames : 1) - 1)] || null;
         if (!p) { p = D.p && D.p[dir]; if (!p) return; const E = D.S, r0 = E && E[s[0]], r1 = r0 && r0[dir]; if (r1 && r1.length >= 2) { const fi = Math.min(s[1] | 0, (r1.length >> 1) - 1) * 2; x += r1[fi]; y += r1[fi + 1]; } }
       }
-      const col = wfxCol(l), k = wfxK(l), now = performance.now() / 1000, pul = .82 + .18 * Math.sin(now * (l >= 9 ? 7 : 4.5)), sh = D.s || 'c', md = D.m, R = (D.r || 13) * (.6 + .6 * k), al = Math.min(1, (.4 + .5 * k) * pul);
+      const col = wfxCol(l), k = wfxK(l), now = performance.now() / 1000, pul = .82 + .18 * Math.sin(now * (l >= 9 ? 7 : 4.5)), sh = D.s || 'c', md = D.m, R = (D.r || 13) * (.6 + .6 * k), al = Math.min(1, (.4 + .5 * k) * pul), W = '255,255,255';
+      if (sh === 'b' && p.length >= 4) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const tr = () => { ctx.beginPath(); ctx.moveTo(x + p[0], y + p[1]); for (let i = 2; i + 1 < p.length; i += 2)ctx.lineTo(x + p[i], y + p[i + 1]); };
+        for (let i = 0; i < 14; i++) { const u = i / 13; tr(); ctx.strokeStyle = 'rgba(' + col + ',' + Math.min(1, al * (.022 + .085 * u * u)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1.5, R * 1.9 * Math.pow(1 - u, 1.5) + 1.5); ctx.stroke(); } tr(); ctx.strokeStyle = 'rgba(' + W + ',' + Math.min(1, al * .85).toFixed(3) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+        { const ex = p[p.length - 2] - p[0], ey = p[p.length - 1] - p[1]; wfxAura(x + p[0], y + p[1], x + p[0] + ex, y + p[1] + ey, Math.hypot(ex, ey), R, col, l >= 21 ? 1 : (.45 + .55 * ((l - 5) & 3) / 3) * (.6 + .4 * k), now); } ctx.restore(); WFXP = [x + p[0], y + p[1], x + p[p.length - 2], y + p[p.length - 1], R]; return;
+      }
       const segs = []; let sh2 = sh === 'p' ? 'l' : sh, isP = 0; if (md !== 'd' && p.length > 4) { isP = 1; if (sh2 === 'c') sh2 = 'l'; for (let i = 0; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3]]); } else if (p.length === 8) { for (let i = 0; i < 8; i += 4) if (p[i] !== null && p[i] !== undefined) segs.push(sh === 'c' ? [(p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2, (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2] : [p[i], p[i + 1], p[i + 2], p[i + 3]]); } else if (md !== 'd' && p.length === 4) { if (sh === 'c') segs.push([(p[0] + p[2]) / 2, (p[1] + p[3]) / 2, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2]); else segs.push(p); } else for (let i = 0; i < p.length; i += 2) segs.push([p[i], p[i + 1], p[i], p[i + 1]]);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const q of segs) {
@@ -6549,7 +6941,7 @@ function hv(m,dt,d){
         if (!isP) wfxAura(x + q[0], y + q[1], x + q[2], y + q[3], L, R, col, l >= 21 ? 1 : (.45 + .55 * ((l - 5) & 3) / 3) * (.6 + .4 * k), now);
       }
       if (isP && p.length >= 4) { const ex = p[p.length - 2] - p[0], ey = p[p.length - 1] - p[1]; wfxAura(x + p[0], y + p[1], x + p[0] + ex, y + p[1] + ey, Math.hypot(ex, ey), R, col, l >= 21 ? 1 : (.45 + .55 * ((l - 5) & 3) / 3) * (.6 + .4 * k), now); }
-      ctx.restore();
+      ctx.restore(); if (segs.length) { const s0 = segs[0], s1 = segs[segs.length - 1]; WFXP = [x + s0[0], y + s0[1], x + s1[2], y + s1[3], R]; }
     } catch (_) { }
   }
   function drawPlayer() {
@@ -8387,7 +8779,13 @@ function hv(m,dt,d){
     40016: '二段加速：施法速度 ×1.33，持續 5 分鐘\n可以和自我加速藥水疊加\n限法師、幻術師',
     40068: '二段加速：射擊速度 ×1.15，持續 8 分鐘\n可以和自我加速藥水疊加\n限妖精',
     40089: '戰局內死亡時自動消耗一張\n立刻以半條血復活（一次）',
+    240074: '帶著詛咒的防具卷軸\n可能一次 +2，也可能倒退、沒有變化，或讓裝備直接消失\n只能用在還沒超過安定值的防具\n不會扣到 +0 以下',
+    240087: '帶著詛咒的武器卷軸\n可能一次 +2，也可能倒退、沒有變化，或讓裝備直接消失\n只能用在還沒超過安定值的武器\n不會扣到 +0 以下',
+    340074: '管理員專用\n對防具使用必定 +1（可直衝上限）',
+    340087: '管理員專用\n對武器使用必定 +1（可直衝上限）',
     40074: '強化防具用的卷軸\n在背包對防具使用', 40087: '強化武器用的卷軸\n在背包對武器使用',
+    140087: '強化武器用的祝福卷軸\n未達安定值時隨機 +1～+3\n超過安定值後成功率比一般卷軸高（×1.5 倍，上限 +21）\n在背包對武器使用',
+    140074: '強化防具用的祝福卷軸\n未達安定值時隨機 +1～+3\n超過安定值後成功率比一般卷軸高（×1.5 倍，上限 +10）\n在背包對防具使用',
     40056: '遊戲裡沒有飽食度，吃了沒有效果\n可以賣給歐比換金幣', 40065: '情人節禮物，可以賣錢',
     40001: '材料／雜物，可賣錢', 40002: '材料／雜物，可賣錢', 40003: '材料／雜物，可賣錢', 40315: '雜物，可賣錢', 40317: '雜物，可賣錢', 41160: '雜物，可賣錢',
     40738: '投擲用的飛刀', 40740: '投擲用的飛刀', 40743: '弓的箭矢，射擊時自動消耗', 40744: '弓的箭矢，射擊時自動消耗', 40745: '弓的箭矢', 40746: '弓的箭矢，射擊時自動消耗',
@@ -8849,7 +9247,7 @@ function hv(m,dt,d){
           add(141, 149, '10913', 63, 13);
           chk(148, 172, '顯示怪物血條', 'hpbars'); chk(326, 172, '顯示傷害數字', 'dmg');
           chk(148, 194, '顯示 Miss', 'miss'); chk(326, 194, '掉落物飄字', 'lootpop'); chk(148, 216, '顯示怪物名稱', 'names');
-          lab(148, 52, '歡迎使用天堂倖存者v1.0', "#978670"); lab(148, 72, '左邊的分頁可以調整介面、遊戲與查看快捷鍵。');
+          lab(148, 52, '歡迎使用天堂倖存者 Beta 1.5', "#978670"); lab(148, 72, '左邊的分頁可以調整介面、遊戲與查看快捷鍵。');
           lab(148, 92, '快捷格 F5～F12（藥水、卷軸、道具）；1～4 對應前四格。');
         } else if (w.tab === 'app') {
           add(139, 35, '10825', 46, 13); lab(159, 73, '介面縮放');
@@ -9641,7 +10039,7 @@ function hv(m,dt,d){
     { id: 99999, name: "傳送測試員", gfx: 2115, x: 33416, y: 32797, kind: 'tp', talk: "測試用：想去奇岩哪一層，我直接送你過去。" },
     { id: 60008, name: "倉庫管理員 諾丁", gfx: 10669, x: 33422, y: 32797, kind: 'wh', talk: "歡迎來到奇岩村。" },
     { id: 70033, name: "雜貨商 莫瑞塔", gfx: 1307, x: 33425, y: 32797, kind: 'shop', talk: "歡迎來到奇岩村。", shop: [[40010, 555], [40011, 3000], [40012, 9000], [40013, 3000], [40018, 56925], [40015, 4500], [40014, 12000], [40016, 9000], [40089, 30000], [40079, 30000], [40074, 85000], [40087, 150000], [49100, 10000], [49500, 10000000]] },
-    { id: 70039, name: "武器商 溫諾", gfx: 1208, x: 33428, y: 32797, kind: 'shop', talk: "歡迎來到奇岩村。", shop: [[23, 10000], [128, 10000], [152, 10000], [172, 10000], [24, 110], [96, 88], [31, 3300]] },
+    { id: 70039, name: "武器商 溫諾", gfx: 1208, x: 33428, y: 32797, kind: 'shop', talk: "歡迎來到奇岩村。", shop: [[23, 10000], [128, 10000], [152, 10000], [172, 10000], [272, 10000], [24, 110], [96, 88], [31, 3300]] },
     { id: 70838, name: "娜魯帕", gfx: 895, x: 33431, y: 32797, kind: 'craft', talk: "需要什麼東西？把材料帶來，我幫你做。" },
     { id: 70901, name: "血盟創辦人", gfx: 2115, x: 33434, y: 32797, kind: 'clan', talk: "一個人走不遠。創立自己的血盟，或加入一個已經存在的血盟，和盟友一起變強吧。" },
     { id: 70902, name: "拍賣場管理員", gfx: 1307, x: 33437, y: 32797, kind: 'auc', talk: "想把用不到的東西賣給其他冒險者嗎？上架免費，賣出後收取 10% 手續費（由賣方支付），買東西只要金幣。" },
@@ -10820,7 +11218,7 @@ function hv(m,dt,d){
   }
   function gmScroll(n) {
     const rows = [];
-    for (const id of [90087, 90074]) for (const q of [10, 99]) rows.push({ icon: id, name: ITEMS[id].name, info: '拿 ' + q + ' 張', fn: () => { if (gmGive(id, q)) { saveSave(); addChat('【測試】拿到 ' + ITEMS[id].name + ' ×' + q, 'loot'); } gmScroll(n); } });
+    for (const id of [90087, 90074, 340087, 340074]) for (const q of [10, 99]) rows.push({ icon: id, name: ITEMS[id].name, info: '拿 ' + q + ' 張', fn: () => { if (gmGive(id, q)) { saveSave(); addChat('【測試】拿到 ' + ITEMS[id].name + ' ×' + q, 'loot'); } gmScroll(n); } });
     listWin({ id: 'gmscr', title: n.name + '：金色必成功卷軸', rows, total: '點卷軸再點裝備，必成功 +1', hint: '' });
   }
   // ---- 戰局傳送師：用你的地區圖當按鈕（6002 說話之島、6008 古魯丁、6009 風木、6014 奇岩、6015 限時地窟；龍之谷外圍沒有圖，用文字按鈕） ----
@@ -11024,8 +11422,9 @@ function hv(m,dt,d){
       const upd = () => { const l = evLeft(); cd.textContent = l ? '限時活動開放進入中　倒數 ' + l + '（進塔後每次最多打 2 小時）' : '目前沒有進行中的限時活動'; const bt = [...B.querySelectorAll('.dgo')].find(x => x.textContent.indexOf('進入無限刷怪塔') === 0); if (bt) bt.textContent = '進入無限刷怪塔（' + (l ? '開放剩 ' + l : '限時活動') + '，每次最多 2 小時）'; };
       upd(); const iv = setInterval(() => { if (!cd.isConnected || $id('npcdlg').classList.contains('hidden')) { clearInterval(iv); return; } upd(); }, 1000);
     }
-    const opts = (NPCOPTS[n.kind] || []).concat([['離開', () => npcClose()]]);
+    const opts = (NPCOPTS[n.kind] || []).concat(n.id === 70039 ? [['刪除道具', n => shopDel(n)]] : []).concat([['離開', () => npcClose()]]);
     for (const [t, fn] of opts) { const o = document.createElement('div'); o.className = 'dgo'; o.textContent = t; o.onclick = () => { $id('npcdlg').classList.add('hidden'); fn(n); }; B.appendChild(o); }
+    try { const _d = $id('npcdlg'); if (!$id('dgWideCss')) { const st = document.createElement('style'); st.id = 'dgWideCss'; st.textContent = '#npcdlg.dgwide{width:400px!important;height:420px!important;background-size:100% 100%!important}#npcdlg.dgwide .dgo{display:table!important;white-space:nowrap;margin:4px 0!important}'; document.head.appendChild(st); } _d.classList.toggle('dgwide', opts.length >= 5); } catch (e) { }
     $id('npcdlg').classList.remove('hidden');
   }
   const LBTAB = [['lv', '永久等級', v => 'Lv.' + v], ['k', '擊殺怪物', v => v.toLocaleString() + ' 隻'], ['b', '擊殺首領', v => v.toLocaleString() + ' 次'], ['e', '擊殺菁英', v => v.toLocaleString() + ' 隻'], ['bs', '無限刷怪塔存活', v => { const m = Math.floor(v / 60), h = Math.floor(m / 60); return h > 0 ? h + ' 小時 ' + (m % 60) + ' 分' : m + ' 分 ' + (v % 60) + ' 秒'; }]];
@@ -11770,6 +12169,24 @@ function hv(m,dt,d){
     if (!rows.length) rows.push({ name: '（沒有可賣的東西）', off: 1 });
     listWin({ id: 'sell', title: n.name + '：賣出', rows, total: goldTxt(), hint: '點一下賣掉整疊' });
   }
+  function shopDel(n) {
+    const rows = []; for (const it of inv.slice()) {
+      if (it.eq || it.lk || it.id === 40308) continue; const d = idef(it); if (!d) continue;
+      rows.push({
+        icon: it.id, name: iname(it), info: (it.n > 1 ? '×' + it.n + '　' : '') + '點一下選擇', tip: tipOf(it), fn: () => {
+          const gear = d.kind !== 'etc', q = gear ? 1 : (it.n || 1), nm = iname(it) + (q > 1 ? ' ×' + q : '');
+          const _go = () => {
+            if (SRV()) { srvDo('shopDel', gear ? { id: it.id, ench: it.ench || 0, u: it.u } : { id: it.id, n: q }, () => { addChat('已刪除 ' + nm, 'sys'); shopDel(n); }, () => shopDel(n)); return; }
+            const ix = inv.indexOf(it); if (ix >= 0 && !it.eq && !it.lk) { inv.splice(ix, 1); invDirty = true; saveSave(); addChat('已刪除 ' + nm, 'sys'); } shopDel(n);
+          };
+          mkForm('確定刪除？', '<b style="color:#ffe9b0">' + nm + '</b><br><span style="color:#ff8a7a">刪除後會永遠消失，拿不回來，也不會補償。</span>' + (gear && it.ench > 0 ? '<br><span style="color:#ff8a7a">注意：這是強化過的裝備（+' + it.ench + '）。</span>' : '') + (q > 1 ? '<br>整疊 ' + q + ' 個會一起刪除。' : '') + '<br>' + mkBtn('確定刪除', '__delOk()') + mkBtn('取消', '__delNo()'));
+          window.__delOk = () => { window.__delOk = () => { }; _go(); }; window.__delNo = () => shopDel(n);
+        }
+      });
+    }
+    if (!rows.length) rows.push({ name: '（背包裡沒有可以刪除的東西）', off: 1 });
+    listWin({ id: 'del', title: n.name + '：刪除道具', rows, total: '裝備中、已上鎖的不會列出', hint: '點一下選擇，確認後才會刪除' });
+  }
   // ---- 升級基礎 ----
   function renderUp(n) {
     const rows = UPG.map(u => {
@@ -12008,7 +12425,7 @@ function hv(m,dt,d){
       if (window.loadAnta && ST.mapId >= 35 && ST.mapId <= 37) loadAnta();
       setMap(ST.mapId); inBattle = false; battleT = 0; SND.music(mapMusic(ST.mapId));
       const mi = window.MAPS && MAPS[ST.mapId];
-      const sp = ST.mapId === 0 ? { x: (START_GX + START_GY) * 24 + MOX + 24, y: (START_GY - START_GX) * 12 + MOY + 12 } : (ST.spawn && mi && mi.sx != null) ? cellToXY(ST.spawn[0] - mi.sx, ST.spawn[1] - mi.sy) : openSpot();
+      const sp = stageSpawn(ST, mi);
       if (Number.isFinite(snap.px) && Number.isFinite(snap.py) && walkable(snap.px, snap.py)) {
         P.x = snap.px; P.y = snap.py;
       } else {
@@ -12989,6 +13406,8 @@ function hv(m,dt,d){
           + '<span class="gmm-btn y" data-sub="gmScr">原版必成功卷選單</span>'
           + '<span class="gmm-btn g" data-give="90087" data-q="50">必成武卷 ×50</span>'
           + '<span class="gmm-btn g" data-give="90074" data-q="50">必成防卷 ×50</span>'
+          + '<span class="gmm-btn y" data-give="340087" data-q="50">[GM]武卷 ×50</span>'
+          + '<span class="gmm-btn y" data-give="340074" data-q="50">[GM]防卷 ×50</span>'
           + '<span class="gmm-btn b" data-give="40737" data-q="10">寶箱 ×10</span>'
           + '<span class="gmm-btn b" data-give="49099" data-q="10">首領箱 ×10</span>'
           + '<span class="gmm-btn b" data-give="40018" data-q="20">濃縮終極體力回復劑 ×20</span>'
@@ -13001,7 +13420,7 @@ function hv(m,dt,d){
           for (let idx = 0; idx < inv.length; idx++) {
             const it = inv[idx], d = ITEMS[it.id]; if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) continue;
             const curE = it.ench | 0;
-            h += '<div class="gmm-it"><img src="' + GH_ASSETS + 'icons/' + it.id + '.png" onerror="this.style.visibility=\'hidden\'"><div class="gmm-it-inf"><div class="gmm-it-nm">' + (curE ? '+' + curE + ' ' : '') + esc(d.name) + (it.eq ? ' <span style="color:#7fe08a">[穿戴中]</span>' : '') + '</div><div class="gmm-it-sb">安定 +' + Math.max(0, d.safe | 0) + '</div></div>'
+            h += '<div class="gmm-it"><img src="' + GH_ASSETS + 'icons/' + ICF(it.id) + '.png" onerror="this.style.visibility=\'hidden\'"><div class="gmm-it-inf"><div class="gmm-it-nm">' + (curE ? '+' + curE + ' ' : '') + esc(d.name) + (it.eq ? ' <span style="color:#7fe08a">[穿戴中]</span>' : '') + '</div><div class="gmm-it-sb">安定 +' + Math.max(0, d.safe | 0) + '</div></div>'
               + '<span class="gmm-btn" data-ench="' + idx + '" data-to="' + (curE + 1) + '">+1</span>'
               + '<span class="gmm-btn b" data-ench="' + idx + '" data-to="7">+7</span>'
               + '<span class="gmm-btn y" data-ench="' + idx + '" data-to="15">+15</span>'
@@ -13133,7 +13552,7 @@ function hv(m,dt,d){
       let h = '';
       for (const d of lim) {
         const sub = (d.kind === 'weapon' ? '武器 傷' + d.dmgS + '/' + d.dmgL : (d.kind === 'armor' ? '防具 AC' + d.ac : (d.type || d.kind || '道具'))) + ' · ID:' + d.id;
-        h += '<div class="gmm-it"><img src="' + GH_ASSETS + 'icons/' + d.id + '.png" onerror="this.style.visibility=\'hidden\'"><div class="gmm-it-inf"><div class="gmm-it-nm">' + esc(d.name) + '</div><div class="gmm-it-sb">' + esc(sub) + '</div></div>'
+        h += '<div class="gmm-it"><img src="' + GH_ASSETS + 'icons/' + ICF(d.id) + '.png" onerror="this.style.visibility=\'hidden\'"><div class="gmm-it-inf"><div class="gmm-it-nm">' + esc(d.name) + '</div><div class="gmm-it-sb">' + esc(sub) + '</div></div>'
           + '<span class="gmm-btn" data-give="' + d.id + '" data-q="1">+1</span>'
           + '<span class="gmm-btn g" data-give="' + d.id + '" data-q="10">+10</span>'
           + '<span class="gmm-btn y" data-give="' + d.id + '" data-q="99">+99</span></div>';
