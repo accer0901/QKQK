@@ -259770,21 +259770,19 @@
     "id": "dragon_carnival",
     "title": "🐉【屠龍慶典備戰】",
     "desc": "屠龍風潮帶動戰備需求，武器防具與寶石溫和上揚！",
-    "source": "台股 39,395.28 (-3.83% · 12/7) · 美股 7,297.07 (-1.47% · 12/4) (大盤輔 -18.2%) ｜ ☀️ 台北高溫 (30.2°C)",
-    "stockMult": 0.818,
-    "weatherLabel": "☀️ 台北高溫 (30.2°C)",
-    "weatherMults": {
-      "potion": 1.07
-    },
+    "source": "台股 38,886.28 (-5.07% · 12/7) · 美股 7,243.31 (-0.74% · 12/7) (大盤輔 -19.2%) ｜ 🌤️ 台北晴陰 (23.4°C)",
+    "stockMult": 0.808,
+    "weatherLabel": "🌤️ 台北晴陰 (23.4°C)",
+    "weatherMults": {},
     "mults": {
-      "weapon": 0.921,
-      "armor": 0.912,
-      "gem": 0.937,
-      "scroll": 0.815,
-      "spellbook": 0.815,
-      "material": 0.815,
-      "potion": 0.872,
-      "etc": 0.815
+      "weapon": 0.91,
+      "armor": 0.901,
+      "gem": 0.925,
+      "scroll": 0.805,
+      "spellbook": 0.805,
+      "material": 0.805,
+      "potion": 0.805,
+      "etc": 0.805
     },
     "sellUrgency": 1.0,
     "taxRate": 0.1,
@@ -259803,8 +259801,8 @@
       "potion": 0.9956,
       "etc": 0.9956
     },
-    "twIndex": 39395.28,
-    "usIndex": 7297.07
+    "twIndex": 38886.28,
+    "usIndex": 7243.31
   },
   "nextMerchantLossTick": 1085,
   "tradeLog": [
