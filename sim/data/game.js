@@ -6871,12 +6871,12 @@ function hv(m,dt,d){
         WFXD[k] = Object.assign({ r: L.r }, L.k[k]);
         return WFXD[k];
       }
-      const w = weaponIt(), wt = w && idef(w).type;
+      const w = WFXW || weaponIt(), wt = w && idef(w).type;
       const dual = wt === 'edoryu' || wt === 'claw', bow = wt === 'bow' || wt === 'singlebow' || wt === 'gauntlet';
       return { r: bow ? 9 : 11, s: bow ? 'e' : 'c', p: dual ? WFX_FALLBACK.d : bow ? WFX_FALLBACK.b : WFX_FALLBACK.s };
     } catch (_) { return null; }
   }
-  let WFXLO = -1;
+  let WFXLO = -1, WFXW = null;
   function wfxLv() { try { if (!WFX.on || !pubOn()) return 0; if (WFXLO >= 0) return WFXLO; const w = weaponIt(); return w ? (w.ench | 0) : 0; } catch (_) { return 0; } }
   function wfxCol(l) { if (l >= 21) return '255,205,60'; const T = [[52, 120, 255, 10, 52, 255], [255, 104, 84, 255, 16, 6], [160, 84, 255, 116, 14, 255], [92, 246, 128, 4, 220, 48]][Math.max(0, (l - 5) >> 2)], u = ((l - 5) & 3) / 3; return Math.round(T[0] + (T[3] - T[0]) * u) + ',' + Math.round(T[1] + (T[4] - T[1]) * u) + ',' + Math.round(T[2] + (T[5] - T[2]) * u); }
   function wfxK(l) { return Math.min(1, .3 + (l - 5) * .044); }
@@ -8227,6 +8227,15 @@ function hv(m,dt,d){
     if (combatVis && T.hideT > time) ctx.globalAlpha = 0.38;
     else if (combatVis && T.invul > 0 && Math.floor(performance.now() / 60) % 2 === 0) ctx.globalAlpha = 0.55;
     drawAct(gf, sh, act, t, loop, T.dir || 5, T.x, T.y);
+    if (!T.form) {
+      const nw = actWeaponIt(T), nwe = nw ? (nw.ench | 0) : 0;
+      if (nwe >= 5) {
+        const na = F ? F.acts : pl.acts;
+        WFXLO = nwe; WFXW = nw; WFXPH = (String(T.simId || T.name || '').split('').reduce((s, c) => s + c.charCodeAt(0), 0) % 97) * .137;
+        try { wfxDraw(gf, na, act, t, loop, T.dir || 5, T.x, T.y); } catch (e) { }
+        WFXLO = -1; WFXW = null; WFXPH = 0;
+      }
+    }
     ctx.globalAlpha = 1;
     const h = actorHead(T);
     const showHp = combatVis && T.maxhp > 0 && (!isVillageAlt ? OPT.hpbars : (OPT.hpbars || isVillageRaid()));
