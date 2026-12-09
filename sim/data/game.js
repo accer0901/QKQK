@@ -86,6 +86,22 @@
       } catch (e) { }
     })();
   } catch (e) { try { console.error('v357 items', e); } catch (_) { } }
+  /*V390 傲慢之塔新弓／奇古獸／雙手劍（數值照原版資料庫；單機掉落於下方 V392 補齊）*/
+  try {
+    (function () {
+      const B = (id, n, inv, s, l, h, d, a) => ({ id, name: n, kind: 'weapon', type: 'bow', inv, dmgS: s, dmgL: l, safe: 6, hit: h, dmg: d, elf: 1, minlvl: 0, add: a || {}, bowHit: 0, bowDmg: 0 });
+      Object.assign(ITEMS, { 181: B(181, '尤米弓', 123, 4, 4, 2, 3, { dex: 1 }), 184: B(184, '赤焰之弓', 1018, 3, 3, 2, 4), 190: B(190, '沙哈之弓', 705, 4, 4, 2, 5), 204: B(204, '深紅之弩', 2230, 3, 3, 1, 0) });
+      const K = (id, n, inv, s, l, h, d, sf, a) => ({ id, name: n, kind: 'weapon', type: 'kiringku', inv, dmgS: s, dmgL: l, safe: sf, hit: h, dmg: d, elf: 0, minlvl: 0, add: a || {}, bowHit: 0, bowDmg: 0 });
+      Object.assign(ITEMS, { 270: K(270, '藍寶石奇古獸', 3018, 26, 26, 0, 0, 6, { mpr: 10 }), 271: K(271, '黑曜石奇古獸', 3020, 24, 24, 0, 0, 6, { int: 1, wis: 1, sp: 3 }), 344: K(344, '隱藏的 魔族奇古獸', 3717, 28, 28, 3, 0, 0, { sp: 1, mpr: 1 }), 355: K(355, '惡元素奇古獸', 3717, 28, 28, 0, 0, 6, { mpr: 3 }), 368: K(368, '火焰魔獸', 35, 25, 25, 1, 3, 6), 369: K(369, '寒冰奇古獸', 5125, 25, 25, 0, 0, 6, { int: 1, sp: 1 }), 385: K(385, '蒼天的奇古獸', 3761, 25, 25, 3, 3, 0, { sp: 1 }) });
+      Object.assign(ITEMS, { 275: { id: 275, name: '龍騎士雙手劍', kind: 'weapon', type: 'tohandsword', inv: 3022, dmgS: 19, dmgL: 17, safe: 6, hit: 4, dmg: 2, elf: 0, minlvl: 0, add: {}, bowHit: 0, bowDmg: 0 }, 372: { id: 372, name: '惡魔王雙手劍', kind: 'weapon', type: 'tohandsword', inv: 3259, dmgS: 23, dmgL: 24, safe: 6, hit: 1, dmg: 5, elf: 0, minlvl: 0, add: {}, bowHit: 0, bowDmg: 0 } });
+      if (typeof ITEMUSE !== 'undefined') Object.assign(ITEMUSE, { 181: '0001001', 184: '0001000', 190: '0001000', 204: '0001000', 270: '0000001', 271: '0000001', 344: '0000001', 355: '0000001', 368: '0000001', 369: '0000001', 385: '0000001', 275: '0000010', 372: '0100010' });
+    })();
+  } catch (e) { try { console.error('v390 items', e); } catch (_) { } }
+  /*V381 道具保護卷軸（僅限 GM 控制台／裝備測試員取得）*/
+  try {
+    ITEMS[49601] = { id: 49601, name: '道具保護卷軸', kind: 'etc', type: 'scroll', use: 'none', cls: '0', inv: 49601, stack: 1, dmgS: 0, dmgL: 0, desc: '' };
+    ITEMS[49602] = { id: 49602, name: '解除保護卷軸', kind: 'etc', type: 'scroll', use: 'none', cls: '0', inv: 49602, stack: 1, dmgS: 0, dmgL: 0, desc: '' };
+  } catch (e) { }
   const MADDG = { 1603: 1, 1644: 1, 1646: 1, 1820: 1 };
   const MWALK = new Set([3031, 3032, 3033, 3034]);
   const OBX = new Set([72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 360, 2601, 2602, 2603, 2701, 2702, 2711, 2712, 3031, 3032, 3033, 3034, 101, 111, 121, 131, 141, 151, 161, 171, 181, 191]);
@@ -1037,13 +1053,16 @@
     return pool;
   }
   function buildPool() { return buildPoolFor(P); }
-  function grantStartSpeed(a) {
-    if (!a) return;
+  function grantStartMagnet(a) {
+    if (!a || a.isAlly) return;
     if (!a.ups) a.ups = {};
-    if ((a.ups.speed | 0) > 0) return;
-    a.ups.speed = 1;
-    const sp = UP_POOL.find(u => u.id === 'speed');
-    if (sp && typeof sp.fx === 'function') sp.fx(a);
+    const cur = a.ups.magnet | 0;
+    if (cur >= 3) return;
+    a.ups.magnet = 3;
+    const mg = UP_POOL.find(u => u.id === 'magnet');
+    if (mg && typeof mg.fx === 'function') {
+      for (let i = cur; i < 3; i++) mg.fx(a);
+    }
   }
   function resetGame(vill, restoring) {
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
@@ -1059,7 +1078,7 @@
     mons = []; hidMons = []; arrows = []; mproj = []; PROAM = []; BLIZ = []; SPIR = []; SPPROJ = []; HZ = []; window.__wallz = 0; eprojs = []; sarrows = []; fxs = []; gems = []; gitems = []; pops = []; lootLog = []; sessionLoot = {};
     try { if (window.__l1sOnRunReset) window.__l1sOnRunReset(!!vill); } catch (e) {}
     loadVill(); loadBest(); if (cardSel) { cardSel = 0; saveVill(); try { localStorage.setItem(ckey('l1s_csel'), '0'); } catch (e) { } }   // 變身圖鑑已移除：舊存檔裡選的卡片外觀一律取消，回到玩家本來的樣子
-    applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!restoring) grantStartSpeed(P); recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
+    applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!vill && !restoring) grantStartMagnet(P); recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
     PHASEQ.length = 0; LINGER.length = 0;
     paused = false; stageIdx = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; campT = 0; movT = 0; lastHurtAt = 0; lastPressAt = 0; runStats = []; stageT = 0; transT = 0; _stageClearedWait = false; pendingLv = 0; kills = 0; time = 0; level = 1; xp = 0; _lsMsg = -1; xpNeed = 9; running = true; paused = false; boss = null; bossSpawned = false; spawnAcc = 0; over = false;
     if (vill) { PARTY.length = 0; enterVillage(); }
@@ -1255,6 +1274,21 @@
       giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 354, 3500);
       giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 20313, 2500);
       addDrop(BX(970110), 86, 30000); addDrop(BX(970110), 354, 30000); addDrop(BX(970110), 20313, 25000);
+      /* V390～V392 單機模擬掉落補齊（傲慢之塔每 10 樓一段、亞丁兩段） */
+      const twDrops = [[270], [368], [204], [369], [181], [355], [184], [385, 275], [190, 271], [344, 372]];
+      for (const st of STAGES) {
+        if (st.tw >= 1 && st.tw <= 10) {
+          const ids = twDrops[st.tw - 1] || [];
+          const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
+          for (const m of mobs) for (const wid of ids) addDrop(m, wid, 3500);
+          if (st.boss) for (const wid of ids) addDrop(st.boss, wid, 25000);
+        }
+        if (st.ad) {
+          const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
+          for (const m of mobs) for (const wid of [368, 369]) addDrop(m, wid, 3500);
+          if (st.boss) for (const wid of [368, 369]) addDrop(st.boss, wid, 22000);
+        }
+      }
     })();
   } catch (e) { }
   const GL_START = STAGES.findIndex(s => s.mapId === 4), DS_START = STAGES.findIndex(s => s.mapId === 4001), GI_START = STAGES.findIndex(s => s.mapId === 4100), DV_START = STAGES.findIndex(s => s.mapId === 4201), DD_START = STAGES.findIndex(s => s.mapId === 30);
@@ -1425,6 +1459,27 @@
     m.dmg = (1 + 0.02 * (n.a1 || 0)) * (n.a5 ? 1.08 : 1); m.aspd = 0.02 * (n.a2 || 0); m.skill = (1 + 0.03 * (n.a3 || 0)) * (1 + 0.05 * (n.c1 || 0)); m.boss = 1 + 0.04 * (n.a4 || 0);
     m.exp = 1 + 0.04 * (n.g1 || 0); m.magnet = 1 + 0.08 * (n.g2 || 0); m.spd = 1 + 0.02 * (n.g3 || 0); m.reroll = n.g4 || 0; m.extra = n.g5 ? 1 : 0; m.cdr = n.c2 ? 0.10 : 0;
     { const a = (n.t7 ? 2 : 0) + (n.t8 ? 3 : 0); m.stat = { str: (n.t1 || 0) + a, dex: (n.t2 || 0) + a, con: (n.t3 || 0) + a, int: (n.t4 || 0) + a, wis: (n.t5 || 0) + a, cha: (n.t6 || 0) + a }; m.hp *= 1 + 0.015 * m.stat.con; if (setGlob) window.__tmst = m.stat; }
+    if (setGlob && typeof WXRUN !== 'undefined' && WXRUN) {
+      try {
+        m.skill *= 1 + axV('dmgP') / 100;
+        m.aspd += axV('aspd') / 100;
+        m.cdr += axV('ltCd') / 100;
+        const base = m.dmg, cc = axV('crit') / 100, cm = 1.5 + axV('critD') / 100, oc = axV('orCrit') | 0;
+        let _cn = 0;
+        if (cc > 0 || oc > 0) {
+          Object.defineProperty(m, 'dmg', {
+            configurable: true, enumerable: true,
+            get() {
+              if (village || !running || !WXRUN || !_axC) return base;
+              _cn++;
+              if ((oc > 0 && _cn % oc === 0) || (cc > 0 && Math.random() < cc)) return base * cm;
+              return base;
+            },
+            set() { }
+          });
+        }
+      } catch (e) { }
+    }
     return m;
   }
   function talMods() { return talModsOf(TALST, true); }
@@ -1540,10 +1595,11 @@
     const _eb = inv.map(i => [i, i.eq]); setTimeout(() => srvEqSync(_eb), 0);
     const sl = slotFor(it), old = eqOf(sl); if (old) old.eq = null; it.eq = sl;
     if (sl === 'weapon' && TWOH.has(idef(it).type)) { const sh = eqOf('shield'); if (sh) { sh.eq = null; addChat('雙手武器：已自動取下 ' + iname(sh), 'sys'); } }
+    if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
     recalc(); invDirty = true;
     addChat('裝備了 ' + iname(it), 'sys'); return true;
   }
-  function unequipItem(it) { if (it.eq && SRV()) srvAct('equip', { id: it.id, ench: it.ench || 0, u: it.su || undefined, slot: '' }); it.eq = null; recalc(); invDirty = true; addChat('取下了 ' + iname(it), 'sys'); }
+  function unequipItem(it) { if (it.eq && SRV()) srvAct('equip', { id: it.id, ench: it.ench || 0, u: it.su || undefined, slot: '' }); it.eq = null; if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true); recalc(); invDirty = true; addChat('取下了 ' + iname(it), 'sys'); }
   function weaponIt() { return eqOf('weapon'); }
   function arrowIt() { return null; let b = null; for (const i of inv) { const d = idef(i); if (d.type === 'arrow' && i.n > 0 && (!b || d.dmgS > idef(b).dmgS)) b = i; } return b; }
   const DEXT = STAT.DEXT;   // 敏捷表在 stats.js
@@ -1571,6 +1627,7 @@
     dollStats(st, T);
     mcardSockStats(st, T);
     if (isL && typeof collStats === 'function') collStats(st);
+    if (isL && typeof wxRunPre === 'function') wxRunPre(st, WX);
     st.wLeech = WX.leech || 0; st.wDrain = WX.drain || 0; st.fxMag = WX.mag || 0; st.tGold = WX.tGold || 0; st.tBlue = WX.tBlue || 0; st.tForm = WX.tForm || 0; st.rzRes = Math.min(.9, WX.rzRes || 0); st.fsRes = Math.min(.9, WX.fsRes || 0); st.dbRes = Math.min(.9, WX.dbRes || 0); st.dr += WX.dr || 0; T.dx.expMul *= 1 + (WX.exp || 0); T.dx.spd *= 1 + (WX.spd || 0); T.dx.hpTR += WX.hpTR || 0; T.dx.mpTR += WX.mpTR || 0;   // 高階裝備特效
     for (const k of LTK) st[k] = WX[k] || 0; st.ltAny = LTK.some(k => st[k] > 0);
     T.dx.eva += OR.er;
@@ -1676,7 +1733,7 @@
   }, 0);
   setInterval(() => { if (RUNON && SRV() && running && !over) CLOUD.flush(); }, 300000);
   function saveSave() {
-    try { localStorage.setItem(saveKey(), JSON.stringify({ inv: inv.map(i => { const o = { id: i.id, n: i.n, ench: i.ench, eq: i.eq, lk: i.lk ? 1 : 0 }; if (i.su) o.u = i.su; return o; }), known: [], qs: (P && P.qs ? P.qs.map(q => q && (q.t === 'it' || q.t === 'grp') ? q : null) : []) })); } catch (e) { }
+    try { localStorage.setItem(saveKey(), JSON.stringify({ inv: inv.map(i => { const o = { id: i.id, n: i.n, ench: i.ench, eq: i.eq, lk: i.lk ? 1 : 0 }; if (i.su) o.u = i.su; if (i.wx) o.wx = i.wx; if (i.pl) o.pl = 1; return o; }), known: [], qs: (P && P.qs ? P.qs.map(q => q && (q.t === 'it' || q.t === 'grp') ? q : null) : []) })); } catch (e) { }
   }
   // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：key 帶帳號＋角色名
   function ckey(b) { let a = '', n = ''; try { a = localStorage.getItem('l1s_acct') || ''; n = localStorage.getItem('l1s_name') || ''; } catch (e) { } return b + '@' + a + '@' + n; }
@@ -1694,7 +1751,7 @@
     try { const nm = localStorage.getItem('l1s_name') || '', el = !window.__ck || window.__ck === 'elf'; sv = JSON.parse(lsGet('l1s_save2', el ? ['l1s_save2'] : ['l1s_save2_' + nm], el ? 'l1s_save2' : null) || 'null'); } catch (e) { }
     if (sv && sv.inv && sv.inv.length) {
       let _suFix = false;
-      for (const o of sv.inv) if (ITEMS[o.id]) { const it = { u: uidN++, su: typeof o.u === 'string' ? o.u : undefined, id: o.id, n: o.n, ench: o.ench || 0, eq: o.eq || null, lk: o.lk ? 1 : 0 }; if (!SRV() && !it.su) { ensureItemSu(it); if (it.su) _suFix = true; } inv.push(it); }
+      for (const o of sv.inv) if (ITEMS[o.id]) { const it = { u: uidN++, su: typeof o.u === 'string' ? o.u : undefined, id: o.id, n: o.n, ench: o.ench || 0, eq: o.eq || null, lk: o.lk ? 1 : 0 }; if (o.wx && typeof o.wx === 'object') it.wx = o.wx; if (o.pl) it.pl = 1; if (!SRV() && !it.su) { ensureItemSu(it); if (it.su) _suFix = true; } inv.push(it); }
       if (_suFix) setTimeout(() => { try { saveSave(); } catch (_) { } }, 0);
     } else if (!SRV()) {   // 單機版：新角色給起始武器；連線版由伺服器決定（伺服器補發會寫流水帳）
       const b = addItem((window.__ck && STARTW[window.__ck]) || 172, 1); b.eq = 'weapon';
@@ -1718,6 +1775,7 @@
       } else { const w = inv.find(i => idef(i).type === 'bow'); if (w) w.eq = 'weapon'; else { addItem((window.__ck && STARTW[window.__ck]) || 172, 1).eq = 'weapon'; } }
     }
     autoQuick();
+    if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
     try { COLL_SEEN = null; collRecordIds(inv.map(i => i.id).concat(typeof wh !== 'undefined' && Array.isArray(wh) ? wh.map(w => w.id) : [])); collRebuildLocal(); } catch (_) { }
   }
   function autoQuick() {
@@ -1734,21 +1792,25 @@
   // ---- 射擊傷害（照資料庫：弓傷害 + 箭傷害 + 強化 + 修正值） ----
   function shotRollActor(a, m, mul, sure, skill) {
     const T = a || P, isL = T === P, w = actWeaponIt(T), wd = w ? idef(w) : { dmgS: 2 }, bow = !w || wd.type === 'bow', ar = bow ? (T.lastArrow || { dmgS: 6 }) : { dmgS: 0 }, st = T.st;
-    const PLI = actPl(T), U = actUpg(T), M = actTM(T), ac = (m.def.ac || 0);
-    const hc = clamp(0.72 + (st.hit + st.bowHit + (bow ? 0 : STAT.strHit(st.str)) + (bow ? T.orig.bowHit : T.orig.hit)) * 0.02 + (level - 1) * 0.004 + ac * 0.003, 0.2, 0.97);
-    if (!sure && Math.random() > hc) return 0;
-    if (m && m.dodge && Math.random() < m.dodge) return 0;
-    const W = actWm(T); let d = rndi(1, Math.max(1, wd.dmgS)) + (ar.dmgS > 0 ? rndi(1, ar.dmgS) : 0) + (w ? (w.ench || 0) : 0) + st.dmg + st.bowDmg + (bow ? 0 : STAT.strDmg(st.str)) + (bow ? T.orig.bowDmg : T.orig.dmg);
-    for (const [v, p] of T.dx.dmgR) if (Math.random() * 100 < p) d += v;
-    const upgMul = 1 + 0.06 * (bow ? (U.spd || 0) : (U.atk || 0));
-    d = Math.max(1, d) * DMGSCALE * T.dmgMul * (1 + ((T && T.mcDmg) || 0)) * ((isL && gmmOn()) ? GMM.dmg : 1) * upgMul * (skill ? PLI.skill * formSkill(T) : (bow ? PLI.ranged : PLI.melee)) * formMul(T) * (mul || 1) * W.dmg;
-    if (W.critCh && Math.random() < W.critCh) d *= W.critMul;
-    if (m && m.brkT > time) d *= 1 + (m.brkA || 0);   // 騎士破甲劍氣：破甲中的怪受到的傷害增加
-    if (m && m.boss && ckSlayOn(T)) d *= 1 + CKV.slayer.up;
-    d *= M.dmg * (skill ? M.skill : 1) * ((m && m.boss) ? M.boss : 1);   // 天賦樹
-    let _d = d * (0.85 + Math.random() * 0.3) * ((m && m.dr) ? 1 - m.dr : 1) * (isL && typeof rcDmg === 'function' ? rcDmg() * rcBrk(m) : 1);
-    if (!skill && isL && st.ltAny) _d = ltHit(m, _d);
-    return _d;
+    const PLI = actPl(T), U = actUpg(T), _prevAxC = _axC; if (isL) _axC = 1;
+    try {
+      const M = actTM(T), ac = (m.def.ac || 0);
+      const hc = clamp(0.72 + (st.hit + st.bowHit + (bow ? 0 : STAT.strHit(st.str)) + (bow ? T.orig.bowHit : T.orig.hit)) * 0.02 + (level - 1) * 0.004 + ac * 0.003, 0.2, 0.97);
+      if (!sure && Math.random() > hc) return 0;
+      if (m && m.dodge && Math.random() < m.dodge) return 0;
+      const W = actWm(T); let d = rndi(1, Math.max(1, wd.dmgS)) + (ar.dmgS > 0 ? rndi(1, ar.dmgS) : 0) + (w ? (w.ench || 0) : 0) + st.dmg + st.bowDmg + (bow ? 0 : STAT.strDmg(st.str)) + (bow ? T.orig.bowDmg : T.orig.dmg);
+      for (const [v, p] of T.dx.dmgR) if (Math.random() * 100 < p) d += v;
+      const upgMul = 1 + 0.06 * (bow ? (U.spd || 0) : (U.atk || 0));
+      d = Math.max(1, d) * DMGSCALE * T.dmgMul * (1 + ((T && T.mcDmg) || 0)) * ((isL && gmmOn()) ? GMM.dmg : 1) * upgMul * (skill ? PLI.skill * formSkill(T) : (bow ? PLI.ranged : PLI.melee)) * formMul(T) * (mul || 1) * W.dmg;
+      if (W.critCh && Math.random() < W.critCh) d *= W.critMul;
+      if (m && m.brkT > time) d *= 1 + (m.brkA || 0);   // 騎士破甲劍氣：破甲中的怪受到的傷害增加
+      if (m && m.boss && ckSlayOn(T)) d *= 1 + CKV.slayer.up;
+      d *= M.dmg * (skill ? M.skill : 1) * ((m && m.boss) ? M.boss : 1);   // 天賦樹
+      let _d = d * (0.85 + Math.random() * 0.3) * ((m && m.dr) ? 1 - m.dr : 1) * (isL && typeof rcDmg === 'function' ? rcDmg() * rcBrk(m) : 1);
+      if (!skill && isL && st.ltAny) _d = ltHit(m, _d);
+      if (isL && typeof WXRUN !== 'undefined' && WXRUN) _d = axHit(m, _d);
+      return _d;
+    } finally { _axC = _prevAxC; }
   }
   function shotRoll(m, mul, sure, skill) { return shotRollActor(P, m, mul, sure, skill); }
   function avgShotActor(a) {
@@ -1878,7 +1940,7 @@
   function enwTg() { const k = ENW.tk; if (!k) return null; const m = enwSame(k); if (m.length) return m[Math.min(ENW.tn | 0, m.length - 1)]; return inv.find(i => i.id === k.id && (i.ench || 0) === k.ench) || null; }
   function enwRel() { try { const k = ENW.tk, pv = ENW.pv || [], o = ENW.fid + '|' + (ENW.be | 0) + '|' + k.eq; let j = -1; if (pv.length === inv.length) for (let x = 0; x < inv.length; x++) { const i = inv[x]; if (pv[x] === o && i.id === k.id && (i.ench || 0) === k.ench && (i.eq || '') === k.eq) { j = x; break; } } ENW.tn = j >= 0 ? Math.max(0, enwSame(k).indexOf(inv[j])) : 0; } catch (_) { ENW.tn = 0; } }
   function enwSafe(it) { const d = idef(it); return Math.max(0, d.safe < 0 ? 0 : (d.safe | 0)); }
-  function enwPick(it) { if (ENW.busy || ENW.auto || !it) return; const d = idef(it); if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) return; ENW.kind = d.kind; ENW.tk = { id: it.id, ench: it.ench || 0, eq: it.eq || '' }; ENW.tn = Math.max(0, enwSame(ENW.tk).indexOf(it)); enwSnd('383'); ENW.arm = 0; ENW.fx = ''; ENW.msg = ''; const sc = enwScrolls(); if (!sc.some(x => x.id === ENW.sid)) ENW.sid = sc.length ? sc[0].id : 0; enwDraw(); }
+  function enwPick(it) { if (ENW.busy || ENW.auto || !it) return; if (it.pl) { addChat('這件物品在密碼保護中，要先解除保護才能強化。', 'warn'); return; } const d = idef(it); if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) return; ENW.kind = d.kind; ENW.tk = { id: it.id, ench: it.ench || 0, eq: it.eq || '' }; ENW.tn = Math.max(0, enwSame(ENW.tk).indexOf(it)); enwSnd('383'); ENW.arm = 0; ENW.fx = ''; ENW.msg = ''; const sc = enwScrolls(); if (!sc.some(x => x.id === ENW.sid)) ENW.sid = sc.length ? sc[0].id : 0; enwDraw(); }
   function enwAsk(id, open) {
     try {
       const o0 = document.getElementById('enwAsk'); if (o0) o0.remove();
@@ -2036,6 +2098,7 @@
   // ---- 衝裝（強化卷軸） ----
   function useScrollOn(sc, tg) {
     const sd = idef(sc), td = idef(tg);
+    if (tg && tg.pl) { addChat('這件物品在密碼保護中，要先解除保護才能強化。', 'warn'); return false; }
     const isW = /Weapon/.test(sd.cls), isA = /Armor/.test(sd.cls);
     if (isW && td.kind !== 'weapon') { addChat('這張卷軸只能對武器使用。', 'warn'); return false; }
     if (isA && td.kind !== 'armor') { addChat('這張卷軸只能對防具使用。', 'warn'); return false; }
@@ -2146,6 +2209,7 @@
       if (performance.now() - scrollAt < 700) return;
       if (it.eq) unequipItem(it); else equipItem(it); return;
     }
+    if (d.id === 49601 || d.id === 49602) { ipwPick(d.id === 49601 ? 'lock' : 'unlock'); return; }
     if (/Scroll(Enchant|Ench)|ScrollEnchant/.test(d.cls || '')) {
       if (enwOpen(it)) return;
       scrollMode = it; addChat('請選擇要強化的' + (/Weapon/.test(d.cls) ? '武器' : '防具') + '…', 'sys'); return;
@@ -2243,12 +2307,21 @@
   const GQ = () => { const g = (window.OPT && OPT.gfx) | 0; return g < 0 ? 0 : g > 2 ? 2 : g; }, GQ_CAP = [1, 0.75, 0.45], GQ_FX = [9999, 36, 10], GQ_POP = [9999, 24, 6], GQ_DEAD = [700, 350, 60];   // 畫質三檔：高／中／低（怪物上限、同時特效數、飄字數、屍體停留）
   const CKSNDV = { 1663: [0.3, 320] };   // 劍氣命中音效：音量壓低、間隔拉長，不要蓋過怪物的聲音
   function ckSnd(id) { const v = CKSNDV[id]; SND.play(CKSND[id], v ? v[0] : 0.7, v ? v[1] : 200); }
-  function spawnFx(id, x, y, follow, dir, fd, sc) { if (OPT.allOff) { try { if (CKSND[id] && fxFile(id, dir) != null) ckSnd(id); } catch (_) { } return; } if (fxs.length > GQ_FX[GQ()]) return; const fl = fxFile(id, dir); if (fl != null && CKSND[id]) ckSnd(id); if (fl != null) fxs.push({ id, x, y, t: 0, follow: !!follow, file: fl, fd: fd || 0.08, sc: sc || 1 }); }
+  let _fxNS = 0;
+  function fxBodyX(id, x, y) {
+    if (_fxNS || !(id >= 98002 && id < 98200) || (id >= 98011 && id <= 98014) || village || !P) return x;
+    try {
+      if (Math.abs(x - P.x) < 40 && Math.abs(y - P.y) < 60) { const h = playerHead(); return x + (h.x - P.x); }
+      for (const m of mons) { if (!m.dead && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) return x + bodyCenter(m.def, m.dir).dx * (m.boss ? BOSSSCALE * (m.def.sc || 1) : 1); }
+    } catch (_) { }
+    return x;
+  }
+  function spawnFx(id, x, y, follow, dir, fd, sc) { x = fxBodyX(id, x, y); if (OPT.allOff) { try { if (CKSND[id] && fxFile(id, dir) != null) ckSnd(id); } catch (_) { } return; } if (fxs.length > GQ_FX[GQ()]) return; const fl = fxFile(id, dir); if (fl != null && CKSND[id]) ckSnd(id); if (fl != null) fxs.push({ id, x, y, t: 0, follow: !!follow, file: fl, fd: fd || 0.08, sc: sc || 1 }); }
   function hitFx(id, x, y, a, b, c, d) { if (OPT.fxMode >= 1) { if (CKSND[id] && fxFile(id, b) != null) ckSnd(id); return; } spawnFx(id, x, y, a, b, c, d); }   // 打在怪物身上的特效：玩家可在選項關掉（飛行物、自身與地面技能照常顯示，音效保留）
   function drawFxStrip(id, f, x, y, add, file, sc) {
     file = file || '0'; const m = FXMETA[id] && FXMETA[id][file]; if (!m) return; const im = fxImg(id, file); if (!im.complete || !im.naturalWidth) return;
     const fr = Math.min(f, m.frames - 1);
-    if (add) ctx.globalCompositeOperation = 'lighter';
+    if (add && !(id >= 98000 && id < 98200)) ctx.globalCompositeOperation = 'lighter';   /* V374 新特效圖本身帶顏色，用一般疊圖（發光疊加會洗成白色） */
     sc = sc || 1; ctx.drawImage(im, fr * m.cellW, 0, m.cellW, m.cellH, Math.round(x - m.anchorX * sc), Math.round(y - m.anchorY * sc), Math.round(m.cellW * sc), Math.round(m.cellH * sc));
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -2640,6 +2713,118 @@
     S(962741,300,[{fx:758,area:150,rr:170,mul:1.3,snd:125,n:'龍捲風'}],1);                                           /*風精靈王*/
     S(962747,390,[{proj:2748,spd:320,mul:1.5,snd:969,n:'暴炎火球'}],1);                                              /*火精靈王*/
   })();}catch(e){console.error('aden skill',e);}
+  /* V371 水晶洞穴怪物技能 */
+  try { (function () {
+    const has = id => DATA.monsters.some(m => m.id === id);
+    const A = id => { const d = DATA.monsters.find(m => m.id === id); return d && d.acts && d.acts.spell ? 'spell' : 'attack'; };
+    const S = (id, r, L, self) => { if (!has(id)) return; const a = A(id); SPELLER[id] = { r, L: L.map(x => Object.assign({ act: a }, x)) }; if (self) SPELLER[id].self = 1; };
+    S(944915, 300, [{ orc: 'proj', proj: 1809, n2: 2, gap: 0.16, spd: 340, mul: 1.2, hit: 98008, frzP: 0.25, frzT: 0.6, n: '冰錐' }]);
+    S(942118, 320, [{ orc: 'proj', proj: 1809, n2: 3, gap: 0.14, spd: 340, mul: 1.1, hit: 98008, n: '冰錐' }, { orc: 'zone3', fx: 98004, r: 58, dur: 10, mul: 2.5, snd: 714, cdk: 'z3T', cdv: 10, n: '寒冰氣息' }]);
+    S(946566, 340, [{ orc: 'proj', proj: 1809, n2: 5, gap: 0.12, spd: 360, mul: 1.0, hit: 98008, frzP: 0.2, frzT: 0.6, n: '冰錐' }, { fx: 1043, mul: 1.3, cone: 1, fr: 1, n: '寒冰噴吐' }]);
+    S(946581, 380, [{ orc: 'proj', proj: 1809, n2: 7, gap: 0.1, spd: 380, lead: 1, mul: 1.0, hit: 98008, frzP: 0.25, frzT: 0.8, n: '冰錐' }, { orc: 'zone3', fx: 98004, r: 64, dur: 12, mul: 2.5, snd: 714, cdk: 'z3T', cdv: 12, n: '寒冰氣息' }]);
+    if (window.__ORB) Object.assign(window.__ORB, {
+      944915: { far: 1 }, 942118: { far: 1 },
+      942064: { leap: 1, spd: 1.25 },
+      942134: { role: 'charge' },
+      946558: { dash: 1, dr: 0.85 }, 946560: { dash: 1, dr: 0.85 },
+      946632: { spd: 1.5, leap: 1 },
+      946634: { reach: 150, spd: 1.2 },
+      946636: { spd: 1.6, dodge: 0.25 },
+      946638: { dodge: 0.35, hp: 1.5 },
+      941318: { dash: 1, spd: 1.4 }, 941321: { dash: 1, spd: 1.4 },
+      941525: { dr: 0.7, role: 'charge' }
+    });
+  })(); } catch (e) { console.warn('V371', e); }
+  /* V372 傲慢之塔怪物技能 */
+  try { (function () {
+    const has = id => DATA.monsters.some(m => m.id === id);
+    const A = id => { const d = DATA.monsters.find(m => m.id === id); return d && d.acts && d.acts.spell ? 'spell' : 'attack'; };
+    const S = (id, r, L, self) => { if (!has(id)) return; const a = A(id); SPELLER[id] = { r, L: L.map(x => Object.assign({ act: a }, x)) }; if (self) SPELLER[id].self = 1; };
+    const O = window.__ORB = window.__ORB || {};
+    [[970001, 45230], [970002, 45184], [970003, 9104], [970012, 45393], [970013, 941479], [970014, 45349], [970021, 45206], [970023, 45241], [970025, 45515], [970031, 45130], [970032, 45131], [970033, 45161], [970034, 45157], [970035, 9102], [970036, 9101], [970041, 45488], [970042, 942147], [970043, 941321], [970044, 941318], [970052, 942112], [970053, 942150], [970054, 942137], [970061, 45173], [970062, 45341], [970063, 942086], [970064, 45359], [970071, 97302], [970072, 45291], [970073, 45284], [970074, 45451], [970093, 962749], [970094, 962738], [970095, 962741], [970096, 962747]].forEach(c => { const f = O[c[1]]; if (f && !O[c[0]] && has(c[0])) { const o = Object.assign({}, f); delete o.fog; delete o.bhp; O[c[0]] = o; } });
+    S(970001, 280, [{ orc: 'proj', proj: 2546, oy: 24, spd: 360, mul: 1.1, n: '毒液' }]); O[970001] = { far: 1 };
+    O[970002] = { leap: 1, spd: 1.3 };
+    S(970005, 170, [{ fx: 98015, mul: 1.3, area: 100, n: '火焰噴吐' }]); O[970005] = { role: 'charge' };
+    O[970011] = { dash: 1, spd: 1.4 };
+    O[970013] = { dodge: 0.4, spd: 1.3 };
+    S(970014, 300, [{ fx: 746, mul: 1.0, n: '石化凝視' }]); O[970014] = { far: 1 };
+    O[970015] = { spd: 1.6, leap: 1 };
+    O[970021] = { grp: 5, boom: 100 };
+    O[970022] = { dash: 1, spd: 1.4 };
+    O[970031] = { role: 'charge' };
+    O[970032] = { reach: 150 };
+    O[970033] = { dodge: 0.3, spd: 1.3 };
+    O[970034] = { leap: 1, spd: 1.3 };
+    O[970036] = { dash: 1, dr: 0.8 };
+    O[970042] = { dodge: 0.4, hp: 1.8 };
+    O[970043] = { spd: 2.0, kami: 60 }; O[970044] = { spd: 2.0, kami: 60 };
+    S(970045, 180, [{ fx: 98015, mul: 1.4, area: 110, n: '火焰噴吐' }]); O[970045] = { leap: 1 };
+    S(970046, 220, [{ fx: 1043, mul: 1.4, cone: 1, fr: 1, n: '寒冰噴吐' }]); O[970046] = { dr: 0.85 };
+    O[970051] = { role: 'charge', hp: 1.5 };
+    O[970053] = { role: 'charge' };
+    O[970054] = { dash: 1 };
+    O[970061] = { spd: 1.6, dodge: 0.25 };
+    O[970063] = { spd: 1.4, leap: 1 };
+    S(970064, 200, [{ fx: 98015, area: 95, rr: 190, mul: 1.3, snd: 864, n: '火焰之陣' }], 1); O[970064] = { reach: 150 };
+    O[970071] = { dash: 1, dr: 0.85 };
+    O[970073] = { role: 'charge', spd: 1.2 };
+    S(970081, 320, [{ fx: 2810, area: 110, rr: 300, mul: 1.3, snd: 988, n: '蜘蛛絲之網' }], 1);
+    S(970082, 320, [{ orc: 'proj', proj: 2546, oy: 24, n2: 3, gap: 0.14, spd: 400, mul: 1.1, n: '靈光箭' }, { fx: 746, mul: 1.0, n: '木乃伊的詛咒' }]); O[970082] = { far: 1 };
+    S(970083, 280, [{ fx: 98005, mul: 1.3, snd: 839, n: '疾病術' }], 1); O[970083] = { dr: 0.85 };
+    S(970084, 320, [{ orc: 'proj', proj: 11769, spd: 320, mul: 1.2, drain: 1, n: '吸血鬼之吻' }]); O[970084] = { dash: 1 };
+    S(970091, 170, [{ fx: 1990, area: 100, rr: 160, mul: 1.4, n: '旋身斬擊' }], 1); O[970091] = { dash: 1 };
+    S(970092, 280, [{ fx: 746, mul: 1.3, n: '木乃伊的詛咒' }], 1); O[970092] = { dr: 0.8 };
+    S(970093, 160, [{ fx: 98006, area: 142, rr: 142, mul: 1.6, n: '震裂術' }], 1); O[970093] = { dr: 0.75 };
+    S(970094, 320, [{ orc: 'proj', proj: 1809, n2: 3, gap: 0.14, spd: 340, mul: 1.1, hit: 98008, frzP: 0.2, frzT: 0.6, n: '冰錐' }, { orc: 'zone3', fx: 98004, r: 58, dur: 10, mul: 2.5, snd: 714, cdk: 'z3T', cdv: 10, n: '寒冰氣息' }]); O[970094] = { far: 1 };
+    S(970095, 320, [{ orc: 'proj', proj: 2546, oy: 24, n2: 3, gap: 0.12, spd: 460, lead: 1, mul: 1.1, n: '風刃' }]); O[970095] = { dash: 1, spd: 1.5 };
+    S(970096, 340, [{ orc: 'proj', proj: 1776, hit: 98009, n2: 3, gap: 0.14, spd: 340, mul: 1.2, n: '火之矛' }, { fx: 98015, area: 95, rr: 200, mul: 1.3, snd: 864, n: '火焰之陣' }]); O[970096] = { far: 1 };
+    S(970097, 180, [{ fx: 1990, area: 120, rr: 170, mul: 1.6, n: '重擊' }], 1); O[970097] = { dash: 1, dr: 0.85 };
+    const ADD = (id, x) => { const sp = SPELLER[id]; if (!sp) return; sp.L = sp.L.concat([Object.assign({ act: A(id) }, x)]); };
+    ADD(970101, { orc: 'proj', proj: 2546, oy: 24, n2: 5, gap: 0.12, spd: 380, mul: 1.1, n: '毒刺' });
+    ADD(970102, { orc: 'proj', proj: 2546, oy: 24, n2: 5, gap: 0.12, spd: 420, lead: 1, mul: 1.1, n: '靈光箭' });
+    ADD(970103, { orc: 'proj', proj: 11769, n2: 3, gap: 0.16, spd: 320, mul: 1.2, drain: 1, n: '吸血鬼之吻' });
+    ADD(970104, { orc: 'zone3', fx: 98005, r: 60, dur: 10, mul: 2.2, snd: 839, cdk: 'z3T', cdv: 11, n: '疾病之地' });
+    ADD(970106, { orc: 'zone3', fx: 98010, r: 60, dur: 10, mul: 2.2, cdk: 'z3T', cdv: 11, n: '詛咒之地' });
+    ADD(970109, { orc: 'zone3', fx: 98004, r: 64, dur: 12, mul: 2.5, snd: 714, cdk: 'z3T', cdv: 12, n: '寒冰氣息' });
+    ADD(970111, { fx: 98015, area: 120, rr: 260, mul: 1.5, snd: 864, n: '火焰之陣' });
+  })(); } catch (e) { console.warn('V372', e); }
+  /* V373 夢幻之島 */
+  try { (function () {
+    const has = id => DATA.monsters.some(m => m.id === id);
+    const A = id => { const d = DATA.monsters.find(m => m.id === id); return d && d.acts && d.acts.spell ? 'spell' : 'attack'; };
+    const S = (id, r, L, self) => { if (!has(id)) return; const a = A(id); SPELLER[id] = { r, L: L.map(x => Object.assign({ act: a }, x)) }; if (self) SPELLER[id].self = 1; };
+    const ADD = (id, L) => { const sp = SPELLER[id]; if (!sp || !has(id)) return; SPELLER[id] = Object.assign({}, sp, { L: sp.L.concat(L.map(x => Object.assign({ act: A(id) }, x))) }); };
+    const O = window.__ORB = window.__ORB || {};
+    S(45203, 180, [{ fx: 98015, mul: 1.5, area: 110, n: '火焰噴吐' }]); O[45203] = { leap: 1, spd: 1.3, pred: 1 };
+    O[962974] = { spd: 1.8, kami: 60, pred: 1 }; O[962752] = { spd: 1.8, kami: 60, pred: 1 };
+    S(962972, 320, [{ orc: 'proj', proj: 2546, oy: 24, n2: 2, gap: 0.14, spd: 430, lead: 1, mul: 1.3, n: '鬼火彈' }]); O[962972] = { far: 1, spd: 1.3 };
+    S(962973, 320, [{ orc: 'proj', proj: 2546, oy: 24, n2: 2, gap: 0.14, spd: 430, lead: 1, mul: 1.3, n: '鬼火彈' }]); O[962973] = { far: 1, spd: 1.3 };
+    S(962727, 360, [{ orc: 'zone3', fx: 98002, r: 52, dur: 1.4, zn: 2, pred: 1, mul: 4, cdk: 'z3T', cdv: 6, n: '落雷' }]); O[962727] = { far: 1, spd: 1.3 };
+    O[962788] = { dash: 1, spd: 1.5, dodge: 0.25, pred: 1 };
+    S(960852, 300, [{ orc: 'zone3', fx: 98005, r: 60, dur: 8, pred: 1, mul: 2.5, snd: 839, cdk: 'z3T', cdv: 9, n: '毒孢子' }]); O[960852] = { hp: 1.3 };
+    if (SPELLER[944915]) SPELLER[944915] = Object.assign({}, SPELLER[944915], { L: SPELLER[944915].L.map(x => Object.assign({}, x, { lead: 1 })) });
+    if (O[941525]) O[941525] = Object.assign({}, O[941525], { pred: 1 });
+    ADD(962747, [{ orc: 'proj', proj: 1776, hit: 98009, n2: 5, gap: 0.13, spd: 360, lead: 1, mul: 2.0, n: '火之矛' }, { orc: 'zone3', fx: 98003, r: 72, dur: 6, pred: 1, mul: 4.5, snd: 864, cdk: 'z3T', cdv: 8, n: '熔岩之地' }]);
+    ADD(962741, [{ orc: 'proj', proj: 2546, oy: 24, n2: 7, gap: 0.11, spd: 540, lead: 1, mul: 1.8, n: '風刃' }, { orc: 'zone3', fx: 98002, r: 60, dur: 1.4, zn: 4, pred: 1, mul: 6, cdk: 'z3T', cdv: 7, n: '雷暴' }]);
+    ADD(962738, [{ orc: 'proj', proj: 1809, n2: 7, gap: 0.11, spd: 380, lead: 1, mul: 1.8, hit: 98008, frzP: 0.3, frzT: 0.8, n: '冰錐' }, { orc: 'zone3', fx: 98004, r: 68, dur: 8, pred: 1, mul: 4.5, snd: 714, cdk: 'z3T', cdv: 8, n: '寒冰氣息' }]);
+    ADD(962749, [{ fx: 98006, area: 170, rr: 170, mul: 2.4, n: '震裂術' }, { orc: 'spike', mul: 2.2, snd: 712, n: '地刺陣' }]);
+    [962747, 962741, 962738, 962749].forEach(id => { O[id] = Object.assign({}, O[id] || {}, { fog: { pct: 0.35, fx: 10, cd: 24 } }); });
+  })(); } catch (e) { console.warn('V373', e); }
+  /* V374 新特效（PVFX Foundry CC0 / Super Pixel Effects）；不沿用 V387 等新怪物造型替換 */
+  try { Object.assign(FXMETA, { "98001": { "0": { "frames": 19, "cellW": 96, "cellH": 64, "anchorX": 48, "anchorY": 32, "cols": 19, "rows": 1 } }, "98002": { "0": { "frames": 18, "cellW": 125, "cellH": 166, "anchorX": 61, "anchorY": 153, "cols": 18, "rows": 1 } }, "98003": { "0": { "frames": 23, "cellW": 96, "cellH": 108, "anchorX": 46, "anchorY": 93, "cols": 23, "rows": 1 } }, "98004": { "0": { "frames": 18, "cellW": 144, "cellH": 91, "anchorX": 74, "anchorY": 60, "cols": 18, "rows": 1 } }, "98005": { "0": { "frames": 24, "cellW": 128, "cellH": 96, "anchorX": 63, "anchorY": 90, "cols": 24, "rows": 1 } }, "98006": { "0": { "frames": 19, "cellW": 179, "cellH": 90, "anchorX": 90, "anchorY": 62, "cols": 19, "rows": 1 } }, "98007": { "0": { "frames": 18, "cellW": 141, "cellH": 141, "anchorX": 70, "anchorY": 124, "cols": 18, "rows": 1 } }, "98008": { "0": { "frames": 25, "cellW": 82, "cellH": 62, "anchorX": 42, "anchorY": 34, "cols": 25, "rows": 1 } }, "98009": { "0": { "frames": 15, "cellW": 77, "cellH": 51, "anchorX": 34, "anchorY": 26, "cols": 15, "rows": 1 } }, "98010": { "0": { "frames": 17, "cellW": 101, "cellH": 101, "anchorX": 50, "anchorY": 52, "cols": 17, "rows": 1 } }, "98011": { "0": { "frames": 14, "cellW": 48, "cellH": 58, "anchorX": 24, "anchorY": 50, "cols": 14, "rows": 1 } }, "98012": { "0": { "frames": 18, "cellW": 64, "cellH": 80, "anchorX": 32, "anchorY": 72, "cols": 18, "rows": 1 } }, "98013": { "0": { "frames": 12, "cellW": 53, "cellH": 70, "anchorX": 26, "anchorY": 59, "cols": 12, "rows": 1 } }, "98014": { "0": { "frames": 16, "cellW": 53, "cellH": 62, "anchorX": 26, "anchorY": 55, "cols": 16, "rows": 1 } }, "98015": { "0": { "frames": 19, "cellW": 115, "cellH": 77, "anchorX": 56, "anchorY": 53, "cols": 19, "rows": 1 } }, "98016": { "0": { "frames": 17, "cellW": 125, "cellH": 83, "anchorX": 63, "anchorY": 52, "cols": 17, "rows": 1 } }, "98017": { "0": { "frames": 24, "cellW": 90, "cellH": 157, "anchorX": 45, "anchorY": 143, "cols": 24, "rows": 1 } }, "98018": { "0": { "frames": 25, "cellW": 136, "cellH": 104, "anchorX": 70, "anchorY": 80, "cols": 25, "rows": 1 } }, "98019": { "0": { "frames": 19, "cellW": 101, "cellH": 101, "anchorX": 50, "anchorY": 83, "cols": 19, "rows": 1 } }, "98020": { "0": { "frames": 16, "cellW": 118, "cellH": 157, "anchorX": 60, "anchorY": 143, "cols": 16, "rows": 1 } }, "98021": { "0": { "frames": 26, "cellW": 144, "cellH": 144, "anchorX": 74, "anchorY": 123, "cols": 26, "rows": 1 } }, "98022": { "0": { "frames": 21, "cellW": 77, "cellH": 141, "anchorX": 38, "anchorY": 128, "cols": 21, "rows": 1 } }, "98023": { "0": { "frames": 31, "cellW": 141, "cellH": 147, "anchorX": 66, "anchorY": 134, "cols": 31, "rows": 1 } }, "98024": { "0": { "frames": 17, "cellW": 146, "cellH": 96, "anchorX": 74, "anchorY": 57, "cols": 17, "rows": 1 } }, "98025": { "0": { "frames": 17, "cellW": 146, "cellH": 104, "anchorX": 73, "anchorY": 78, "cols": 17, "rows": 1 } }, "98026": { "0": { "frames": 21, "cellW": 179, "cellH": 64, "anchorX": 90, "anchorY": 43, "cols": 21, "rows": 1 } }, "98027": { "0": { "frames": 19, "cellW": 102, "cellH": 102, "anchorX": 42, "anchorY": 96, "cols": 19, "rows": 1 } }, "98028": { "0": { "frames": 28, "cellW": 106, "cellH": 123, "anchorX": 52, "anchorY": 73, "cols": 28, "rows": 1 } }, "98029": { "0": { "frames": 14, "cellW": 112, "cellH": 108, "anchorX": 55, "anchorY": 54, "cols": 14, "rows": 1 } }, "98101": { "0": { "frames": 8, "cellW": 64, "cellH": 64, "anchorX": 32, "anchorY": 48, "cols": 8, "rows": 1 } }, "98102": { "0": { "frames": 23, "cellW": 128, "cellH": 128, "anchorX": 64, "anchorY": 90, "cols": 23, "rows": 1 } }, "98104": { "0": { "frames": 31, "cellW": 128, "cellH": 128, "anchorX": 64, "anchorY": 96, "cols": 31, "rows": 1 } }, "98103": { "0": { "frames": 22, "cellW": 90, "cellH": 92, "anchorX": 44, "anchorY": 50, "cols": 22, "rows": 1 } } }); } catch (e) { }
+  function fxRemap() {
+    if (fxRemap.done) return; fxRemap.done = 1;
+    const FX = { "746": 98028, "1812": 98006, "2484": 98006, "1990": 98016, "2510": 98015, "10": 98002, "11736": 98002, "245": 98017, "1043": 98018, "5193": 98101, "1115": 98102, "1119": 98102, "1783": 98015, "2230": 98005, "2810": 98019, "11733": 98019, "5902": 98029, "758": 98020, "762": 98021, "1794": 98021, "1804": 98004, "2228": 98103, "2527": 98015, "2739": 98022, "2750": 98023, "4223": 98024, "5510": 98025, "11750": 98026, "11758": 98027, "11769": 98104 }, HIT = { "1810": 98008, "1778": 98009, "7727": 98007 };
+    const ok = v => v != null && FX[v] && FXMETA[FX[v]]; let n = 0;
+    for (const id in SPELLER) {
+      const sp = SPELLER[id]; if (!sp || !sp.L) continue; const d = DATA.monsters.find(m => m.id == id); if (d && /^敵對的/.test(d.name)) continue;
+      SPELLER[id] = Object.assign({}, sp, { L: sp.L.map(x => { const y = Object.assign({}, x); if (ok(y.fx)) { y.fx = FX[y.fx]; n++; } if (y.hit != null && HIT[y.hit] && FXMETA[HIT[y.hit]]) { y.hit = HIT[y.hit]; n++; } if (y.zone && ok(y.zone.fx)) { y.zone = Object.assign({}, y.zone, { fx: FX[y.zone.fx] }); n++; } return y; }) });
+    }
+    const O = window.__ORB || {}; for (const id in O) { const f = O[id] && O[id].fog; if (f && ok(f.fx)) { O[id] = Object.assign({}, O[id], { fog: Object.assign({}, f, { fx: FX[f.fx] }) }); n++; } }
+    window.__fxRemapN = n;
+    setTimeout(() => { try { if (OPT.allOff) return; for (const k in FXMETA) if (+k >= 98000 && +k < 98200) fxImg(+k, '0'); } catch (_) { } }, 4000);
+  }
+  try { setTimeout(fxRemap, 0); } catch (e) { }
   /*V182 泰坦．米洛斯「呼喚傳送術」:每隔一段時間把離太遠的玩家拉回面前(照資料庫的技能;玩家被拉過來,不是瞬殺)*/
   let _adPullT = 0;
   const ADG = new Set([961542, 961555]), AD_BEAR = 961642, AD_WW = 961477, AD_WOLF = 45043, AD_BSP = 900; let ADLN = [], ADFX = [], _adWD;
@@ -2841,6 +3026,8 @@
   const HPL_EQ_CH = 0.00004;   // 0.004%
   const HPL_HP = 1;   // 敵對玩家首領血量＝ 龍之谷地監該層的怪物血量倍率（DVHP）× 8000（我自己抓的，可調）
   // 所有首領都比照黑騎士隊長：技能裡加上「極道落雷」（地面紅霧預警、預判走位，16 道；半血後 24 道）
+  const SK50M = new Set([2711, 2712, 3031, 3032, 3033, 3034]);
+  const SK50 = () => { try { return SK50M.has(+curMapId); } catch (e) { return false; } };   /* V384：黃昏山脈、夢幻之島怪物施放技能頻率減半 */
   const spOf = m => m.bspl || SPELLER[m.def.id];   // 這隻怪的技能表：首領用自己專屬的一份（加了極道落雷），不會改到同種普通怪共用的那份
   function startSpell(m, d) {   // 挑一個距離內的技能開始施放；成功回傳 true
     const sp = spOf(m), pl = sp.L.filter(x => d <= (x.rr || sp.r) && (!x.fo || m.far) && !(x.cdk && m[x.cdk] && time < m[x.cdk])), s = pl[Math.floor(Math.random() * pl.length)];
@@ -3048,6 +3235,7 @@
       g.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); g.addColorStop(0.6, 'rgba(' + rgb + ',' + al * 0.6 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+      if (pre && !OPT.allOff && FXMETA[98001]) { ctx.save(); try { drawFxStrip(98001, Math.min(18, Math.floor(pg * 19)), Math.round(z.x), Math.round(z.y), true, '0', (2 * z.r) / 96); } catch (_) { } ctx.restore(); }
     }
   }
   // ---- V184 毒圈（從火龍窟 2601／歐瑞起生效） ----
@@ -3110,7 +3298,7 @@
     if (B.bhp && m.boss) { m.hp = Math.round(m.hp * B.bhp); m.maxhp = m.hp; }
     if (B.spd && !m.boss) m.speed *= B.spd; if (B.hp && !m.boss) { m.hp *= B.hp; m.maxhp = m.hp; }
     if (B.role && !m.boss) { m.role = B.role; m.chcd = rnd(0.3, 1.2); }
-    if (B.far && !m.boss) m.far = true; if (B.reach) m.reach = B.reach; if (B.leap) m.leap = 1; if (B.dr) m.dr = B.dr; if (B.dodge) m.dodge = B.dodge; if (B.dash) m.dashC = 1; if (B.boom) m.boom = B.boom; if (B.fly) m.flyC = 1; if (B.kami) m.kami = B.kami; if (B.fog) m.fogB = B.fog;
+    if (B.far && !m.boss) m.far = true; if (B.reach) m.reach = B.reach; if (B.leap) m.leap = 1; if (B.dr) m.dr = B.dr; if (B.dodge) m.dodge = B.dodge; if (B.dash) m.dashC = 1; if (B.boom) m.boom = B.boom; if (B.fly) m.flyC = 1; if (B.kami) m.kami = B.kami; if (B.fog) m.fogB = B.fog; if (B.pred) m.predA = 1;
     m.orx = 1;
     if (B.grp && !m.boss && !_orGrp) { _orGrp = 1; try { for (let i = 1; i < B.grp; i++) { const k = spawnMon(m.def, false, false, null); if (!k) break; const a = i / (B.grp - 1) * 6.283, x = m.x + Math.cos(a) * 34, y = m.y + Math.sin(a) * 22; if (walkable(x, y)) { k.x = x; k.y = y; } } } finally { _orGrp = 0; } }
   }
@@ -3124,19 +3312,19 @@
     if (m.flyC && !m.flyU && m.hp > 0 && m.hp < m.maxhp * 0.5) { m.flyU = 1; if (Math.random() < 0.5) { m.flyS = 1; m.spl = null; pop(m.x, m.y - 70, '飛上天空', '#9fe3ff', 1.0); return true; } }
     if (m.kami) {
       if (m.fuse != null) { m.fuse -= dt; m.state = 'walk'; if (m.fuse <= 0) { m.dead = true; m.deadT = 0; try { SND.mon(m, 'death'); } catch (e) { } } return true; }
-      if (d < 46) { m.fuse = 0.55; addZone(m.x, m.y, { k: 'slam', r: m.kami, tele: 0.55, dur: 0.3, fx: 1990 }, m.dmg * 2, m.def.name + '的自爆'); pop(m.x, m.y - 60, '！', '#ff6a6a', 0.5); return true; }
+      if (d < 46) { m.fuse = 0.55; addZone(m.x, m.y, { k: 'slam', r: m.kami, tele: 0.55, dur: 0.3, fx: (FXMETA[98007] ? 98007 : 1990) }, m.dmg * 2, m.def.name + '的自爆'); pop(m.x, m.y - 60, '！', '#ff6a6a', 0.5); return true; }
     }
     if (m.dashC) {
-      if (m.dashT > 0) { m.dashT -= dt; m.state = 'walk'; if (d < 52) m.dashT = 0; else tryMove(m, dx / d * m.speed * 5 * dt, dy / d * m.speed * 5 * dt * 0.8); return true; }
+      if (m.dashT > 0) { m.dashT -= dt; m.state = 'walk'; if (d < 52) m.dashT = 0; else { let ex = dx, ey = dy; if (m.predA) { ex = P.x + PVX * 0.35 - m.x; ey = P.y + PVY * 0.35 - m.y; } const ed = Math.hypot(ex, ey) || 1; tryMove(m, ex / ed * m.speed * 5 * dt, ey / ed * m.speed * 5 * dt * 0.8); } return true; }
       m.dcd = (m.dcd === undefined ? rnd(0.4, 1.6) : m.dcd) - dt;
       if (m.dcd <= 0 && m.state === 'walk' && d > 170 && d < 560 && !(m.stunT > 0)) { m.dashT = 0.7; m.dcd = rnd(5, 8); pop(m.x, m.y - 60, '！', '#ff6a6a', 0.5); return true; }
     }
-    if (m.fogB && m.boss && !ORFOG && m.hp > 0 && m.hp < m.maxhp * 0.5) { m.fgcd = (m.fgcd === undefined ? 0.6 : m.fgcd) - dt; if (m.fgcd <= 0) { orFog(m, m.fogB, '紅霧雷暴'); m.fgcd = m.fogB.cd || 15; } }
+    if (m.fogB && m.boss && !ORFOG && m.hp > 0 && m.hp < m.maxhp * 0.5) { m.fgcd = (m.fgcd === undefined ? 0.6 : m.fgcd) - dt; if (m.fgcd <= 0) { orFog(m, m.fogB, '紅霧雷暴'); m.fgcd = (m.fogB.cd || 15) * (SK50() ? 2 : 1); } }
     return false;
   }
   function orCast(m, s) {
     const nm = m.def.name + (m.boss ? '（首領）' : m.elite ? '（菁英）' : '') + '的' + s.n;
-    if (s.cdk) m[s.cdk] = time + (s.cdv || 10);
+    if (s.cdk) m[s.cdk] = time + (s.cdv || 10) * (SK50() ? 2 : 1);
     if (s.orc === 'proj') {
       const n = s.n2 || 1, sp = s.spd || 340, a0 = s.lead ? orLead(m, sp) : Math.atan2((P.y - 20) - (m.y - 24), P.x - m.x), gap = s.gap || 0.12;
       for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * gap; eprojs.push({ bs: !!m.boss, nm, x: m.x, y: m.y - 24, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rg: { gfx: s.proj, oy: s.oy || 0, ox: 0, hit: s.hit }, curse: s.curse, frz: (s.frzP && Math.random() < s.frzP) ? s.frzT : 0, frzN: '冰凍', m, hr: s.hr || 18, dmg: m.dmg * s.mul * (m.boss ? 0.8 : 1), age: 0, life: s.life || (820 / sp + 0.5), home: s.home || 0, homeT: s.homeT || 0 }); }
@@ -3144,7 +3332,8 @@
       const t = Math.min(Math.hypot(P.x - m.x, P.y - m.y) / 480, 0.8), a = Math.atan2((P.y + PVY * t) - m.y, (P.x + PVX * t) - m.x), ux = Math.cos(a), uy = Math.sin(a);
       for (const o of [-20, 20]) fiss.push({ bs: !!m.boss, wait: 0, line: { fx: 1801, L: 10, iv: 0.055, sp: 36 }, m, nm, x: m.x - uy * o, y: m.y + ux * o * 0.6, ux, uy, t: 0, dmg: m.dmg * s.mul, hit: false, n: 0, slow: false });
     } else if (s.orc === 'zone3') {
-      for (let i = 0; i < 3; i++) { const a = i * 2.094 + Math.random() * 1.2, rr = i === 0 ? rnd(0, 25) : rnd(70, 130); addZone(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr * 0.6, { k: 'fire', r: s.r || 58, tele: 0.55, dur: s.dur || 15, fx: s.fx, col: '#7fd8ff' }, m.dmg * s.mul * 0.5, nm); }
+      const _pt = s.pred ? 0.8 : 0, _bx = P.x + PVX * _pt, _by = P.y + PVY * _pt;
+      for (let i = 0; i < (s.zn || 3); i++) { const a = i * 2.094 + Math.random() * 1.2, rr = i === 0 ? rnd(0, 25) : rnd(70, 130); addZone(_bx + Math.cos(a) * rr, _by + Math.sin(a) * rr * 0.6, { k: 'fire', r: s.r || 58, tele: 0.55, dur: s.dur || 15, fx: s.fx, col: '#7fd8ff' }, m.dmg * s.mul * 0.5, nm); }
     } else if (s.orc === 'fog') { orFog(m, s, s.n); }
   }
   function orFog(m, c, n) {
@@ -3193,7 +3382,7 @@
         F.sn = (F.sn || 0) + 1; if (F.sn % 3 === 1) { try { if (F.snd) SND.play(F.snd, 0.75, 0); else SND.spell(34); } catch (e) { } } if (F.sn % 9 === 1) { try { SND.play(128, 0.6, 0); } catch (e) { } }
       }
     }
-    if (F.t >= F.dur) { F.m._fgAt = time + 1.2; ORFOG = null; }
+    if (F.t >= F.dur) { F.m._fgAt = time + (SK50() ? 2.4 : 1.2); ORFOG = null; }
   }
   function orFogDraw() {
     const F = ORFOG; if (!F) return; const vw = W / ZOOM, vh = H / ZOOM;
@@ -3324,7 +3513,7 @@
     else if (D.dur) { RCB[k] = time + D.dur; }
     rcHud();
   }
-  function rcHit(m, d, col) { if (!m || m.dead || m.inv || !(d > 0)) return; d *= rcBrk(m); m.hp -= d; m.hurtT = 0.12; try { if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(d)), col || '#ffb347', 0.6); } catch (e) { } rcLeech(d); if (m.hp <= 0) killMon(m); }
+  function rcHit(m, d, col) { if (!m || m.dead || m.inv || !(d > 0)) return; d *= rcBrk(m) * (1 + axV('sumD') / 100); m.hp -= d; m.hurtT = 0.12; try { if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(d)), col || '#ffb347', 0.6); } catch (e) { } rcLeech(d); if (m.hp <= 0) killMon(m); }
   function rcDmg() { let k = 1; if (RCB.power > time) k *= 1.4; if (RCB.berserk > time) k *= 1.8; if (RCB.multi > time) { const c = window.__ck; if (c === 'mage' || (c === 'knight' && ckLv('k_stun') > 0)) k *= 1.25; } return k; }
   function rcBrk(m) { return (RCB.breaker > time && m && (m.boss || m.elite)) ? 1.3 : 1; }
   function rcIn() { return (RCB.guard > time ? 0.7 : 1) * (RCB.berserk > time ? 1.3 : 1); }
@@ -3503,6 +3692,7 @@
     { const ls = lvScale(); if (ls.s > 0) { m.hp *= ls.h; m.dmgK *= ls.d; if (ls.s >= 5 && _lsMsg !== stageIdx) { _lsMsg = stageIdx; addChat('怪物感受到你的強大：依你的戰局等級（Lv.' + level + '），這張圖的怪物血量 ×' + ls.h.toFixed(1) + '、傷害 ×' + ls.d.toFixed(1) + '（會隨等級再增加）', 'warn'); } } }   // 戰局等級壓制
     if (!isBoss && typeof TW !== 'undefined' && TW && TW.si === stageIdx) { m.hp *= twHpK(); m.dmgK *= twDmgK(); }   // V184 傲慢之塔：越高層怪越強
     if (isBoss && !curEndless()) { m.bt = time; const db = diffBoss(), _me = mEase(); if (db !== 1) { m.hp = Math.round(m.hp * db); m.dmgK *= db; } if (_me && _me.bd) m.dmgK *= _me.bd; }
+    if (!isBoss) { const _mi = STAGES[stageIdx] && STAGES[stageIdx].mapId; if (_mi === 2711 || _mi === 3031) m.hp *= 0.35 + 0.65 * Math.min(1, Math.max(0, (stageT || 0) / 240)); }   /* V386：夢幻之島前期血量降低，4 分鐘內逐步恢復至 100% */
     { const ps = partyMonScale(); if (ps.n > 0) { m.hp = Math.round(m.hp * ps.hp); m.dmgK *= ps.dmg; } }
     m.maxhp = m.hp;
     if (BLINKER[def.id]) m.far = Math.random() < 0.5;   // 思克巴／女皇：一半遠距離放吸血鬼之吻，一半瞬移進場近戰
@@ -3807,13 +3997,14 @@ function hv(m,dt,d){
     if (SRV() && !RUNON && CHEST_NAME[id]) return;   // 無限刷怪塔／刷錢區不走伺服器結算：這裡撿到的寶箱伺服器的背包裡沒有，打開會被拒絕（「你沒有這個寶箱」），所以這兩個區域不掉寶箱
     if (typeof window.__l1sIsBlocked === 'function' && window.__l1sIsBlocked(id, d.name || name)) return;
     name = d.name;
+    const _wxq = !SRV() && d.kind === 'weapon' && m && !m.dead && Math.random() < (m.boss ? 0.45 : m.elite ? 0.25 : 0.08);
     const a = Math.random() * 6.283, r = rnd(6, 26);
-    gitems.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r * 0.5, id, n, name, col: col || '#ffd75e', t: 0, ph: Math.random() * 6, keep: !!m.boss });   // keep＝首領掉落，不會被自動清掉
+    gitems.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r * 0.5, id, n, name, wxq: _wxq ? 1 : 0, col: _wxq ? '#ffe27a' : (col || '#ffd75e'), t: 0, ph: Math.random() * 6, keep: !!m.boss });   // keep＝首領掉落，不會被自動清掉
     { const st = rstat(); if (id === 40308) { st.gold += n; dqProg('g', n); } else if (id === 40319) st.spi += n; else if (d.kind === 'weapon' || d.kind === 'armor') st.eq += n; else if (/藥水|藥劑/.test(d.name)) st.pot += n; else if (/卷軸|捲軸/.test(d.name)) st.scr += n; if (m.boss) st.boss += n; }
     if (TOUCHDEV && id === 40308) { const g = gitems.pop(); pickGround(g); return; }   // 手機：金幣不掉在地上，直接進身上
     if (CHEST_NAME[id]) { const g = gitems.pop(); g.x = P.x; g.y = P.y; if (pickGround(g)) { addChat('「' + name + '」已放進背包，回村莊後再打開。', 'sys'); } else { g.keep = true; gitems.push(g); } return; }   // 寶箱：不掉在地上、不自動開，直接放進背包並用系統訊息通知；要開請回村莊（背包滿才放在玩家腳邊）
     if (gitems.length > 800) { const k = gitems.findIndex(g => !g.keep); gitems.splice(k < 0 ? 0 : k, 1); }
-    if (OPT.lootpop && id !== 40308) pop(m.x, m.y - 30, name, col || '#ffd75e', 1.2);
+    if (OPT.lootpop && id !== 40308) pop(m.x, m.y - 30, (_wxq ? '[未鑑定] ' : '') + name, _wxq ? '#ffd24a' : (col || '#ffd75e'), 1.2);
   }
   // ---- 吸錢的爽感：連續吸到金幣時 ----
   //  1. 撿錢聲有自己的聲道（最多同時 6 個），不佔一般音效的 10 個名額，所以可以「叮叮叮叮」很密
@@ -3859,10 +4050,13 @@ function hv(m,dt,d){
     if (n <= 0) { g.hold = 2.5; g.pull = false; if (time - bagMsgT > 3) { bagMsgT = time; addChat('背包已滿，「' + name + '」留在地上。', 'warn'); } return false; }
     const rest = g.n - n; g.n = rest;
     sessionLoot[name] = (sessionLoot[name] || 0) + n; LOOTID[name] = id;
-    if (g.ench) { const _e = addItem(id, 1); if (_e) _e.ench = g.ench; if (RUNON) RUNREP.ep.push({ id, ench: g.ench }); } else { addItem(id, n); if (RUNON) RUNREP.loot[id] = (RUNREP.loot[id] || 0) + n; } try { if (window.__l1sOnPickLoot) window.__l1sOnPickLoot(id, g.ench || 0, n, name); } catch (e) {} if (id === 40308) coinGot(n);   // 撿到金幣：連續吸錢的音效＋累計飄字＋金幣數字跳動（見 coinGot）
+    if (g.ench) { const _e = addItem(id, 1); if (_e) { _e.ench = g.ench; if (g.wxq && !SRV() && typeof wxMakeUnid === 'function') wxMakeUnid(_e); } if (RUNON) RUNREP.ep.push({ id, ench: g.ench }); }
+    else { const _it = addItem(id, n); if (_it && g.wxq && !SRV() && typeof wxMakeUnid === 'function') wxMakeUnid(_it); if (RUNON) RUNREP.loot[id] = (RUNREP.loot[id] || 0) + n; }
+    try { if (window.__l1sOnPickLoot) window.__l1sOnPickLoot(id, g.ench || 0, n, name); } catch (e) {} if (id === 40308) coinGot(n);   // 撿到金幣：連續吸錢的音效＋累計飄字＋金幣數字跳動（見 coinGot）
     else SND.play(206, 0.8, 70);   // 撿東西音效：原版「撿取」動作的音效 206
-    lootLog.push({ text: name + (n > 1 ? ' ×' + n : ''), t: 0 }); if (id !== 40743 && !(TOUCHDEV && id === 40308)) addChat('獲得 ' + name + (n > 1 ? ' (' + n.toLocaleString() + ')' : ''), 'loot');   // 手機：撿到金幣不進訊息欄（頭上的「+累計金幣」飄字就夠了）invDirty=true;
-    if (OPT.lootpop && id !== 40308) pop(P.x, P.y - 50, name, g.col, 1.2);
+    const _disp = (g.wxq ? '[未鑑定] ' : '') + name;
+    lootLog.push({ text: _disp + (n > 1 ? ' ×' + n : ''), t: 0 }); if (id !== 40743 && !(TOUCHDEV && id === 40308)) addChat('獲得 ' + _disp + (n > 1 ? ' (' + n.toLocaleString() + ')' : ''), 'loot');   // 手機：撿到金幣不進訊息欄（頭上的「+累計金幣」飄字就夠了）invDirty=true;
+    if (OPT.lootpop && id !== 40308) pop(P.x, P.y - 50, _disp, g.col, 1.2);
     if (rest > 0) { g.hold = 2.5; g.pull = false; return false; }
     return true;
   }
@@ -4073,7 +4267,7 @@ function hv(m,dt,d){
     SPPROJ = SPPROJ.filter(b => b.life > 0);
   }
   function spHit(s) {
-    const L = s.L, t = s.tgt, ow = s.owner || P, dmg = spDps(ow) * (L.k || 0.3) * (L.iv || 1);
+    const L = s.L, t = s.tgt, ow = s.owner || P, dmg = spDps(ow) * (L.k || 0.3) * (L.iv || 1) * (ow === P ? 1 + axV('sumD') / 100 : 1);
     if (s.el === 'fire') { if (!t || t.dead) return; const R = (L.r || 1.5) * GRID, M = FXMETA.e47 && FXMETA.e47['0']; spawnFx('e47', t.x, t.y - 16, false, null, 0.016, M ? (R * 2) / (M.cellW * 0.8) : 0.8); for (const o of mons) { if (o.dead || Math.hypot(o.x - t.x, o.y - t.y) > R) continue; skxDmg(o, dmg, '#ffb347', ow); } }
     else if (s.el === 'earth') { const R = (L.r || 2) * GRID; spawnFx(1812, s.x, s.y, false, null, 0.05, Math.max(0.8, R / 90)); for (const o of mons) { if (o.dead || Math.hypot(o.x - s.x, o.y - s.y) > R) continue; skxDmg(o, dmg, '#e0c890', ow); if (!o.boss && L.st) { const tt = L.st * (o.elite ? 0.5 : 1); o.stunT = Math.max(o.stunT || 0, tt); o.cd = Math.max(o.cd || 0, tt); } } }
     else { if (!t || t.dead) return; const a = Math.atan2((t.y - 18) - (s.y - 30), t.x - s.x), v = s.el === 'wind' ? 620 : 520; SPPROJ.push({ owner: ow, x: s.x, y: s.y - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, el: s.el, dmg, slow: L.slow || 0 }); }
@@ -4372,18 +4566,21 @@ function hv(m,dt,d){
   const stfW = a => actStfW(a || P);   // 拿法杖時：武器強化（魔杖／大法杖）改加在魔法技能上
   const magicRadAdd = a => { const w = stfW(a); return w && w.splash ? Math.max(0, w.splash - 22) : 0; };
   function magicDmgActor(owner, k, r) {
-    const T = owner || P, U = actUpg(T), PLI = actPl(T), M = actTM(T);
-    let d = 0; for (let i = 0; i < k.dc; i++)d += rndi(1, k.dd);
-    let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * (1 + ((T && T.mcDmg) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
-    if (k.tier <= 6 && T.orig.magicCrit && Math.random() * 100 < T.orig.magicCrit) v *= 1.5;   // 魔法暴擊（創角智力加成，1~6 階魔法）
-    return v;
+    const T = owner || P, _prevAxC = _axC; if (T === P) _axC = 1;
+    try {
+      const U = actUpg(T), PLI = actPl(T), M = actTM(T);
+      let d = 0; for (let i = 0; i < k.dc; i++)d += rndi(1, k.dd);
+      let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * (1 + ((T && T.mcDmg) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
+      if (k.tier <= 6 && T.orig.magicCrit && Math.random() * 100 < T.orig.magicCrit) v *= 1.5;   // 魔法暴擊（創角智力加成，1~6 階魔法）
+      return v;
+    } finally { _axC = _prevAxC; }
   }
   function magicDmg(k, r) { return magicDmgActor(P, k, r); }
   const mpCost = k => k.mp > 0 ? Math.max(1, k.mp - P.orig.consume) : 0;   // 施法護盾消耗（創角智力加成）
   function magicHurtActor(owner, m, k, r, f) { const T = owner || P; let d = magicDmgActor(T, k, r) * (f || 1); if (m.boss && ckSlayOn(T)) d *= 1 + CKV.slayer.up; m.hp -= d; m.hurtT = 0.12; pop(m.x, m.y - 44, String(Math.round(d)), '#ff3b30', 0.9); if (m.hp <= 0) { m._lastOwn = T; killMon(m); } }
   function magicHurt(m, k, r, f) { return magicHurtActor(P, m, k, r, f); }
   function magicHitActor(owner, k, r, x, y, tgt) {
-    const T = owner || P, rad = k.area ? (k.area * 42 + 16 + magicRadAdd(T)) * metRad(k, r, T) : 0;
+    const T = owner || P, rad = k.area ? (k.area * 42 + 16 + magicRadAdd(T)) * metRad(k, r, T) * (T === P ? 1 + axV('skill') / 100 : 1) : 0;
     const vs = rad ? mons.filter(m => !m.dead && Math.hypot(m.x - x, (m.y - 18) - y) <= rad) : (tgt && !tgt.dead ? [tgt] : []);
     if (k.hit === 11740) SND.play(715, 0.8, 60);
     if (k.hit) { if (rad) { spawnFx(k.hit, x, y + 18); let n = 0; for (const m of vs) { if (n++ >= 14) break; hitFx(k.hit, m.x, m.y); } } else spawnFx(k.hit, x, y + 18); }
@@ -4835,7 +5032,7 @@ function hv(m,dt,d){
         const stop = m.rg ? m.rg.r * 0.8 : (SPFAR[m.def.id] || m.far ? spOf(m).r * 0.8 : (m.boss ? 68 : (m.reach ? m.reach * 0.75 : 34)));
         if (d > stop) { if (!(m.stunT > 0 || m.kbT > 0) && !(!su && roleMove(m, dx, dy, d, dt))) { const bs = m.boss ? P.speed * 0.9 : m.speed, sp = bs * spdK(m); if (!village && curMapId >= 4201 && curMapId <= 4203) dvMove(m, dx, dy, d, sp, dt); else if (__OBOX) { m.x += dx / d * sp * dt; m.y += dy / d * sp * dt * 0.8; } else tryMove(m, dx / d * sp * dt, dy / d * sp * dt * 0.8); } m.state = 'walk'; }
         else if (m.rg && !m.boss && !m.rg.bolt && d < m.rg.r * 0.3) { tryMove(m, -dx / d * m.speed * 0.7 * dt, -dy / d * m.speed * 0.7 * dt * 0.8); m.state = 'walk'; }   // 遠程怪保持距離
-        else if (m.cd <= 0 && m.def.acts.attack) { const _sf = SPFAR[m.def.id] || m.far; if ((_sf || (m.boss && spOf(m) && Math.random() < 0.6)) && startSpell(m, d)) { } else if (!_sf) { m.state = 'attack'; SND.mon(m, 'attack'); m.stT = 0; m.hitDone = false; m.actK = (m.def.acts.alt && Math.random() < 0.4) ? 'alt' : null; m.spl = null; } }
+        else if (m.cd <= 0 && m.def.acts.attack) { const _sf = SPFAR[m.def.id] || m.far; if ((_sf || (m.boss && spOf(m) && Math.random() < (SK50() ? 0.3 : 0.6))) && startSpell(m, d)) { } else if (!_sf) { m.state = 'attack'; SND.mon(m, 'attack'); m.stT = 0; m.hitDone = false; m.actK = (m.def.acts.alt && Math.random() < 0.4) ? 'alt' : null; m.spl = null; } }
         if (m.boss && m.def.unaw && m.state !== 'attack' && !(m.fcd > 0) && d > 100 && d <= 420) { m.state = 'attack'; SND.mon(m, 'attack'); m.stT = 0; m.hitDone = false; m.spl = { fb: 1 }; m.actK = null; m.fcd = 1.5; }
         if (m.boss && m.def.id === 45573 && m.state !== 'attack' && !(m.fcd > 0) && d > 110 && d <= 420) { const r = Math.random(); m.state = 'attack'; SND.mon(m, 'attack'); m.stT = 0; m.hitDone = false; m.spl = r < 0.34 ? { fiss: 1 } : (r < 0.67 ? { fb: 1 } : { la: 1 }); m.actK = null; m.fcd = 2.2; }
         { const Z = ZONER[m.def.id]; if (Z && !m.boss && m.state !== 'attack' && m.def.acts.attack) { m.zcd = (m.zcd === undefined ? rnd(1, 5) : m.zcd) - dt; if (m.zcd <= 0 && d <= 380 && d > 70 && zones.length < MAXZ) { m.state = 'attack'; SND.mon(m, 'attack'); m.stT = 0; m.hitDone = false; m.spl = { zone: Z }; m.actK = null; m.zcd = rnd(Z.cd[0], Z.cd[1]); } } }
@@ -4856,9 +5053,9 @@ function hv(m,dt,d){
           if (!m.sm2 && m.hp <= m.maxhp * 0.5) { m.sm2 = 1; summonMobs(m, 9102, 6, 40, true); pop(m.x, m.y - 90, '召喚術', '#ffd27a', 1.2); addChat('敵對的魔法師召喚了骷髏神射手！', 'warn'); }
         }
         if (!m.boss && (SPIDERG.has(m.def.gfx) || m.leap) && m.state === 'walk' && !m.jmp && !m.chs && m.cd <= 0 && !m.dead) {   // 蜘蛛類／跳躍怪：蓄力後躍起落在玩家身邊
-          m.jcd = (m.jcd === undefined ? rnd(1.5, 5) : m.jcd) - dt;
+          m.jcd = (m.jcd === undefined ? (m.leap ? rnd(0.3, 1.6) : rnd(1.5, 5)) : m.jcd) - dt;
           if (m.jcd <= 0) {
-            if (d >= 210 && d <= 620) {
+            if (d >= (m.leap ? 140 : 210) && d <= 620) {
               const ux = dx / d, uy = dy / d, tx = (su ? su.x : P.x) - ux * 48, ty = (su ? su.y : P.y) - uy * 48 * 0.8;
               if (walkable(tx, ty)) { m.jmp = { t: 0, w: 0.45, fl: 0.55, hz: 120, sx: m.x, sy: m.y, tx, ty, sp: 1 }; pop(m.x, m.y - 60, '！', '#ff6a6a', 0.6); m.jcd = rnd(7, 11); } else m.jcd = 1.2;
             } else m.jcd = 0.6;
@@ -4874,7 +5071,7 @@ function hv(m,dt,d){
         }
         {
           const sp = spOf(m);
-          if (m.state !== 'attack' && m.cd <= 0 && sp && (sp.self || d > (m.boss ? 100 : 60)) && d <= sp.r && Math.random() < 0.02 * ek * ((m.boss && m.hp < m.maxhp * 0.5) ? 1.5 : 1)) { const pl = sp.L.filter(x => d <= (x.rr || sp.r) && (!x.fo || m.far) && !(x.cdk && m[x.cdk] && time < m[x.cdk])), s = pl[Math.floor(Math.random() * pl.length)]; if (s && m.def.acts[s.act]) { m.state = 'attack'; SND.mon(m, s.act === 'attack' ? 'attack' : 'skill'); m.stT = 0; m.hitDone = false; m.spl = s; m.actK = s.act; } }
+          if (m.state !== 'attack' && m.cd <= 0 && sp && (sp.self || d > (m.boss ? 100 : 60)) && d <= sp.r && Math.random() < 0.02 * ek * (SK50() ? 0.5 : 1) * ((m.boss && m.hp < m.maxhp * 0.5) ? 1.5 : 1)) { const pl = sp.L.filter(x => d <= (x.rr || sp.r) && (!x.fo || m.far) && !(x.cdk && m[x.cdk] && time < m[x.cdk])), s = pl[Math.floor(Math.random() * pl.length)]; if (s && m.def.acts[s.act]) { m.state = 'attack'; SND.mon(m, s.act === 'attack' ? 'attack' : 'skill'); m.stT = 0; m.hitDone = false; m.spl = s; m.actK = s.act; } }
         }
       }
     }
@@ -4941,6 +5138,7 @@ function hv(m,dt,d){
   let SCR_REV = 0;   // 這場戰局已經用過復活卷軸（進新戰局時歸零）
   function tryRevive() {   // 復活卷軸：戰局內死亡時自動用掉一張，立刻以半條血復活（每張一次）
     if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); P.invul = 3; P.hurt = 0; pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
+    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); P.invul = 2; P.hurt = 0; try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
     if (village || over || SCR_REV || !inv.some(i => i.id === 40089 && i.n > 0)) return false;   // 復活卷軸：每一場戰局只能用一次
     SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); P.invul = 3; P.hurt = 0;
     pop(P.x, P.y - 80, '復活卷軸 · 復活！', '#ffe27a', 1.6); addChat('復活卷軸發揮了力量，你以半條血復活了！', 'sys'); return true;
@@ -6213,7 +6411,7 @@ function hv(m,dt,d){
     return dm;
   }
   function ilDmg(m, mul, u, a) {
-    const T = a || (u && u.owner) || P; let k = mul * ilK(m, T);
+    const T = a || (u && u.owner) || P; let k = mul * ilK(m, T) * (T === P ? 1 + axV('sumD') / 100 : 1);
     if (u) { k *= 1 + IL.dmgW * actCkLv(T, 'i2_dmg'); const f = actCkLv(T, 'i2_fant'); if (f) k *= 1 + IL.fant.dmg[f - 1]; const h = ilInHarm(u.x, u.y, T); if (h) k *= 1 + IL.charm.dmg[h - 1]; }
     return ilCk(m, k, T);
   }
@@ -6473,7 +6671,7 @@ function hv(m,dt,d){
     }
     if (hasAff(m, 'undy') && !m.rev && !m.boss) { m.rev = 1; m.hp = m.maxhp * 0.4; m.dmgK *= 1.4; m.speed *= 1.25; m.state = 'walk'; m.stT = 0; m.cd = 1; m.chs = 0; pop(m.x, m.y - 70, '不滅！復活', '#ffd75e', 1.4); return; }
     const _km = gmmOn() ? Math.max(1, GMM.km | 0) : 1;
-    m.dead = true; m.deadT = 0; kills += _km; SND.mon(m, 'death'); ltKill(m);
+    m.dead = true; m.deadT = 0; kills += _km; SND.mon(m, 'death'); ltKill(m); if (typeof axKill === 'function') axKill(m);
     const doWill = a => { const r = actCk(a) === 'knight' && a && a.hp > 0 && !a.dead ? actCkLv(a, 'k_will') : 0; if (r) a.hp = Math.min(a.maxhp, a.hp + a.maxhp * CKV.will[r - 1]); };
     doWill(P); if (m._lastOwn && m._lastOwn !== P && m._lastOwn.isAlly) doWill(m._lastOwn);   // 騎士的意志：每擊殺回血
     deKillHeal(m._lastOwn || P);
@@ -7049,6 +7247,7 @@ function hv(m,dt,d){
     drawAct(gf, sh, act, t, loop, P.dir, P.x, P.y);
     ctx.globalAlpha = 1;
     if (!P.form) wfxDraw(gf, a, act, t, loop, P.dir, P.x, P.y);
+    try { pvStat(); } catch (_) { }
     if (OPT.hpbars && P.maxhp > 0 && (!village || isVillageRaid())) {   // 玩家頭上的血條（戰局內／村莊討伐顯示）
       const r = Math.max(0, Math.min(1, P.hp / P.maxhp));
       {
@@ -7063,6 +7262,16 @@ function hv(m,dt,d){
     }
   }
   // ---------- 單機版：多角色組隊系統（全隊上限 4 人／含本機角色與 4 名固定 NPC 隊友／固定 30 秒復活＋5 秒無敵／王族士兵依 owner 完全隔離） ----------
+  function pvStat() {   /* V374：玩家狀態特效（冰凍 / 中毒 / 燃燒 / 緩速詛咒） */
+    if (village || OPT.allOff || !P) return;
+    const t = performance.now(), E = P.ed || {}, L = [];
+    if (P.frzT > 0) L.push([98011, 0]);
+    if (E.psn && E.psn.t > 0) L.push([98012, 0]);
+    if ((E.brn && E.brn.t > 0) || (E.plg && E.plg.t > 0)) L.push([98013, 0]);
+    if (P.curseT > 0 && !(P.frzT > 0)) L.push([98014, 0]);
+    let _pvx = P.x + 10; if (L.length) try { _pvx = playerHead().x; } catch (_) { }
+    for (const q of L) { const m = FXMETA[q[0]] && FXMETA[q[0]]['0']; if (!m) continue; drawFxStrip(q[0], Math.floor(t / 75) % m.frames, _pvx, P.y, true, '0', 1); }
+  }
   function spriteForActor(ck, sex) {
     try {
       if (ck && ck !== 'elf' && typeof CLSDATA !== 'undefined' && CLSDATA[ck]) {
@@ -7335,7 +7544,6 @@ function hv(m,dt,d){
     };
     if (ck === 'mage') u.ups.m4 = 1;
     if (ck === 'knight') { u.ups.k_stun = 1; u.ups.k_crisis = 1; }
-    grantStartSpeed(u);
     recalcActor(u);
     u.hp = u.maxhp; u.mp = u.maxmp;
     return u;
@@ -8881,10 +9089,13 @@ function hv(m,dt,d){
     40056: '遊戲裡沒有飽食度，吃了沒有效果\n可以賣給歐比換金幣', 40065: '情人節禮物，可以賣錢',
     40001: '材料／雜物，可賣錢', 40002: '材料／雜物，可賣錢', 40003: '材料／雜物，可賣錢', 40315: '雜物，可賣錢', 40317: '雜物，可賣錢', 41160: '雜物，可賣錢',
     40738: '投擲用的飛刀', 40740: '投擲用的飛刀', 40743: '弓的箭矢，射擊時自動消耗', 40744: '弓的箭矢，射擊時自動消耗', 40745: '弓的箭矢', 40746: '弓的箭矢，射擊時自動消耗',
-    49500: '買、賣都是 10,000,000 金幣。\n金幣太多時可以換成金條存放。\n未來有些東西要用金條購買。'
+    49500: '買、賣都是 10,000,000 金幣。\n金幣太多時可以換成金條存放。\n未來有些東西要用金條購買。',
+    49601: '管理員測試道具：保護指定的武器、防具或飾品，防止誤強化、誤賣出、存倉、刪除或丟棄（需要設定 6 位以上保護密碼）。',
+    49602: '管理員測試道具：輸入原本設定的保護密碼，解除物品的密碼保護狀態。'
   };
   function tipOf(it) {
     const d = idef(it); let t = '<b>' + iname(it) + '</b>';
+    try { const w = it && it.wx; if (w && w.a && w.a.length && typeof WXRN !== 'undefined') t = t.replace('<b>', '<b style="color:' + WXRN[w.r | 0][1] + '">'); else if (w && w.q) t = t.replace('<b>', '<b style="color:#ffd24a">'); } catch (e) { }
     if (d.kind === 'weapon') { t += '\n傷害 ' + d.dmgS + '/' + d.dmgL + (d.safe >= 0 ? '　安全強化 +' + d.safe : ''); if (d.hit) t += '\n命中 ' + (d.hit > 0 ? '+' : '') + d.hit; if (d.dmg) t += '\n追加傷害 +' + d.dmg; }
     else if (d.kind === 'armor') { t += '\n防禦 AC ' + (d.ac - it.ench) + (d.safe > 0 ? '　安全強化 +' + d.safe : ''); if (d.mdef) t += '\n魔防 +' + d.mdef; if (d.bowHit) t += '\n遠距離命中 +' + d.bowHit; if (d.bowDmg) t += '\n遠距離傷害 +' + d.bowDmg; if (d.dr) t += '\n傷害減免 ' + d.dr; }
     else if (d.type === 'arrow') t += '\n傷害 ' + d.dmgS + '/' + d.dmgL;
@@ -8905,6 +9116,8 @@ function hv(m,dt,d){
         t += '\n🎴 ' + (MSTAR[c.s] || '') + '卡 ' + (cc ? cc.n : ('#' + c.m)) + (f ? ('（' + (MCARD_EL[el] || '') + '+' + v + unit + '）') : '');
       }
     }
+    if (it.pl) t += '\n<span style="color:#6fa8ff">🔒 密碼保護中（禁止強化、賣出、存倉、刪除與丟棄）</span>';
+    if (typeof wxTipLines === 'function') t += wxTipLines(it);
     if (it.eq) t += '\n〔裝備中〕';
     return t;
   }
@@ -8934,7 +9147,48 @@ function hv(m,dt,d){
     btns.forEach((b, i) => { const e = $id('itb' + i); if (e) e.onclick = ev => { ev.stopPropagation(); b[2](); }; });
   }
   let DRAGSUP = false, HOVIT = null;
-  function toggleLock(it) { it.lk = it.lk ? 0 : 1; srvAct('lock', { id: it.id, ench: it.ench || 0, u: it.su || undefined, on: it.lk ? 1 : 0 }); invDirty = true; saveSave(); addChat((it.lk ? '鎖定了 ' : '解除鎖定 ') + iname(it), 'sys'); }
+  /* V381 道具保護：只放 GM 測試。選物品 → 輸入密碼，單機版雜湊存在 localStorage */
+  const IPW_RULE = '保護密碼至少 6 位，不能太簡單（例如 123456、000000、abcdef）。';
+  const IPW_WARN = '<span style="color:#ff8a7a">⚠ 請務必牢記密碼。密碼遺失不補發、不補償，GM 也無法查詢或重設。</span>';
+  function ipwPick(mode) {
+    const sc = mode === 'lock' ? 49601 : 49602;
+    if (!inv.some(i => i.id === sc && i.n > 0)) { addChat('身上沒有「' + ITEMS[sc].name + '」。', 'warn'); return; }
+    const L = inv.filter(i => { const d = idef(i); return d && (d.kind === 'weapon' || d.kind === 'armor') && !i.sw && (mode === 'lock' ? !i.pl : !!i.pl); });
+    const rows = L.map(it => ({ icon: it.id, name: iname(it) + (it.eq ? '（裝備中）' : ''), info: mode === 'lock' ? '點一下保護這件' : '點一下解除保護', tip: tipOf(it), fn: () => ipwForm(mode, it) }));
+    if (!rows.length) rows.push({ name: mode === 'lock' ? '（沒有可以保護的武器、防具、飾品）' : '（沒有保護中的物品）', off: 1 });
+    npcOpen = true; listWin({ id: 'ipw', title: mode === 'lock' ? '道具保護卷軸：選擇要保護的物品' : '解除保護卷軸：選擇要解除的物品', rows, total: mode === 'lock' ? '只能保護武器、防具、飾品' : '需要輸入保護密碼', hint: '一張卷軸處理一件' });
+  }
+  async function ipwSha(t) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('l1ipw:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return 'x' + t.length; } }
+  function ipwWeakL(p) { const s = String(p).toLowerCase(); if (/^(.)\1+$/.test(s) || ['123456', '1234567', '12345678', '123456789', '654321', 'abcdef', 'abc123', 'password', 'qwerty', '112233', '121212', '123123'].includes(s)) return true; let up = 1, dn = 1; for (let i = 1; i < s.length; i++) { const d = s.charCodeAt(i) - s.charCodeAt(i - 1); if (d !== 1) up = 0; if (d !== -1) dn = 0; } return !!(up || dn); }
+  function ipwForm(mode, it) {
+    const show = has => {
+      const nm = '<b style="color:#ffe9b0">' + iname(it) + '</b>'; const inp = id => '<input id="' + id + '" type="password" autocomplete="new-password" maxlength="32" ' + INP + '>';
+      let h, title;
+      if (mode === 'lock' && !has) { title = '設定保護密碼'; h = nm + '<br>第一次使用，請設定這支角色的保護密碼（之後保護或解除都用這一組）。<br>' + IPW_RULE + '<br>保護密碼：' + inp('ipw1') + '<br>再輸入一次：' + inp('ipw2') + '<br>' + IPW_WARN + '<br>' + mkBtn('確定保護', '__ipwOk()') + mkBtn('取消', '__ipwNo()'); }
+      else { title = mode === 'lock' ? '輸入保護密碼' : '解除保護'; h = nm + '<br>' + (mode === 'lock' ? '輸入保護密碼後，這件物品就會被保護（會用掉 1 張道具保護卷軸）。' : '輸入保護密碼後解除保護（會用掉 1 張解除保護卷軸；密碼打錯不會扣）。') + '<br>保護密碼：' + inp('ipw1') + '<br>' + IPW_WARN + '<br>' + mkBtn(mode === 'lock' ? '確定保護' : '確定解除', '__ipwOk()') + mkBtn('取消', '__ipwNo()'); }
+      mkForm(title, h); setTimeout(() => { try { $id('ipw1').focus(); } catch (_) { } }, 50);
+      for (const id of ['ipw1', 'ipw2']) { const e = $id(id); if (e) e.addEventListener('keydown', ev => { if (ev.key === 'Enter') window.__ipwOk(); }); }
+      window.__ipwNo = () => { npcClose(); };
+      window.__ipwOk = async () => {
+        const p1 = ($id('ipw1') || {}).value || '', p2e = $id('ipw2'), p2 = p2e ? p2e.value : undefined;
+        if (p1.length < 6) { addChat('保護密碼至少要 6 位。', 'warn'); return; }
+        if (p2e && p1 !== p2) { addChat('兩次輸入的保護密碼不一樣，請重新輸入。', 'warn'); return; }
+        if (p2e && ipwWeakL(p1)) { addChat('這個保護密碼太簡單了，請換一個。', 'warn'); return; }
+        if (SRV()) { srvDo(mode === 'lock' ? 'iplock' : 'ipunlock', Object.assign({ id: it.id, ench: it.ench || 0, u: it.su || undefined, pw: p1 }, p2e ? { pw2: p2 } : {}), r => { addChat(mode === 'lock' ? ('已保護 ' + iname(it)) : ('已解除保護 ' + iname(it)), 'sys'); npcClose(); }); return; }
+        let rec = null; try { rec = JSON.parse(localStorage.getItem(ckey('l1s_ipw')) || 'null'); } catch (e) { }
+        const hh = await ipwSha(p1);
+        if (!rec) { if (mode !== 'lock') { addChat('你還沒有設定保護密碼。', 'warn'); return; } rec = { h: hh }; try { localStorage.setItem(ckey('l1s_ipw'), JSON.stringify(rec)); } catch (e) { } }
+        else if (rec.h !== hh) { addChat('保護密碼錯誤。', 'warn'); return; }
+        const sc = mode === 'lock' ? 49601 : 49602;
+        if (!inv.some(i => i.id === sc && i.n > 0)) { addChat('身上沒有「' + ITEMS[sc].name + '」。', 'warn'); return; }
+        takeItem(sc, 1); if (mode === 'lock') { it.pl = 1; it.lk = 1; } else { delete it.pl; it.lk = 0; }
+        invDirty = true; saveSave(); addChat((mode === 'lock' ? '已保護 ' : '已解除保護 ') + iname(it), 'sys'); npcClose();
+      };
+    };
+    if (SRV() && mode === 'lock') { srvDo('ipwInfo', {}, r => show(!!(r && r.has))); }
+    else { let has = true; if (!SRV()) { try { has = !!localStorage.getItem(ckey('l1s_ipw')); } catch (e) { } } show(mode === 'unlock' ? true : has); }
+  }
+  function toggleLock(it) { if (it.pl) { addChat('這件物品在密碼保護中，要用「解除保護卷軸」輸入密碼才能解除。', 'warn'); return; } it.lk = it.lk ? 0 : 1; srvAct('lock', { id: it.id, ench: it.ench || 0, u: it.su || undefined, on: it.lk ? 1 : 0 }); invDirty = true; saveSave(); addChat((it.lk ? '鎖定了 ' : '解除鎖定 ') + iname(it), 'sys'); }
   window.addEventListener('keydown', e => { if ((e.key === 'l' || e.key === 'L') && HOVIT && inv.includes(HOVIT)) { toggleLock(HOVIT); } });
   function startItemDrag(e, it) {   // 拖曳道具到 F5～F8 快捷格；從背包拖到所有視窗外面放開＝直接丟棄（不詢問）
     if (e.button !== 0) return; const x0 = e.clientX, y0 = e.clientY; let g = null;
@@ -8958,6 +9212,7 @@ function hv(m,dt,d){
         const inUi = !(t && (t.id === 'c' || t === document.body || t === document.documentElement));   // 只有放在遊戲畫面本身才丟；放在任何介面（視窗、聊天、快捷列…）上都不會丟
         if (!inUi) {
           if (it.id === 40308) { addChat('金幣不能丟棄。', 'warn'); return; }
+          if (it.pl) { addChat('這個道具在密碼保護中，不能丟棄。', 'warn'); return; }
           if (it.lk) { addChat('這個道具已鎖定，先解除鎖定才能丟棄。', 'warn'); return; }
           if (it.eq) { addChat('裝備中的東西要先取下才能丟棄。', 'warn'); return; }
           if ((idef(it) || {}).kind !== 'etc' && !it.sw) { addChat('裝備不能丟棄。不要的裝備可以賣給商人，或放進倉庫。', 'warn'); return; }
@@ -9024,6 +9279,7 @@ function hv(m,dt,d){
     const add = (txt, fn) => { const b = document.createElement('div'); b.className = 'dci'; b.textContent = txt; b.onclick = () => { m.style.display = 'none'; fn(); }; m.appendChild(b); };
     const del = n => {
       if (it.id === 40308) { addChat('金幣不能丟棄。', 'warn'); return; }
+      if (it.pl) { addChat('這個道具在密碼保護中，不能丟棄。', 'warn'); return; }
       if (it.lk) { addChat('這個道具已鎖定，先解除鎖定才能丟棄。', 'warn'); return; }
       if (it.eq) { addChat('裝備中的東西要先取下才能丟棄。', 'warn'); return; }
       if ((idef(it) || {}).kind !== 'etc' && !it.sw) { addChat('裝備不能丟棄。不要的裝備可以賣給商人，或放進倉庫。', 'warn'); return; }
@@ -9049,7 +9305,12 @@ function hv(m,dt,d){
     if (onclick) c.onclick = e => { if (DRAGSUP) return; onclick(e); };
     if (it && !el.classList.contains('eqw')) c.addEventListener('mousedown', e => startItemDrag(e, it));
     if (it && TOUCHDEV && !el.classList.contains('eqw')) touchItemDrag(c, it);   // 手機：按住道具約 0.4 秒→拖到下方快捷格放開＝設定快捷鍵
-    if (it && it.lk) { const k = document.createElement('span'); k.className = 'lk'; k.textContent = '鎖'; c.appendChild(k); }
+    if (it && it.pl) { const k = document.createElement('span'); k.className = 'lk'; k.textContent = '保'; k.style.color = '#6fa8ff'; c.appendChild(k); }
+    else if (it && it.lk) { const k = document.createElement('span'); k.className = 'lk'; k.textContent = '鎖'; c.appendChild(k); }
+    if (it && it.wx) {
+      if (it.wx.q) { c.style.boxShadow = 'inset 0 0 0 1px #ffd24a'; const k = document.createElement('span'); k.textContent = '?'; k.style.cssText = 'position:absolute;left:2px;top:1px;font:900 11px sans-serif;color:#ffd24a;text-shadow:0 0 3px #000;pointer-events:none'; c.appendChild(k); }
+      else if (it.wx.a && it.wx.a.length && typeof WXRN !== 'undefined') { const wc = WXRN[it.wx.r | 0][1]; c.style.boxShadow = 'inset 0 0 0 1px ' + wc + ',0 0 4px ' + wc; }
+    }
     if (it) { c.addEventListener('mouseenter', () => { HOVIT = it; }); c.addEventListener('mouseleave', () => { if (HOVIT === it) HOVIT = null; }); }
     if (it && !el.classList.contains('eqw')) c.addEventListener('contextmenu', e => { e.preventDefault(); discardMenu(e, it); });
     el.appendChild(c); return c;
@@ -9439,7 +9700,7 @@ function hv(m,dt,d){
     },
   };
   const WORDER = ['help', 'char', 'skill', 'inv', 'party', 'opt', 'sys'];
-  const OPT_DEF = { sfxOn: false, musOn: true, sfxVol: 0.7, musVol: 0.5, names: true, hpbars: true, dmg: false, miss: true, lootpop: true, noCoinSnd: false, buffnote: true, noFx: false, fxMode: 0, mobLite: true, perf: false, noDuel: false, allOff: false, fxPrev: 0, gfx: (TOUCHDEV ? 2 : 0), scale: (TOUCHDEV ? 1.5 : 1), alpha: 1, mapZoom: 0 };   // 預設關閉音效、開啟背景音樂；手機預設把介面放大一點
+  const OPT_DEF = { sfxOn: false, musOn: true, sfxVol: 0.7, musVol: 0.5, names: true, hpbars: true, dmg: false, miss: true, lootpop: true, noCoinSnd: false, buffnote: true, noFx: false, fxMode: 0, mobLite: true, perf: false, noDuel: false, allOff: false, fxPrev: 0, whSort: 0, gfx: (TOUCHDEV ? 2 : 0), scale: (TOUCHDEV ? 1.5 : 1), alpha: 1, mapZoom: 0 };   // 預設關閉音效、開啟背景音樂；手機預設把介面放大一點
   const OPT = Object.assign({}, OPT_DEF); window.OPT = OPT;
   try { Object.assign(OPT, JSON.parse(localStorage.getItem('l1s_opt') || '{}')); } catch (e) { }
   window.__applyMapZoom = z => {
@@ -10163,6 +10424,7 @@ function hv(m,dt,d){
     { id: 70906, name: "天賦導師", gfx: 1208, x: 33434, y: 32809, kind: 'tal', tag: '天賦樹', talk: "打過的仗、走過的路，都會化成你的底子。把天賦點投在你想走的路上吧。" },
     { id: 70905, name: "每日任務官", gfx: 1307, x: 33430, y: 32809, kind: 'daily', tag: '每日任務', talk: "每天都有新的目標。完成後來我這裡領獎，十個全部完成還有額外的全勤獎。（台灣時間每天 00:00 換新任務）" },
     { id: 70040, name: "曼孟", gfx: 1307, x: 33426, y: 32809, kind: 'up', tag: '強化／抽獎', talk: "想強化基礎能力、看圖鑑，還是來抽隨機武器／裝備包？" },
+    { id: 70911, name: "鑑定師", gfx: 1296, x: 33422, y: 32809, kind: 'wx', tag: '武器鑑定', talk: "戰局裡或寶箱偶爾會得到「未鑑定」的武器，帶來給我，我能看出它藏著什麼樣的力量。" },
     { id: 70904, name: "活動專區管理員", gfx: 1296, x: 33443, y: 32797, kind: 'event', tag: '活動專區', talk: "活動專區：限時副本和無限刷怪區。" },
     { id: 70908, name: "決鬥管理員", gfx: 2115, x: 33446, y: 32800, kind: 'duel', tag: '雙人決鬥', talk: "想跟其他冒險者一決高下嗎？雙方同意就送你們進決鬥場。" },
   ];
@@ -10402,7 +10664,8 @@ function hv(m,dt,d){
     dice: [['擲骰子（猜大小／猜點數）', n => diceMenu()]],
     dog: [['看出馬表、下注賽狗', n => dogMenu()]],
     tp: [['選擇要去的地圖', n => tpMenu()], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],
-    gm: [['拿武器', n => gmCats(n, 'weapon')], ['拿防具', n => gmCats(n, 'armor')], ['拿金色必成功強化卷軸', n => gmScroll(n)], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],   // 【測試用，測完刪除】   // 【測試用，測完刪除】
+    wx: [['打開武器鑑定視窗', () => { npcClose(); wxOpen(); }]],
+    gm: [['拿武器', n => gmCats(n, 'weapon')], ['拿防具', n => gmCats(n, 'armor')], ['拿金色必成功強化卷軸', n => gmScroll(n)], ['拿道具保護／解除卷軸（GM專用）', () => { if (gmGive(49601, 10) && gmGive(49602, 10)) { saveSave(); addChat('【GM】已獲得道具保護卷軸 ×10、解除保護卷軸 ×10', 'loot'); } }], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],   // 【測試用，測完刪除】
     craft: [['製作武器', n => craftList(n, 'weapon')], ['製作防具', n => craftList(n, 'armor')], ['製作裝備', n => craftList(n, 'equip')], ['製作箭矢與消耗品', n => craftList(n, 'arrow')], ['製作其他妖精森林道具', n => craftList(n, 'other')]],
     codex: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['武器／裝備收藏加成（GM測試）', n => collOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()]],
     info: [], enh: [], guard: [],
@@ -11488,8 +11751,8 @@ function hv(m,dt,d){
   }
   function gmScroll(n) {
     const rows = [];
-    for (const id of [90087, 90074, 340087, 340074]) for (const q of [10, 99]) rows.push({ icon: id, name: ITEMS[id].name, info: '拿 ' + q + ' 張', fn: () => { if (gmGive(id, q)) { saveSave(); addChat('【測試】拿到 ' + ITEMS[id].name + ' ×' + q, 'loot'); } gmScroll(n); } });
-    listWin({ id: 'gmscr', title: n.name + '：金色必成功卷軸', rows, total: '點卷軸再點裝備，必成功 +1', hint: '' });
+    for (const id of [90087, 90074, 340087, 340074, 49601, 49602]) for (const q of [10, 99]) rows.push({ icon: id, name: ITEMS[id].name, info: '拿 ' + q + ' 張', fn: () => { if (gmGive(id, q)) { saveSave(); addChat('【測試】拿到 ' + ITEMS[id].name + ' ×' + q, 'loot'); } gmScroll(n); } });
+    listWin({ id: 'gmscr', title: n.name + '：測試與管理員專用卷軸', rows, total: '金色/管理員卷衝裝，道具保護卷為 GM 專用', hint: '' });
   }
   // ---- 戰局傳送師：用你的地區圖當按鈕（6002 說話之島、6008 古魯丁、6009 風木、6014 奇岩、6015 限時地窟；龍之谷外圍沒有圖，用文字按鈕） ----
   function npcwinPlain() { const e = $id('npcwin'); if (e) e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); }
@@ -12240,13 +12503,14 @@ function hv(m,dt,d){
         invDirty = true; saveSave(); saveVill(); whIn(n);
       }
     }); }
-    for (const it of inv.slice()) {
-      if (it.eq || it.lk || it.id === 40308) continue;
+    if (inv.some(it => !(it.eq || it.lk || it.pl || it.id === 40308))) rows.push(whSortRow(() => whIn(n)));
+    for (const it of whSorted(inv)) {
+      if (it.eq || it.lk || it.pl || it.id === 40308) continue;
       rows.push({
         icon: it.id, name: iname(it), info: it.n > 1 ? '×' + it.n : '', fn: () => {
           if (SRV()) { srvDo('whPut', { id: it.id, ench: it.ench || 0, n: it.n, u: it.su || undefined }, () => whIn(n)); return; }   // 上線版：由伺服器直接搬，不會再被蓋回去
           inv.splice(inv.indexOf(it), 1); const f = idef(it).kind === 'etc' ? wh.find(w => w.id === it.id) : null;
-          if (f) f.n += it.n; else wh.push({ id: it.id, n: it.n, ench: it.ench || 0, su: it.su || undefined });
+          if (f) f.n += it.n; else wh.push({ id: it.id, n: it.n, ench: it.ench || 0, su: it.su || undefined, wx: it.wx || undefined });
           invDirty = true; saveSave(); saveVill(); whIn(n);
         }
       });
@@ -12254,6 +12518,10 @@ function hv(m,dt,d){
     if (!rows.length) rows.push({ name: '（沒有可存的東西）', off: 1 });
     listWin({ id: 'whin', title: n.name + '：存入（同帳號角色共用）', rows, total: '點一下存入倉庫', hint: '背包' });
   }
+  /* V375 倉庫一鍵整理：依種類（武器→防具→道具→其他）、同物品排在一起、強化高的在前；只改顯示順序，不動倉庫資料 */
+  function whSortKey(x) { const d = ITEMS[x.id] || {}; return [d.kind === 'weapon' ? 0 : d.kind === 'armor' ? 1 : d.kind === 'etc' ? 2 : 3, x.id, -(x.ench || 0)]; }
+  function whSorted(a) { const b = a.slice(); if (!OPT.whSort) return b; return b.sort((p, q) => { const A = whSortKey(p), B = whSortKey(q); for (let i = 0; i < 3; i++)if (A[i] !== B[i]) return A[i] - B[i]; return 0; }); }
+  function whSortRow(re) { return { icon: 0, name: OPT.whSort ? '⇅ 已整理（依種類排序）' : '⇅ 一鍵整理', info: OPT.whSort ? '點一下改回存入順序' : '武器、防具、道具分類排好', fn: () => { OPT.whSort = OPT.whSort ? 0 : 1; saveOpt(); re(); } }; }
   function whOut(n) {
     const rows = [];
     { let _wg = 0; for (const w of wh) if (w.id === 40308) _wg += w.n;
@@ -12267,19 +12535,267 @@ function hv(m,dt,d){
           addItem(40308, amt); invDirty = true; saveSave(); saveVill(); whOut(n);
         }
       }); }
-    for (const w of wh.slice()) {
+    if (wh.some(w => w.id !== 40308)) rows.push(whSortRow(() => whOut(n)));
+    for (const w of whSorted(wh)) {
       if (w.id === 40308) continue;
       const d = ITEMS[w.id];
+      const _wxTag = (w.wx && w.wx.q) ? ' [未鑑定]' : (w.wx && w.wx.a && w.wx.a.length) ? ' [' + WXRN[w.wx.r | 0][0] + '詞條]' : '';
       rows.push({
-        icon: w.id, name: (w.ench > 0 ? '+' + w.ench + ' ' : w.ench < 0 ? w.ench + ' ' : '') + d.name, info: w.n > 1 ? '×' + w.n : '', fn: () => {
+        icon: w.id, name: (w.ench > 0 ? '+' + w.ench + ' ' : w.ench < 0 ? w.ench + ' ' : '') + d.name + _wxTag, info: w.n > 1 ? '×' + w.n : '', fn: () => {
           if (SRV()) { srvDo('whGet', { id: w.id, ench: w.ench || 0, n: w.n, u: typeof w.u === 'string' ? w.u : undefined }, () => whOut(n)); return; }   // 上線版：由伺服器直接搬
-          wh.splice(wh.indexOf(w), 1); const it = addItem(w.id, w.n); if (it) { it.ench = w.ench || 0; if (w.su) it.su = w.su; }
+          wh.splice(wh.indexOf(w), 1); const it = addItem(w.id, w.n); if (it) { it.ench = w.ench || 0; if (w.su) it.su = w.su; if (w.wx) it.wx = w.wx; }
           invDirty = true; saveSave(); saveVill(); whOut(n);
         }
       });
     }
     if (!rows.length) rows.push({ name: '（倉庫是空的）', off: 1 });
     listWin({ id: 'whout', title: n.name + '：取出（同帳號角色共用）', rows, total: '點一下拿出來', hint: '倉庫' });
+  }
+  /* V397 / V401 / V403 / V404：武器詞條引擎（WXRUN）＋ 單機詞條鑑定與自建模擬系統 */
+  const WXRN = [['沒有詞條', '#c9c9c9'], ['藍色', '#6fa8ff'], ['黃色', '#ffd24a'], ['紅色', '#ff5a4a']];
+  const WX_DEFS = [
+    { k: 'hit', n: '命中', r: 1, min: 3, max: 10, u: '', s: '+' },
+    { k: 'dmg', n: '額外傷害', r: 1, min: 3, max: 12, u: '', s: '+' },
+    { k: 'hp', n: '最大體力', r: 1, min: 120, max: 500, u: '', s: '+' },
+    { k: 'ac', n: '物理防禦 AC', r: 1, min: 2, max: 8, u: '', s: '-' },
+    { k: 'mr', n: '魔法防禦', r: 1, min: 5, max: 18, u: '', s: '+' },
+    { k: 'sp', n: '魔法攻擊', r: 1, min: 2, max: 7, u: '', s: '+' },
+    { k: 'str', n: '力量', r: 1, min: 1, max: 4, u: '', s: '+' },
+    { k: 'dex', n: '敏捷', r: 1, min: 1, max: 4, u: '', s: '+' },
+    { k: 'int', n: '智力', r: 1, min: 1, max: 4, u: '', s: '+' },
+    { k: 'wis', n: '精神', r: 1, min: 1, max: 4, u: '', s: '+' },
+    { k: 'con', n: '體質', r: 1, min: 1, max: 4, u: '', s: '+' },
+    { k: 'dr', n: '傷害減免', r: 1, min: 2, max: 8, u: '', s: '+' },
+    { k: 'hpTR', n: '每秒回血', r: 1, min: 5, max: 20, u: '', s: '+' },
+    { k: 'mpTR', n: '每秒回魔', r: 1, min: 3, max: 12, u: '', s: '+' },
+    { k: 'exp', n: '經驗加成', r: 1, min: 8, max: 25, u: '%', s: '+' },
+    { k: 'spd', n: '移動速度', r: 1, min: 4, max: 12, u: '%', s: '+' },
+    { k: 'mag', n: '吸寶範圍', r: 1, min: 15, max: 45, u: '%', s: '+' },
+    { k: 'dmgP', n: '技能傷害', r: 2, min: 6, max: 18, u: '%', s: '+' },
+    { k: 'aspd', n: '攻擊／施法速度', r: 2, min: 4, max: 12, u: '%', s: '+' },
+    { k: 'crit', n: '暴擊機率', r: 2, min: 3, max: 10, u: '%', s: '+' },
+    { k: 'critD', n: '暴擊傷害', r: 2, min: 15, max: 45, u: '%', s: '+' },
+    { k: 'ltCd', n: '技能冷卻縮減', r: 2, min: 4, max: 12, u: '%', s: '+' },
+    { k: 'skill', n: '範圍技能半徑', r: 2, min: 6, max: 18, u: '%', s: '+' },
+    { k: 'sumD', n: '召喚與幻象傷害', r: 2, min: 10, max: 30, u: '%', s: '+' },
+    { k: 'leech', n: '攻擊吸血', r: 2, min: 1, max: 4, u: '%', s: '+' },
+    { k: 'drain', n: '攻擊吸護盾', r: 2, min: 1, max: 4, u: '%', s: '+' },
+    { k: 'tGold', n: '金幣袋強化', r: 2, min: 1, max: 3, u: '階', s: '+' },
+    { k: 'tBlue', n: '藍寶／掉落加權', r: 2, min: 1, max: 3, u: '階', s: '+' },
+    { k: 'tForm', n: '變身效益加成', r: 2, min: 10, max: 25, u: '%', s: '+' },
+    { k: 'rzRes', n: '毒圈傷害抗性', r: 2, min: 10, max: 30, u: '%', s: '+' },
+    { k: 'fsRes', n: '首領紅霧抗性', r: 2, min: 10, max: 30, u: '%', s: '+' },
+    { k: 'dbRes', n: '異常狀態抗性', r: 2, min: 10, max: 35, u: '%', s: '+' },
+    { k: 'ltTouch', n: '觸碰閃電反擊', r: 2, min: 10, max: 30, u: '%', s: '+' },
+    { k: 'ltLow', n: '低血狂暴增傷', r: 3, min: 18, max: 45, u: '%', s: '+' },
+    { k: 'ltFirst', n: '滿血首擊必殺', r: 3, min: 18, max: 45, u: '%', s: '+' },
+    { k: 'ltRev', n: '瀕死反撲傷害', r: 3, min: 20, max: 50, u: '%', s: '+' },
+    { k: 'ltStack', n: '連擊疊傷（上限10層）', r: 3, min: 2, max: 6, u: '%/層', s: '+' },
+    { k: 'ltDbl', n: '雙倍傷害觸發率', r: 3, min: 5, max: 15, u: '%', s: '+' },
+    { k: 'ltExec', n: '殘血（＜20%）斬首率', r: 3, min: 15, max: 45, u: '%', s: '+' },
+    { k: 'ltGust', n: '擊殺疾風斬機率', r: 3, min: 12, max: 30, u: '%', s: '+' },
+    { k: 'orCrit', n: '神諭：每 N 次必暴擊', r: 3, min: 3, max: 6, u: '次', s: '每 ' },
+    { k: 'orLife', n: '神諭：不死（每場免死 1 次）', r: 3, min: 1, max: 1, u: '', s: '' }
+  ];
+  const WX_BYK = Object.fromEntries(WX_DEFS.map(x => [x.k, x]));
+  function wxFmtPair(k, v) {
+    const d = WX_BYK[k]; if (!d) return [k, String(v)];
+    if (k === 'orLife') return [d.n, '每場 1 次'];
+    return [d.n, (d.s || '') + v + (d.u || '')];
+  }
+  function wxFee(it) {
+    const d = (it && ITEMS[it.id]) || {};
+    return Math.round(Math.max(10000, ((d.dmgS || 10) + (d.dmgL || 10)) * 600 + ((it && it.ench) || 0) * 5000));
+  }
+  function wxMakeUnid(it) {
+    if (!it || !(ITEMS[it.id] && ITEMS[it.id].kind === 'weapon')) return it;
+    if (!SRV() && typeof ensureItemSu === 'function') ensureItemSu(it);
+    it.wx = { q: 1, f: wxFee(it) };
+    return it;
+  }
+  function wxRollLocal(tierOv) {
+    let r = tierOv;
+    if (r == null) { const x = Math.random(); r = x < 0.10 ? 0 : x < 0.62 ? 1 : x < 0.90 ? 2 : 3; }
+    if (r <= 0) return { a: [], t: [], r: 0 };
+    const cnt = r === 1 ? (Math.random() < 0.55 ? 1 : 2) : r === 2 ? (Math.random() < 0.45 ? 2 : 3) : (Math.random() < 0.35 ? 2 : 3);
+    const topPool = WX_DEFS.filter(x => x.r === r);
+    const subPool = WX_DEFS.filter(x => x.r <= r);
+    const used = new Set(), a = [];
+    const pickFrom = pool => {
+      const cand = pool.filter(x => !used.has(x.k)); if (!cand.length) return;
+      const d = cand[Math.floor(Math.random() * cand.length)];
+      used.add(d.k);
+      const val = d.min === d.max ? d.min : (d.min + Math.floor(Math.random() * (d.max - d.min + 1)));
+      a.push([d.k, val]);
+    };
+    pickFrom(topPool);
+    while (a.length < cnt) pickFrom(subPool);
+    const t = a.map(([k, v]) => wxFmtPair(k, v));
+    const maxR = a.reduce((mx, [k]) => Math.max(mx, (WX_BYK[k] && WX_BYK[k].r) || 1), 1);
+    return { a, t, r: maxR };
+  }
+  function wxCustomBuild(pairs) {
+    const a = [];
+    for (const [k, rawV] of (pairs || [])) {
+      const d = WX_BYK[k]; if (!d) continue;
+      let v = Math.floor(Number(rawV) || 0); if (k === 'orLife') v = 1;
+      if (v <= 0) continue;
+      a.push([k, v]);
+    }
+    const t = a.map(([k, v]) => wxFmtPair(k, v));
+    const r = a.length ? a.reduce((mx, [k]) => Math.max(mx, (WX_BYK[k] && WX_BYK[k].r) || 1), 1) : 0;
+    return { a, t, r };
+  }
+  function wxRebuildFromInv(keepRev) {
+    if (SRV()) return;
+    const sum = {};
+    for (const it of inv) {
+      if (!it || !it.eq || !it.wx || it.wx.q || !Array.isArray(it.wx.a)) continue;
+      for (const [k, v] of it.wx.a) {
+        if (k === 'orCrit') { const iv = v | 0; if (iv > 0) sum.orCrit = sum.orCrit ? Math.min(sum.orCrit, iv) : iv; }
+        else sum[k] = (sum[k] || 0) + (+v || 0);
+      }
+    }
+    const prevRev = P && P._wxRev;
+    wxRunSet(Object.keys(sum).length ? sum : null);
+    if (keepRev && P && prevRev) P._wxRev = prevRev;
+  }
+  function wxChestBonus(cid) {
+    if (SRV()) return null;
+    const ch = cid === 40418 ? 0.25 : cid === 49099 ? 0.18 : cid === 41244 ? 0.08 : cid === 40737 ? 0.025 : 0;
+    if (!ch || Math.random() >= ch) return null;
+    const pool = [];
+    for (const id in ITEMS) {
+      const d = ITEMS[id]; if (!d || d.kind !== 'weapon' || NO_DROP.has(+id) || !d.name) continue;
+      if (typeof window.__l1sIsBlocked === 'function' && window.__l1sIsBlocked(+id, d.name)) continue;
+      pool.push(+id);
+    }
+    if (!pool.length) return null;
+    const wid = pool[Math.floor(Math.random() * pool.length)];
+    if (bagRoom(wid) < 1) return null;
+    const it = addItem(wid, 1); if (!it) return null;
+    wxMakeUnid(it);
+    addChat('【開箱驚喜】獲得 [未鑑定] ' + ITEMS[wid].name + '！可帶回奇岩村找「鑑定師」鑑定詞條。', 'loot');
+    lootLog.push({ text: '[未鑑定] ' + ITEMS[wid].name, t: 0 });
+    return it;
+  }
+  const WXI = { el: null, sel: '', busy: 0, res: null, msg: '' };
+  function wxEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function wxTipLines(it) {
+    try {
+      const w = it && it.wx; if (!w) return '';
+      if (w.x) return '\n【核對中】這件裝備正在核對，暫時不能交易或鑑定';
+      if (w.q) return '\n<span style="color:#ffd24a">【未鑑定】帶去給奇岩村「鑑定師」看看藏了什麼</span>';
+      const n = (w.a || []).length; if (!n) return '\n【已鑑定】無額外詞條';
+      const C = WXRN[w.r | 0][1]; let s = '\n<span style="color:' + C + '">【已鑑定・' + WXRN[w.r | 0][0] + '詞條】</span>';
+      for (const t of (w.t || [])) s += '\n<span style="color:' + C + '">・' + wxEsc(t[0]) + '：' + wxEsc(t[1]) + '</span>';
+      return s;
+    } catch (e) { return ''; }
+  }
+  function wxList() { return inv.filter(i => i && i.wx && i.wx.q && (i.su || !SRV())); }
+  function wxOpen() {
+    npcClose();
+    if (!WXI.el) {
+      const st = document.createElement('style');
+      st.textContent = '@keyframes wxGlow{0%{box-shadow:0 0 0 0 var(--wc);filter:brightness(1)}25%{box-shadow:0 0 50px 20px var(--wc),inset 0 0 30px #fff;filter:brightness(2.2)}100%{box-shadow:0 0 16px 3px var(--wc);filter:brightness(1)}}@keyframes wxPop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}#wxw .s{display:inline-block;margin:3px;padding:4px 8px;border:1px solid #4d545d;border-radius:6px;background:#23262b;cursor:pointer}#wxw .s.on{border-color:#ffd24a;background:#3a3420}#wxw .b{text-align:center;padding:10px;border-radius:8px;background:linear-gradient(#5a4a1e,#3a2f12);border:1px solid #b79a55;color:#ffe9a8;font-weight:bold;cursor:pointer}#wxw .b.off{opacity:.4;pointer-events:none}';
+      document.head.appendChild(st);
+      const el = WXI.el = document.createElement('div'); el.id = 'wxw';
+      el.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center';
+      el.addEventListener('pointerdown', e => { if (e.target === el && !WXI.busy) wxClose(); });
+      el.addEventListener('click', e => {
+        const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
+        if (a === 'x') { if (!WXI.busy) wxClose(); }
+        else if (a === 'it') { if (!WXI.busy) { WXI.sel = t.dataset.u; WXI.res = null; WXI.msg = ''; wxDraw(); } }
+        else if (a === 'go') wxGo();
+      });
+      document.body.appendChild(el);
+    }
+    if (!SRV()) for (const it of inv) if (it && it.wx && it.wx.q && !it.su && typeof ensureItemSu === 'function') ensureItemSu(it);
+    WXI.sel = ''; WXI.res = null; WXI.msg = ''; WXI.busy = 0; const l = wxList(); if (l.length) WXI.sel = l[0].su || String(l[0].u);
+    WXI.el.style.display = 'flex'; wxDraw(); try { enwSndP(); } catch (e) { }
+  }
+  function wxClose() { if (WXI.el) WXI.el.style.display = 'none'; invDirty = true; }
+  function wxDraw() {
+    const el = WXI.el; if (!el || el.style.display === 'none') return; const E = wxEsc, l = wxList();
+    const keyOf = i => (i.su || String(i.u));
+    let tg = WXI.res ? inv.find(i => keyOf(i) === WXI.res.u) : inv.find(i => keyOf(i) === WXI.sel && i.wx && i.wx.q);
+    if (!tg && !WXI.res) { WXI.sel = l.length ? keyOf(l[0]) : ''; tg = l[0] || null; }
+    const d = tg && idef(tg), R = WXI.res, rv = R && R.view, n = rv ? (rv.a || []).length : 0, col = rv ? WXRN[n ? (rv.r | 0) : 0][1] : '#ffd24a';
+    let _sc = 1; try { if (!TOUCHDEV && innerWidth >= 900) _sc = Math.max(1, Math.min(1.6, innerWidth * 0.92 / 560, innerHeight * 0.9 / 440)); } catch (e) { }
+    let h = '<div style="width:min(560px,96vw);max-height:' + (94 / _sc).toFixed(1) + 'vh;transform:scale(' + _sc.toFixed(3) + ');transform-origin:center;overflow-y:auto;background:linear-gradient(#30343a,#1a1c20);border:1px solid #5b626c;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6);color:#e6e8eb;font:14px \'Microsoft JhengHei\',sans-serif;padding:12px 14px;box-sizing:border-box">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;letter-spacing:4px">武器鑑定</b><span data-a="x" style="cursor:pointer;padding:2px 10px;font-size:20px;color:#aeb4bc">×</span></div>';
+    h += '<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:1 1 200px;text-align:center">';
+    h += '<div style="position:relative;width:132px;height:132px;margin:0 auto;border:2px dashed ' + (tg ? col : '#4d545d') + ';border-radius:10px;background:radial-gradient(#2c3036,#131518);--wc:' + col + ';' + (R && n ? 'animation:wxGlow 1.2s ease-out' : '') + '">';
+    if (tg) h += '<img src="' + GH_ASSETS + 'icons/' + ICF(tg.id) + '.png" style="position:absolute;left:34px;top:30px;width:64px;height:64px;image-rendering:pixelated" onerror="this.style.visibility=\'hidden\'">' + (tg.ench ? '<div style="position:absolute;left:0;right:0;bottom:6px;font:700 18px Arial;color:#9fe0ff;text-shadow:0 0 6px #000">+' + tg.ench + '</div>' : '');
+    else h += '<div style="position:absolute;left:0;right:0;top:44px;color:#7c838c;font-size:13px;line-height:1.5">身上沒有<br>未鑑定的武器</div>';
+    h += '</div><div style="margin-top:8px;min-height:40px">' + (tg ? '<b style="color:' + (R ? col : '#f1f3f5') + '">' + E(d.name) + '</b><br><span style="color:#aeb4bc">' + (R ? '已鑑定' : '未鑑定') + '</span>' : '') + '</div></div>';
+    h += '<div style="flex:1 1 230px">';
+    if (R) {
+      h += '<div style="text-align:center;margin:6px 0 10px;animation:wxPop .5s ease-out"><div style="font:900 26px \'Microsoft JhengHei\',sans-serif;color:' + col + ';text-shadow:0 0 10px ' + col + '">鑑定完成</div>' + (n ? '' : '<div style="color:#aeb4bc;margin-top:2px">這是一把普通的武器</div>') + '</div>';
+      for (const t of (rv.t || [])) h += '<div style="padding:3px 6px;margin:2px 0;border-left:3px solid ' + col + ';background:rgba(255,255,255,.04)"><b style="color:' + col + '">' + E(t[0]) + '</b>　<span style="color:' + col + '">' + E(t[1]) + '</span></div>';
+      h += '<div class="b" style="margin-top:12px" data-a="it" data-u="">' + (l.length ? '繼續鑑定下一把（還有 ' + l.length + ' 把）' : '好') + '</div>';
+    } else {
+      h += '<div style="color:#d9c9a0;line-height:1.6;margin-bottom:6px">把未鑑定的武器交給我，我能看出它藏著什麼樣的力量。</div>';
+      h += '<div style="color:#aeb4bc;margin-bottom:2px">未鑑定的武器（' + l.length + '）</div><div style="max-height:150px;overflow-y:auto">';
+      if (!l.length) h += '<div style="color:#8d939b;padding:6px 0">身上沒有未鑑定的武器。戰局裡掉落的武器或寶箱偶爾會是「未鑑定」的（也可用 GM 控制台發放與自建詞條）。</div>';
+      for (const x of l) { const dx = idef(x); h += '<span class="s' + (tg && keyOf(x) === keyOf(tg) ? ' on' : '') + '" data-a="it" data-u="' + E(keyOf(x)) + '">' + (x.ench ? '+' + x.ench + ' ' : '') + E(dx.name) + '</span>'; }
+      h += '</div>'; const fee = tg && tg.wx && (tg.wx.f || wxFee(tg));
+      h += '<div style="margin:8px 0 6px;color:#ffe9a8">' + (tg ? '鑑定費用：' + (fee ? Number(fee).toLocaleString() + ' 金幣' : '鑑定時顯示') : '') + '</div>';
+      h += '<div class="b' + (tg && !WXI.busy ? '' : ' off') + '" data-a="go">' + (WXI.busy ? '鑑定中…' : '鑑定') + '</div>';
+    }
+    if (WXI.msg) h += '<div style="color:#ff8a6a;margin-top:8px">' + E(WXI.msg) + '</div>';
+    h += '</div></div></div>'; el.innerHTML = h;
+  }
+  function wxGo() {
+    if (WXI.busy) return;
+    const keyOf = i => (i.su || String(i.u));
+    const tg = inv.find(i => keyOf(i) === WXI.sel && i.wx && i.wx.q); if (!tg) return;
+    if (!SRV()) {
+      const fee = (tg.wx && tg.wx.f) || wxFee(tg);
+      if (gold() < fee) { WXI.msg = '金幣不足，需要 ' + fee.toLocaleString() + ' 金幣。'; wxDraw(); return; }
+      takeItem(40308, fee);
+      const rv = wxRollLocal();
+      tg.wx = rv;
+      WXI.res = { u: keyOf(tg), view: rv };
+      if (tg.eq) wxRebuildFromInv(true);
+      try { if (rv.a.length) enwSnd('405'); } catch (e) { }
+      try { addChat('鑑定完成：' + idef(tg).name + (rv.a.length ? '（' + WXRN[rv.r | 0][0] + '詞條 ×' + rv.a.length + '）' : '（無詞條）'), rv.a.length ? 'loot' : 'sys'); } catch (e) { }
+      invDirty = true; saveSave(); setTimeout(wxDraw, 30);
+      return;
+    }
+    WXI.busy = 1; WXI.msg = ''; wxDraw(); const u = tg.su;
+    CLOUD.op('wxIdent', { u }).then(r => {
+      WXI.busy = 0; const w = r && r.wx; if (!w || !w.view) { WXI.msg = '鑑定結果沒有回來，請重新打開鑑定師'; wxDraw(); return; }
+      WXI.res = { u, view: w.view }; const n = (w.view.a || []).length; try { if (n) enwSnd('405'); } catch (e) { }
+      try { addChat('鑑定完成：' + idef(tg).name, 'sys'); } catch (e) { } invDirty = true; setTimeout(wxDraw, 30);
+    }).catch(e => { WXI.busy = 0; WXI.msg = (e && e.message) || '鑑定失敗'; try { CLOUD.resync(); } catch (_) { } wxDraw(); });
+  }
+  var WXRUN = null, _axC = 0;
+  function axV(k) { return (WXRUN && +WXRUN[k]) || 0; }
+  function wxRunSet(w) { WXRUN = (w && typeof w === 'object' && Object.keys(w).length) ? w : null; try { if (P) P._wxRev = 0; } catch (e) { } try { talApply(); } catch (e) { } }
+  function wxRunPre(st, WX) {
+    if (!WXRUN) return; const a = axV, p = k => a(k) / 100;
+    st.hit += a('hit'); st.dmg += a('dmg'); st.hp += a('hp'); st.ac -= a('ac'); st.mr += a('mr'); st.sp += a('sp');
+    for (const k of ['str', 'dex', 'int', 'wis', 'con']) st[k] += a(k);
+    const add = (k, v) => { if (v) WX[k] = (WX[k] || 0) + v; };
+    add('leech', p('leech')); add('drain', p('drain')); add('mag', p('mag')); add('tGold', a('tGold')); add('tBlue', a('tBlue')); add('tForm', p('tForm'));
+    add('rzRes', p('rzRes')); add('fsRes', p('fsRes')); add('dbRes', p('dbRes')); add('dr', a('dr')); add('exp', p('exp')); add('spd', p('spd')); add('hpTR', a('hpTR')); add('mpTR', a('mpTR')); add('ltTouch', p('ltTouch'));
+  }
+  function axHit(m, d) {
+    if (!m || !WXRUN) return d; let k = 1; const a = axV;
+    if (a('ltLow') && P.hp < P.maxhp * 0.3) k *= 1 + a('ltLow') / 100;
+    if (a('ltFirst') && m.maxhp && m.hp >= m.maxhp) k *= 1 + a('ltFirst') / 100;
+    if (a('ltRev') && LT.revT > time) k *= 1 + a('ltRev') / 100;
+    if (a('ltStack')) { k *= 1 + Math.min(10, m.axN || 0) * a('ltStack') / 100; m.axN = (m.axN || 0) + 1; }
+    if (a('ltDbl') && Math.random() * 100 < a('ltDbl')) { k *= 2; try { if (OPT.dmg) pop(m.x + rnd(-8, 8), m.y - 66, '雙擊！', '#ffd75e', 0.6); } catch (e) { } }
+    d *= k;
+    if (a('ltExec') && !m.boss && !m.elite && m.maxhp && m.hp - d > 0 && m.hp - d < m.maxhp * 0.2 && Math.random() * 100 < a('ltExec')) { d = m.hp + 1; try { pop(m.x, m.y - 66, '斬首', '#ff5a6a', 0.7); } catch (e) { } }
+    return d;
+  }
+  let _axG = 0;
+  function axKill(m) {
+    if (_axG || !WXRUN || village) return; const c = axV('ltGust'); if (!(c > 0) || Math.random() * 100 >= c) return;
+    _axG = 1; try { LT.fx.push({ k: 'gust', x: m.x, y: m.y - 10, t: time, d: 0.6, r: 125 }); ltAoe(m.x, m.y, 125, shotAvg(1.2, true) * (typeof rtOut === 'function' ? rtOut() : 1), '#7dffc8', 48, m); } catch (e) { } _axG = 0;
   }
   // ---- 商店（價格取自資料庫 shop 表） ----
   for (const st of STAGES) { const id = 70000 + st.mapId; ITEMS[id] = { id, name: st.name.replace(/\s+/g, ''), kind: 'etc', type: 'scroll', use: 'tpmap', map: st.mapId, cls: 'teleport.MapScroll', inv: 474, stack: 1, dmgS: 0, dmgL: 0, desc: '直接傳送卷軸' }; }   // 自訂道具：每層首領必掉的直接傳送捲（編號 70000＋地圖編號），圖示暫用傳送回家卷軸的圖號 474
@@ -12317,7 +12833,7 @@ function hv(m,dt,d){
     }
     if (SRV()) { srvDo('openChest', { id }, r => { CH_FAIL = 0; if (r && r.rewards) chestShow(r.rewards, id, x, y); if (r && r.conv) addChat('背包放不下的東西已折成金幣。', 'sys'); invDirty = true; }, e => { CH_FAIL++; if (tries < 3 && (!e || !e.status || e.status >= 500)) setTimeout(() => CHESTQ.push({ id, x, y, tries: tries + 1 }), 2000); else if (e && e.status && e.status < 500) { for (let k = CHESTQ.length - 1; k >= 0; k--)if (CHESTQ[k].id === id) CHESTQ.splice(k, 1); } }); return true; }   // 被拒絕（例如背包滿了）：同一種剩下的箱子先不開，不要一直跳錯誤   // 伺服器暫時出錯（500／斷線）：2 秒後自動再開，最多 3 次
     const rw = chestRollLocal(id).map(([i, n]) => (i !== 40308 && bagRoom(i) < n) ? [40308, Math.max(1, sellPrice({ id: i }) * n)] : [i, n]);   // 放不下的折成金幣，箱子當下開完
-    takeItem(id, 1); for (const [i, n] of rw) addItem(i, n); chestShow(rw, id, x, y); invDirty = true; saveSave(); dqProg('ch', 1); return true;
+    takeItem(id, 1); for (const [i, n] of rw) addItem(i, n); if (typeof wxChestBonus === 'function') wxChestBonus(id); chestShow(rw, id, x, y); invDirty = true; saveSave(); dqProg('ch', 1); return true;
   }
   let CH_FAIL = 0, _chT = 0;
   function chestSweep() {
@@ -12393,7 +12909,9 @@ function hv(m,dt,d){
     for (let k = 0; k < n; k++) {
       if (countItem(id) < 1) break;
       const rw = chestRollLocal(id).map(([i, c]) => { if (i !== 40308 && bagRoom(i) < c) { conv = true; return [40308, Math.max(1, sellPrice({ id: i }) * c)]; } return [i, c]; });
-      takeItem(id, 1); for (const [i, c] of rw) { addItem(i, c); agg.set(i, (agg.get(i) || 0) + c); } opened++;
+      takeItem(id, 1); for (const [i, c] of rw) { addItem(i, c); agg.set(i, (agg.get(i) || 0) + c); }
+      if (typeof wxChestBonus === 'function') { const bw = wxChestBonus(id); if (bw) agg.set(bw.id, (agg.get(bw.id) || 0) + 1); }
+      opened++;
     }
     if (opened > 0) dqProg('ch', opened);
     chestBatchShow([...agg.entries()], opened, id, conv); invDirty = true; try { saveSave(); } catch (e) { }
@@ -12433,7 +12951,7 @@ function hv(m,dt,d){
   }
   function shopSell(n) {
     const rows = []; for (const it of inv.slice()) {
-      if (it.eq || it.lk || NOSELL.has(it.id)) continue; const p = sellPrice(it) * it.n;
+      if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue; const p = sellPrice(it) * it.n;
       rows.push({ icon: it.id, name: iname(it), info: (it.n > 1 ? '×' + it.n + '　' : '') + p + ' 金幣', tip: tipOf(it), fn: () => { if (SRV()) { const nm = iname(it), nn = it.n; srvDo('sell', { id: it.id, ench: it.ench || 0 }, r => { addChat('賣出 ' + nm + (nn > 1 ? ' ×' + nn : '') + '（獲得 ' + (r.got || 0).toLocaleString() + ' 金幣）', 'loot'); shopSell(n); }); return; } inv.splice(inv.indexOf(it), 1); addItem(40308, p); invDirty = true; saveSave(); addChat('賣出 ' + iname(it) + (it.n > 1 ? ' ×' + it.n : '') + '（獲得 ' + p.toLocaleString() + ' 金幣）', 'loot'); shopSell(n); } });
     }
     if (!rows.length) rows.push({ name: '（沒有可賣的東西）', off: 1 });
@@ -12441,7 +12959,7 @@ function hv(m,dt,d){
   }
   function shopDel(n) {
     const rows = []; for (const it of inv.slice()) {
-      if (it.eq || it.lk || it.id === 40308) continue; const d = idef(it); if (!d) continue;
+      if (it.eq || it.lk || it.pl || it.id === 40308) continue; const d = idef(it); if (!d) continue;
       rows.push({
         icon: it.id, name: iname(it), info: (it.n > 1 ? '×' + it.n + '　' : '') + '點一下選擇', tip: tipOf(it), fn: () => {
           const gear = d.kind !== 'etc', q = gear ? 1 : (it.n || 1), nm = iname(it) + (q > 1 ? ' ×' + q : '');
@@ -12647,6 +13165,7 @@ function hv(m,dt,d){
     const apply = () => {
       netLeave(); npcClose(); saveSave(); saveVill();
       resetGame(false, true);
+      if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv();
       RUNROUTE = snap.route || '';
       RUNDIFF = snap.runDiff != null ? (snap.runDiff | 0) : 1;
       RUNSEGE = snap.runSegE != null ? (snap.runSegE | 0) : -1;
@@ -12679,7 +13198,7 @@ function hv(m,dt,d){
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
 
       P.ups = Object.assign({}, snap.ups || {});
-      if (!(P.ups.speed > 0)) P.ups.speed = 1;
+      if ((P.ups.magnet | 0) < 3) P.ups.magnet = 3;
       replayUpsToPlayer(P.ups);
       restoreFormRef(snap.formRef);
       if (snap.buffs && typeof snap.buffs === 'object') Object.assign(P.buffs, snap.buffs);
@@ -12864,6 +13383,7 @@ function hv(m,dt,d){
   function startGame() {   // 進入（回到）村莊
     SND.music([9001], false, [20]);   // 主音樂 9001（若未下載則自動退回 20 號奇岩音樂）
     npcClose(); resetGame(true);
+    if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv();
     try { for (const n of VNPC) { const f = npcFrame(n, npcXY(n)); if (f) needImg(n.gfx, f.file); } } catch (e) { }
     $id('chat').innerHTML = ''; invDirty = true; closeAll(); $id('ui').classList.remove('hidden'); addChat('歡迎來到奇岩村。', 'sys'); changeMap('奇岩村', '安全的村莊'); $id('bossbar').style.display = 'none'; hideLayers();
     if (!ONLINE) setTimeout(checkResumePrompt, 120);
@@ -13293,7 +13813,7 @@ function hv(m,dt,d){
     if (typeof clearRunSnap === 'function') clearRunSnap();
     if (route !== 'ev') EVEND = 0;    // 從村莊出發冒險（route==='gl'：古魯丁路線，直接從遠古戰場開始）
     RUNROUTE = route; SCR_REV = 0; RUNON = false; EVRUN = false; if (SRV()) { runRepReset(); RUNON = true; const _dl = !!(DOLL_ON && dollSel && dollTok > 0); if (route === 'ev') { EVRUN = true; CLOUD.runStart(1, _dl); } else CLOUD.runStart(0, _dl); }   // 無限刷怪區、刷錢區也走伺服器結算（以前這兩區撿到的東西不回報給伺服器，存檔時就被伺服器修正掉＝東西消失）   // 活動專區（測試中）不進伺服器結算；無限刷怪區只開一個「計時用」的伺服器戰局，用來記排行榜的存活時間
-    netLeave(); npcClose(); saveSave(); saveVill(); resetGame(false); let useDoll = ''; if (DOLL_ON) { useDoll = dollSel; if (useDoll) { if (dollTok > 0) { dollTok--; saveVill(); } else useDoll = ''; } } setDoll(useDoll); $id('chat').innerHTML = ''; if (dollSel) addChat(useDoll ? '消耗 1 張召喚符，帶上「' + DOLLBY[useDoll].name + '」（剩 ' + dollTok + ' 張）' : '沒有魔法娃娃召喚符了，這局不帶娃娃。', 'sys'); invDirty = true; closeAll(); $id('ui').classList.remove('hidden');
+    netLeave(); npcClose(); saveSave(); saveVill(); resetGame(false); if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(); let useDoll = ''; if (DOLL_ON) { useDoll = dollSel; if (useDoll) { if (dollTok > 0) { dollTok--; saveVill(); } else useDoll = ''; } } setDoll(useDoll); $id('chat').innerHTML = ''; if (dollSel) addChat(useDoll ? '消耗 1 張召喚符，帶上「' + DOLLBY[useDoll].name + '」（剩 ' + dollTok + ' 張）' : '沒有魔法娃娃召喚符了，這局不帶娃娃。', 'sys'); invDirty = true; closeAll(); $id('ui').classList.remove('hidden');
     RUNSEGE = -1; const _seg = NEXTSEG; NEXTSEG = null; if (!_seg) RUNDIFF = 1; window.__lastSeg = _seg ? { r: route, s: _seg.s, e: _seg.e } : null;
     if (_seg) {
       RUNSEGE = _seg.e; const _dtxt = RUNDIFF !== 1 ? '（難度：' + DIFF_NAMES[RUNDIFF] + '）' : '';
@@ -13683,7 +14203,31 @@ function hv(m,dt,d){
           + '<span class="gmm-btn b" data-give="40737" data-q="10">寶箱 ×10</span>'
           + '<span class="gmm-btn b" data-give="49099" data-q="10">首領箱 ×10</span>'
           + '<span class="gmm-btn b" data-give="40018" data-q="20">濃縮終極體力回復劑 ×20</span>'
+          + '<span class="gmm-btn" data-give="49601" data-q="10">[GM]道具保護卷 ×10</span>'
+          + '<span class="gmm-btn" data-give="49602" data-q="10">[GM]解除保護卷 ×10</span>'
           + '</div></div>';
+
+        const weapInv = inv.filter(it => { const d = ITEMS[it.id]; return d && d.kind === 'weapon'; });
+        h += '<div class="gmm-sec"><div class="gmm-sh"><span>✨ 單機詞條測試與自建器（已鑑定詞條／未鑑定武器／70911 鑑定師）</span></div><div class="gmm-row">'
+          + '<span class="gmm-btn y" data-act="wxGiveUnid">隨機未鑑定武器 ×1</span>'
+          + '<span class="gmm-btn" data-act="wxOpen">打開武器鑑定師（70911）</span>'
+          + '<span class="gmm-btn" data-act="wxSetUnid">裝備武器設為未鑑定</span>'
+          + '<span class="gmm-btn b" data-act="wxRoll" data-r="1">洗藍色詞條</span>'
+          + '<span class="gmm-btn y" data-act="wxRoll" data-r="2">洗黃色詞條</span>'
+          + '<span class="gmm-btn r" data-act="wxRoll" data-r="3">洗紅色詞條</span>'
+          + '<span class="gmm-btn" data-act="wxClear">清除詞條</span>'
+          + '</div>';
+        if (weapInv.length) {
+          const wSelOpts = weapInv.map(it => { const ix = inv.indexOf(it); const d = ITEMS[it.id]; return '<option value="' + ix + '"' + (it.eq ? ' selected' : '') + '>' + (it.eq ? '[穿] ' : '') + (it.ench ? '+' + it.ench + ' ' : '') + esc(d.name) + (it.wx && it.wx.q ? ' [未鑑定]' : (it.wx && it.wx.a && it.wx.a.length ? ' [' + WXRN[it.wx.r | 0][0] + '×' + it.wx.a.length + ']' : '')) + '</option>'; }).join('');
+          const defOpts = '<option value="">-- 不選 --</option>' + WX_DEFS.map(x => '<option value="' + x.k + '">' + (x.r === 1 ? '[藍] ' : x.r === 2 ? '[黃] ' : '[紅] ') + esc(x.n) + ' (' + x.min + '~' + x.max + (x.u || '') + ')</option>').join('');
+          h += '<div style="margin-top:8px;font-size:12.5px;color:#d9c9a0">目標武器：<select id="gmWxTgt" class="gmm-in" style="max-width:260px">' + wSelOpts + '</select></div>'
+            + '<div style="display:grid;grid-template-columns:1fr 74px;gap:6px;margin-top:6px">'
+            + '<select id="gmWxK0" class="gmm-in">' + defOpts + '</select><input id="gmWxV0" class="gmm-in" type="number" placeholder="數值" value="15">'
+            + '<select id="gmWxK1" class="gmm-in">' + defOpts + '</select><input id="gmWxV1" class="gmm-in" type="number" placeholder="數值" value="10">'
+            + '<select id="gmWxK2" class="gmm-in">' + defOpts + '</select><input id="gmWxV2" class="gmm-in" type="number" placeholder="數值" value="1">'
+            + '</div><div class="gmm-row" style="margin-top:6px"><span class="gmm-btn g" data-act="wxApplyCustom">套用自建詞條到目標武器</span></div>';
+        } else { h += '<div style="margin-top:6px;font-size:12px;color:#9d9378">身上尚無武器，請先發一把武器再編輯詞條。</div>'; }
+        h += '</div>';
 
         h += '<div class="gmm-sec"><div class="gmm-sh"><span>🔨 背包裝備無痛直衝強化（共 ' + eqInv.length + ' 件）</span></div>';
         if (!eqInv.length) { h += '<div style="font-size:12.5px;color:#9d9378">背包目前沒有武器或防具。</div>'; }
@@ -14004,6 +14548,31 @@ function hv(m,dt,d){
         if (typeof dqLocalLoad === 'function') {
           const dq = dqLocalLoad(); for (const q of dq.list) { q.p = q.t; q.done = true; } dqLocalSave(true);
           addChat('【GM】今日 10 項每日任務已全部標記完成，可至每日任務官領獎！', 'loot');
+        }
+      } else if (act === 'wxGiveUnid') {
+        const wps = Object.values(ITEMS).filter(d => d && d.kind === 'weapon' && !NO_DROP.has(d.id) && !(typeof window.__l1sIsBlocked === 'function' && window.__l1sIsBlocked(d.id, d.name)));
+        if (wps.length && bagRoom(wps[0].id) >= 1) {
+          const w = wps[Math.floor(Math.random() * wps.length)]; const it = addItem(w.id, 1); if (it) { wxMakeUnid(it); invDirty = true; saveSave(); addChat('【GM】已發放未鑑定武器：' + w.name, 'loot'); }
+        } else addChat('背包已滿或無可用武器。', 'warn');
+      } else if (act === 'wxOpen') {
+        closeGmModal(); wxOpen(); return;
+      } else if (act === 'wxSetUnid' || act === 'wxRoll' || act === 'wxClear' || act === 'wxApplyCustom') {
+        const selEl = $id('gmWxTgt');
+        const it = (selEl && inv[+selEl.value] && ITEMS[inv[+selEl.value].id].kind === 'weapon') ? inv[+selEl.value] : (eqOf('weapon') || inv.find(i => ITEMS[i.id] && ITEMS[i.id].kind === 'weapon'));
+        if (!it) { addChat('找不到可操作的武器。', 'warn'); }
+        else {
+          if (act === 'wxSetUnid') { wxMakeUnid(it); addChat('【GM】已將 ' + iname(it) + ' 設為 [未鑑定]', 'sys'); }
+          else if (act === 'wxClear') { delete it.wx; addChat('【GM】已清除 ' + iname(it) + ' 的詞條', 'sys'); }
+          else if (act === 'wxRoll') { it.wx = wxRollLocal(+el.dataset.r || null); addChat('【GM】已重洗 ' + iname(it) + '：' + (it.wx.t.map(t => t[0] + t[1]).join(' / ') || '無詞條'), 'loot'); }
+          else if (act === 'wxApplyCustom') {
+            const pairs = [];
+            for (let i = 0; i < 3; i++) { const k = ($id('gmWxK' + i) || {}).value, v = ($id('gmWxV' + i) || {}).value; if (k) pairs.push([k, v]); }
+            const res = wxCustomBuild(pairs);
+            if (!res.a.length) addChat('請至少選擇 1 個有效詞條與正數值。', 'warn');
+            else { it.wx = res; addChat('【GM】已套用自建詞條到 ' + iname(it) + '：' + res.t.map(t => t[0] + t[1]).join(' / '), 'loot'); }
+          }
+          if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
+          invDirty = true; saveSave();
         }
       }
       renderModal();
