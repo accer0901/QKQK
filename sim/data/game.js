@@ -8548,9 +8548,10 @@ function hv(m,dt,d){
       const d = ITEMS[s.item];
       if (!d) return null;
       const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
+      const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
       const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
-      const nm = aname(s.item, s.ench || 0) + affTxt + qTxt;
-      let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0 });
+      const nm = aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt;
+      let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0, wx: s.wx });
       if (s.aff) tip += '\n★ 詞綴 [' + s.aff.name + '] ' + s.aff.desc;
       tip += '\n售價：' + s.price.toLocaleString() + ' 金幣';
       return {
@@ -8588,9 +8589,10 @@ function hv(m,dt,d){
     const mcStar = isMcard ? Math.max(1, Math.min(3, s.star | 0 || 1)) : 1;
     const mcStarNm = isMcard ? (MSTAR[mcStar] || (mcStar + '★')) : '';
     const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
+    const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
     const dispName = isMcard
       ? ('🃏 ' + mcStar + '★' + mcStarNm + '卡·' + mc.n + qTxt)
-      : (aname(s.item, s.ench || 0) + affTxt + qTxt);
+      : (aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt);
 
     const hdr = document.createElement('div');
     hdr.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px';
@@ -8610,6 +8612,10 @@ function hv(m,dt,d){
       st.innerHTML = '怪物卡片圖鑑（購入後存入「怪物卡片」，可自由鑲嵌於武器或防具上）<br>屬性：<span style="color:' + (MCARD_ELC[mc.el] || '#ffd24a') + '">' + escH(MCARD_EL[mc.el] || '') + '屬</span> · ' + mcStar + '★效果：<b>' + escH(fxTxt) + '</b>';
     } else {
       const lines = tipOf({ id: s.item, n: qty, ench: s.ench || 0 }).split('\n').slice(1).map(x => escH(x.replace(/<[^>]+>/g, '')));
+      if (s.wx && typeof wxTipLines === 'function') {
+        const wl = wxTipLines({ id: s.item, wx: s.wx }).split('\n').filter(Boolean);
+        for (const wline of wl) lines.push(wline);
+      }
       if (s.aff) lines.push('<span style="color:#ffdf7a">★ 詞綴 [' + escH(s.aff.name) + '] ' + escH(s.aff.desc) + '</span>');
       st.innerHTML = lines.join('<br>') || '（一般道具）';
     }
@@ -8645,6 +8651,10 @@ function hv(m,dt,d){
         if (it) {
           it.ench = s.ench || 0;
           if (s.aff) it.aff = s.aff;
+          if (s.wx) {
+            it.wx = JSON.parse(JSON.stringify(s.wx));
+            if (it.wx.q && !it.wx.f && typeof wxFee === 'function') it.wx.f = wxFee(it);
+          }
         }
       }
       invDirty = true;
@@ -8664,7 +8674,7 @@ function hv(m,dt,d){
     const budget = window.SIM_WORLD.getNpcBudget(v.simId);
     const rows = [];
     for (const it of inv.slice()) {
-      if (it.eq || it.lk || NOSELL.has(it.id)) continue;
+      if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue;
       const qty = Math.max(1, it.n || 1);
       const q = window.SIM_WORLD.quoteSellToNpc(v.simId, it, qty, sellPrice(it));
       rows.push({
@@ -10661,7 +10671,7 @@ function hv(m,dt,d){
     tal: [['天賦樹', n => talMain(n)]],
     lb: [['查看排行榜', n => lbOpen(n)]],
     get event() { const enter = ['進入無限刷怪塔（' + (evLeft() ? '開放剩 ' + evLeft() : '限時活動') + '，每次最多 2 小時）', () => evEnter()], claim = ['領取限時活動排名獎勵', () => evClaim()]; return evOpen() ? [['無限刷怪區（2 小時，測試中）', () => { EVEND = 0; npcClose(); startRun('ev'); }], enter, claim, ['櫻花刷錢區（10 分鐘，怪物×2、金幣×2，今日剩 ' + cashLeft() + ' 場）', () => { if (cashLeft() <= 0) { addChat('今天的刷錢次數用完了（每天 3 場，凌晨 0 點重置）。', 'warn'); return; } npcClose(); cashUse(); startRun('cash'); }]] : [enter, claim]; },
-    dice: [['擲骰子（猜大小／猜點數）', n => diceMenu()]],
+    dice: [['擲骰子（猜大小／猜點數）', n => diceMenu()], ['無界擂台（NPC 鬥士對戰下注）', n => arMenu()]],
     dog: [['看出馬表、下注賽狗', n => dogMenu()]],
     tp: [['選擇要去的地圖', n => tpMenu()], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],
     wx: [['打開武器鑑定視窗', () => { npcClose(); wxOpen(); }]],
@@ -11508,6 +11518,673 @@ function hv(m,dt,d){
     requestAnimationFrame(tick);
   };
 
+  // ================= 無界擂台（NPC 鬥士擂台；單機離線對戰模擬＋下注結算） =================
+  const AR_C = {
+    knight: { hp: 1000, mel: 1, rng: 70, ai: 0.7, d: [56, 78], spd: 150 },
+    royal: { hp: 980, mel: 1, rng: 70, ai: 0.74, d: [52, 72], spd: 150 },
+    elf: { hp: 900, mel: 0, rng: 360, ai: 0.55, d: [50, 68], spd: 165 },
+    mage: { hp: 760, mel: 0, rng: 380, ai: 0.95, d: [30, 42], spd: 140 },
+    darkelf: { hp: 900, mel: 1, rng: 70, ai: 0.5, d: [40, 56], spd: 172 }
+  };
+  const AR_ADJ = {
+    knight: { royal: 0.98, elf: 1.279, mage: 1.443, darkelf: 0.962 },
+    royal: { knight: 1.02, elf: 1.272, mage: 1.322, darkelf: 0.983 },
+    elf: { knight: 0.782, royal: 0.786, mage: 0.875, darkelf: 0.944 },
+    mage: { knight: 0.693, royal: 0.756, elf: 1.143, darkelf: 1.153 },
+    darkelf: { knight: 1.04, royal: 1.017, elf: 1.059, mage: 0.867 }
+  };
+  function arSim(A, B, rnd) {
+    rnd = rnd || Math.random;
+    const R = (a, b) => a + rnd() * (b - a), ev = [], px = [[], []], W = 800;
+    const mk = (F, x) => {
+      const C = AR_C[F.cls] || AR_C.knight, s = F.st || {}, pw = +F.pw || 1;
+      return { c: F.cls, C, pw, mhp: Math.round(C.hp * (1 + (pw - 1) * 0.5)), hp: 0, x, cd: {}, haste: 0, brave: 0, stunT: 0, slowT: 0, shield: 0, dodgeT: 0, reflT: 0, dblT: 0, guardT: 0, markT: 0, red: 3, redCd: 0, busy: 0, fleeT: 0, fled: 0, rootT: 0, sprT: 0, backT: 0, atkT: 1.6 + rnd() * 0.3, ag: s.ag == null ? 0.5 : +s.ag, pot: s.pot == null ? 0.42 : +s.pot, kite: s.kite == null ? 0.7 : +s.kite, moved: 0 };
+    };
+    const f = [mk(A, 150), mk(B, 650)];
+    f[0].hp = f[0].mhp; f[1].hp = f[1].mhp;
+    const k0 = (AR_ADJ[f[0].c] && AR_ADJ[f[0].c][f[1].c]) || 1, adj = [k0, 1 / k0];
+    let t = 0, over = -1;
+    const E = (who, code, a, b, c, d) => { const o = [Math.round(t * 10), who, code]; if (a !== undefined) o.push(a); if (b !== undefined) o.push(b); if (c !== undefined) o.push(c); if (d !== undefined) o.push(d); ev.push(o); };
+    const late = () => t >= 11.5 ? 2.0 : t >= 9 ? 1.25 : 1;
+    const hurt = (ai, ti, dmg, melee) => {
+      const a = f[ai], g = f[ti];
+      if (g.guardT > t) dmg *= 0.65;
+      if (g.markT > t) dmg *= 1.18;
+      dmg = Math.max(1, Math.round(dmg));
+      if (g.shield > 0) { const ab = Math.min(g.shield, dmg); g.shield -= ab; dmg -= ab; }
+      g.hp = Math.max(0, g.hp - dmg);
+      if (melee && g.reflT > t && dmg > 0) { const rf = Math.max(1, Math.round(dmg * 0.35)); a.hp = Math.max(0, a.hp - rf); E(ai, 'R', rf, a.hp); if (a.hp <= 0 && over < 0 && g.hp > 0) over = ti; }
+      if (g.hp <= 0 && over < 0) over = ai;
+      return dmg;
+    };
+    const base = (ai, mul) => { const a = f[ai]; return R(a.C.d[0], a.C.d[1]) * a.pw * adj[ai] * (mul || 1) * late() * (a.dblT > t ? 1.7 : 1) * (a.c === 'mage' && a.brave ? 1.2 : 1); };
+    const ivl = a => a.C.ai * (a.haste ? 0.82 : 1) * (a.brave && a.c !== 'mage' ? 0.76 : 1) * (a.slowT > t ? 1.4 : 1);
+    const ready = (a, k) => !(a.cd[k] > t);
+    for (let step = 0; step < 150 && over < 0; step++) {
+      t = step / 10;
+      if (step % 2 === 0) { px[0].push(Math.round(f[0].x)); px[1].push(Math.round(f[1].x)); }
+      if (step === 2) { for (let i0 = 0; i0 < 2; i0++) { f[i0].haste = 1; E(i0, 'P', 'g'); } }
+      if (step === 8) { for (let i1 = 0; i1 < 2; i1++) { f[i1].brave = 1; E(i1, 'P', f[i1].c === 'elf' ? 'c' : f[i1].c === 'mage' ? 'w' : 'b'); } }
+      if (step === 13) { for (let i2 = 0; i2 < 2; i2++) { if (f[i2].c === 'mage') { f[i2].shield = 110; E(i2, 'S', 'shield', 0, f[i2 ^ 1].hp, 0); } } }
+      if (t < 1.6) continue;
+      const order = rnd() < 0.5 ? [0, 1] : [1, 0];
+      for (let oi = 0; oi < 2 && over < 0; oi++) {
+        const ai = order[oi], ti = ai ^ 1, a = f[ai], e = f[ti], dist = Math.abs(a.x - e.x), dir = e.x > a.x ? 1 : -1;
+        a.moved = 0;
+        if (a.stunT > t || a.busy > t) continue;
+        if (a.fleeT > t || a.backT > t) { if (!(a.rootT > t)) { const mvf = a.C.spd * (a.haste ? 1.33 : 1) * (a.slowT > t ? 0.5 : 1) * 0.1; a.x = Math.max(40, Math.min(W - 40, a.x - dir * mvf)); } continue; }
+        if (a.hp < a.pot * a.mhp && a.red > 0 && a.redCd <= t) {
+          if (!a.fled && e.C.mel && dist < 110 && !(e.stunT > t) && a.x > 90 && a.x < W - 90 && rnd() < 0.7) { a.fled = 1; a.fleeT = t + 0.35; continue; }
+          const h = Math.min(a.mhp - a.hp, Math.round(R(170, 210))); a.hp += h; a.red--; a.redCd = t + 3.2; a.busy = t + 0.35; a.fled = 0; E(ai, 'P', 'r', h, a.hp); continue;
+        }
+        if (!a.haste) { a.haste = 1; a.busy = t + 0.5; E(ai, 'P', 'g'); continue; }
+        if (!a.brave && rnd() < 0.6) { a.brave = 1; a.busy = t + 0.5; E(ai, 'P', a.c === 'elf' ? 'c' : a.c === 'mage' ? 'w' : 'b'); continue; }
+        const mv = a.rootT > t ? 0 : a.C.spd * (a.haste ? 1.33 : 1) * (a.slowT > t ? 0.5 : 1) * (a.sprT > t ? 1.9 : 1) * 0.1;
+        const room = dir > 0 ? a.x - 40 : W - 40 - a.x;
+        const go = sgn => { let nx = Math.max(40, Math.min(W - 40, a.x + sgn * mv)); if (Math.abs(nx - e.x) < 46) nx = e.x - (e.x > a.x ? 46 : -46); if (nx !== a.x) { a.x = nx; a.moved = 1; } };
+        const hit = (mul, melee, key) => {
+          if (e.dodgeT > t && rnd() < 0.55) { E(ai, key ? 'S' : 'A', key || 0, 0, e.hp, 2); return 0; }
+          if (!key && rnd() < 0.06) { E(ai, 'A', 0, 0, e.hp, 1); return 0; }
+          const cr = rnd() < 0.1 ? 1 : 0, d = hurt(ai, ti, base(ai, mul) * (cr ? 1.6 : 1), melee);
+          if (key) E(ai, 'S', key, d, e.hp, cr ? 3 : 0); else E(ai, 'A', d, cr, e.hp);
+          return d;
+        };
+        if (a.c === 'knight') {
+          if (dist > a.C.rng) { if (dist > 190 && ready(a, 'sprint')) { a.cd.sprint = t + 5; a.sprT = t + 0.7; E(ai, 'S', 'sprint', 0, e.hp, 0); } go(dir); continue; }
+          if (e.C.mel && a.hp < e.hp * 0.7 && ready(a, 'back') && rnd() < 0.08 && room > 120) { a.cd.back = t + 4; a.backT = t + 0.3; continue; }
+          if (ready(a, 'stun') && !(e.stunT > t) && rnd() < 0.5 + a.ag * 0.3) { a.cd.stun = t + 7; a.busy = t + 0.45; if (e.dodgeT > t || rnd() < 0.3) E(ai, 'S', 'stun', 0, e.hp, 1); else { e.stunT = t + 1.5; const d1 = hurt(ai, ti, base(ai, 0.8), 1); E(ai, 'S', 'stun', d1, e.hp, 0); } continue; }
+          if (ready(a, 'cb') && e.C.mel && a.hp < a.mhp * 0.75 && rnd() < 0.3) { a.cd.cb = t + 11; a.reflT = t + 3; a.busy = t + 0.3; E(ai, 'S', 'cb', 0, e.hp, 0); continue; }
+          if (a.atkT <= t) { a.atkT = t + ivl(a); hit(1, 1); }
+        } else if (a.c === 'royal') {
+          if (dist > a.C.rng) { if (dist > 190 && ready(a, 'sprint')) { a.cd.sprint = t + 5; a.sprT = t + 0.7; E(ai, 'S', 'sprint', 0, e.hp, 0); } go(dir); continue; }
+          if (e.C.mel && a.hp < e.hp * 0.7 && ready(a, 'back') && rnd() < 0.08 && room > 120) { a.cd.back = t + 4; a.backT = t + 0.3; continue; }
+          if (ready(a, 'mark') && rnd() < 0.5) { a.cd.mark = t + 9; e.markT = t + 5; a.busy = t + 0.35; E(ai, 'S', 'mark', 0, e.hp, 0); continue; }
+          if (ready(a, 'guard') && a.hp < a.mhp * 0.62) { a.cd.guard = t + 9.5; a.guardT = t + 4; a.busy = t + 0.3; E(ai, 'S', 'guard', 0, e.hp, 0); continue; }
+          if (ready(a, 'smash') && rnd() < 0.2 + a.ag * 0.2) { a.cd.smash = t + 6; a.busy = t + 0.5; hit(2.1, 1, 'smash'); continue; }
+          if (a.atkT <= t) { a.atkT = t + ivl(a); hit(1, 1); }
+        } else if (a.c === 'elf') {
+          if (dist > a.C.rng) { go(dir); continue; }
+          if (ready(a, 'eheal') && a.hp < a.mhp * 0.5) { a.cd.eheal = t + 9; a.busy = t + 0.5; const h2 = Math.min(a.mhp - a.hp, 130); a.hp += h2; E(ai, 'S', 'eheal', h2, a.hp, 0); continue; }
+          if (e.C.mel && dist < 240) {
+            if (ready(a, 'root') && !(e.rootT > t) && rnd() < 0.6) { a.cd.root = t + 7; a.busy = t + 0.4; if (rnd() < 0.2) E(ai, 'S', 'root', 0, e.hp, 1); else { e.rootT = t + 1.3; e.slowT = Math.max(e.slowT, t + 2.2); E(ai, 'S', 'root', 0, e.hp, 0); } continue; }
+            if (room < 90 && dist < 120 && ready(a, 'roll')) { a.cd.roll = t + 5; a.x = Math.max(60, Math.min(W - 60, e.x + dir * 230)); a.busy = t + 0.25; E(ai, 'T', Math.round(a.x), 1); continue; }
+            if (a.atkT > t + 0.15 && room > 70 && ready(a, 'kt') && rnd() < 0.55 + a.kite * 0.4) { a.cd.kt = t + 0.9; a.backT = Math.min(a.atkT, t + 0.5); continue; }
+          }
+          if (ready(a, 'triple')) { a.cd.triple = t + 3.6; a.busy = t + 0.55; let tot = 0, any = 0; for (let k3 = 0; k3 < 3; k3++) { if (e.dodgeT > t && rnd() < 0.55) continue; any = 1; tot += hurt(ai, ti, base(ai, 0.9), 0); } E(ai, 'S', 'triple', tot, e.hp, any ? 0 : 2); continue; }
+          if (a.atkT <= t) { a.atkT = t + ivl(a); hit(1, 0); }
+        } else if (a.c === 'mage') {
+          if (e.C.mel && dist < 300 && ready(a, 'slow') && !(e.slowT > t) && rnd() < 0.8) { a.cd.slow = t + 9; a.busy = t + 0.45; if (rnd() < 0.25) E(ai, 'S', 'slow', 0, e.hp, 1); else { e.slowT = t + 3; E(ai, 'S', 'slow', 0, e.hp, 0); } continue; }
+          if (e.C.mel && (dist < 110 || (room < 80 && dist < 200)) && ready(a, 'tp')) { a.cd.tp = t + 7.5; a.busy = t + 0.3; a.x = e.x > W / 2 ? Math.max(60, e.x - 420) : Math.min(W - 60, e.x + 420); E(ai, 'T', Math.round(a.x)); continue; }
+          if (ready(a, 'heal') && a.hp < a.mhp * 0.5) { a.cd.heal = t + 7.5; a.busy = t + 0.55; const h3 = Math.min(a.mhp - a.hp, 175); a.hp += h3; E(ai, 'S', 'heal', h3, a.hp, 0); continue; }
+          if (dist > a.C.rng) { go(dir); continue; }
+          if (e.C.mel && dist < 220 && room > 70 && !ready(a, 'thunder') && !ready(a, 'fire') && !ready(a, 'ice') && a.atkT > t + 0.15 && ready(a, 'kt') && rnd() < 0.5 + a.kite * 0.4) { a.cd.kt = t + 0.9; a.backT = Math.min(a.atkT, t + 0.5); continue; }
+          if (ready(a, 'cancel') && e.haste && e.brave && rnd() < 0.45) { a.cd.cancel = t + 8; a.busy = t + 0.5; if (rnd() < 0.25) E(ai, 'S', 'cancel', 0, e.hp, 1); else { e.haste = 0; e.brave = 0; e.dblT = 0; e.guardT = 0; e.reflT = 0; E(ai, 'S', 'cancel', 0, e.hp, 0); } continue; }
+          if (ready(a, 'slow') && !(e.slowT > t) && e.C.mel && rnd() < 0.5) { a.cd.slow = t + 9; a.busy = t + 0.45; if (rnd() < 0.25) E(ai, 'S', 'slow', 0, e.hp, 1); else { e.slowT = t + 3; E(ai, 'S', 'slow', 0, e.hp, 0); } continue; }
+          if (ready(a, 'thunder')) { a.cd.thunder = t + 5.5; a.busy = t + 0.6; hit(3.0, 0, 'thunder'); continue; }
+          if (ready(a, 'fire')) { a.cd.fire = t + 4.4; a.busy = t + 0.6; hit(2.6, 0, 'fire'); continue; }
+          if (ready(a, 'ice')) { a.cd.ice = t + 3.6; a.busy = t + 0.55; if (hit(2.1, 0, 'ice')) e.slowT = Math.max(e.slowT, t + 1.2); continue; }
+          if (a.atkT <= t) { a.atkT = t + ivl(a); hit(1, 0, 'bolt'); }
+        } else {
+          if (e.C.mel && a.hp < e.hp * 0.7 && dist <= a.C.rng && ready(a, 'back') && rnd() < 0.1 && room > 120) { a.cd.back = t + 4; a.backT = t + 0.3; continue; }
+          if (dist > a.C.rng) { if (ready(a, 'dash') && dist < 320 && dist > 120) { a.cd.dash = t + 7; a.busy = t + 0.3; a.x = e.x - dir * 50; E(ai, 'T', Math.round(a.x)); hit(1.5, 1, 'dash'); } else go(dir); continue; }
+          if (ready(a, 'dodge') && a.hp < a.mhp * 0.8 && rnd() < 0.5) { a.cd.dodge = t + 9; a.dodgeT = t + 2.6; a.busy = t + 0.25; E(ai, 'S', 'dodge', 0, e.hp, 0); continue; }
+          if (ready(a, 'dbl') && rnd() < 0.4 + a.ag * 0.3) { a.cd.dbl = t + 8.5; a.dblT = t + 3; a.busy = t + 0.3; E(ai, 'S', 'dbl', 0, e.hp, 0); continue; }
+          if (ready(a, 'fin') && e.hp < e.mhp * 0.4) { a.cd.fin = t + 8; a.busy = t + 0.5; hit(3.2, 1, 'fin'); continue; }
+          if (a.atkT <= t) { a.atkT = t + ivl(a); hit(1, 1); }
+        }
+      }
+    }
+    const tEnd = over >= 0 ? t : 15, ko = over >= 0 ? 1 : 0;
+    let w = over;
+    if (w < 0) { const r0 = f[0].hp / f[0].mhp, r1 = f[1].hp / f[1].mhp; w = r0 === r1 ? (rnd() < 0.5 ? 0 : 1) : r0 > r1 ? 0 : 1; }
+    while (px[0].length < 76) { px[0].push(Math.round(f[0].x)); px[1].push(Math.round(f[1].x)); }
+    ev.push([Math.round(tEnd * 10), w ^ 1, 'K', ko]);
+    return { w, ko, te: Math.round(tEnd * 10), mhp: [f[0].mhp, f[1].mhp], hp: [f[0].hp, f[1].hp], ev, px };
+  }
+  const ARCN = { knight: '騎士', royal: '王族', elf: '妖精', mage: '法師', darkelf: '黑暗妖精' };
+  const ARSK = { stun: '衝擊之暈', cb: '反擊屏障', mark: '精準目標', guard: '閃亮之盾', smash: '重擊', eheal: '生命之泉', triple: '三重矢', heal: '治癒術', cancel: '魔法相消術', slow: '緩速術', thunder: '極光雷電', fire: '燃燒的火球', ice: '冰矛', bolt: '光箭', shield: '保護罩', dash: '暗影突襲', dodge: '暗影閃避', dbl: '雙重破壞', fin: '會心一擊', sprint: '衝刺', root: '樹根纏繞' };
+  const ARFX = { stun: [4434, 1], smash: [1812, 1], guard: [2252, 0], eheal: [2244, 0], heal: [2244, 0], triple: [4394, 1], slow: [752, 1], thunder: [11736, 1], fire: [218, 1], ice: [1804, 1], bolt: [219, 1], shield: [2252, 0], dash: [2951, 1], dodge: [2950, 0], dbl: [2951, 0], fin: [9218, 1] };
+  const ARDUR = { stun: 1.5, slow: 3, guard: 4, mark: 5, cb: 3, dodge: 2.6, dbl: 3, root: 1.3 };
+  const ARWP = { knight: 'largesword', royal: 'onehandsword', mage: 'staff', darkelf: 'doublesword' }, ARPJ = { elf: -1, bolt: 167, fire: 171, ice: 3705 };
+  const ARSW = { knight: [248, 701], royal: [248, 701], darkelf: [1515, 1516], elf: [13] }, ARSS = { bolt: 4, fire: 25, thunder: 34, ice: 38 };
+  const ARPOT = { g: ['p193', '綠水'], b: ['p194', '勇水'], c: ['p194', '精靈餅乾'], w: ['p198', '慎重藥水'], r: ['p189', '紅水'] };
+  const AR_W = 720, AR_H = 225, AR_GY = AR_H - 32, arX = x => 40 + x / 800 * (AR_W - 80);
+  const AR_TIERS = [
+    { id: 0, nm: '一般場', bets: [100000, 500000, 1000000], cap: 1000000 },
+    { id: 1, nm: '高端場', bets: [3000000, 5000000, 10000000], cap: 10000000 }
+  ];
+  const AR_RAKE = 0.05, AR_BET_MS = 18000, AR_LOCK_MS = 4000, AR_POST_MS = 5000;
+  let ARBG = null, ARL = null, ARH2H = {};
+  const ARPG = { open: 0, tier: 0, amt: 100000, rid: 100, s: null, anim: 0, arT: 0, iv: null, msg: '', msgCol: '#ddd3b8' };
+  function arSnd(f, k) {
+    try {
+      if (typeof AUDIO_PLAYER !== 'undefined' && SND && SND.pickPlay) { const a = AUDIO_PLAYER[f.c], s = a && a[f.sx ? 'F' : 'M'], l = s && s[k]; if (l && l.length) { SND.pickPlay(l, k === 'death' ? 1 : 0.8, k === 'death' ? 0 : 110, k === 'death'); return; } }
+      if (SND && SND.play) { if (k === 'death') SND.play(1501, 0.75, 0); else if (k === 'dmg') SND.play(608, 0.35, 110); }
+    } catch (e) { }
+  }
+  function arSw(f) {
+    try {
+      const l = (f.c === 'darkelf' && f.sx) ? [1524, 1525] : ARSW[f.c];
+      if (l) {
+        if (SND && SND.pickPlay) SND.pickPlay(l, 0.6, 90);
+        else if (SND && SND.play) SND.play(l[Math.floor(Math.random() * l.length)], 0.55, 90);
+      } else if (SND && SND.spell) SND.spell(4);
+    } catch (e) { }
+  }
+  function arSaveRec() {
+    try {
+      if (!ARL) return;
+      localStorage.setItem('l1s_arena_stats_v1', JSON.stringify({
+        rid: ARPG.rid,
+        h2h: ARH2H,
+        f: ARL.map(x => ({ id: x.id, w: x.w, l: x.l, sk: x.sk, bs: x.bs, la: x.la }))
+      }));
+    } catch (e) { }
+  }
+  function arLocal() {
+    if (ARL) return ARL;
+    const nm = ['北港阿土伯', '七星淡菸', '基隆夜貓', '鹿港小辣椒', '暴走小綿羊', '霹靂小旋風', '板橋金城五', '奇岩一哥', '古魯丁賣水的', '海音釣魚翁'];
+    const cl = ['knight', 'knight', 'darkelf', 'elf', 'mage', 'darkelf', 'royal', 'knight', 'mage', 'elf'];
+    const sx = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0];
+    ARL = nm.map((n, i) => ({ id: i + 1, n, c: cl[i], sx: sx[i], w: 0, l: 0, sk: 0, bs: 0, la: '', pw: 0.975 + Math.random() * 0.05, st: { ag: Math.random(), pot: 0.3 + Math.random() * 0.2, kite: 0.4 + Math.random() * 0.5 } }));
+    try {
+      const raw = localStorage.getItem('l1s_arena_stats_v1');
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && typeof d.rid === 'number' && d.rid >= 100) ARPG.rid = d.rid;
+        if (d && d.h2h && typeof d.h2h === 'object') ARH2H = d.h2h;
+        if (d && Array.isArray(d.f)) {
+          for (const row of d.f) {
+            const x = ARL.find(z => z.id === row.id);
+            if (x) { x.w = row.w | 0; x.l = row.l | 0; x.sk = row.sk | 0; x.bs = row.bs | 0; x.la = String(row.la || ''); }
+          }
+        }
+      }
+    } catch (e) { }
+    return ARL;
+  }
+  function arH2hKey(a, b) { return a < b ? (a + '-' + b) : (b + '-' + a); }
+  function arLocalField() {
+    const L = arLocal(), a = L[Math.floor(Math.random() * L.length)];
+    let b = a; while (b === a) b = L[Math.floor(Math.random() * L.length)];
+    const k = arH2hKey(a.id, b.id), rec = ARH2H[k] || [0, 0];
+    const h = a.id < b.id ? [rec[0] | 0, rec[1] | 0] : [rec[1] | 0, rec[0] | 0];
+    const pub = f => ({ id: f.id, n: f.n, c: f.c, sx: f.sx, w: f.w, l: f.l, sk: f.sk, bs: f.bs, la: f.la });
+    return { a: pub(a), b: pub(b), h };
+  }
+  function arLocalSettle(field) {
+    const L = arLocal(), A = L.find(x => x.id === field.a.id), B = L.find(x => x.id === field.b.id);
+    const r = arSim({ cls: A.c, pw: A.pw, st: A.st }, { cls: B.c, pw: B.pw, st: B.st });
+    const W = r.w === 0 ? A : B, Z = r.w === 0 ? B : A;
+    W.w++; W.sk++; W.bs = Math.max(W.bs, W.sk); W.la = (W.la + 'W').slice(-10);
+    Z.l++; Z.sk = 0; Z.la = (Z.la + 'L').slice(-10);
+    const k = arH2hKey(A.id, B.id), rec = ARH2H[k] || (ARH2H[k] = [0, 0]);
+    if (W.id < Z.id) rec[0] = (rec[0] | 0) + 1; else rec[1] = (rec[1] | 0) + 1;
+    arSaveRec();
+    return r;
+  }
+  function arPendLoad() { try { return JSON.parse(localStorage.getItem(ckey('l1s_arp')) || 'null'); } catch (e) { return null; } }
+  function arPendSave(o) { try { if (o) localStorage.setItem(ckey('l1s_arp'), JSON.stringify(o)); else localStorage.removeItem(ckey('l1s_arp')); } catch (e) { } }
+  function arCalcPayout(s) {
+    const mine = s.mine; if (!mine) return null;
+    const w = s.res.w, wp = s.pools[w] | 0, lp = s.pools[w ^ 1] | 0, tot = wp + lp;
+    if (wp <= 0 || lp <= 0) return { v: 1, pay: mine.amt };
+    if (mine.pick !== w) return { v: 0, pay: 0 };
+    const pay = Math.max(mine.amt, Math.round(tot * (1 - AR_RAKE) * (mine.amt / wp)));
+    return { v: 0, pay };
+  }
+  function arPendChk() {
+    try {
+      const p = arPendLoad(); if (!p || !p.field || !p.mine || p.rid == null) return;
+      if (ARPG.s && ARPG.s.rid === p.rid && !ARPG.s.res) return;
+      const r = arLocalSettle(p.field);
+      const pools = [p.pools[0] | 0, p.pools[1] | 0];
+      const wp = pools[r.w] | 0, lp = pools[r.w ^ 1] | 0, tot = wp + lp;
+      let pay = 0, txt = '';
+      if (wp <= 0 || lp <= 0) {
+        pay = p.mine.amt;
+        txt = 'NPC 鬥士擂台第 ' + (p.rid % 10000) + ' 場（離開後自動結算）：僅單邊下注，' + pay.toLocaleString() + ' 金幣全額退還。';
+      } else if (p.mine.pick === r.w) {
+        pay = Math.max(p.mine.amt, Math.round(tot * (1 - AR_RAKE) * (p.mine.amt / wp)));
+        txt = 'NPC 鬥士擂台第 ' + (p.rid % 10000) + ' 場押中！獲得 ' + pay.toLocaleString() + ' 金幣（淨賺 ' + (pay - p.mine.amt).toLocaleString() + '）。';
+      } else {
+        txt = 'NPC 鬥士擂台第 ' + (p.rid % 10000) + ' 場未押中（' + (r.w ? p.field.b.n : p.field.a.n) + ' 獲勝），損失 ' + p.mine.amt.toLocaleString() + ' 金幣。';
+      }
+      if (pay > 0) { addItem(40308, pay); invDirty = true; }
+      arPendSave(null); saveSave();
+      addChat(txt, pay > p.mine.amt ? 'loot' : 'sys');
+    } catch (e) { arPendSave(null); }
+  }
+  function arSpecNames(n) {
+    const sw = (window.SIM_WORLD && window.SIM_WORLD.getNpcs) ? window.SIM_WORLD.getNpcs() : [];
+    const pool = sw.length ? sw.map(x => x.name) : ['亞丁劍客', '奇岩鐵匠', '海音旅人', '古魯丁騎士', '話島法師', '威頓獵手', '歐瑞商人', '風木暗影', '肯特王族', '燃柳戰士'];
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(pool[Math.floor(Math.random() * pool.length)]);
+    return out;
+  }
+  function arNewRound() {
+    arPendChk();
+    const T = AR_TIERS[ARPG.tier] || AR_TIERS[0];
+    if (!T.bets.includes(ARPG.amt)) ARPG.amt = T.bets[0];
+    ARPG.rid++;
+    arSaveRec();
+    const now = Date.now(), field = arLocalField();
+    const bots = arSpecNames(6), botPlan = [];
+    for (let i = 0; i < bots.length; i++) {
+      const side = i < 2 ? 0 : i < 4 ? 1 : (Math.random() < 0.5 ? 0 : 1);
+      const chip = T.bets[Math.floor(Math.random() * T.bets.length)];
+      const at = now + 800 + Math.floor(Math.random() * (AR_BET_MS - AR_LOCK_MS - 1800));
+      botPlan.push({ at, side, chip, name: bots[i], done: 0 });
+    }
+    ARPG.msg = ''; ARPG.msgCol = '#ddd3b8';
+    ARPG.s = {
+      rid: ARPG.rid, tier: T.id, bets: T.bets, cap: T.cap, lock: AR_LOCK_MS,
+      field, t0: now, betEnd: now + AR_BET_MS, nextAt: 0,
+      pools: [0, 0], list: [[], []], mine: null, res: null, resInfo: null, settled: 0, botPlan
+    };
+  }
+  function arTickRound() {
+    const s = ARPG.s; if (!s) return;
+    const now = Date.now();
+    if (!s.res) {
+      let dirty = false;
+      for (const b of s.botPlan) {
+        if (!b.done && now >= b.at) {
+          b.done = 1;
+          s.pools[b.side] += b.chip;
+          s.list[b.side].push({ name: b.name, amt: b.chip, me: 0 });
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        if (s.mine) arPendSave({ rid: s.rid, field: s.field, mine: s.mine, pools: s.pools });
+        arFill();
+      } else {
+        arFillTimer();
+      }
+      if (now >= s.betEnd) {
+        for (const b of s.botPlan) {
+          if (!b.done) { b.done = 1; s.pools[b.side] += b.chip; s.list[b.side].push({ name: b.name, amt: b.chip, me: 0 }); }
+        }
+        s.res = arLocalSettle(s.field);
+        arReveal(s);
+      }
+    } else if (!ARPG.anim && s.nextAt && now >= s.nextAt) {
+      arNewRound();
+      arRender();
+    } else {
+      arFillTimer();
+    }
+  }
+  function arMenu() {
+    arPendChk();
+    ARPG.open = 1;
+    if (!ARPG.s || (!ARPG.anim && ARPG.s.res && ARPG.s.nextAt && Date.now() >= ARPG.s.nextAt)) arNewRound();
+    if (!ARPG.iv) ARPG.iv = setInterval(() => { if (ARPG.open && arAlive()) arTickRound(); }, 250);
+    arRender();
+  }
+  function arStop() {
+    ARPG.open = 0; ARPG.anim = 0; ARPG.arT++;
+    if (ARPG.iv) { clearInterval(ARPG.iv); ARPG.iv = null; }
+  }
+  function arAlive() {
+    if (!npcOpen) return false;
+    const nw = $id('npcwin'); if (!nw || nw.classList.contains('hidden')) return false;
+    const t = $id('nwT'); return t && (t.textContent.indexOf('無界擂台') >= 0 || t.textContent.indexOf('NPC 鬥士擂台') >= 0);
+  }
+  function arData(f) {
+    try {
+      if (f.c === 'elf' || !CLSDATA[f.c]) {
+        const b9 = (f.sx && typeof FEMALE !== 'undefined') ? FEMALE : BASEM;
+        if (SKO[b9.gfx]) { const g9 = skAlt(b9.gfx); if (g9 !== b9.gfx) return Object.assign({}, b9, { gfx: g9 }); }
+        return b9;
+      }
+      const d9 = CLSDATA[f.c][f.sx ? 'F' : 'M'] || BASEM;
+      if (d9 && !META[d9.gfx] && typeof CLSMETA !== 'undefined' && CLSMETA[d9.gfx]) META[d9.gfx] = CLSMETA[d9.gfx];
+      if (d9 && d9.shadow && !META[d9.shadow] && typeof CLSMETA !== 'undefined' && CLSMETA[d9.shadow]) META[d9.shadow] = CLSMETA[d9.shadow];
+      if (SKO[d9.gfx]) { const g9 = skAlt(d9.gfx); if (g9 !== d9.gfx) return Object.assign({}, d9, { gfx: g9 }); }
+      return d9;
+    } catch (e) { return BASEM; }
+  }
+  function arPre(f) { try { remoteLook(f.c, f.sx); } catch (e) { } }
+  function arSpr(c2, g, file, fr, x, y, al) {
+    const m = META[g] && META[g][file]; if (!m) return false;
+    const im = needImg(g, file); if (!im || !im.complete || !im.naturalWidth) return false;
+    const k = Math.min(fr, m.frames - 1);
+    if (al !== undefined) c2.globalAlpha = al;
+    try { SDI(c2, im, (k % m.cols) * m.cellW, Math.floor(k / m.cols) * m.cellH, m.cellW, m.cellH, Math.round(x - m.anchorX), Math.round(y - m.anchorY), m.cellW, m.cellH); } catch (e) { }
+    if (al !== undefined) c2.globalAlpha = 1;
+    return true;
+  }
+  function arAct(c2, D, act, ms, loop, dir, x, y, al) {
+    if (!act) return false;
+    const s = frameOf(act, ms, loop);
+    const wm = META[D.gfx] && META[D.gfx][s[0] + dir], an = String(act.name || '');
+    if (wm && (an.indexOf('walk') >= 0 || an === 'move')) {
+      if (act.wc) { const w = act.wc[dir], ix = act.items.indexOf(s); if (w && ix >= 0) { x += w[ix][0]; y += w[ix][1]; } }
+      else if (wm.frames > 1) { const k = Math.min(s[1], wm.frames - 1) / wm.frames; x -= WSTEP[dir][0] * k; y -= WSTEP[dir][1] * k; }
+    }
+    if (D.shadow && !act.noSh && !isSkippedShadow(D.shadow)) arSpr(c2, D.shadow, s[0] + dir, s[1], x, y, 0.35 * (al !== undefined ? al : 1));
+    return arSpr(c2, D.gfx, s[0] + dir, s[1], x, y, al);
+  }
+  function arFx(c2, id, ms, x, y) {
+    const fl = fxFile(id, null) || fxFile(id, 0); if (fl == null) return false;
+    const m = FXMETA[id][fl], im = fxImg(id, fl);
+    const fr = Math.floor(ms / 70); if (fr >= m.frames) return false;
+    if (!im.complete || !im.naturalWidth) return true;
+    if (!(id >= 98000 && id < 98200)) c2.globalCompositeOperation = 'lighter';
+    try { c2.drawImage(im, fr * m.cellW, 0, m.cellW, m.cellH, Math.round(x - m.anchorX), Math.round(y - m.anchorY), m.cellW, m.cellH); } catch (e) { }
+    c2.globalCompositeOperation = 'source-over';
+    return true;
+  }
+  function arPick(f, kind) {
+    const D = arData(f), A = D.acts || {}, w = ARWP[f.c], W = n => (w && A[w + '_' + n]) || null;
+    if (f.c === 'elf') { if (kind === 'walk') return A.bowwalk || A.walk; if (kind === 'atk' || kind === 'spell') return A.bowattack || A.attack; if (kind === 'dmg') return A.damage; if (kind === 'death') return A.death; return A.bowbreath || A.idle || A.walk; }
+    if (kind === 'walk') return W('walk') || A.walk; if (kind === 'atk') return W('attack') || A.attack; if (kind === 'spell') return A.spell || W('attack') || A.attack;
+    if (kind === 'dmg') return W('damage') || A.damage; if (kind === 'death') return A.death; return W('idle') || A.idle || A.walk;
+  }
+  function arLast(la) {
+    let h = '';
+    for (const ch of String(la || '')) h += '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;background:' + (ch === 'W' ? '#5fd97a' : '#d8463a') + '"></span>';
+    return h || '<span style="color:#877">尚無紀錄</span>';
+  }
+  function arCardHtml(f, i, h) {
+    const t = f.w + f.l, wr = t ? Math.round(f.w / t * 100) : 0;
+    return '<div id="arS' + i + '" onclick="window.__arBet(' + i + ')" style="cursor:pointer;width:250px;padding:7px 6px;border:1px solid #6b4a2a;border-radius:6px;background:rgba(0,0,0,.35)"><div style="font-size:11px;color:#ffd75e;letter-spacing:1px">NPC 鬥士</div><div style="font-size:19px;font-weight:bold;color:' + (i ? '#ff8a7a' : '#7db8ff') + '">' + f.n + '</div><div style="font-size:13px;color:#ddd3b8">' + (ARCN[f.c] || '') + (f.sx ? '（女）' : '（男）') + '</div><div style="font-size:13px;color:#ddd3b8;line-height:1.55">' + f.w + ' 勝 ' + f.l + ' 敗' + (t ? '　勝率 ' + wr + '%' : '') + (f.sk > 1 ? '　<b style="color:#ffd75e">' + f.sk + ' 連勝</b>' : '') + '<br>近況 ' + arLast(f.la) + '<br>交手 <b>' + h + '</b> 勝</div><div id="arP' + i + '" style="font-size:13px;color:#ddd3b8;margin-top:2px"></div></div>';
+  }
+  function arSceneBg(c2) {
+    if (!ARBG) { ARBG = new Image(); ARBG.onload = () => { try { if (ARBG._s && !ARPG.anim && $id('arCv')) arStage(ARBG._s); } catch (e) { } }; ARBG.src = 'assets/arena/bg_v303.jpg'; }
+    if (ARBG.complete && ARBG.naturalWidth) { try { c2.drawImage(ARBG, 0, 0, AR_W, AR_H); c2.fillStyle = 'rgba(0,0,0,.22)'; c2.fillRect(0, 0, AR_W, AR_H); return; } catch (e) { } }
+    const g = c2.createLinearGradient(0, 0, 0, AR_H); g.addColorStop(0, '#1c1a22'); g.addColorStop(0.62, '#2a241c'); g.addColorStop(1, '#15110c'); c2.fillStyle = g; c2.fillRect(0, 0, AR_W, AR_H);
+    c2.strokeStyle = 'rgba(216,181,106,.25)'; c2.lineWidth = 1; c2.beginPath(); c2.ellipse(AR_W / 2, AR_H - 40, AR_W / 2 - 30, 30, 0, 0, Math.PI * 2); c2.stroke();
+  }
+  function arBars(c2, F, hp, mhp, tags) {
+    for (let i = 0; i < 2; i++) {
+      const f = i ? F.b : F.a, x = i ? AR_W - 270 : 14, w = 256, r = Math.max(0, Math.min(1, hp[i] / mhp[i]));
+      c2.fillStyle = 'rgba(0,0,0,.55)'; c2.fillRect(x, 8, w, 14);
+      c2.fillStyle = r > 0.5 ? '#4fc46a' : r > 0.25 ? '#e0b03a' : '#d8463a';
+      c2.fillRect(i ? x + w * (1 - r) : x, 8, w * r, 14);
+      c2.strokeStyle = '#d8b56a'; c2.lineWidth = 1; c2.strokeRect(x + 0.5, 8.5, w - 1, 13);
+      c2.font = 'bold 12px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = i ? 'right' : 'left'; c2.fillStyle = '#fff';
+      c2.fillText(f.n + '（' + (ARCN[f.c] || '') + '）　' + Math.max(0, Math.round(hp[i])), i ? x + w : x, 36);
+      c2.font = '11px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.fillStyle = '#cdbf9a';
+      c2.fillText(tags[i].join('　'), i ? x + w : x, 51);
+    }
+    c2.textAlign = 'center';
+  }
+  function arFillTimer() {
+    const s = ARPG.s; if (!s) return;
+    const tEl = $id('arT'); if (!tEl) return;
+    const now = Date.now();
+    if (s.res) {
+      if (ARPG.anim) { tEl.textContent = '⚔ 對戰中…'; tEl.style.color = '#ffd75e'; }
+      else { const rem = Math.max(0, Math.ceil(((s.nextAt || now) - now) / 1000)); tEl.textContent = '下一場開賽：' + rem + ' 秒'; tEl.style.color = '#9fe0ff'; }
+      return;
+    }
+    const left = Math.max(0, s.betEnd - now), sec = Math.ceil(left / 1000);
+    if (left <= s.lock) { tEl.textContent = '🔒 封盤倒數：' + sec + ' 秒'; tEl.style.color = '#ff8a7a'; }
+    else { tEl.textContent = '下注倒數：' + sec + ' 秒'; tEl.style.color = '#ffd75e'; }
+    const skBtn = $id('arSkip');
+    if (skBtn) skBtn.style.display = (!ARPG.anim && !s.res && s.mine && left > 1200) ? 'inline-block' : 'none';
+  }
+  function arFill() {
+    const s = ARPG.s; if (!s) return;
+    const gEl = $id('arG'); if (gEl) gEl.textContent = gold().toLocaleString();
+    const tot = (s.pools[0] | 0) + (s.pools[1] | 0);
+    for (let i = 0; i < 2; i++) {
+      const pEl = $id('arP' + i), box = $id('arS' + i);
+      const pv = s.pools[i] | 0;
+      const mult = pv > 0 && tot > 0 ? ((tot * (1 - AR_RAKE)) / pv).toFixed(2) : '—';
+      if (pEl) pEl.innerHTML = '總押注：<b style="color:#ffd75e">' + pv.toLocaleString() + '</b><br>目前估算賠率：<b>' + mult + 'x</b>' + (s.mine && s.mine.pick === i ? '<br><span style="color:#7dff9a">✔ 你已押 ' + s.mine.amt.toLocaleString() + ' 金幣</span>' : '');
+      if (box) box.style.borderColor = (s.mine && s.mine.pick === i) ? '#7dff9a' : (s.res && s.res.w === i) ? '#ffd75e' : '#6b4a2a';
+    }
+    const cEl = $id('arC');
+    if (cEl) {
+      cEl.innerHTML = s.bets.map(b => '<button class="big" onclick="window.__arAmt(' + b + ')" style="padding:3px 9px;margin:0 3px;font-size:12px;' + (ARPG.amt === b ? 'border-color:#7dff9a;box-shadow:0 0 8px #7dff9a;' : 'opacity:.82;') + '">' + (b >= 10000 ? (b / 10000) + ' 萬' : b.toLocaleString()) + '</button>').join('');
+    }
+    const mEl = $id('arM');
+    if (mEl) { mEl.textContent = ARPG.msg || ''; mEl.style.color = ARPG.msgCol || '#7dff9a'; }
+    const lEl = $id('arL');
+    if (lEl) {
+      const rows = [];
+      for (let i = 0; i < 2; i++) {
+        const nm = i ? s.field.b.n : s.field.a.n;
+        const sumTxt = s.list[i].slice(-4).map(x => (x.me ? '<b style="color:#7dff9a">你</b>' : x.name) + ' ' + Math.round(x.amt / 10000) + '萬').join('、');
+        if (sumTxt) rows.push((i ? '<span style="color:#ff8a7a">右方 ' : '<span style="color:#7db8ff">左方 ') + nm + '</span>：' + sumTxt);
+      }
+      lEl.innerHTML = rows.join('<br>') || '（尚無人下注）';
+    }
+    arFillTimer();
+  }
+  function arRender() {
+    const s = ARPG.s; if (!s || !s.field || !s.field.a) return;
+    const F = s.field; arPre(F.a); arPre(F.b);
+    let h = '<div style="text-align:center">';
+    h += '<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">';
+    for (const T of AR_TIERS) {
+      const on = ARPG.tier === T.id;
+      h += '<button class="big" onclick="window.__arTier(' + T.id + ')" style="padding:3px 10px;font-size:12px;' + (on ? 'border-color:#ffd75e;box-shadow:0 0 6px #ffd75e;' : 'opacity:.72;') + '">' + T.nm + '（' + (T.bets[0] / 10000) + '萬～' + (T.cap / 10000) + '萬）</button>';
+    }
+    h += '</div>';
+    h += '<div style="margin-bottom:4px">第 <b>' + (s.rid % 10000) + '</b> 場　你的金幣：<b id="arG" style="color:#ffd75e"></b>　<b id="arT" style="color:#ffd75e"></b> <button id="arSkip" class="big" onclick="window.__arGoNow()" style="display:none;padding:2px 8px;font-size:12px;margin-left:4px">立即開戰</button></div>';
+    h += '<canvas id="arCv" width="' + AR_W + '" height="' + AR_H + '" style="display:block;margin:0 auto;width:' + AR_W + 'px;height:' + AR_H + 'px;max-width:100%;background:#15130f;border:1px solid #3a2c1c;border-radius:4px"></canvas>';
+    const headMsg = s.res ? ('NPC 鬥士「' + (s.res.w ? F.b.n : F.a.n) + '」' + (s.res.ko ? '擊倒了' : '以剩餘血量贏過') + '「' + (s.res.w ? F.a.n : F.b.n) + '」。' + (s.resInfo || '')) : (ARPG.anim ? '開戰中！雙方正在全力交鋒…' : '選好賭注，再點你看好的鬥士下注（同一場只能押一邊，可加注）。');
+    h += '<div id="arMsg" style="min-height:22px;margin:4px 0;font-size:14px;color:#fff">' + headMsg + '</div>';
+    h += '<div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0">' + arCardHtml(F.a, 0, F.h ? F.h[0] : 0) + '<div style="font-size:22px;font-weight:bold;color:#ffd75e">VS</div>' + arCardHtml(F.b, 1, F.h ? F.h[1] : 0) + '</div>';
+    h += '<div style="margin:5px 0">賭注：<span id="arC"></span>　<button class="big" style="font-size:12px;padding:3px 8px" onclick="window.__arRank()">鬥士排行</button></div>';
+    h += '<div id="arM" style="min-height:18px;font-size:13px;color:#7dff9a"></div>';
+    h += '<div id="arL" style="min-height:18px;font-size:12px;color:#cdbf9a;margin-top:2px;line-height:1.5"></div>';
+    h += '<div style="font-size:11.5px;color:#a99;margin-top:4px">10 名電腦 NPC 鬥士進行 15 秒即時對決，時間到依剩餘血量比例判勝。<br>全桌金幣扣除 5% 手續費後由勝方玩家與觀戰 NPC 依下注比例分走；若僅單邊有人押注則全額退還。</div></div>';
+    openNpc('NPC 鬥士擂台（無界擂台）', h);
+    try { const pw = $id('nwB') && $id('nwB').parentElement; if (pw) pw.style.width = 'min(780px,95vw)'; } catch (e) { }
+    arFill();
+    if (!ARPG.anim) arStage(s);
+  }
+  function arStage(s) {
+    if (ARBG) ARBG._s = s; else { arSceneBg({ drawImage() { }, fillRect() { }, createLinearGradient() { return { addColorStop() { } }; }, beginPath() { }, ellipse() { }, stroke() { } }); ARBG._s = s; }
+    const cv = $id('arCv'); if (!cv) return; const c2 = cv.getContext('2d'), F = s.field, id = ++ARPG.arT;
+    const loop = () => {
+      if (ARPG.arT !== id || !$id('arCv') || ARPG.anim || !arAlive()) return;
+      const now = performance.now(); arSceneBg(c2);
+      const xs = [arX(250), arX(550)];
+      for (let i = 0; i < 2; i++) {
+        const f = i ? F.b : F.a, D = arData(f);
+        if (s.res && i !== s.res.w) arAct(c2, D, arPick(f, 'death'), 99999, false, i ? 7 : 3, xs[i], AR_GY);
+        else arAct(c2, D, arPick(f, 'idle'), now, true, i ? 7 : 3, xs[i], AR_GY);
+      }
+      c2.font = 'bold 13px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center';
+      for (let i = 0; i < 2; i++) { const f = i ? F.b : F.a; c2.fillStyle = i ? '#ff8a7a' : '#7db8ff'; c2.fillText(f.n, xs[i], AR_GY + 22); }
+      if (s.res) { c2.fillStyle = '#ffd75e'; c2.font = 'bold 20px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.fillText((s.res.w ? F.b.n : F.a.n) + ' 獲勝', AR_W / 2, 60); }
+      else { c2.fillStyle = 'rgba(255,215,94,.85)'; c2.font = 'bold 26px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.fillText('VS', AR_W / 2, AR_GY - 40); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function arFinish(s) {
+    ARPG.anim = 0;
+    if (!s.settled) {
+      s.settled = 1; s.nextAt = Date.now() + AR_POST_MS;
+      const F = s.field, W = s.res.w ? F.b : F.a, Z = s.res.w ? F.a : F.b;
+      const head = 'NPC 鬥士「' + W.n + '」' + (s.res.ko ? '擊倒了' : '以剩餘血量贏過') + '「' + Z.n + '」。';
+      let mt = '';
+      if (s.mine) {
+        const res = arCalcPayout(s);
+        if (res && res.pay > 0) { addItem(40308, res.pay); invDirty = true; }
+        arPendSave(null); saveSave();
+        if (res && res.v) mt = '僅單邊有人押注，' + res.pay.toLocaleString() + ' 金幣已全額退還。';
+        else if (res && res.pay > s.mine.amt) mt = '你押中了！拿回 ' + res.pay.toLocaleString() + ' 金幣（淨賺 ' + (res.pay - s.mine.amt).toLocaleString() + '）。';
+        else mt = '你沒押中，輸了 ' + s.mine.amt.toLocaleString() + ' 金幣。';
+        ARPG.msg = mt; ARPG.msgCol = (res && res.pay > s.mine.amt) ? '#7dff9a' : '#ff9a7a';
+      }
+      s.resInfo = mt ? ('　' + mt) : '';
+      addChat('無界擂台：' + head + (mt ? ' ' + mt : ''), (s.mine && s.mine.pick === s.res.w) ? 'loot' : 'sys');
+    }
+    if (ARPG.open && arAlive()) arRender();
+  }
+  function arReveal(s) {
+    const R = s.res, F = s.field;
+    if (!R || !R.ev || !R.px) { arFinish(s); return; }
+    ARPG.anim = 1; ARPG.arT++;
+    arRender();
+    const cv = $id('arCv'); if (!cv) { arFinish(s); return; }
+    const c2 = cv.getContext('2d'), EV = R.ev, PX = R.px, T0 = performance.now();
+    const st = [0, 1].map(i => ({ hp: R.mhp[i], act: 'idle', aT: 0, hitT: -9, dead: 0, haste: 0, brave: 0, red: 3, tg: {}, x: PX[i][0], lx: PX[i][0], tpT: -9 }));
+    const fx = [], pops = [], calls = [], proj = [], later = [];
+    let ei = 0, done = false, endAt = 0, shakeT = -9, koT = -9, koTxt = '';
+    const rng = i => { const cc = (i ? F.b : F.a).c; return cc === 'elf' || cc === 'mage'; };
+    const pop = (i, txt, col, big) => { pops.push({ i, txt, col, t: 0, big: big ? 1 : 0, oy: pops.filter(p => p.i === i && p.t < 0.35).length * 14 }); };
+    const addFx = (id, i, oy) => { if (id == null) return; try { if (CKSND[id]) ckSnd(id); } catch (e) { } fx.push({ id, i, t0: -1, oy: oy || 0 }); };
+    const impact = (o, hp, txt, col, big, fxid, t) => { const O = st[o]; O.hp = hp; O.hitT = t; O.kb = (st[o ^ 1].x <= O.x ? 1 : -1) * (big ? 11 : 6); pop(o, txt, col, big); if (fxid != null) addFx(fxid, o, 0); if (big) shakeT = t; if (hp > 0) arSnd(o ? F.b : F.a, 'dmg'); };
+    const shoot = (who, pid, t, n, fn) => { for (let k = 0; k < (n || 1); k++) proj.push({ id: pid, from: who, t0: t + k * 0.07, dur: 0.17 }); later.push({ t: t + 0.17, fn }); };
+    const doEv = (e, t) => {
+      const who = e[1], o = who ^ 1, S = st[who], O = st[o], code = e[2];
+      if (code === 'P') { const P2 = ARPOT[e[3]] || ARPOT.g; addFx(P2[0], who, 0); calls.push({ i: who, txt: '喝' + P2[1], t: 0 }); if (e[3] === 'g') S.haste = 1; else if (e[3] === 'r') { S.hp = e[5]; S.red = Math.max(0, S.red - 1); pop(who, '+' + e[4], '#7dff9a'); } else S.brave = 1; S.act = 'spell'; S.aT = t; }
+      else if (code === 'A') { S.act = 'atk'; S.aT = t; arSw(who ? F.b : F.a); const land = tt => { if (e[3] > 0) impact(o, e[5], (e[4] ? '爆擊 ' : '') + e[3], e[4] ? '#ffd75e' : '#ff6a5a', e[4], 219, tt); else pop(o, e[6] === 2 ? '閃避' : 'MISS', '#cfd8e6'); }; if (rng(who)) shoot(who, ARPJ.elf, t, 1, land); else land(t); }
+      else if (code === 'S') {
+        const k = e[3], d = e[4], x = e[6] || 0, fxd = ARFX[k];
+        S.act = (k === 'smash' || k === 'stun' || k === 'fin' || k === 'dash' || k === 'triple') ? 'atk' : 'spell'; S.aT = t; calls.push({ i: who, txt: ARSK[k] || k, t: 0 });
+        try { if (ARSS[k] && SND && SND.spell) SND.spell(ARSS[k]); else if (S.act === 'atk') arSw(who ? F.b : F.a); if (k === 'stun' && SND && SND.play) SND.play(607, 0.5, 150); } catch (_) { }
+        if (k === 'heal' || k === 'eheal') { S.hp = e[5]; pop(who, '+' + d, '#7dff9a'); addFx(2244, who, 0); }
+        else if (x === 1) { pop(o, '抵抗', '#cfd8e6'); }
+        else if (x === 2) { pop(o, '閃避', '#cfd8e6'); }
+        else {
+          if (fxd) addFx(fxd[0], fxd[1] ? o : who, 0); if (k === 'thunder') addFx(11737, o, 0); if (k === 'fin') addFx(4402, o, 0);
+          if (d > 0) { const big = x === 3 || d >= 150, pj = k === 'triple' ? ARPJ.elf : ARPJ[k]; if (pj) shoot(who, pj, t, k === 'triple' ? 3 : 1, tt => impact(o, e[5], (x === 3 ? '爆擊 ' : '') + d, x === 3 ? '#ffd75e' : '#ff6a5a', big, null, tt)); else impact(o, e[5], (x === 3 ? '爆擊 ' : '') + d, x === 3 ? '#ffd75e' : '#ff6a5a', big, null, t); }
+          if (k === 'root') { O.tg.root = t + ARDUR.root; O.tg.slow = Math.max(O.tg.slow || 0, t + 2.2); }
+          if (k === 'stun') O.tg.stun = t + ARDUR.stun; if (k === 'slow') O.tg.slow = t + ARDUR.slow; if (k === 'ice' && d > 0) O.tg.slow = Math.max(O.tg.slow || 0, t + 1.2); if (k === 'mark') O.tg.mark = t + ARDUR.mark;
+          if (k === 'guard') S.tg.guard = t + ARDUR.guard; if (k === 'cb') S.tg.cb = t + ARDUR.cb; if (k === 'dodge') S.tg.dodge = t + ARDUR.dodge; if (k === 'dbl') S.tg.dbl = t + ARDUR.dbl; if (k === 'shield') S.tg.shield = t + 99;
+          if (k === 'cancel') { O.haste = 0; O.brave = 0; O.tg.dbl = 0; O.tg.guard = 0; O.tg.cb = 0; pop(o, '狀態被消除', '#c9a8ff'); }
+        }
+      } else if (code === 'R') {
+        if (e[4] > 0) arSnd(who ? F.b : F.a, 'dmg');
+        S.hp = e[4]; S.hitT = t; S.kb = (st[o].x <= S.x ? 1 : -1) * 8; pop(who, '反彈 ' + e[3], '#ff9a4a', 1); addFx(219, who, 0); st[o].cbFlash = t;
+      } else if (code === 'T') {
+        try { if (SND && SND.play) SND.play(73, 0.6, 100); } catch (_) { }
+        addFx(e[4] ? 2951 : 169, who, 0); S.tpT = t; if (e[4]) calls.push({ i: who, txt: '翻滾閃身', t: 0 });
+      } else if (code === 'K') {
+        arSnd(who ? F.b : F.a, 'death'); st[who].dead = 1; st[who].act = 'death'; st[who].aT = t; koT = t; koTxt = e[3] ? 'K.O.' : '時間到'; shakeT = t; done = true; endAt = t + 1.5;
+      }
+    };
+    const TG = { stun: '暈眩', root: '被纏住', slow: '緩速', mark: '被標記', guard: '閃亮之盾', cb: '反擊屏障', dodge: '暗影閃避', dbl: '雙重破壞', shield: '保護罩' };
+    let last = T0;
+    const tick = () => {
+      if (!arAlive() || !$id('arCv')) { arFinish(s); return; }
+      const now = performance.now(), t = (now - T0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now;
+      while (ei < EV.length && EV[ei][0] / 10 <= t) { doEv(EV[ei], t); ei++; }
+      for (let j = later.length - 1; j >= 0; j--) if (later[j].t <= t) { const q = later.splice(j, 1)[0]; try { q.fn(t); } catch (e) { } }
+      const k = Math.min(PX[0].length - 1.001, Math.max(0, t / 0.2)), k0 = Math.floor(k), u = k - k0;
+      for (let i = 0; i < 2; i++) {
+        const S = st[i], a = PX[i][k0], b = PX[i][Math.min(PX[i].length - 1, k0 + 1)], jump = Math.abs(b - a) > 90;
+        const tx = jump ? (u < 0.5 ? a : b) : a + (b - a) * u;
+        S.lx = S.x;
+        if (jump || Math.abs(tx - S.x) > 120) S.x = tx; else S.x += (tx - S.x) * (1 - Math.exp(-dt * 12));
+        const v = dt > 0 ? (S.x - S.lx) / dt : 0;
+        if (!jump && Math.abs(v) > 22 && Math.abs(b - a) > 3) { if (!(t - (S.mvT || -9) < 0.3)) S.wT0 = t; S.mvT = t; if (Math.abs(b - a) > 8) S.mdir = b > a ? 1 : -1; }
+        S.mv = t - (S.mvT || -9) < 0.3;
+      }
+      c2.save();
+      if (t - shakeT < 0.2 && !(OPT.noShake || OPT.allOff)) c2.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
+      arSceneBg(c2);
+      for (const i of [0, 1]) {
+        const S = st[i], f = i ? F.b : F.a, D = arData(f), sg = st[i ^ 1].x >= S.x ? 1 : -1, y = AR_GY;
+        S.kb = (S.kb || 0) * Math.pow(0.001, dt);
+        let x = arX(S.x) + (S.kb || 0);
+        if (S.act === 'atk' && !rng(i) && t - S.aT < 0.3) x += sg * 14 * Math.sin(Math.PI * (t - S.aT) / 0.3);
+        S.sx = x;
+        if (S.tg.root > t) { c2.strokeStyle = 'rgba(110,220,120,.8)'; c2.lineWidth = 2; c2.beginPath(); c2.ellipse(x, y + 4, 22, 8, 0, 0, Math.PI * 2); c2.stroke(); }
+        if (S.tg.guard > t) { c2.fillStyle = 'rgba(120,170,255,.16)'; c2.beginPath(); c2.ellipse(x, y - 30, 26, 44, 0, 0, Math.PI * 2); c2.fill(); }
+        let kind = 'idle', ms = now, loop = true;
+        if (S.dead) { kind = 'death'; ms = (t - S.aT) * 1000; loop = false; }
+        else if ((S.act === 'atk' || S.act === 'spell') && t - S.aT < 0.5) { kind = S.act; ms = (t - S.aT) * 1000 * 1.5; loop = false; }
+        else if (t - S.hitT < 0.22) { kind = 'dmg'; ms = (t - S.hitT) * 1000; loop = false; }
+        else if (S.mv) { kind = 'walk'; ms = (t - (S.wT0 || 0)) * 1000; }
+        let fsg = sg;
+        if (kind === 'walk' && S.mdir && S.mdir !== sg && !(S.tg.stun > t)) { if (S.faceT === undefined || S.fsg !== S.mdir) { S.fsg = S.mdir; S.faceT = t; } fsg = S.mdir; }
+        else if (S.fsg && S.fsg !== sg && t - (S.faceT || -9) < 0.18) fsg = S.fsg; else S.fsg = sg;
+        const dir = fsg > 0 ? 3 : 7, al = (S.tg.dodge > t) ? 0.55 : undefined;
+        const okd = arAct(c2, D, arPick(f, kind) || arPick(f, 'idle'), ms, loop, dir, x, y, al);
+        if (okd && t - S.hitT < 0.08) { c2.globalCompositeOperation = 'lighter'; c2.globalAlpha = 0.65; const s2 = frameOf(arPick(f, kind) || arPick(f, 'idle'), ms, loop); arSpr(c2, D.gfx, s2[0] + dir, s2[1], x, y); c2.globalAlpha = 1; c2.globalCompositeOperation = 'source-over'; }
+        if (S.tg.cb > t) { const fl = t - (S.cbFlash || -9) < 0.2; c2.strokeStyle = fl ? 'rgba(255,240,170,1)' : 'rgba(255,215,94,.7)'; c2.lineWidth = fl ? 5 : 3; c2.beginPath(); c2.arc(x + sg * 6, y - 30, 34, sg > 0 ? -1.1 : Math.PI - 1.1, sg > 0 ? 1.1 : Math.PI + 1.1); c2.stroke(); }
+        if (!okd) { c2.fillStyle = i ? '#ff8a7a' : '#7db8ff'; c2.beginPath(); c2.arc(x, y - 30, 16, 0, Math.PI * 2); c2.fill(); c2.fillRect(x - 10, y - 14, 20, 26); }
+        if (S.tg.stun > t) { c2.fillStyle = '#ffd75e'; c2.font = 'bold 14px sans-serif'; c2.textAlign = 'center'; c2.fillText('★ 暈 ★', x, y - 78 + Math.sin(now / 90) * 2); }
+        c2.font = 'bold 12px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center'; c2.fillStyle = i ? '#ff8a7a' : '#7db8ff';
+        const ny = y + 17 + ((i === 1 && Math.abs((st[0].sx || arX(st[0].x)) - x) < 110) ? 12 : 0);
+        c2.lineWidth = 3; c2.strokeStyle = 'rgba(0,0,0,.85)'; c2.strokeText(f.n, x, ny); c2.fillText(f.n, x, ny);
+      }
+      for (let j = proj.length - 1; j >= 0; j--) {
+        const q = proj[j]; if (t < q.t0) continue; const u = (t - q.t0) / q.dur; if (u >= 1) { proj.splice(j, 1); continue; }
+        const fs = st[q.from], ts = st[q.from ^ 1], x0 = fs.sx || arX(fs.x), x1 = ts.sx || arX(ts.x), rt = x1 >= x0, x = x0 + (x1 - x0) * u + (rt ? 14 : -14) * (1 - u), y = AR_GY - 27, dir = rt ? 3 : 7;
+        let drew = false;
+        if (q.id > 0) {
+          const M = FXMETA[q.id], k2 = M ? (M[dir] ? String(dir) : M[3] ? '3' : null) : null;
+          if (k2) { const m = M[k2], im = fxImg(q.id, k2), flip = !rt && k2 === '3'; if (im.complete && im.naturalWidth) { const fr = Math.floor(now / 60) % m.frames; try { c2.save(); c2.translate(Math.round(x), Math.round(y)); if (flip) c2.scale(-1, 1); c2.globalCompositeOperation = 'lighter'; c2.drawImage(im, fr * m.cellW, 0, m.cellW, m.cellH, -Math.round(m.cellW / 2), -Math.round(m.cellH / 2), m.cellW, m.cellH); c2.restore(); drew = true; } catch (e) { try { c2.restore(); } catch (_) { } } } }
+        }
+        if (!drew) {
+          const s2 = rt ? 1 : -1;
+          if (q.id === ARPJ.elf) { c2.strokeStyle = '#e9dcb4'; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(x - s2 * 22, y); c2.lineTo(x, y); c2.stroke(); c2.fillStyle = '#f4f4f4'; c2.beginPath(); c2.moveTo(x + s2 * 5, y); c2.lineTo(x - s2 * 2, y - 3); c2.lineTo(x - s2 * 2, y + 3); c2.fill(); c2.strokeStyle = '#b9c7d8'; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(x - s2 * 22, y); c2.lineTo(x - s2 * 26, y - 3); c2.moveTo(x - s2 * 22, y); c2.lineTo(x - s2 * 26, y + 3); c2.stroke(); }
+          else { c2.strokeStyle = q.id === ARPJ.fire ? '#ff9a4a' : q.id === ARPJ.ice ? '#9fdcff' : '#fff3a0'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - s2 * 16, y); c2.lineTo(x, y); c2.stroke(); }
+        }
+      }
+      for (let j = fx.length - 1; j >= 0; j--) { const q = fx[j]; if (q.t0 < 0) q.t0 = now; if (!arFx(c2, q.id, now - q.t0, st[q.i].sx || arX(st[q.i].x), AR_GY + q.oy)) fx.splice(j, 1); }
+      for (let j = calls.length - 1; j >= 0; j--) { const q = calls[j]; q.t += dt; if (q.t > 1) { calls.splice(j, 1); continue; } const x = st[q.i].sx || arX(st[q.i].x); c2.globalAlpha = Math.min(1, (1 - q.t) * 2.5); c2.font = 'bold 15px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center'; c2.lineWidth = 3; c2.strokeStyle = '#000'; c2.strokeText(q.txt, x, AR_GY - 96); c2.fillStyle = '#ffe9a8'; c2.fillText(q.txt, x, AR_GY - 96); c2.globalAlpha = 1; }
+      for (let j = pops.length - 1; j >= 0; j--) { const q = pops[j]; q.t += dt; if (q.t > 0.9) { pops.splice(j, 1); continue; } const x = (st[q.i].sx || arX(st[q.i].x)) + (q.i ? 14 : -14); c2.globalAlpha = Math.min(1, (0.9 - q.t) * 3); c2.font = 'bold ' + (q.big ? 20 : 15) + 'px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center'; c2.lineWidth = 3; c2.strokeStyle = '#000'; const y = AR_GY - 58 - q.oy - q.t * 34; c2.strokeText(q.txt, x, y); c2.fillStyle = q.col; c2.fillText(q.txt, x, y); c2.globalAlpha = 1; }
+      const tags = [0, 1].map(i => { const S = st[i], a = []; if (S.haste) a.push('綠水'); if (S.brave) a.push(((i ? F.b : F.a).c === 'elf') ? '餅乾' : ((i ? F.b : F.a).c === 'mage') ? '慎重' : '勇水'); a.push('紅水×' + S.red); for (const k2 in TG) if (S.tg[k2] > t) a.push(TG[k2]); return a; });
+      arBars(c2, F, [st[0].hp, st[1].hp], R.mhp, tags);
+      c2.font = 'bold 16px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center'; c2.fillStyle = t >= 11.5 && !done ? '#ff6a5a' : '#ffd75e';
+      c2.fillText(done ? '' : (t >= 11.5 ? '決勝時刻 ' : '') + Math.max(0, Math.ceil(15 - t)), AR_W / 2, 24);
+      if (koT > 0) {
+        const u = Math.min(1, (t - koT) / 0.25);
+        c2.font = 'bold ' + Math.round(54 - 14 * u) + 'px "Microsoft JhengHei","Noto Sans TC",sans-serif'; c2.textAlign = 'center'; c2.lineWidth = 6; c2.strokeStyle = '#000'; c2.strokeText(koTxt, AR_W / 2, AR_H / 2 + 6);
+        c2.fillStyle = '#ffd75e'; c2.fillText(koTxt, AR_W / 2, AR_H / 2 + 6);
+        c2.font = 'bold 18px "Microsoft JhengHei","Noto Sans TC",sans-serif';
+        const wn = (R.w ? F.b : F.a).n + ' 獲勝'; c2.lineWidth = 4; c2.strokeText(wn, AR_W / 2, AR_H / 2 + 34); c2.fillStyle = '#fff'; c2.fillText(wn, AR_W / 2, AR_H / 2 + 34);
+      }
+      c2.restore();
+      if ((done && t >= endAt) || t > 17.5) { arFinish(s); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  window.__arAmt = a => { ARPG.amt = a; arFill(); };
+  window.__arTier = tid => {
+    const s = ARPG.s;
+    if (ARPG.anim || (s && s.mine && !s.res)) { ARPG.msg = '已下注的場次結束前不能換桌。'; ARPG.msgCol = '#ff9a7a'; arFill(); return; }
+    ARPG.tier = tid | 0; arNewRound(); arRender();
+  };
+  window.__arBet = i => {
+    const s = ARPG.s; if (!s || s.res || ARPG.anim) return;
+    if (Date.now() >= s.betEnd - s.lock) { ARPG.msg = '已封盤，請等待開打。'; ARPG.msgCol = '#ff9a7a'; arFill(); return; }
+    if (s.mine && s.mine.pick !== i) { ARPG.msg = '同一場只能押同一位鬥士！'; ARPG.msgCol = '#ff9a7a'; arFill(); return; }
+    const amt = ARPG.amt | 0, prev = s.mine ? s.mine.amt : 0;
+    if (prev + amt > s.cap) { ARPG.msg = '本場個人押注上限為 ' + s.cap.toLocaleString() + ' 金幣。'; ARPG.msgCol = '#ff9a7a'; arFill(); return; }
+    if (gold() < amt) { ARPG.msg = '金幣不足！'; ARPG.msgCol = '#ff9a7a'; arFill(); return; }
+    takeItem(40308, amt); invDirty = true; saveSave();
+    s.pools[i] += amt;
+    if (s.mine) { s.mine.amt += amt; const mrow = s.list[i].find(x => x.me); if (mrow) mrow.amt += amt; else s.list[i].push({ name: '你', amt, me: 1 }); }
+    else { s.mine = { pick: i, amt }; s.list[i].push({ name: '你', amt, me: 1 }); }
+    arPendSave({ rid: s.rid, field: s.field, mine: s.mine, pools: s.pools });
+    ARPG.msg = '成功押注「' + (i ? s.field.b.n : s.field.a.n) + '」' + amt.toLocaleString() + ' 金幣！'; ARPG.msgCol = '#7dff9a';
+    arFill();
+  };
+  window.__arGoNow = () => {
+    const s = ARPG.s; if (!s || s.res || ARPG.anim || !s.mine) return;
+    s.betEnd = Date.now();
+    arTickRound();
+  };
+  window.__arRank = () => {
+    if (ARPG.anim) return;
+    ARPG.arT++;
+    const L = arLocal().slice().sort((a, b) => b.w - a.w || a.l - b.l);
+    let h = '<div style="text-align:center"><div style="font-size:13px;color:#cdbf9a;margin-bottom:6px">鬥士都是電腦控制的 NPC。依勝場排序。</div><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><tr style="color:#ffd75e;border-bottom:1px solid #6b4a2a"><td style="padding:3px">名次</td><td>鬥士</td><td>職業</td><td>勝</td><td>敗</td><td>勝率</td><td>目前連勝</td><td>最高連勝</td><td>近況</td></tr>';
+    L.forEach((f, i) => { const t = f.w + f.l; h += '<tr style="border-bottom:1px solid rgba(107,74,42,.5)"><td style="padding:3px;color:#ffd75e">' + (i + 1) + '</td><td style="font-weight:bold;color:#fff">' + f.n + '</td><td>' + (ARCN[f.c] || '') + '</td><td>' + f.w + '</td><td>' + f.l + '</td><td>' + (t ? Math.round(f.w / t * 100) + '%' : '—') + '</td><td>' + f.sk + '</td><td>' + f.bs + '</td><td>' + arLast(f.la) + '</td></tr>'; });
+    h += '</table><div style="margin-top:8px"><button class="big" style="padding:6px 22px" onclick="window.__arBack()">回到擂台</button></div></div>';
+    openNpc('NPC 鬥士擂台（無界擂台）', h);
+    try { const pw = $id('nwB') && $id('nwB').parentElement; if (pw) pw.style.width = 'min(780px,95vw)'; } catch (e) { }
+  };
+  window.__arBack = () => arMenu();
+  window.__arSim = arSim;
+  try { setTimeout(() => { try { arPendChk(); } catch (e) { } }, 1500); } catch (e) { }
+
   // ================= 賽狗（自訂玩法；狗與號碼布用原版圖：狗 1357／1469～1472，號碼布 1366～1370） =================
   // 一共 10 隻狗，每場隨機抽 5 隻出賽，並隨機決定當天天氣與每隻狗的狀態。
   // 賠率只依「基本實力」計算；天氣喜好、今日狀態會真的影響結果，但結果裡有一大份運氣，看懂線索只是比較有利，不保證會贏。
@@ -11986,7 +12663,7 @@ function hv(m,dt,d){
     document.querySelectorAll('#nwB .lbT').forEach(b => { b.onclick = () => { LBTABK = b.dataset.k; lbRender(); }; });
   }
   function openNpc(title, html) { try { window.__idleBump && window.__idleBump(); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
-  function npcClose() { npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
+  function npcClose() { try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
   $id('nwX').onclick = npcClose;
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
   window.addEventListener('keydown', e => {
