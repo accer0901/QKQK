@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const TICK = 1000 / 24; let ZOOM = 1.7;
+  const MAP_ZOOM_OPTS = [['極遠 0.5x', 0.5], ['遠 0.75x', 0.75], ['低 1x', 1], ['中 1.25x', 1.25], ['高 1.5x', 1.5]];
+  const hasMapZoomOpt = z => MAP_ZOOM_OPTS.some(o => o[1] === z);
   const DROP_MULT = 1, EQ_MULT = 1, GOLD_MULT = 1, ETC_MULT = 1, SCR_MULT = 1;   // 已取消作者掉寶砍率懲罰，全部改回 1（原廠真實機率）
   const GMM = (() => {
     const def = { on: true, dmg: 1.5, spd: 1, dr: 0.04, km: 1, gm: 1, god: false, vac: false, autoLvl: false, godAtk: false, ultTest: false, coll: false };
@@ -922,11 +924,11 @@
     // 雙指縮放遊戲畫面（只在畫面本身上雙指才算，搖桿和視窗上不算）
     {
       let pd = 0, pz = 1.7; const zk = () => isPT() ? 'l1s_zoomP' : 'l1s_zoom';   // 直立與橫向各記各的縮放
-      window.__zoomLoad = () => { if (window.OPT && (OPT.mapZoom === 1 || OPT.mapZoom === 1.25 || OPT.mapZoom === 1.5)) { ZOOM = OPT.mapZoom; return; } let z = 0; try { z = +localStorage.getItem(zk()); } catch (_) { } if (!(z >= 1 && z <= 3.2)) z = isPT() ? Math.max(1, Math.min(1.7, innerWidth / 330)) : 1.7; ZOOM = z; }; window.__zoomLoad();
+      window.__zoomLoad = () => { if (window.OPT && hasMapZoomOpt(OPT.mapZoom)) { ZOOM = OPT.mapZoom; return; } let z = 0; try { z = +localStorage.getItem(zk()); } catch (_) { } if (!(z >= 0.5 && z <= 3.2)) z = isPT() ? Math.max(1, Math.min(1.7, innerWidth / 330)) : 1.7; ZOOM = z; }; window.__zoomLoad();
       const onCv = e => e.touches.length === 2 && [...e.touches].every(t => t.target && t.target.tagName === 'CANVAS');
       const dist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       document.addEventListener('touchstart', e => { if (onCv(e)) { pd = dist(e); pz = ZOOM; } }, { passive: true });
-      document.addEventListener('touchmove', e => { if (pd > 0 && onCv(e)) ZOOM = Math.max(1, Math.min(3.2, pz * dist(e) / pd)); }, { passive: true });
+      document.addEventListener('touchmove', e => { if (pd > 0 && onCv(e)) ZOOM = Math.max(0.5, Math.min(3.2, pz * dist(e) / pd)); }, { passive: true });
       document.addEventListener('touchend', e => { if (pd > 0 && e.touches.length < 2) { pd = 0; try { localStorage.setItem(zk(), ZOOM.toFixed(2)); } catch (_) { } } }, { passive: true });
     }
     setInterval(() => { try { if (!(running && P && !paused) && tid !== null) endJ2(); jo.style.display = (running && P && !paused) ? 'block' : 'none'; bb.style.display = (running && P && !paused) ? 'flex' : 'none'; } catch (_) { } }, 300);
@@ -972,7 +974,7 @@
     { id: 'rate', name: '攻擊速度', desc: '射箭速度 +18%', max: 8, fx: p => { p.rate *= 1.18; } },
     { id: 'cast', name: '施法速度', desc: '所有魔法的施放間隔縮短 15%', max: 8, fx: p => { p.castMul *= 1.15; } },
     { id: 'speed', name: '疾風步', desc: (r, p) => actCk(p) === 'knight' ? '移動速度 +10%、攻擊速度 +15%' : actCk(p) === 'elf' ? '移動速度 +10%、攻擊速度 +18%' : '移動速度 +10%', max: 5, fx: p => { const ck = actCk(p); p.baseSpeed *= 1.10; if (ck === 'knight') p.rate *= 1.15; if (ck === 'elf') p.rate *= 1.18; } },
-    { id: 'hp', name: '強健體魄', desc: '最大生命 +30，並回復 30', max: 8, fx: p => { p.baseHp += 30; recalcActor(p); p.hp = Math.min(p.maxhp, p.hp + 30); } },
+    { id: 'hp', name: '強健體魄', desc: '最大生命 +30，並回復 30', max: 8, fx: p => { p.baseHp += 30; recalcActor(p); const b4 = p.hp; p.hp = Math.min(p.maxhp, p.hp + 30); bstatHp(p, b4); } },
     { id: 'magnet', name: '拾取範圍', desc: '經驗寶石與金幣吸取範圍 +45%', max: 5, fx: p => { p.magnet *= 1.45; } },
     { id: 'range', name: '遠射', desc: '射程 +18%', max: 5, fx: p => { p.range *= 1.18; } },
     { id: 'orb', name: '強化補血球', desc: (r, p) => actCk(p) === 'knight' ? '吃一顆補血球回復 ' + ORB_K[Math.min(3, r) - 1] + ' 點生命（最高 3 級：20／30／50）' : '吃一顆補血球回復 ' + (5 + r) + ' 點生命（每級 +1，最高 15）', get max() { return window.__ck === 'knight' ? 3 : 10; }, fx: p => { } },
@@ -1141,9 +1143,79 @@
     }
   }
   let DSRC = '', DREC = {}, DRT0 = 0;
+  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
+  function bstatHp(T, b4) { if (T === P && !village && P.hp > b4) BSTAT.hpH += P.hp - b4; }
+  function bstatMp(T, b4) { if (T === P && !village && P.mp > b4) BSTAT.mpH += P.mp - b4; }
+  function bstatHurt(ab, dHp) {
+    if (village) return;
+    const tot = (ab > 0 ? ab : 0) + (dHp > 0.01 ? dHp : 0);
+    if (!(tot > 0)) return;
+    const nm = _src || (_att && _att.def && (_att.def.name + (_att.boss ? '（首領）' : _att.elite ? '（菁英）' : ''))) || '不明的力量';
+    if (!BSTAT.hurtBy) BSTAT.hurtBy = {};
+    const rec = BSTAT.hurtBy[nm] || (BSTAT.hurtBy[nm] = [0, 0]);
+    rec[0] += tot;
+    rec[1] += 1;
+  }
+  function drecName(k) {
+    if (k === '_atk') return '普通攻擊';
+    if (k === '_form') return '變身技能';
+    if (k === '_doll') return '魔法娃娃';
+    if (k === '_lg') return '傳奇效果';
+    if (k === '_rc') return '奇岩賭卡';
+    if (k === '_sum') return '王族傭兵';
+    if (k === 'm_blood') return '嗜血術';
+    if (k === 'm_holy') return '神聖護盾';
+    if (/^m(\d+)$/.test(k)) { const id = +RegExp.$1; if (typeof MAGIC !== 'undefined' && MAGIC[id]) return MAGIC[id].name; }
+    if (/^p(\d+)$/.test(k)) { const id = +RegExp.$1, u = typeof PASS !== 'undefined' && PASS.find(x => x.id === id); if (u) return u.name; }
+    for (const r of (typeof ROYAL_UP !== 'undefined' ? ROYAL_UP : [])) if (r.key === k) return r.name;
+    for (const arr of Object.values(typeof CK_UP !== 'undefined' ? CK_UP : {})) { const u = arr.find(x => x.key === k); if (u) return u.name; }
+    for (const c of (typeof skxCards === 'function' ? skxCards(P) : [])) if (c.key === k) return c.name;
+    return k;
+  }
+  function buildRunRecord(why) {
+    let dmg = 0; const skills = [], hurts = [];
+    for (const k in DREC) {
+      const v = DREC[k] || 0;
+      if (v > 0) { dmg += v; skills.push([drecName(k), Math.round(v)]); }
+    }
+    skills.sort((a, b) => b[1] - a[1]);
+    for (const k in (BSTAT.hurtBy || {})) {
+      const e = BSTAT.hurtBy[k];
+      const dv = Array.isArray(e) ? e[0] : (Number(e) || 0);
+      const cnt = Array.isArray(e) ? (e[1] | 0) : 0;
+      if (dv > 0) hurts.push([k, Math.round(dv), cnt]);
+    }
+    hurts.sort((a, b) => b[1] - a[1]);
+    const ST = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    return {
+      why: why || 'end',
+      at: Date.now(),
+      cls: window.__ck || 'elf',
+      name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
+      map: ST.name || '',
+      diff: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
+      sec: Math.max(0, Math.round(time || 0)),
+      lv: level | 0,
+      kills: kills | 0,
+      ek: BSTAT.ek | 0,
+      bk: BSTAT.bk | 0,
+      rxp: Math.round(BSTAT.rxp),
+      pxp: Math.round(BSTAT.pxp),
+      dmg: Math.round(dmg),
+      topSk: skills.slice(0, 4),
+      hurtBy: hurts.slice(0, 6),
+      hpIn: Math.round(BSTAT.hpIn),
+      mpIn: Math.round(BSTAT.mpIn),
+      dodge: BSTAT.dodge | 0,
+      hpH: Math.round(BSTAT.hpH),
+      mpH: Math.round(BSTAT.mpH),
+    };
+  }
+  window.__l1sGetLiveStat = () => (!P || village) ? null : buildRunRecord('live');
   function dsr(d, k, own) { if ((own && own !== P) || !(d > 0) || village) return; const key = k || DSRC || '_'; DREC[key] = (DREC[key] || 0) + d; }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
+    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
     try { talRefresh(); } catch (e) { } DPSW.b.length = 0; DPSW.t0 = 0; P3 = false; lastHit = null; _src = "";
     hideClearWin();
@@ -2333,12 +2405,12 @@
     if ((d.delay || 0) > 0 && (P.potCd || 0) > 0) return;            // 資料庫 delay_time：藥水使用間隔
     if (/^hp\.UserAddHp/.test(c)) {
       if (P.hp >= P.maxhp) { addChat('體力已經是滿的了。', 'sys'); return; }
-      const _hr = HEALR[it.id], h = _hr ? _hr[0] + Math.floor(Math.random() * (_hr[1] - _hr[0] + 1)) : Math.round((+a[1] || 0) * DMGSCALE); P.hp = Math.min(P.maxhp, P.hp + h); takeItem(it.id, 1); srvUse(it.id, 1); P.potCd = (d.delay || 0) / 1000; spawnFx('p189', P.x, P.y, true);
+      const _hr = HEALR[it.id], h = _hr ? _hr[0] + Math.floor(Math.random() * (_hr[1] - _hr[0] + 1)) : Math.round((+a[1] || 0) * DMGSCALE); const _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + h); bstatHp(P, _b4); takeItem(it.id, 1); srvUse(it.id, 1); P.potCd = (d.delay || 0) / 1000; spawnFx('p189', P.x, P.y, true);
       pop(P.x, P.y - 50, '+' + h, '#7dff7d'); addChat('體力恢復了 ' + h + ' 點。', 'sys'); return;
     }
     if (/^mp\.UserAddMp/.test(c)) {
       if (P.mp >= P.maxmp) { addChat('護盾已經是滿的了。', 'sys'); return; }
-      const lo = +a[1] || 0, hi = +a[2] || lo, m2 = lo + Math.floor(Math.random() * (hi - lo + 1)); P.mp = Math.min(P.maxmp, P.mp + m2); takeItem(it.id, 1); srvUse(it.id, 1); P.potCd = (d.delay || 0) / 1000; spawnFx('p190', P.x, P.y, true);
+      const lo = +a[1] || 0, hi = +a[2] || lo, m2 = lo + Math.floor(Math.random() * (hi - lo + 1)); const _b4 = P.mp; P.mp = Math.min(P.maxmp, P.mp + m2); bstatMp(P, _b4); takeItem(it.id, 1); srvUse(it.id, 1); P.potCd = (d.delay || 0) / 1000; spawnFx('p190', P.x, P.y, true);
       pop(P.x, P.y - 50, '+' + m2 + ' 護盾', '#7fb8ff'); addChat('護盾恢復了 ' + m2 + ' 點。', 'sys'); return;
     }
     if (/^mp\.UserMprBlue/.test(c)) { P.buffs.blue = +a[1] || 600; takeItem(it.id, 1); srvUse(it.id, 1); recalc(); spawnFx('p192', P.x, P.y, true); addChat('護盾回復的速度變快了。', 'sys'); return; }
@@ -2424,7 +2496,7 @@
       P.dir = dirFromVec(Math.cos(base), Math.sin(base)); P.shooting = true; P.shootT = 0;
     } else if (t === 'heal') {
       spawnFx(FXG[id], P.x, P.y, true);
-      const h = ((k.dv || 10) + rndi(1, k.dd || 12)) * 3; P.hp = Math.min(P.maxhp, P.hp + h); pop(P.x, P.y - 70, '+' + Math.round(h), '#7dff9a', 1.0);
+      const h = ((k.dv || 10) + rndi(1, k.dd || 12)) * 3; const _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + h); bstatHp(P, _b4); pop(P.x, P.y - 70, '+' + Math.round(h), '#7dff9a', 1.0);
     } else {
       P.buffs[id] = Math.min(k.dur || 960, 3600); recalc(); if (FXG[id]) spawnFx(FXG[id], P.x, P.y, true);
     }
@@ -3582,8 +3654,8 @@
     else if (k === 'fogward') { RCH.fogward = (RCH.fogward || 0) + 1; }
     else if (k === 'reroll') { RCH.reroll = (RCH.reroll || 0) + 3; }
     else if (k === 'seer') { openLevelUp(); }
-    else if (k === 'heal') { const h = P.maxhp * 0.5; P.hp = Math.min(P.maxhp, P.hp + h); try { pop(P.x, P.y - 80, '+' + Math.round(h), '#7dff9a', 1.1); } catch (e) { } }
-    else if (k === 'guard') { P.mp = P.maxmp; RCB.guard = time + D.dur; }
+    else if (k === 'heal') { const h = P.maxhp * 0.5, _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + h); bstatHp(P, _b4); try { pop(P.x, P.y - 80, '+' + Math.round(h), '#7dff9a', 1.1); } catch (e) { } }
+    else if (k === 'guard') { const _b4m = P.mp; P.mp = P.maxmp; bstatMp(P, _b4m); RCB.guard = time + D.dur; }
     else if (k === 'frost') { const hw = W / 2 / ZOOM + 40, hh = H / 2 / ZOOM + 40; for (const m of mons) { if (m.dead || Math.abs(m.x - P.x) > hw || Math.abs(m.y - P.y) > hh) continue; m.slowT = Math.max(m.slowT || 0, m.boss ? 4 : 8); } }
     else if (k === 'dispel') { eprojs.length = 0; zones.length = 0; try { fiss.length = 0; } catch (e) { } }
     else if (k === 'vortex') { RCB.vortex = time + D.dur; RCB.vx = P.x; RCB.vy = P.y; }
@@ -3603,7 +3675,7 @@
   function rcDmg() { let k = 1; if (RCB.power > time) k *= 1.4; if (RCB.berserk > time) k *= 1.8; if (RCB.multi > time) { const c = window.__ck; if (c === 'mage' || (c === 'knight' && ckLv('k_stun') > 0)) k *= 1.25; } return k; }
   function rcBrk(m) { return (RCB.breaker > time && m && (m.boss || m.elite)) ? 1.3 : 1; }
   function rcIn() { return (RCB.guard > time ? 0.7 : 1) * (RCB.berserk > time ? 1.3 : 1); }
-  function rcLeech(dm) { if (!(RCB.leech > time) || !(dm > 0) || P.hp <= 0) return; const h = dm * 0.05; P.hp = Math.min(P.maxhp, P.hp + h); RCB.lA = (RCB.lA || 0) + h; if (!(RCB.lT > time) && RCB.lA >= 1) { RCB.lT = time + 0.8; try { pop(P.x, P.y - 70, '+' + Math.round(RCB.lA), '#ff5a6a', 0.7); } catch (e) { } RCB.lA = 0; } }
+  function rcLeech(dm) { if (!(RCB.leech > time) || !(dm > 0) || P.hp <= 0) return; const h = dm * 0.05, _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + h); bstatHp(P, _b4); RCB.lA = (RCB.lA || 0) + h; if (!(RCB.lT > time) && RCB.lA >= 1) { RCB.lT = time + 0.8; try { pop(P.x, P.y - 70, '+' + Math.round(RCB.lA), '#ff5a6a', 0.7); } catch (e) { } RCB.lA = 0; } }
   function rcAura(dt) {
     if (RCB.fire > time) { RCB.fT = (RCB.fT || 0) - dt; if (RCB.fT <= 0) { RCB.fT = 0.5; const d = avgShot() * 0.7; for (const m of mons.slice()) { if (m.dead || m.inv) continue; if (Math.hypot(m.x - P.x, (m.y - P.y) * 1.7) <= 120) rcHit(m, d, '#ff8a3a'); } } }
     if (RCB.thunder > time) {
@@ -3624,7 +3696,7 @@
   }
   function rcSpd() { return (RCB.frenzy > time ? 1.3 : 1) * (RCB.swift > time ? 1.4 : 1); }
   function rcRevive() {
-    if (!(RCH.life > 0) || over) return false; RCH.life--; P.hp = P.maxhp; P.invul = Math.max(P.invul || 0, 2);
+    if (!(RCH.life > 0) || over) return false; RCH.life--; const _b4 = P.hp; P.hp = P.maxhp; bstatHp(P, _b4); P.invul = Math.max(P.invul || 0, 2);
     try { pop(P.x, P.y - 96, '護命卡發動！原地復活', '#ffd76a', 1.8); addChat('「護命卡」發動，你原地復活了！', 'warn'); spawnFx(FXMETA[744] ? 744 : 2244, P.x, P.y, true); SND.play(109, 0.9, 0); } catch (e) { }
     rcHud(); return true;
   }
@@ -3990,6 +4062,7 @@ function hv(m,dt,d){
   function plSettle() {
     if (RUNON) { const _mp = STAGES[stageIdx].mapId; RUNREP.bk[_mp] = (RUNREP.bk[_mp] || 0) + 1; }
     const r = PL.bossWin(STAGES[stageIdx].mapId, (bd => bd && bd.expAs ? Object.assign({}, bd, { id: bd.expAs }) : bd)((boss && boss.def) || STAGES[stageIdx].boss));
+    if (!village && r) BSTAT.pxp += r.gain || 0;
     if (r.hp || r.mp) { P.baseHp += r.hp; P.baseMp += r.mp; recalc(); }
     const bn = STAGES[stageIdx].clearName || (boss && boss.def && boss.def.name) || STAGES[stageIdx].boss && STAGES[stageIdx].boss.name || '首領';
     let t = '擊敗「' + bn + '」　永久經驗 +' + r.gain.toLocaleString() + (r.mul < 1 ? '（地圖等級低於你，已衰減至 ' + Math.round(r.mul * 100) + '%）' : '') + '<br>永久 Lv' + r.lv + (r.lv >= PL.MAXLV ? '（已滿級）' : '　經驗 ' + r.exp.toLocaleString() + ' / ' + r.need.toLocaleString() + '　還差 ' + (r.need - r.exp).toLocaleString());
@@ -4030,6 +4103,7 @@ function hv(m,dt,d){
   function leaveToVillage() {
     if (over || village) return;
     if (typeof clearRunSnap === 'function') clearRunSnap();
+    if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord('home_cp'));
     const _rwSnap = (typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap('home_cp') : null;
     gitems = [];
     hideClearWin(); saveLoot(); saveSave(); saveVill(); startGame();
@@ -4068,7 +4142,7 @@ function hv(m,dt,d){
       for (let r = 0; r < 1400 && !f; r += 48)for (let k = 0; k < (r ? 16 : 1) && !f; k++) { const a = k / 16 * 6.283, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5; if (walkable(x, y)) f = { x, y }; }
       if (f) { sp.x = f.x; sp.y = f.y; }
     }
-    P.x = sp.x; P.y = sp.y; P.hp = Math.min(P.maxhp, P.hp + P.maxhp * 0.5);
+    P.x = sp.x; P.y = sp.y; const _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.maxhp * 0.5); bstatHp(P, _b4);
     repositionPartyNearP();
     changeMap(ST.name, ST.sub);
   }
@@ -4178,7 +4252,7 @@ function hv(m,dt,d){
       const dx = P.x - g.x, dy = (P.y - 6) - g.y, d = Math.hypot(dx, dy);
       const vacAll = gmmOn() && GMM.vac && !g.heal && !(g.hold > 0);
       if (vacAll || (g.id === 40308 && !g.heal && !(g.hold > 0) && g.t > 0.12 && (g.pull || d < magnetR()))) { g.pull = true; const sp = vacAll ? 2200 : (260 + Math.max(0, 300 - d)), st = Math.min(d, sp * dt); g.x += dx / (d || 1) * st; g.y += dy / (d || 1) * st; }   // 只有金幣會自動吸；裝備／藥水等需走過去撿；GM全吸則吸回全部物品
-      if (d < (g.heal ? 40 : 36) && !(g.hold > 0)) { if (g.heal) { g.dead = true; const ha = (window.__ck === 'knight' && P.ups.orb > 0) ? ORB_K[Math.min(3, P.ups.orb) - 1] : g.heal + (P.ups.orb || 0); for (const T of aliveActors()) { const b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + ha + (T.isAlly ? 10 : 0)); spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, T === P); pop(T.x, T.y - 60, '+' + Math.max(1, Math.round(T.hp - b4)), '#7dff9a', 1.0); } SND.play(109, 0.9, 60); } else if (pickGround(g)) { g.dead = true; if (CHEST_NAME[g.id]) { chestFlash(g.x, g.y, g.id); CHESTQ.push({ id: g.id, x: g.x, y: g.y }); chestQueueTick(); } } }
+      if (d < (g.heal ? 40 : 36) && !(g.hold > 0)) { if (g.heal) { g.dead = true; const ha = (window.__ck === 'knight' && P.ups.orb > 0) ? ORB_K[Math.min(3, P.ups.orb) - 1] : g.heal + (P.ups.orb || 0); for (const T of aliveActors()) { const b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + ha + (T.isAlly ? 10 : 0)); bstatHp(T, b4); spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, T === P); pop(T.x, T.y - 60, '+' + Math.max(1, Math.round(T.hp - b4)), '#7dff9a', 1.0); } SND.play(109, 0.9, 60); } else if (pickGround(g)) { g.dead = true; if (CHEST_NAME[g.id]) { chestFlash(g.x, g.y, g.id); CHESTQ.push({ id: g.id, x: g.x, y: g.y }); chestQueueTick(); } } }
     }   // 寶箱：碰到就撿起並直接開（在箱子的位置噴出道具）
     gitems = gitems.filter(g => !g.dead);
   }
@@ -4413,7 +4487,8 @@ function hv(m,dt,d){
   function xpNeedOf(l) { return Math.max(9, Math.round(2.479 + 4.8955 * l + 0.8097 * l * l - 0.027986 * l * l * l + 0.000562 * l * l * l * l)); }   // 2026-11-14 平滑曲線：從原本「每 10 級跳一階」的樓梯中間穿過，總量跟原本差不多，但每一級都平順往上
   function giveXp(v) {
     if (level >= 100) { xp = 0; return; }
-    xp += v * P.dx.expMul * (1 + (P.mcExp || 0)) * TM.exp * ((DIFFT[RUNDIFF] || DIFFT[1]).exp || 1);
+    const gxp = v * P.dx.expMul * (1 + (P.mcExp || 0)) * TM.exp * ((DIFFT[RUNDIFF] || DIFFT[1]).exp || 1);
+    xp += gxp; if (!village) BSTAT.rxp += gxp;
     while (level < 100 && xp >= xpNeed) { xp -= xpNeed; level++; xpNeed = xpNeedOf(level); scnAwk(level); addChat('戰局等級提升！Lv.' + level, 'sys'); spawnFx(2127, P.x, P.y, true, 0, 0.07); SND.play(517, 0.9, 300); openLevelUp(); partyOnLevelUp(level); }
   }
   let pendingLv = 0;
@@ -4542,7 +4617,7 @@ function hv(m,dt,d){
       else pick = drawByTier(fm, 3);
     }
     if (window.__ck === 'knight' && ckLv('k_crisis') && !ckLv('k_revive') && P.hp < P.maxhp * 0.5) { const r = CK_UP.knight.find(x => x.key === 'k_revive'); pick.push({ key: 'k_revive', name: r.name, desc: r.d(1), have: 0, tag: r.tag, sid: 'k_revive', fx: () => { } }); }   // 生存危機：血量低於 50% 升級，必定多一張藍色「死裡逃生」
-    if (pick.length && pick.every(u => u.form) && (!pool || !pool.some(u => !u.form))) pick.push({ key: 'skip', name: '維持現狀', desc: '技能都已滿級，這次不選強化；回復 30% 生命與護盾', have: 0, tag: '略過', fx: p => { p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.3); p.mp = Math.min(p.maxmp, p.mp + p.maxmp * 0.3); } });
+    if (pick.length && pick.every(u => u.form) && (!pool || !pool.some(u => !u.form))) pick.push({ key: 'skip', name: '維持現狀', desc: '技能都已滿級，這次不選強化；回復 30% 生命與護盾', have: 0, tag: '略過', fx: p => { const _b4h = p.hp, _b4m = p.mp; p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.3); p.mp = Math.min(p.maxmp, p.mp + p.maxmp * 0.3); bstatHp(p, _b4h); bstatMp(p, _b4m); } });
     if (!document.getElementById('kqCss')) { const st = document.createElement('style'); st.id = 'kqCss'; st.textContent = '#cards .card{position:relative}#cards .card .kq{position:absolute;left:3px;top:2px;min-width:15px;height:15px;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.62);border:1px solid #d9b45a;color:#ffe9a8;font:700 11px sans-serif;line-height:15px;text-align:center;pointer-events:none;z-index:3}'; document.head.appendChild(st); }
     const box = document.getElementById('cards'); box.innerHTML = ''; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';   // 每次出現都重播「彈出來」的動畫
     let __ci = -1;
@@ -4700,11 +4775,11 @@ function hv(m,dt,d){
   const stfW = a => actStfW(a || P);   // 拿法杖時：武器強化（魔杖／大法杖）改加在魔法技能上
   const magicRadAdd = a => { const w = stfW(a); return w && w.splash ? Math.max(0, w.splash - 22) : 0; };
   function magicDmgActor(owner, k, r) {
-    const T = owner || P, _prevAxC = _axC; if (T === P) _axC = 1;
+    const T = owner || P, isL = T === P, _prevAxC = _axC; if (isL) _axC = 1;
     try {
       const U = actUpg(T), PLI = actPl(T), M = actTM(T);
       let d = 0; for (let i = 0; i < k.dc; i++)d += rndi(1, k.dd);
-      let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * (1 + ((T && T.mcDmg) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
+      let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * ((isL && gmmOn()) ? GMM.dmg : 1) * (1 + ((T && T.mcDmg) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
       if (k.tier <= 6 && T.orig.magicCrit && Math.random() * 100 < T.orig.magicCrit) v *= 1.5;   // 魔法暴擊（創角智力加成，1~6 階魔法）
       return v;
     } finally { _axC = _prevAxC; }
@@ -4905,7 +4980,7 @@ function hv(m,dt,d){
     }
     const hr = rk(164, T); T.healT -= dt;
     if (hr > 0 && T.healT <= 0 && T.hp < T.maxhp * 0.5) {
-      const h = (10 + rndi(1, 12)) * 3 * hr; T.hp = Math.min(T.maxhp, T.hp + h); spawnFx(2244, T.x, T.y, T === P); pop(T.x, T.y - 70, '+' + Math.round(h), '#7dff9a', 1.0); T.healT = Math.max(4, 10 - 2 * hr);
+      const h = (10 + rndi(1, 12)) * 3 * hr, _b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + h); bstatHp(T, _b4); spawnFx(2244, T.x, T.y, T === P); pop(T.x, T.y - 70, '+' + Math.round(h), '#7dff9a', 1.0); T.healT = Math.max(4, 10 - 2 * hr);
     }
     for (const id in MAGIC) {
       const r = (T.ups && T.ups['m' + id]) || 0; if (!r) continue;
@@ -5039,8 +5114,8 @@ function hv(m,dt,d){
     let tot = 0; for (const m of mons) { const h = Math.max(0, m.hp); if (m._lh !== undefined && h < m._lh) tot += m._lh - h; m._lh = h; }
     const st = P.st; if (!st || P.hp <= 0 || tot <= 0) return;
     const A = P._wl || (P._wl = { h: 0, m: 0, t: 0, mb: P.maxmp * 0.02 });
-    if (st.wLeech > 0) { const h = tot * st.wLeech; P.hp = Math.min(P.maxhp, P.hp + h); A.h += h; }
-    if (st.wDrain > 0) { A.mb = Math.min(P.maxmp * 0.02, A.mb + P.maxmp * 0.02 * dt); const g = Math.min(tot * st.wDrain, A.mb); if (g > 0) { A.mb -= g; const before = P.mp; P.mp = Math.min(P.maxmp, P.mp + g); A.m += P.mp - before; } }   // A.mb＝這一秒還能吸的額度（每秒補滿 2%）
+    if (st.wLeech > 0) { const h = tot * st.wLeech, _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + h); bstatHp(P, _b4); A.h += h; }
+    if (st.wDrain > 0) { A.mb = Math.min(P.maxmp * 0.02, A.mb + P.maxmp * 0.02 * dt); const g = Math.min(tot * st.wDrain, A.mb); if (g > 0) { A.mb -= g; const before = P.mp; P.mp = Math.min(P.maxmp, P.mp + g); bstatMp(P, before); A.m += P.mp - before; } }   // A.mb＝這一秒還能吸的額度（每秒補滿 2%）
     if (time > A.t) { A.t = time + 0.8; if (A.h >= 1) { pop(P.x, P.y - 70, '+' + Math.round(A.h), '#c0392b', 0.7); A.h = 0; } if (A.m >= 1) { pop(P.x, P.y - 84, '+' + Math.round(A.m), '#7fb8ff', 0.7); A.m = 0; } }
   }
   function update(dt) {
@@ -5095,8 +5170,8 @@ function hv(m,dt,d){
       P.moving = !!(mx || my) || !!(P.dest);
       ckTick(dt);
       P.invul = Math.max(0, P.invul - dt); if (gmmOn() && GMM.god) { P.hp = P.maxhp; P.mp = P.maxmp; } { const _dk = dt / (1 - ((P && P.st && P.st.dbRes) || 0)); if (P.curseT > 0) P.curseT -= _dk; if (P.frzT > 0) P.frzT -= _dk; else if (P.frzN) P.frzN = null; } eTick(dt);
-      P.mp = Math.min(P.maxmp, P.mp + P.mpRegen * dt); P.skCd = Math.max(0, P.skCd - dt); P.potCd = Math.max(0, (P.potCd || 0) - dt);
-      if (P.hpRegen) { const b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.hpRegen * dt); P._rg = (P._rg || 0) + (P.hp - b4); P._rgT = (P._rgT || 0) + dt; if (P._rg >= 1 && P._rgT >= 1.2) { pop(P.x, P.y - 60, '+' + Math.floor(P._rg), '#7dff9a', 0.9); P._rg -= Math.floor(P._rg); P._rgT = 0; } }
+      const _b4m = P.mp; P.mp = Math.min(P.maxmp, P.mp + P.mpRegen * dt); bstatMp(P, _b4m); P.skCd = Math.max(0, P.skCd - dt); P.potCd = Math.max(0, (P.potCd || 0) - dt);
+      if (P.hpRegen) { const b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.hpRegen * dt); bstatHp(P, b4); P._rg = (P._rg || 0) + (P.hp - b4); P._rgT = (P._rgT || 0) + dt; if (P._rg >= 1 && P._rgT >= 1.2) { pop(P.x, P.y - 60, '+' + Math.floor(P._rg), '#7dff9a', 0.9); P._rg -= Math.floor(P._rg); P._rgT = 0; } }
       for (const k in P.cd) if (P.cd[k] > 0) P.cd[k] = Math.max(0, P.cd[k] - dt);
       let bchg = false; for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) { delete P.buffs[k]; bchg = true; if (OPT.buffnote) addChat((SKILLS[k] ? SKILLS[k].name : '藥水效果') + ' 的效果結束了。', 'sys'); } } if (bchg) recalc();
       P.fireT -= dt;
@@ -5312,10 +5387,10 @@ function hv(m,dt,d){
   }
   let SCR_REV = 0;   // 這場戰局已經用過復活卷軸（進新戰局時歸零）
   function tryRevive() {   // 復活卷軸：戰局內死亡時自動用掉一張，立刻以半條血復活（每張一次）
-    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); P.invul = 3; P.hurt = 0; pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
-    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); P.invul = 2; P.hurt = 0; try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
+    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
+    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
     if (village || over || SCR_REV || !inv.some(i => i.id === 40089 && i.n > 0)) return false;   // 復活卷軸：每一場戰局只能用一次
-    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); P.invul = 3; P.hurt = 0;
+    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0;
     pop(P.x, P.y - 80, '復活卷軸 · 復活！', '#ffe27a', 1.6); addChat('復活卷軸發揮了力量，你以半條血復活了！', 'sys'); return true;
   }
   // ---------- 王族：城堡傭兵召喚 ----------
@@ -5612,8 +5687,8 @@ function hv(m,dt,d){
     const T = a || P, ck = actCk(T);
     const r = ckLv('m_blood', T); if (!r || T.hp <= 0 || T.dead) return;
     const S = ckState(T);
-    const h = dm * (ck === 'knight' ? BLOOD.knight : BLOOD.pct)[r - 1];
-    T.hp = Math.min(T.maxhp, T.hp + h); S.bl = (S.bl || 0) + h;
+    const h = dm * (ck === 'knight' ? BLOOD.knight : BLOOD.pct)[r - 1], _b4 = T.hp;
+    T.hp = Math.min(T.maxhp, T.hp + h); bstatHp(T, _b4); S.bl = (S.bl || 0) + h;
     if (!(S.blT > time) && S.bl >= 1) { S.blT = time + 0.8; pop(T.x, T.y - 70, '+' + Math.round(S.bl), '#c0392b', 0.7); S.bl = 0; }
   }
   const HOLY = { sec: [1, 2, 2.5, 3, 3.5], cd: 20, blk: 0.9 };
@@ -5667,7 +5742,7 @@ function hv(m,dt,d){
       for (const m of mons) { if (m.dead) continue; if (Math.hypot(m.x - q.x, (m.y - q.y) * 2) <= q.R + (m.boss ? 18 : 0)) { ckDmg(m, CKV.quake.mul[q.r - 1], T); if (!m.dead) ckCtl(m, 0, 0, 0, CKV.quake.root); } }
     }
     if (ckLv('k_revive', T) && !(S.cd.revive > 0) && T.hp < T.maxhp * CKV.revive.hp) {
-      T.hp = Math.max(T.hp, T.maxhp * CKV.revive.to); S.cd.revive = CKV.revive.cd; pop(T.x, T.y - 86, '死裡逃生', '#7dff9a', 1.2); spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, T === P); if (T === P) SND.play(109, 0.9, 60);
+      const _b4 = T.hp; T.hp = Math.max(T.hp, T.maxhp * CKV.revive.to); bstatHp(T, _b4); S.cd.revive = CKV.revive.cd; pop(T.x, T.y - 86, '死裡逃生', '#7dff9a', 1.2); spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, T === P); if (T === P) SND.play(109, 0.9, 60);
       if (lgV('lgUnb', T) > 0) {
         if (T === P) DSRC = '_lg';
         const R = GRID * 5; spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, false, null, 0.05, 2.2);
@@ -5842,13 +5917,13 @@ function hv(m,dt,d){
     const ex = lgV('lgExec', T);
     if (ex > 0 && !m.dead && !m.boss && !m.elite && !m.inv && m.hp < (m.maxhp || 1) * ex) {
       m.hp = 0; pop(m.x, m.y - 60, '處決', '#ff3b5c', 0.9); m._lastOwn = T; killMon(m);
-      T.hp = Math.min(T.maxhp, T.hp + T.maxhp * (lgV('lgExecH', T) || 0));
+      const _b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + T.maxhp * (lgV('lgExecH', T) || 0)); bstatHp(T, _b4);
     }
   }
   const deNear = (R, a) => { const T = a || P; return mons.filter(m => !m.dead && !m.hid && !m.inv && Math.hypot(m.x - T.x, m.y - T.y) <= R + (m.boss ? 18 : 0)); };
   const DEEV = { lv: [20, 40], k: [0.7, 0.85], heal: 0.005, cap: 0.025, t: -9, a: 0 };
   function deEarly() { try { if (window.__ck !== 'darkelf') return 1; return level < DEEV.lv[0] ? DEEV.k[0] : level < DEEV.lv[1] ? DEEV.k[1] : 1; } catch (e) { return 1; } }
-  function deKillHeal(a) { try { const T = a || P; if (actCk(T) !== 'darkelf' || !T || !(T.hp > 0) || T.hp >= T.maxhp) return; if (time < (T._deevT ?? -9) || time - (T._deevT ?? -9) >= 1) { T._deevT = time; T._deevA = 0; } const h = Math.min(T.maxhp * DEEV.heal, T.maxhp * DEEV.cap - (T._deevA || 0)); if (h > 0) { T._deevA = (T._deevA || 0) + h; T.hp = Math.min(T.maxhp, T.hp + h); } } catch (e) { } }
+  function deKillHeal(a) { try { const T = a || P; if (actCk(T) !== 'darkelf' || !T || !(T.hp > 0) || T.hp >= T.maxhp) return; if (time < (T._deevT ?? -9) || time - (T._deevT ?? -9) >= 1) { T._deevT = time; T._deevA = 0; } const h = Math.min(T.maxhp * DEEV.heal, T.maxhp * DEEV.cap - (T._deevA || 0)); if (h > 0) { T._deevA = (T._deevA || 0) + h; const _b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + h); bstatHp(T, _b4); } } catch (e) { } }
   function deFx2(g, x, y, r, d, o, a) { try { const T = a || P, S = ckState(T), L = S.dfx || (S.dfx = []); L.push(Object.assign({ g, x, y, r, d, t: time }, o || {})); if (L.length > 24) L.shift(); return !!fx2(g); } catch (e) { return false; } }
   function deGhost(m) { try { const S = P.sks, G = S.finG || (S.finG = []); if (G.length >= DE.final.ghosts) return; const a = m.def.acts, at = (m.state === 'attack' && a.attack) ? (a[m.actK] || a.attack) : a.walk; if (!at) return; let na = { dx: 0, top: -60 }; try { na = nameAnchor(m.def, m.dir) || na; } catch (e) { } G.push({ def: m.def, x: m.x, y: m.y, dir: m.dir, boss: false, jz: 0, act: at, st: m.stT, loop: at === a.walk, t0: time, v: Math.random() < 0.5, cy: (na.top || -60) * 0.5, cx: na.dx || 0, s: Math.random() < 0.5 ? 1 : -1 }); } catch (e) { } }
   function deGhostDraw(S) {
@@ -6487,7 +6562,7 @@ function hv(m,dt,d){
       if (Math.hypot(m.x - T.x, (m.y - T.y) / 0.8) >= R * (1 - DK.tipW)) { tip++; const b = actCkLv(T, 'k2_burn'); if (b) { m.dkB = time + DK.burn.sec; m.dkBd = shotAvgActor(T, DK.burn.dps[b - 1], true); m._dkOwn = T; } }
       { const g = actCkLv(T, 'k2_brk'); if (g) { m.brkT = time + DK.brk.sec; m.brkA = Math.max(m.brkT > time ? (m.brkA || 0) : 0, DK.brk.amt[g - 1]); } }
       if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(dm)), tip && Math.hypot(m.x - T.x, (m.y - T.y) / 0.8) >= R * (1 - DK.tipW) ? '#ffd75e' : '#ffffff', 0.6);
-      { const lc = actCkLv(T, 'k2_leech'); if (lc && m.hp <= 0) T.hp = Math.min(T.maxhp, T.hp + T.maxhp * DK.leech * lc); }
+      { const lc = actCkLv(T, 'k2_leech'); if (lc && m.hp <= 0) { const _b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + T.maxhp * DK.leech * lc); bstatHp(T, _b4); } }
       if (m.hp <= 0) { if (_lm && _stv('ltBoom')) ltBoom(m, dm); m._lastOwn = T; killMon(m); }
     }
     if (T === P) { LT.ringN = 0; if (_lm && tip && _stv('ltWave') && Math.random() < _stv('ltWave')) ltWave(); }
@@ -6757,7 +6832,7 @@ function hv(m,dt,d){
       if (z.k === 'fire' && z.t >= 0.5) { z.t = 0; for (const m of ilIn(z.r, z.x, z.y)) ilDmg(m, IL.cfire.mul[z.lv - 1], null, T); }
       else if (z.k === 'quake' && z.t >= 0.5) { z.t = 0; for (const m of ilIn(z.r, z.x, z.y)) { m.slowT = Math.max(m.slowT || 0, 1); ilDmg(m, IL.cquake.mul[z.lv - 1], null, T); } }
       else if (z.k === 'shock' && z.p >= IL.cshock.gap) { z.p = 0; ilFx({ k: 'boom', x: z.x, y: z.y, r: z.r, d: 0.35, c: '#7fd8ff' }, T); for (const m of ilIn(z.r, z.x, z.y)) { ilDmg(m, IL.cshock.mul[z.lv - 1], null, T); if (!m.dead && !m.boss) m.stunT = Math.max(m.stunT || 0, IL.cshock.stun); } }
-      else if (z.k === 'harm' && z.t >= 0.5) { z.t = 0; if (Math.hypot(T.x - z.x, (T.y - z.y) / 0.8) <= z.r && T.hp > 0) T.hp = Math.min(T.maxhp, T.hp + T.maxhp * 0.005); }
+      else if (z.k === 'harm' && z.t >= 0.5) { z.t = 0; if (Math.hypot(T.x - z.x, (T.y - z.y) / 0.8) <= z.r && T.hp > 0) { const _b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + T.maxhp * 0.005); bstatHp(T, _b4); } }
     }
     const cube = (key, k, C) => { const r = actCkLv(T, key); if (r && !(S.cd[key] > 0)) { const p = ilSpot(IL.cube.R, 3, T); if (p) { S.cd[key] = C.cd; ilPop(({ fire: '立方：燃燒', quake: '立方：地裂', shock: '立方：衝擊' })[k], ({ fire: '#ff7a3a', quake: '#c9a35a', shock: '#7fd8ff' })[k], T); ilCube(k, p.x, p.y, r, C.dur, T); } } };
     cube('i2_cfire', 'fire', IL.cfire); cube('i2_cquake', 'quake', IL.cquake); cube('i2_cshock', 'shock', IL.cshock);
@@ -6960,17 +7035,19 @@ function hv(m,dt,d){
     if (hasAff(m, 'undy') && !m.rev && !m.boss) { m.rev = 1; m.hp = m.maxhp * 0.4; m.dmgK *= 1.4; m.speed *= 1.25; m.state = 'walk'; m.stT = 0; m.cd = 1; m.chs = 0; pop(m.x, m.y - 70, '不滅！復活', '#ffd75e', 1.4); return; }
     const _km = gmmOn() ? Math.max(1, GMM.km | 0) : 1;
     m.dead = true; m.deadT = 0; kills += _km; if (m.boss) { try { bsDie(m); } catch (e) { } } SND.mon(m, 'death'); ltKill(m); if (typeof axKill === 'function') axKill(m);
-    const doWill = a => { const r = actCk(a) === 'knight' && a && a.hp > 0 && !a.dead ? actCkLv(a, 'k_will') : 0; if (r) a.hp = Math.min(a.maxhp, a.hp + a.maxhp * CKV.will[r - 1]); };
+    const doWill = a => { const r = actCk(a) === 'knight' && a && a.hp > 0 && !a.dead ? actCkLv(a, 'k_will') : 0; if (r) { const _b4 = a.hp; a.hp = Math.min(a.maxhp, a.hp + a.maxhp * CKV.will[r - 1]); bstatHp(a, _b4); } };
     doWill(P); if (m._lastOwn && m._lastOwn !== P && m._lastOwn.isAlly) doWill(m._lastOwn);   // 騎士的意志：每擊殺回血
     deKillHeal(m._lastOwn || P);
     { const bg = m.def && m.def.gfx; if (bg && PORTRAIT_SET.has(bg)) { best[bg] = (best[bg] || 0) + 1; bestDirty = true; } }
     { const gv = xpGem(m) * (m.elite ? 5 * (m.eAff ? m.eAff.length : 1) : 1) * _km; if (gems.length > 600) { gems[(Math.random() * gems.length) | 0].v += gv; } else gems.push({ x: m.x, y: m.y - 6, v: gv, s: m.elite ? 3 : 1, pull: false }); }   // 經驗球太多時併入既有的球（經驗不會少）
-    rstat().k += _km; dqProg('k', _km); if (m.elite) dqProg('el', _km); if (m.boss && !m.def.next) dqProg('b', 1);
+    rstat().k += _km; if (!village) { if (m.elite) BSTAT.ek += _km; if (m.boss && !m.def.next) BSTAT.bk += 1; } dqProg('k', _km); if (m.elite) dqProg('el', _km); if (m.boss && !m.def.next) dqProg('b', 1);
     if (RUNON && !m.boss && m.def && m.def.id != null) RUNREP.k[m.def.id] = (RUNREP.k[m.def.id] || 0) + _km;
     if (!m.boss && m.def && m.def.id != null) {   // 永久經驗：每殺一隻怪就加（菁英怪×2，數量另外回報給伺服器）
       let _x = PL.kill(m.def, !!m.elite);
+      if (!village) BSTAT.pxp += _x.gain || 0;
       for (let _ki = 1; _ki < Math.min(10, _km); _ki++) {
         const _nx = PL.kill(m.def, !!m.elite);
+        if (!village) BSTAT.pxp += _nx.gain || 0;
         _x = { lv: _nx.lv, up: _x.up + _nx.up, hp: _x.hp + _nx.hp, mp: _x.mp + _nx.mp };
       }
       if (RUNON && m.elite) RUNREP.ke[m.def.id] = (RUNREP.ke[m.def.id] || 0) + _km;
@@ -7079,16 +7156,20 @@ function hv(m,dt,d){
     LT.revT = time + 3;
     { const _u = lgV('lgUnb'); if (_u > 0 && window.__ck === 'knight' && ckLv('k_will') + ckLv('k_revive') > 0) { P._lgUn = Math.min(lgV('lgUnbMax') || 10, (P._lgUnT > time ? P._lgUn || 0 : 0) + 1); P._lgUnT = time + 8; } }
     if (!force && !tru && _att && !_att.rg && _stv('ltTouch')) d = Math.max(1, d * (1 - Math.min(0.8, _stv('ltTouch'))));
-    if (tru) {
-      SND.plr('dmg'); lastHurtAt = time; const ab = Math.min(P.mp, d); if (ab > 0) { P.mp -= ab; d -= ab; } P.hurt = 0.2;
-      if (ab > 0) pop(P.x, P.y - 60 - (d > 0.01 ? 14 : 0), '-' + Math.round(ab), '#7fb8ff', 0.7);
-      if (d > 0.01) { P.hp -= d; lastHit = { n: _src || '不明的力量', d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), '#ff6a6a', 0.7); }
-      return;
-    }
-    if (!force && ckDodge()) return;
-    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
+    const applyHit = dmg => {
+      lastHurtAt = time;
+      const ab = Math.min(P.mp, dmg);
+      if (ab > 0) { P.mp -= ab; dmg -= ab; if (!village) BSTAT.mpIn += ab; }   // 護盾：傷害先扣護盾值，扣完才扣生命
+      P.hurt = 0.2;   // 被打到後沒有無敵時間
+      if (ab > 0) pop(P.x, P.y - 60 - (dmg > 0.01 ? 14 : 0), '-' + Math.round(ab), '#7fb8ff', 0.7);
+      if (dmg > 0.01) { P.hp -= dmg; if (!village) BSTAT.hpIn += dmg; lastHit = { n: _src || '不明的力量', d: Math.round(dmg) }; pop(P.x, P.y - 60, '-' + Math.round(dmg), '#ff6a6a', 0.7); }
+      bstatHurt(ab, dmg);
+    };
+    if (tru) { SND.plr('dmg'); applyHit(d); return; }
+    if (!force && ckDodge()) { if (!village) BSTAT.dodge++; return; }
+    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
     SND.plr('dmg');
-    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return; }
+    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return; }
     { const ck = window.__ck, dv = ({ royal: 3, knight: 2, elf: 3, mage: 5, darkelf: 4, dk: 3, ill: 3 })[ck] || 3; d = Math.max(1, d - rndi(0, Math.floor(Math.max(0, 10 - P.st.ac) / dv)) - P.st.dr); }   // 原版：傷害 − 隨機(0~(10−防禦)÷職業係數) − 減傷
     for (const [v, p] of P.dx.drR) if (Math.random() * 100 < p) d = Math.max(1, d - v);
     d = dkHurt(d); d = ilHurtP(d);
@@ -7098,11 +7179,8 @@ function hv(m,dt,d){
     if (ckLv('k_iron')) d = Math.max(1, d * (1 - CKV.iron));   // 鋼鐵意志：所有怪物傷害 −25%
     if (P.ed && P.ed.dd > 0) d *= 1.25;   // 邪咒：受到傷害 +25%
     if (ckSlayOn() && ((_att && _att.boss) || (_src && _src.indexOf('（首領）') >= 0))) d = Math.max(1, d * (1 - CKV.slayer.red));   // 魔王殺手：首領傷害 −45%
-    lastHurtAt = time; const dIn = d;
-    const ab = Math.min(P.mp, d); if (ab > 0) { P.mp -= ab; d -= ab; }   // 護盾：傷害先扣護盾值，扣完才扣生命
-    P.hurt = 0.2;   // 被打到後沒有無敵時間
-    if (ab > 0) pop(P.x, P.y - 60 - (d > 0.01 ? 14 : 0), '-' + Math.round(ab), '#7fb8ff', 0.7);
-    if (d > 0.01) { P.hp -= d; lastHit = { n: _src || '不明的力量', d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), '#ff6a6a', 0.7); }
+    const dIn = d;
+    applyHit(d);
     if (_att && _att.elite) eliteHit(_att, dIn);
     if (_att) ckCounter(_att, dIn);
     { DSRC = 'k_spike'; const r = ckLv('k_spike'); if (r && _att && !_att.dead && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) ckHit(_att, dIn * CKV.spike[r - 1]); }   // 騎士尖刺盔甲：反彈近戰傷害
@@ -7154,6 +7232,7 @@ function hv(m,dt,d){
   function endGame(win, home, quit) {
     hideClearWin(); if (over) return; try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
     const _rwWhy = home ? 'home' : win ? 'win' : quit ? 'quit' : 'dead';
+    if (!village && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord(_rwWhy));
     const _rwSnap = (!SRV() && typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap(_rwWhy) : null;
     {// 結算畫面的怪物肖像（天堂R）：通關＝本關首領；陣亡＝致命一擊的怪物；有肖像才顯示
       let pg = 0, cap = ''; const ST = STAGES[stageIdx];
@@ -9962,9 +10041,10 @@ function hv(m,dt,d){
           slider(223, 71, clamp((uiScale - 0.6) / 1.2, 0, 1), v => { uiScale = Math.round((0.6 + v * 1.2) * 20) / 20; OPT.scale = uiScale; saveOpt(); layoutHud(); const t = $id('optScaleT'); if (t) t.textContent = Math.round(uiScale * 100) + '%'; });
           lab(465, 73, Math.round(uiScale * 100) + '%').id = 'optScaleT';
           lab(159, 108, '地圖縮放');
-          [['低 1x', 1], ['中 1.25x', 1.25], ['高 1.5x', 1.5]].forEach(([t, zv], i) => {
+          MAP_ZOOM_OPTS.forEach(([t, zv], i) => {
             const on = Math.abs((ZOOM || 1.7) - zv) < 0.02;
-            const b = lab(223 + i * 74, 108, (on ? '● ' : '○ ') + t, on ? '#ffd27a' : '#aba383');
+            const col = i % 3, row = Math.floor(i / 3);
+            const b = lab(223 + col * 84, 106 + row * 22, (on ? '● ' : '○ ') + t, on ? '#ffd27a' : '#aba383');
             b.className = 'tx n op';
             b.onclick = () => {
               OPT.mapZoom = zv; saveOpt();
@@ -10060,7 +10140,7 @@ function hv(m,dt,d){
     ZOOM = z;
     try { localStorage.setItem((typeof isPT === 'function' && isPT()) ? 'l1s_zoomP' : 'l1s_zoom', String(z)); } catch (_) {}
   };
-  if (OPT.mapZoom === 1 || OPT.mapZoom === 1.25 || OPT.mapZoom === 1.5) ZOOM = OPT.mapZoom;
+  if (hasMapZoomOpt(OPT.mapZoom)) ZOOM = OPT.mapZoom;
   if (OPT.noFx) { if (!OPT.fxMode) OPT.fxMode = 1; OPT.noFx = false; }   // 舊的「關閉命中特效」勾選 → 轉成「半關」
   const FXMODE_N = ['全部顯示', '半關', '全關'];
   if (OPT.allOff) OPT.fxMode = 2;
@@ -14312,7 +14392,9 @@ function hv(m,dt,d){
         sessionLoot: Object.assign({}, sessionLoot || {}),
         lootIds,
         runStats: Array.isArray(runStats) ? JSON.parse(JSON.stringify(runStats)) : [],
-        battleLoot: blSnap
+        battleLoot: blSnap,
+        bstat: JSON.parse(JSON.stringify(BSTAT)),
+        drec: Object.assign({}, DREC)
       };
       recalc();
       localStorage.setItem(RUN_SNAP_KEY(), JSON.stringify(snap));
@@ -14383,6 +14465,8 @@ function hv(m,dt,d){
       if (snap.lootIds) { for (const k in snap.lootIds) LOOTID[k] = snap.lootIds[k]; }
       runStats = Array.isArray(snap.runStats) ? snap.runStats : [];
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
+      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (snap.drec && typeof snap.drec === 'object') DREC = Object.assign({}, snap.drec);
 
       P.ups = Object.assign({}, snap.ups || {});
       if ((P.ups.magnet | 0) < 3) P.ups.magnet = 3;
