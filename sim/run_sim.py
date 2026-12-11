@@ -3976,10 +3976,14 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
     # 輸出全服部分關鍵物價行情給前端「向 NPC 兜售」查價用（已套用當日事件 × 股市 × 天氣倍率）
     price_map: dict[str, int] = {}
     for iid in db.items:
+        if db.items[iid].get("lg"):
+            continue
         price_map[str(iid)] = calc_live_price(db, iid, 0, market, state)
     for mk, mv in market.items():
         # 例如 "180_7"
         iid_mk = int(mk.split("_")[0])
+        if db.items.get(iid_mk, {}).get("lg"):
+            continue
         price_map[mk] = max(15, int(round(mv * item_event_mult(db, state, iid_mk) / 5.0) * 5))
 
     now_iso = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="seconds")

@@ -267347,25 +267347,25 @@
       "potion": 0.9941,
       "etc": 0.9941
     },
-    "stockMult": 0.813,
-    "weatherLabel": "🌧️ 台北降雨 (20.0°C)",
+    "stockMult": 0.812,
+    "weatherLabel": "🌧️ 台北降雨 (19.9°C)",
     "weatherMults": {
       "armor": 1.06,
       "scroll": 1.06
     },
     "mults": {
       "weapon": 0.582,
-      "armor": 0.643,
-      "gem": 0.93,
-      "scroll": 0.857,
+      "armor": 0.642,
+      "gem": 0.929,
+      "scroll": 0.856,
       "spellbook": 0.808,
-      "material": 0.873,
+      "material": 0.872,
       "potion": 0.808,
       "etc": 0.808
     },
-    "source": "台股 36,814.39 (-5.31% · 12/11) · 美股 7,109.21 (+0.89% · 12/11) (大盤輔 -18.7%) ｜ 🌧️ 台北降雨 (20.0°C)",
+    "source": "台股 36,814.39 (-5.31% · 12/11) · 美股 7,097.85 (+0.73% · 12/11) (大盤輔 -18.8%) ｜ 🌧️ 台北降雨 (19.9°C)",
     "twIndex": 36814.39,
-    "usIndex": 7109.21
+    "usIndex": 7097.85
   },
   "nextMerchantLossTick": 1085,
   "tradeLog": [
