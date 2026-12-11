@@ -804,7 +804,10 @@ class GameDatabase:
                 raw_stages.append(None)
                 continue
 
-            rec_lv = self.rec.get(mid, 10)
+            rec_lv = self.rec.get(mid)
+            if rec_lv is None:
+                tw_m = re.search(r"\btw:\s*(\d+)", line)
+                rec_lv = (30 + (int(tw_m.group(1)) - 1) * 3) if tw_m else 10
             pool_ids: list[int] = []
             if not is_nopool:
                 ids_m = re.search(r"byIds\(\[([^\]]+)\]\)", line)
@@ -2969,23 +2972,21 @@ def simulate_tick(
     for i, npc in enumerate(npcs):
         if npc["lv"] >= retire_lv:
             npc["maxLvTicks"] = npc.get("maxLvTicks", 0) + 1
-        # 滿級與非肝帝分級／高齡自然退坑循環（肝帝與 9 位元老角不吃年齡與 35~45 等退坑，滿級待滿 100 ticks 後 7% 退坑；其餘高齡為 1000 ticks，各退坑機率減半）
+        # 滿級與非肝帝分級／高齡自然退坑循環（滿級皆需待滿 100 ticks：肝帝/元老 7%、其餘 5%；非肝帝 45-46/47-48/49 等依序為 1%/1.25%/2%，高齡 > 1000 ticks 為 1.2%）
         is_whale_retire = (npc["tier"] == "whale") or bool(npc.get("whaleRetire"))
         retire_prob = 0.0
-        if is_whale_retire:
-            if npc["maxLvTicks"] >= 100:
-                retire_prob = 0.07
-        else:
-            if npc["maxLvTicks"] >= 18:
-                retire_prob = 0.025
-            if npc["lv"] > 45:
-                retire_prob = max(retire_prob, 0.01)
-            elif npc["lv"] > 40:
-                retire_prob = max(retire_prob, 0.00625)
-            elif npc["lv"] > 35:
-                retire_prob = max(retire_prob, 0.005)
+        if npc["maxLvTicks"] >= 100:
+            retire_prob = 0.07 if is_whale_retire else 0.05
+        if not is_whale_retire:
+            if npc["lv"] < retire_lv:
+                if npc["lv"] >= 49:
+                    retire_prob = max(retire_prob, 0.02)
+                elif npc["lv"] >= 47:
+                    retire_prob = max(retire_prob, 0.0125)
+                elif npc["lv"] >= 45:
+                    retire_prob = max(retire_prob, 0.01)
             if npc.get("ageTicks", 0) > 1000:
-                retire_prob = max(retire_prob, 0.006)
+                retire_prob = max(retire_prob, 0.012)
         if retire_prob > 0 and rng.random() < retire_prob:
             retired_total += 1
             old_name = npc["name"]
@@ -3046,6 +3047,26 @@ def self_bag_add(
     key = bag_key_build(iid, ench, aff_k, wx)
     bag = npc["bag"]
     bag[key] = bag.get(key, 0) + qty
+
+
+def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
+    """確保雙手武器與盾牌不會同時裝備；若衝突則將盾牌退回背包並歸還插卡。"""
+    eq = npc.get("eq") or {}
+    w_obj = eq.get("weapon")
+    if not w_obj or "shield" not in eq:
+        return False
+    if db.items.get(w_obj.get("id"), {}).get("type") not in TWO_HAND_WEAPONS:
+        return False
+    old_sh = eq.pop("shield")
+    old_sk = ((npc.get("mcards") or {}).get("sock") or {}).pop("shield", None)
+    if old_sk:
+        own_mc = npc.setdefault("mcards", {"own": {}, "sock": {}}).setdefault("own", {})
+        for c in old_sk:
+            arr_mc = own_mc.setdefault(str(c["m"]), [0, 0, 0])
+            arr_mc[max(0, min(2, int(c.get("s", 1)) - 1))] += 1
+    sh_aff = {"k": old_sh["aff"]} if old_sh.get("aff") else None
+    self_bag_add(npc, old_sh["id"], old_sh.get("ench", 0), 1, sh_aff, old_sh.get("wx"))
+    return True
 
 
 def craft_npc_items(
@@ -3177,6 +3198,8 @@ def upgrade_npc_gear_and_enchant(
             if wx_o and (wx_o.get("q") or wx_o.get("a")):
                 new_eq["wx"] = wx_o
             eq[slot] = new_eq
+            if slot == "weapon" and it.get("type") in TWO_HAND_WEAPONS and "shield" in eq:
+                sanitize_npc_two_hand(npc, db)
 
     # B. 用打到/買到的卷軸衝裝：所有階層全身安定值以內皆一次補滿；過安定維持每 tick 各 1 次高風險衝裝
     w_scr = f"{SCROLL_WEAPON_NORMAL}:0:"
@@ -4051,6 +4074,7 @@ def main() -> None:
         state = json.loads(state_file.read_text(encoding="utf-8"))
         for _npc in state.get("npcs", []):
             ensure_npc_mcards(_npc, db, rng)
+            sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
 
     run_ticks = int(round(args.days * 24)) if args.days > 0 else max(0, args.ticks)
