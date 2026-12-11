@@ -16,7 +16,13 @@
   const gmmOn = () => !!GMM.on && (!ONLINE || !!(window.CLOUD && CLOUD.gm));
   //   // ETC_MULT：藥水／卷軸等一般道具掉落倍率（太多了，砍到 1/4）；   // EQ_MULT：武器防具掉落倍率（原機率太高，背包被塞爆）
   const GH_ASSETS = 'https://accer0901.github.io/QKQK/assets/';
-  const ICF = i => ({ 40737: '40737c', 41244: '41244c', 49099: '49099c', 40418: '40418c', 140074: '140074g', 140087: '140087g', 240074: '240074r', 240087: '240087r', 340074: '90074', 340087: '90087' })[i] || i;
+  const ICF_MAP = { 40737: '40737c', 41244: '41244c', 49099: '49099c', 40418: '40418c', 140074: '140074g', 140087: '140087g', 240074: '240074r', 240087: '240087r', 340074: '90074', 340087: '90087' };
+  const ICF = i => {
+    if (ICF_MAP[i]) return ICF_MAP[i];
+    if (+i >= 70000 && +i < 80000 && typeof ITEMS !== 'undefined' && ITEMS[i] && ITEMS[i].use === 'tpmap') return 40100;
+    return i;
+  };
+  window.__l1sIcf = ICF;
   if (window.GRD && !GRD[20023]) GRD[20023] = 18;
   /*V184 傲慢之塔新增物品 18 件(數值照資料庫)與飾品不疊加*/
   try {
@@ -1100,7 +1106,7 @@
     for (const u of PASS) { if (!LU.GEN_PASS.includes(u.id) || (elf && (u.id === 150 || u.id === 175 || u.id === 174 || u.id === 151))) continue; const h = rk(u.id, T); if (h < u.max) pool.push({ key: 'p' + u.id, name: u.name, desc: u.d(h + 1, T), have: h, icon: u.id, sid: NEWPASS[u.id], tag: '基本強化', fx: u.fx || (p => { recalcActor(p); }), wt: RW.basic }); }
     { const m = LU.MPR, h = ups.g_mpr || 0; if (h < m.max) pool.push({ key: 'g_mpr', name: m.name, desc: m.desc(h + 1), have: h, icon: 'u_mpr', sid: 'c_mpr', tag: '基本強化', fx: p => { recalcActor(p); }, wt: RW.basic }); }
     // 2. 武器專屬強化：只看目前裝備的武器（妖精的弓強化已在上面）
-    if (wg && LU.WENH[wg] && !(elf && bow)) { const c = LU.WENH[wg], h = ups['w_' + wg] || 0; if (h < c.max) pool.push({ key: 'w_' + wg, name: c.name, desc: LU.wdesc(wg, h + 1), have: h, tag: '武器強化', sid: NEWW.has(wg) ? 'cw_' + wg : undefined, wsrc: NEWW.has(wg) ? undefined : (() => { const w = actWeaponIt(T); return w ? GH_ASSETS + 'icons/' + w.id + '.png' : ''; })(), fx: () => { }, wt: RW.weapon }); }
+    if (wg && LU.WENH[wg] && !(elf && bow)) { const c = LU.WENH[wg], h = ups['w_' + wg] || 0; if (h < c.max) pool.push({ key: 'w_' + wg, name: c.name, desc: LU.wdesc(wg, h + 1), have: h, tag: '武器強化', sid: NEWW.has(wg) ? 'cw_' + wg : undefined, wsrc: NEWW.has(wg) ? undefined : (() => { const w = actWeaponIt(T); return w ? GH_ASSETS + 'icons/' + ICF(w.id) + '.png' : ''; })(), fx: () => { }, wt: RW.weapon }); }
     // 3. 職業被動／主動技能（妖精沿用原本的；其他職業的技能池第二階段起加入）
     if (elf || ck === 'mage' || ck === 'royal') {   // 王族：戰局內也能學魔法，但最高只到 3 級魔法
       if (elf) for (const u of PASS) { if (u.id === 150 || u.id === 175 || u.id === 174 || u.id === 151 || LU.GEN_PASS.includes(u.id) || (BOWONLY.has(u.id) && !bow)) continue; const h = rk(u.id, T); if (h < u.max) pool.push({ key: 'p' + u.id, name: u.name, desc: u.d(h + 1, T), have: h, icon: u.id, sid: NEWPASS[u.id], tag: '職業被動技能', fx: u.fx || (p => { recalcActor(p); }), wt: RW.passive }); }
@@ -4285,7 +4291,7 @@ function hv(m,dt,d){
       const sz = gold ? 15 : 18;   // 物品躺在地上：圖壓扁貼地、不浮空不跳動
       const gi = gold ? GOLDIMG : null; let ty = g.y - 6;   // 除了金幣，所有掉落物一律用背包圖示
       if (gi && gi.complete && gi.naturalWidth) { ctx.imageSmoothingEnabled = !!gold; ctx.drawImage(gi, Math.round(g.x - gi.naturalWidth / 2), Math.round(g.y - gi.naturalHeight / 2)); ctx.imageSmoothingEnabled = true; ty = Math.round(g.y - gi.naturalHeight / 2) - 3; }   // 原版地上物件圖
-      else if (im && im.complete && im.naturalWidth) { const k = 1, w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k); ctx.drawImage(im, Math.round(g.x - w / 2), Math.round(g.y - h / 2), w, h); ty = Math.round(g.y - h / 2) - 3; }   // 沒有原版地上圖：用背包圖示等比縮小（不壓扁、不拉伸）
+      else if (im && im.complete && im.naturalWidth) { const k = Math.min(1, 32 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k); ctx.drawImage(im, Math.round(g.x - w / 2), Math.round(g.y - h / 2), w, h); ty = Math.round(g.y - h / 2) - 3; }   // 沒有原版地上圖：用背包圖示等比縮小（不壓扁、不拉伸）
       else { ctx.fillStyle = col; ctx.fillRect(g.x - 5, g.y - 3, 10, 6); }
       if (gmode === 2) { const t = g.name + (g.n > 1 ? ' ×' + g.n : ''); ctx.strokeText(t, g.x, ty); ctx.fillStyle = '#fff'; ctx.fillText(t, g.x, ty); }
     };
@@ -7246,7 +7252,7 @@ function hv(m,dt,d){
     const box = document.getElementById('endLoot'); box.innerHTML = '';
     const names = Object.keys(sessionLoot);
     if (!names.length) { box.innerHTML = '<span style="color:#9d9378">這局沒有掉寶</span>'; }
-    for (const n of names) { const e = document.createElement('em'); e.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(LOOTID[n]) + '.png" style="vertical-align:middle;margin-right:4px">'; e.appendChild(document.createTextNode(n + (sessionLoot[n] > 1 ? ' ×' + sessionLoot[n] : ''))); box.appendChild(e); }
+    for (const n of names) { const e = document.createElement('em'); e.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(LOOTID[n]) + '.png" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-right:4px">'; e.appendChild(document.createTextNode(n + (sessionLoot[n] > 1 ? ' ×' + sessionLoot[n] : ''))); box.appendChild(e); }
     const _rwShow = !!(_rwSnap && (_rwSnap.items.length || _rwSnap.gold > 0) && typeof window.__l1sShowSettleCards === 'function');
     if (_rwShow) {
       _rwSnap.sub = '存活 ' + fmt(time) + '　擊殺 ' + kills + '　等級 ' + level;
@@ -8971,7 +8977,7 @@ function hv(m,dt,d){
     if (isMcard) {
       hdr.innerHTML = '<img src="' + escH(MCARD_SPR(mc.ci)) + '" style="width:36px;height:36px;object-fit:contain" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'assets/codex/' + escH(String(mc.ci)) + '.png?v=v88\';}"><div><b style="color:#ffe29c">' + escH(dispName) + '</b><br><span style="color:#ffd266">價格：' + s.price.toLocaleString() + ' 金幣</span>　<span style="color:#a8b8c8;font-size:11px">(' + escH(v.tierLabel || '冒險者') + ')</span></div>';
     } else {
-      hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + s.item + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#ffe29c">' + escH(dispName) + '</b><br><span style="color:#ffd266">價格：' + s.price.toLocaleString() + ' 金幣</span>　<span style="color:#a8b8c8;font-size:11px">(' + escH(v.tierLabel || '冒險者') + ')</span></div>';
+      hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(s.item) + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#ffe29c">' + escH(dispName) + '</b><br><span style="color:#ffd266">價格：' + s.price.toLocaleString() + ' 金幣</span>　<span style="color:#a8b8c8;font-size:11px">(' + escH(v.tierLabel || '冒險者') + ')</span></div>';
     }
     B.appendChild(hdr);
 
@@ -9082,7 +9088,7 @@ function hv(m,dt,d){
 
     const hdr = document.createElement('div');
     hdr.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px';
-    hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + it.id + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#ffe29c">' + escH(nm) + '</b><br><span style="color:#8ff09c">對方開價：' + q.offer.toLocaleString() + ' 金幣</span></div>';
+    hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(it.id) + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#ffe29c">' + escH(nm) + '</b><br><span style="color:#8ff09c">對方開價：' + q.offer.toLocaleString() + ' 金幣</span></div>';
     B.appendChild(hdr);
 
     const msg = document.createElement('div');
@@ -9616,7 +9622,7 @@ function hv(m,dt,d){
     if (e.button !== 0) return; const x0 = e.clientX, y0 = e.clientY; let g = null;
     const fromBag = !!(WINS.inv && WINS.inv.el && WINS.inv.el.contains(e.target));
     const mv = ev => {
-      if (!g && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) { g = document.createElement('img'); g.src = GH_ASSETS + 'icons/' + it.id + '.png'; g.style.cssText = 'position:fixed;z-index:99;width:32px;height:32px;pointer-events:none;opacity:.85;image-rendering:pixelated'; document.body.appendChild(g); }
+      if (!g && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) { g = document.createElement('img'); g.src = GH_ASSETS + 'icons/' + ICF(it.id) + '.png'; g.style.cssText = 'position:fixed;z-index:99;width:32px;height:32px;pointer-events:none;opacity:.85;image-rendering:pixelated'; document.body.appendChild(g); }
       if (g) { g.style.left = (ev.clientX - 16) + 'px'; g.style.top = (ev.clientY - 16) + 'px'; }
     };
     const up = ev => {
@@ -9670,7 +9676,7 @@ function hv(m,dt,d){
       const tm = setTimeout(() => {
         lp = true; TDRAG = it; g = document.createElement('div');
         g.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px "Microsoft JhengHei",sans-serif;color:#fff3c4;text-shadow:1px 1px 0 #000';
-        const im = document.createElement('img'); im.src = GH_ASSETS + 'icons/' + it.id + '.png'; im.style.cssText = 'width:40px;height:40px;image-rendering:pixelated;opacity:.9'; g.appendChild(im);
+        const im = document.createElement('img'); im.src = GH_ASSETS + 'icons/' + ICF(it.id) + '.png'; im.style.cssText = 'width:40px;height:40px;image-rendering:pixelated;opacity:.9'; g.appendChild(im);
         const t = document.createElement('span'); t.textContent = iname(it); g.appendChild(t); document.body.appendChild(g); place();
         try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) { }
       }, 400);
@@ -9716,7 +9722,7 @@ function hv(m,dt,d){
   function cellFor(el, x, y, it, onclick) {
     const c = document.createElement('div'); c.className = it ? 'cell has' : 'cell'; c.style.left = x + 'px'; c.style.top = y + 'px';
     if (it) {
-      const im = document.createElement('img'); im.className = 'ic'; im.src = GH_ASSETS + 'icons/' + it.id + '.png'; im.draggable = false; c.appendChild(im);
+      const im = document.createElement('img'); im.className = 'ic'; im.src = GH_ASSETS + 'icons/' + ICF(it.id) + '.png'; im.draggable = false; c.appendChild(im);
       if (it.n > 1) { const k = document.createElement('span'); k.className = 'c'; k.textContent = fmtCnt(it.n); c.appendChild(k); }
       if (it.ench !== 0 && it.ench !== undefined) { const k = document.createElement('span'); k.className = 'e'; k.textContent = (it.ench > 0 ? '+' : '') + it.ench; c.appendChild(k); }
       c.dataset.tip = tipOf(it); c._it = it;
@@ -10360,7 +10366,7 @@ function hv(m,dt,d){
     d.addEventListener('mousedown', e => {   // 在快捷格之間拖曳：互換位置
       if (e.button !== 0 || !P || !P.qs[i]) return; const x0 = e.clientX, y0 = e.clientY; let g = null; const q0 = P.qs[i];
       const mv = ev => {
-        if (!g && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) { g = document.createElement('img'); g.src = q0.t === 'sk' ? GH_ASSETS + 'spell/' + q0.id + '.png' : GH_ASSETS + 'icons/' + q0.id + '.png'; g.style.cssText = 'position:fixed;z-index:99;width:32px;height:32px;pointer-events:none;opacity:.85;image-rendering:pixelated'; document.body.appendChild(g); }
+        if (!g && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) { g = document.createElement('img'); g.src = q0.t === 'sk' ? GH_ASSETS + 'spell/' + q0.id + '.png' : GH_ASSETS + 'icons/' + ICF(q0.id) + '.png'; g.style.cssText = 'position:fixed;z-index:99;width:32px;height:32px;pointer-events:none;opacity:.85;image-rendering:pixelated'; document.body.appendChild(g); }
         if (g) { g.style.left = (ev.clientX - 16) + 'px'; g.style.top = (ev.clientY - 16) + 'px'; }
       };
       const up = ev => {
@@ -10390,7 +10396,7 @@ function hv(m,dt,d){
     let h = '<div style="color:#ffd75e;margin-bottom:6px">自動喝水設定</div><div style="font-size:12px;color:#cfc09a;margin-bottom:8px">自動喝水「開」的時候，補血藥水照血量自動喝；<br>下面勾選的藥水，效果沒了就自動補喝（身上有才會喝）。</div>';
     for (const [k, ids, nm, sub] of rows) {
       const have = ids.reduce((a, id) => a + countItem(id), 0);
-      h += '<div data-k="' + k + '" style="display:flex;align-items:center;gap:8px;padding:7px 8px;margin:4px 0;border-radius:6px;background:rgba(80,56,16,.9);cursor:pointer"><span style="width:20px;height:20px;border:2px solid #b79a55;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#7fe07f">' + (AP.buf[k] ? '✔' : '') + '</span><img src="' + GH_ASSETS + 'icons/' + ids[0] + '.png" style="width:24px;height:24px;image-rendering:pixelated" onerror="this.style.visibility=\'hidden\'"><span style="flex:1">' + nm + (sub ? '<br><span style="font-size:11px;color:#cfc09a;font-weight:400">' + sub + '</span>' : '') + '</span><span style="font-size:12px;color:#cfc09a">身上 ' + have + '</span></div>';
+      h += '<div data-k="' + k + '" style="display:flex;align-items:center;gap:8px;padding:7px 8px;margin:4px 0;border-radius:6px;background:rgba(80,56,16,.9);cursor:pointer"><span style="width:20px;height:20px;border:2px solid #b79a55;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#7fe07f">' + (AP.buf[k] ? '✔' : '') + '</span><img src="' + GH_ASSETS + 'icons/' + ICF(ids[0]) + '.png" style="width:24px;height:24px;image-rendering:pixelated" onerror="this.style.visibility=\'hidden\'"><span style="flex:1">' + nm + (sub ? '<br><span style="font-size:11px;color:#cfc09a;font-weight:400">' + sub + '</span>' : '') + '</span><span style="font-size:12px;color:#cfc09a">身上 ' + have + '</span></div>';
     }
     h += '<div style="text-align:center;margin-top:8px"><span id="apMenuX" style="display:inline-block;padding:5px 22px;border:2px solid #7a5a22;border-radius:6px;background:linear-gradient(#6b4a22,#3a2610);color:#ffe9a8;cursor:pointer">關閉</span></div>';
     m.innerHTML = h; document.body.appendChild(m);
@@ -10510,7 +10516,7 @@ function hv(m,dt,d){
     const list = [];
     for (const k in P.buffs) {
       const t = P.buffs[k]; if (!(t > 0)) continue;
-      if (POTBUFF[k]) list.push({ src: GH_ASSETS + 'icons/' + POTBUFF[k][0] + '.png', n: POTBUFF[k][1], t, bad: 0 });
+      if (POTBUFF[k]) list.push({ src: GH_ASSETS + 'icons/' + ICF(POTBUFF[k][0]) + '.png', n: POTBUFF[k][1], t, bad: 0 });
       else if (SKILLS[k]) list.push({ src: GH_ASSETS + 'spell/' + k + 'x.png', alt: GH_ASSETS + 'spell/' + k + '.png', n: SKILLS[k].name, t, bad: 0 });
     }
     if (P.form && P.form.acts && P.form.gfx) {
@@ -10540,7 +10546,7 @@ function hv(m,dt,d){
         d._k = key;
         if (!q) { im.classList.add('hidden'); d.dataset.tip = ''; }
         else {
-          im.classList.remove('hidden'); im.src = q.t === 'sk' ? GH_ASSETS + 'spell/' + q.id + '.png' : GH_ASSETS + 'icons/' + qid + '.png';
+          im.classList.remove('hidden'); im.src = q.t === 'sk' ? GH_ASSETS + 'spell/' + q.id + '.png' : GH_ASSETS + 'icons/' + ICF(qid) + '.png';
           d.dataset.tip = q.t === 'grp' ? '<b>治癒藥水（自動挑身上有的）</b>（F' + (i + 5) + '）\n右鍵取消' : q.t === 'sk' ? '<b>' + SKILLS[q.id].name + '</b>（F' + (i + 5) + '）\n護盾 ' + SKILLS[q.id].mp + '\n' + skillDesc(q.id) + '\n右鍵取消' : '<b>' + ITEMS[q.id].name + '</b>（F' + (i + 5) + '）\n右鍵取消';
         }
       }
@@ -10663,7 +10669,7 @@ function hv(m,dt,d){
         m.style.maxHeight = Math.max(160, innerHeight - 120) + 'px'; m.style.overflowY = 'auto';
         for (const o of opts) {
           const r = document.createElement('div'); r.style.cssText = 'padding:7px 10px;border-radius:6px;background:rgba(80,56,16,.9);display:flex;align-items:center;gap:8px';
-          if (o.q) { const im = document.createElement('img'); im.src = GH_ASSETS + 'icons/' + o.q.id + '.png'; im.style.cssText = 'width:24px;height:24px;image-rendering:pixelated'; r.appendChild(im); }
+          if (o.q) { const im = document.createElement('img'); im.src = GH_ASSETS + 'icons/' + ICF(o.q.id) + '.png'; im.style.cssText = 'width:24px;height:24px;image-rendering:pixelated'; r.appendChild(im); }
           const t = document.createElement('span'); t.textContent = o.n; r.appendChild(t);
           const pick = ev => { ev.preventDefault(); ev.stopPropagation(); for (let j = 0; j < 4; j++) { const x = P.qs[j]; if (o.q && j !== i && x && x.t === o.q.t && x.id === o.q.id && x.g === o.q.g) P.qs[j] = null; } P.qs[i] = o.q; saveSave(); m.remove(); };
           let ty = 0, mv = false; r.addEventListener('touchstart', ev => { ev.stopPropagation(); ty = ev.touches[0].clientY; mv = false; }, { passive: true }); r.addEventListener('touchmove', ev => { if (Math.abs(ev.touches[0].clientY - ty) > 10) mv = true; }, { passive: true }); r.addEventListener('touchend', ev => { if (mv) { ev.stopPropagation(); return; } pick(ev); }, { passive: false }); r.addEventListener('click', pick);   // 清單可以捲動：滑動不算選取
@@ -11811,7 +11817,7 @@ function hv(m,dt,d){
       $id('aucCol').onclick = () => { if (!(cash || back)) return; srvDo('auctionCollect', {}, q => { addChat('領取完成：' + (q.gold ? q.gold.toLocaleString() + ' 金幣（已扣手續費 ' + (q.fee || 0).toLocaleString() + '）　' : '') + (q.items ? q.items + ' 件物品' : ''), 'loot'); aucRefresh(); }); };
       L.innerHTML = rows.length ? rows.map((x, i) => {
         const st = x.status === 'open' ? '上架中　' + fmtLeft(x.left) : x.status === 'sold' ? '已賣出　實收 ' + (x.price - Math.floor(x.price * 0.1)).toLocaleString() + ' 金幣' : '已過期　待領回';
-        return '<div class="rw"><div class="ic"><img src="' + GH_ASSETS + 'icons/' + x.item + '.png" onerror="this.style.display=\'none\'"></div><div class="nm">' + aucEsc(aname(x.item, x.ench)) + (x.n > 1 ? '<i>×' + x.n + '</i>' : '') + '</div><div class="pr">' + x.price.toLocaleString() + '<small>金幣</small></div><div class="st">' + st + '</div>' + (x.status === 'open' ? '<button class="bt" data-c="' + i + '">取消上架</button>' : '<span style="min-width:6.2cqw"></span>') + '</div>';
+        return '<div class="rw"><div class="ic"><img src="' + GH_ASSETS + 'icons/' + ICF(x.item) + '.png" onerror="this.style.display=\'none\'"></div><div class="nm">' + aucEsc(aname(x.item, x.ench)) + (x.n > 1 ? '<i>×' + x.n + '</i>' : '') + '</div><div class="pr">' + x.price.toLocaleString() + '<small>金幣</small></div><div class="st">' + st + '</div>' + (x.status === 'open' ? '<button class="bt" data-c="' + i + '">取消上架</button>' : '<span style="min-width:6.2cqw"></span>') + '</div>';
       }).join('') : '<div class="empty">沒有上架中的東西</div>';
       L.onclick = e => { const i = e.target.dataset && e.target.dataset.c; if (i == null) return; const x = rows[+i]; aucConfirm('取消上架<br><b style="color:#fff2cc">' + aucEsc(aname(x.item, x.ench)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br>東西會回到背包，不收任何費用。', '取消上架', () => srvDo('auctionCancel', { id: x.id }, () => { addChat('已取消上架', 'sys'); aucRefresh(); })); };
       return;
@@ -11834,7 +11840,7 @@ function hv(m,dt,d){
     const L = $id('aucL'); if (!L || AUCMODE === 'mine') return;
     const list = aucRowsFiltered();
     const b = AUCMODE === 'browse';
-    L.innerHTML = list.length ? list.map((x, i) => '<div class="rw"><div class="ic"><img src="' + GH_ASSETS + 'icons/' + x.item + '.png" onerror="this.style.display=\'none\'"></div><div class="nm">' + aucEsc(aname(x.item, x.ench)) + (x.n > 1 ? '<i>×' + x.n + '</i>' : '') + '</div>' + (b ? '<div class="pr">' + x.price.toLocaleString() + '<small>金幣</small></div><div class="sl">' + aucEsc(x.seller) + '<br>' + fmtLeft(x.left) + '</div><button class="bt" data-i="' + i + '">購買</button>' : '<button class="bt" data-i="' + i + '">上架</button>') + '</div>').join('') : '<div class="empty">' + (b ? '目前沒有符合的拍賣品' : '背包裡沒有符合的可上架物品') + '</div>';
+    L.innerHTML = list.length ? list.map((x, i) => '<div class="rw"><div class="ic"><img src="' + GH_ASSETS + 'icons/' + ICF(x.item) + '.png" onerror="this.style.display=\'none\'"></div><div class="nm">' + aucEsc(aname(x.item, x.ench)) + (x.n > 1 ? '<i>×' + x.n + '</i>' : '') + '</div>' + (b ? '<div class="pr">' + x.price.toLocaleString() + '<small>金幣</small></div><div class="sl">' + aucEsc(x.seller) + '<br>' + fmtLeft(x.left) + '</div><button class="bt" data-i="' + i + '">購買</button>' : '<button class="bt" data-i="' + i + '">上架</button>') + '</div>').join('') : '<div class="empty">' + (b ? '目前沒有符合的拍賣品' : '背包裡沒有符合的可上架物品') + '</div>';
     L.onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i == null) return; const x = list[+i]; if (b) aucBuyAsk(x); else aucPostAsk(x._it); };
   }
   function aucConfirm(html, okText, fn) {
@@ -11936,7 +11942,7 @@ function hv(m,dt,d){
       if (r.cat !== cat || !ITEMS[r.out]) continue;
       const pl = craftPlan(r), ok = pl.ok && (pl.fee !== false); cnt++;
       const cost = (pl.cg || pl.cc) ? '金幣 ' + pl.cg.toLocaleString() + '／倖存者金幣 ' + pl.cc : '免費';
-      h += '<div class="crRow' + (ok ? '' : ' no') + '" data-o="' + r.out + '"><img src="' + GH_ASSETS + 'icons/' + r.out + '.png" onerror="this.style.visibility=\'hidden\'"><div class="n">' + e(craftName(r.out) + (r.yield > 1 ? ' ×' + r.yield : '')) + '</div><div class="c">' + e(cost) + '</div><div class="s">' + (pl.ok ? (pl.fee === false ? '費用不足' : '可以製作') : '缺 ' + pl.missing.length + ' 種材料') + '</div></div>';
+      h += '<div class="crRow' + (ok ? '' : ' no') + '" data-o="' + r.out + '"><img src="' + GH_ASSETS + 'icons/' + ICF(r.out) + '.png" onerror="this.style.visibility=\'hidden\'"><div class="n">' + e(craftName(r.out) + (r.yield > 1 ? ' ×' + r.yield : '')) + '</div><div class="c">' + e(cost) + '</div><div class="s">' + (pl.ok ? (pl.fee === false ? '費用不足' : '可以製作') : '缺 ' + pl.missing.length + ' 種材料') + '</div></div>';
     }
     if (!cnt) h = '<div style="padding:20px;color:#bda;">（沒有可製作的項目）</div>';
     const nn = CR.n || { name: '娜魯帕' };
@@ -11949,7 +11955,7 @@ function hv(m,dt,d){
     $id('lw').classList.add('hidden'); $id('npcdlg').classList.add('hidden');
     const e = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const td = 'style="padding:3px 8px;text-align:right"', tl = 'style="padding:3px 8px;text-align:left"';
-    let h = '<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 10px"><img src="' + GH_ASSETS + 'icons/' + r.out + '.png" style="width:32px;height:32px"><div style="text-align:left"><div style="font-size:18px;color:#ffe9a0">' + e(craftName(r.out)) + ' ×' + pl.gives + '</div></div></div>';
+    let h = '<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 10px"><img src="' + GH_ASSETS + 'icons/' + ICF(r.out) + '.png" style="width:32px;height:32px"><div style="text-align:left"><div style="font-size:18px;color:#ffe9a0">' + e(craftName(r.out)) + ' ×' + pl.gives + '</div></div></div>';
     {
       const d0 = ITEMS[r.out]; if (d0 && (d0.kind === 'weapon' || d0.kind === 'armor')) {   // 裝備：顯示素質與能力（和背包裡滑鼠指到的說明一樣）
         let tt = ''; try { tt = tipOf({ id: r.out, n: 1, ench: 0, eq: null, lk: 0, u: -1 }); } catch (err) { }
@@ -11958,8 +11964,8 @@ function hv(m,dt,d){
       }
     }
     h += '<table style="border-collapse:collapse;font-size:14px;margin:0 auto"><tr style="color:#e8c872"><th ' + tl + '>材料</th><th ' + td + '>需要</th><th ' + td + '>持有</th><th ' + td + '>缺少</th></tr>';
-    for (const b of pl.base) h += '<tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/' + b.id + '.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">' + e(craftName(b.id)) + '</td><td ' + td + '>' + b.need.toLocaleString() + '</td><td ' + td + '>' + b.have.toLocaleString() + '</td><td ' + td + ' ' + (b.short ? 'class="crShort"' : '') + '>' + (b.short ? '<b style="color:#ff7b6b">' + b.short.toLocaleString() + '</b>' : '<span style="color:#7dff6a">0</span>') + '</td></tr>';
-    for (const u of pl.useHeld) h += '<tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/' + u.id + '.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">' + e(craftName(u.id)) + '（直接使用持有的）</td><td ' + td + '>' + u.n + '</td><td ' + td + '>' + craftHave(u.id) + '</td><td ' + td + '><span style="color:#7dff6a">0</span></td></tr>';
+    for (const b of pl.base) h += '<tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/' + ICF(b.id) + '.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">' + e(craftName(b.id)) + '</td><td ' + td + '>' + b.need.toLocaleString() + '</td><td ' + td + '>' + b.have.toLocaleString() + '</td><td ' + td + ' ' + (b.short ? 'class="crShort"' : '') + '>' + (b.short ? '<b style="color:#ff7b6b">' + b.short.toLocaleString() + '</b>' : '<span style="color:#7dff6a">0</span>') + '</td></tr>';
+    for (const u of pl.useHeld) h += '<tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/' + ICF(u.id) + '.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">' + e(craftName(u.id)) + '（直接使用持有的）</td><td ' + td + '>' + u.n + '</td><td ' + td + '>' + craftHave(u.id) + '</td><td ' + td + '><span style="color:#7dff6a">0</span></td></tr>';
     if (pl.cg || pl.cc) h += '<tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/40308.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">金幣</td><td ' + td + '>' + pl.cg.toLocaleString() + '</td><td ' + td + '>' + gold().toLocaleString() + '</td><td ' + td + '>' + (gold() >= pl.cg ? '<span style="color:#7dff6a">0</span>' : '<b style="color:#ff7b6b">' + (pl.cg - gold()).toLocaleString() + '</b>') + '</td></tr><tr><td ' + tl + '><img src="' + GH_ASSETS + 'icons/49100.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px">倖存者金幣</td><td ' + td + '>' + pl.cc + '</td><td ' + td + '>' + countItem(49100) + '</td><td ' + td + '>' + (countItem(49100) >= pl.cc ? '<span style="color:#7dff6a">0</span>' : '<b style="color:#ff7b6b">' + (pl.cc - countItem(49100)) + '</b>') + '</td></tr>';
     h += '</table>';
     const can = pl.ok && pl.fee;
@@ -13686,7 +13692,7 @@ function hv(m,dt,d){
     });
     const b = dq.bonus, done = dq.list.filter(q => q.got).length;
     row({
-      ic: GH_ASSETS + 'icons/49099.png', col: '#ffd24a', t1: '全勤獎（10 個全部領完）', pr: done / 10, t2: done + '/10', rg: b.got ? '已領取' : dqRwTxt(b.rw), ok: b.ready, got: b.got,
+      ic: GH_ASSETS + 'icons/' + ICF(49099) + '.png', col: '#ffd24a', t1: '全勤獎（10 個全部領完）', pr: done / 10, t2: done + '/10', rg: b.got ? '已領取' : dqRwTxt(b.rw), ok: b.ready, got: b.got,
       fn: () => { if (!SRV()) { const dq2 = dqLocalBonus(); if (dq2) { addChat('領取全勤獎：' + dqRwTxt(b.rw), 'loot'); dailyShow(n, dq2); } return; } srvDo('dqBonus', {}, r2 => { addChat('領取全勤獎：' + dqRwTxt(b.rw), 'loot'); dailyShow(n, r2.dq); }); }
     });
     $id('dqst').textContent = (done >= 10 ? '今日全部完成！' : '完成後點一下該列領獎') + '　已領 ' + done + '/10';
@@ -14282,7 +14288,7 @@ function hv(m,dt,d){
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
     const d = ITEMS[id]; q = Math.max(1, Math.min(99, q)); const tot = pr * q;
     const h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:4px';
-    h.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + id + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#e8d9a8">' + d.name + '</b><br>單價 ' + pr.toLocaleString() + ' 金幣</div>';
+    h.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(id) + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#e8d9a8">' + d.name + '</b><br>單價 ' + pr.toLocaleString() + ' 金幣</div>';
     B.appendChild(h);
     const st = document.createElement('div'); st.style.cssText = 'font-size:10.5px;line-height:1.45;margin-bottom:4px;color:#ddd3b8';
     const lines = tipOf({ id, n: 1, ench: 0 }).split('\n').slice(1).map(x => x.replace(/<[^>]+>/g, ''));
