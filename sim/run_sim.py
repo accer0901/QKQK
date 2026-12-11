@@ -138,7 +138,7 @@ CLASS_WEAPONS = {
     "dk": {"tohandsword", "sword", "blunt", "tohandblunt", "spear", "chainsword"},
     "ill": {"staff", "blunt", "tohandblunt", "kiringku"},
 }
-TWO_HAND_WEAPONS = {"tohandsword", "tohandblunt", "bow", "spear", "claw", "edoryu"}
+TWO_HAND_WEAPONS = {"tohandsword", "tohandblunt", "tohandstaff", "bow", "spear", "claw", "edoryu", "chainsword"}
 
 # 圖鑑變身卡階級（對應 game.js FT / FD / PFAB 稀有度與對群清怪覆蓋率）
 CARD_ORDER = ["white", "green", "blue", "red", "purple", "gold"]
@@ -413,7 +413,7 @@ def _extract_js_object(text: str, marker: str) -> Any:
 
 
 class GameDatabase:
-    """從 2_輕量版 解析所有遊戲基礎數值"""
+    """從 1_完整版（或指定 --data-dir）解析所有遊戲基礎數值"""
 
     def __init__(self, data_dir: Path) -> None:
         self.data_dir = data_dir
@@ -533,6 +533,16 @@ class GameDatabase:
             for um in re.finditer(r"(\d+):\s*'([01]{7})'", vtxt):
                 self.itemuse[int(um.group(1))] = um.group(2)
 
+        # 2d. V418 傳奇武器（21 把 601..621：僅惡夢傲慢首領掉落，從 game.js 同步解析，不進一般商店／寶箱）
+        v418_m = re.search(r"/\*V418.*?\*/(.*?)window\.LGDESC", game_txt, re.S)
+        if v418_m:
+            vtxt = v418_m.group(1)
+            for k, v in _extract_js_object(vtxt, "Object.assign(ITEMS,").items():
+                self.items[int(k)] = v
+            if "Object.assign(ITEMUSE," in vtxt:
+                for k, v in _extract_js_object(vtxt, "Object.assign(ITEMUSE,").items():
+                    self.itemuse[int(k)] = str(v)
+
         craft_path = self.data_dir / "craftdb.js"
         if craft_path.exists():
             try:
@@ -593,7 +603,7 @@ class GameDatabase:
         self._compute_all_base_prices()
 
         # 曼孟隨機裝備箱獎池（以 GEARCATS 與有效裝備動態建構，未來加新裝自動進池）
-        dyn_box = [iid for iid in self.gear_prices if self.items.get(iid, {}).get("kind") in ("weapon", "armor") and iid != 172]
+        dyn_box = [iid for iid in self.gear_prices if self.items.get(iid, {}).get("kind") in ("weapon", "armor") and iid != 172 and not self.items.get(iid, {}).get("lg")]
         self.box_pool = dyn_box or [x for x in (180, 169, 125, 29, 47, 52, 102, 148, 20011, 20033, 20063, 20154, 20210, 20264) if x in self.items]
 
     def _parse_game_constants(self, game_txt: str) -> None:
@@ -1057,6 +1067,8 @@ class GameDatabase:
                     p = 50
                 else:
                     p = max(3500, gp, int(power), drop_floor, acc_floor)
+                if it.get("lg"):  # V418 傳奇武器保底高價估值，避免流入平價雜物區間
+                    p = max(p, 80_000_000)
                 if iid in (20172, 20177, 20181):  # 屬性手套
                     p = max(p, 950_000)
                 elif iid == 126:  # 瑪那魔杖（無野怪掉落 + 1% 吸盾續航神器）
@@ -2631,6 +2643,8 @@ def simulate_tick(
                             if iid in db.no_drop or iid not in db.items:
                                 continue
                             it = db.items[iid]
+                            if it.get("lg"):
+                                continue
                             drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
                             ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
                             eff_roll = min(0.28, ch * 2.4)
@@ -2723,6 +2737,8 @@ def simulate_tick(
                                 ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"]) / 1_000_000.0
                                 if rng.random() < min(0.45, ch):
                                     it = db.items[iid]
+                                    if it.get("lg"):
+                                        continue
                                     if it.get("kind") == "weapon":
                                         xr = rng.random()
                                         wx_o = wx_roll_py(rng, unid=True) if xr < 0.22 else (wx_roll_py(rng) if xr < 0.45 else None)
@@ -2801,6 +2817,8 @@ def simulate_tick(
                             ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"]) / 1_000_000.0
                             if rng.random() < min(0.55, ch):
                                 it = db.items[iid]
+                                if it.get("lg"):
+                                    continue
                                 if it.get("kind") == "weapon":
                                     xr = rng.random()
                                     wx_o = wx_roll_py(rng, unid=True) if xr < 0.25 else (wx_roll_py(rng) if xr < 0.50 else None)
@@ -3434,7 +3452,7 @@ def restock_npc_shop(
                 if dc <= 0:
                     continue
                 di, de, _, _ = bag_key_parse(dk)
-                if di in db.items and di not in db.no_sell and di not in db.no_drop:
+                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg"):
                     d_est = calc_expected_price(db, di, de, market)
                     if d_est < 350_000:
                         npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(20, int(d_est * 0.45)) * dc)
@@ -3459,7 +3477,7 @@ def restock_npc_shop(
         if not g_it or g_it.get("kind") not in ("weapon", "armor"):
             continue
         total_bag_gear += g_cnt
-        if gi in db.no_sell or gi in db.no_drop:
+        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg"):
             continue
         g_est = int(calc_expected_price(db, gi, ge, market) * wx_price_mult(g_wx))
         if g_est >= HIGH_VALUE_KEEP:
@@ -3487,6 +3505,8 @@ def restock_npc_shop(
         it = db.items.get(iid)
         if not it or iid in db.no_sell or iid in db.no_drop:
             bag.pop(key, None)
+            continue
+        if it.get("lg"):
             continue
 
         # 過低價值生活雜物（< 300 金，如食物/煙火/燈）直接丟遊戲商店換成水錢
@@ -3963,7 +3983,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
 def main() -> None:
     parser = argparse.ArgumentParser(description="70 NPC 模擬器：生成本機/GitHub Actions world_state.json")
     base_dir = Path(__file__).resolve().parent.parent
-    parser.add_argument("--data-dir", type=Path, default=base_dir / "2_輕量版", help="遊戲前端資料來源目錄")
+    parser.add_argument("--data-dir", type=Path, default=base_dir / "1_完整版", help="遊戲前端資料來源目錄")
     parser.add_argument("--state-file", type=Path, default=Path(__file__).resolve().parent / "npc_state.json", help="私有模擬狀態保存檔")
     parser.add_argument("--ticks", type=int, default=1, help="每次執行推進幾個虛擬小時 (預設 1)")
     parser.add_argument("--days", type=float, default=0, help="推進天數（會覆蓋 --ticks，如 --days 7）")
