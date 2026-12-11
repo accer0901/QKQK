@@ -804,10 +804,11 @@ class GameDatabase:
                 raw_stages.append(None)
                 continue
 
+            tw_m = re.search(r"\btw:\s*(\d+)", line)
+            tw_floor = int(tw_m.group(1)) if tw_m else 0
             rec_lv = self.rec.get(mid)
             if rec_lv is None:
-                tw_m = re.search(r"\btw:\s*(\d+)", line)
-                rec_lv = (30 + (int(tw_m.group(1)) - 1) * 3) if tw_m else 10
+                rec_lv = (30 + (tw_floor - 1) * 3) if tw_floor else 10
             pool_ids: list[int] = []
             if not is_nopool:
                 ids_m = re.search(r"byIds\(\[([^\]]+)\]\)", line)
@@ -883,6 +884,7 @@ class GameDatabase:
                 "dvdmg": dvdmg_map.get(mid, 1.0),
                 "bossHp": max(2000, b_hp_raw),
                 "bossLv": b_lvl,
+                "tw": tw_floor,
             }
             by_map_idx[mid] = len(raw_stages)
             raw_stages.append(st_obj)
@@ -2752,6 +2754,19 @@ def simulate_tick(
                                     _rec_drop(iid, 0, 1)
                                     if db.market_base.get(iid, 0) >= 250_000:
                                         ticker.append(f"💎【打王掉寶】「{npc['name']}」推倒{diff['name']}{bmon['name']}喜獲【{it['name']}】！")
+                            st_tw = int(st.get("tw", 0))
+                            if diff["idx"] == 3 and st_tw >= 1:
+                                lg_ch = max(0.01, min(0.65, 0.025 + st_tw * 0.015))
+                                if rng.random() < lg_ch:
+                                    lg_pool = [iid for iid in range(601, 622) if iid in db.items and db.items[iid].get("lg") and iid not in db.no_drop]
+                                    if lg_pool:
+                                        lid = rng.choice(lg_pool)
+                                        ld = db.items[lid]
+                                        wx_lg = wx_roll_py(rng, unid=True) if rng.random() < 0.45 else None
+                                        self_bag_add(npc, lid, 0, 1, None, wx_lg)
+                                        _rec_drop(lid, 0, 1)
+                                        new_events.append(f"推倒惡夢{bmon['name']}獲得傳奇武器【{ld['name']}】！")
+                                        ticker.append(f"🔥【惡夢傳奇】「{npc['name']}」推倒惡夢{bmon['name']}喜獲傳奇武器【{ld['name']}】！")
                         else:
                             # 在該層尾王倒下：小怪成果保留，但該層金幣打折、結束這趟流程
                             boss_ok = False
@@ -3531,8 +3546,6 @@ def restock_npc_shop(
         it = db.items.get(iid)
         if not it or iid in db.no_sell or iid in db.no_drop:
             bag.pop(key, None)
-            continue
-        if it.get("lg"):
             continue
 
         # 過低價值生活雜物（< 300 金，如食物/煙火/燈）直接丟遊戲商店換成水錢
