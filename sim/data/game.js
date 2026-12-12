@@ -1236,7 +1236,7 @@
     try { if (window.__l1sOnRunReset) window.__l1sOnRunReset(!!vill); } catch (e) {}
     loadVill(); loadBest(); if (cardSel) { cardSel = 0; saveVill(); try { localStorage.setItem(ckey('l1s_csel'), '0'); } catch (e) { } }   // 變身圖鑑已移除：舊存檔裡選的卡片外觀一律取消，回到玩家本來的樣子
     applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!vill && !restoring) grantStartMagnet(P); recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
-    PHASEQ.length = 0; LINGER.length = 0;
+    PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null;
     paused = false; stageIdx = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; campT = 0; movT = 0; lastHurtAt = 0; lastPressAt = 0; runStats = []; stageT = 0; transT = 0; _stageClearedWait = false; pendingLv = 0; kills = 0; time = 0; level = 1; xp = 0; _lsMsg = -1; xpNeed = 9; running = true; paused = false; boss = null; bossSpawned = false; spawnAcc = 0; over = false;
     if (vill) { PARTY.length = 0; enterVillage(); }
     else buildPartyForRun();
@@ -2706,7 +2706,11 @@
   function twDmgK(){return TW&&TW.si===stageIdx?(1+0.08*TW.dec)*(1+0.04*(TW.f-1)):1;}
   function twHud(){if(!TW)return '';const n=twFloorNo();return bossSpawned?(n+' 樓 首領'):(n+' 樓 '+Math.min(TW.need,Math.max(0,kills-TW.k0))+'/'+TW.need);}
   function twTick(dt){
-    const ST=twST();if(!ST||over){TW=null;TWFS=null;return;}
+    const ST=twST();
+    if(!ST||over){
+      if(!over&&isVillageRaid()&&boss&&!boss.dead&&boss.def&&TWBOSS[boss.def.id]){twBossTick(dt);return;}
+      TW=null;TWFS=null;return;
+    }
     if(!TW||TW.si!==stageIdx){TW={si:stageIdx,dec:ST.tw-1,f:1,k0:kills,t:0,need:TWK.q0,said:0};TWFS=null;}
     if(transT>0)return;
     if(!TW.said){TW.said=1;try{showPlace('傲慢之塔 '+twFloorNo()+' 樓','打倒足夠的怪物就會往上一層');addChat('傲慢之塔：打倒足夠的怪物就會往上一層，第 '+(TW.dec*10+10)+' 樓有首領。','sys');}catch(e){}}
@@ -4155,7 +4159,7 @@ function hv(m,dt,d){
   function enterStage0(i) {
     if (RUNON) { const _mp = STAGES[i].mapId; if (!RUNREP.st.includes(_mp)) RUNREP.st.push(_mp); }
     transT = 0; _stageClearedWait = false; gitems = []; hideClearWin();   // 換地圖前把地上剩的收起來並清除上張圖的過關倒數
-    PHASEQ.length = 0; LINGER.length = 0; try { rcReset(0); } catch (e) { } if (typeof orFogReset === 'function') orFogReset(); if (typeof TW !== 'undefined') { TW = null; TWFS = null; } if (window.loadAnta && STAGES[i].mapId >= 35 && STAGES[i].mapId <= 37) loadAnta();
+    PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null; try { rcReset(0); } catch (e) { } if (typeof orFogReset === 'function') orFogReset(); if (typeof TW !== 'undefined') { TW = null; TWFS = null; } if (window.loadAnta && STAGES[i].mapId >= 35 && STAGES[i].mapId <= 37) loadAnta();
     _evMinSeen = -1; _evBossN = 0; P3 = false; stageIdx = i; stageT = 0; boss = null; bossSpawned = false; spawnAcc = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; HZ = []; window.__wallz = 0; campT = 0; movT = 0;
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; fiss = []; sarrows = []; fxs = [];
     const ST = STAGES[i]; if (ST.hpb && HPL.length) ST.boss = HPL[Math.floor(Math.random() * HPL.length)]; setMap(ST.mapId); if (ST.boss && ST.boss.gfx && typeof scnPortImg === 'function') scnPortImg(ST.boss.gfx); inBattle = false; battleT = 0; SND.music(mapMusic(ST.mapId));
@@ -8279,9 +8283,20 @@ function hv(m,dt,d){
   }
   const VILLAGE_CROWD_MAX = 70;
   const VILLAGE_DRAGONS = [
-    { id: 71014, name: '安塔瑞斯（三階段地龍）', desc: '1→2→3 階段完整變身，跳躍重壓＋龍息' },
-    { id: 45683, name: '法利昂（水龍）', desc: '32 道極道落雷＋8 路冰錐＋緩速水龍領域' },
-    { id: 9105, name: '飛龍（強化首領版）', desc: '火風暴＋俯衝近戰，適合熱鬧試刀', hpOv: 45000 }
+    { id: 71014, name: '安塔瑞斯（三階段地龍）', desc: '1→2→3 階段完整變身，跳躍重壓＋龍息', icon: '🐉' },
+    { id: 45683, name: '法利昂（水龍）', desc: '32 道極道落雷＋8 路冰錐＋緩速水龍領域', icon: '🐉' },
+    { id: 9105, name: '飛龍（強化首領版）', desc: '火風暴＋俯衝近戰，適合熱鬧試刀', hpOv: 45000, icon: '🐉' },
+    { id: 970101, name: '扭曲的潔尼斯女王（傲慢 10F）', desc: '蛛網牢籠・蝙蝠風暴・屍毒爆發＋蜘蛛絲之網', icon: '🗼' },
+    { id: 970102, name: '不幸的幻象眼魔（傲慢 20F）', desc: '幻象光線・劍氣震波・死神印記＋木乃伊的詛咒', icon: '🗼' },
+    { id: 970103, name: '恐怖的吸血鬼（傲慢 30F）', desc: '蝙蝠風暴・獵殺衝刺・冰火交界＋吸血鬼之吻', icon: '🗼' },
+    { id: 970104, name: '死亡的殭屍王（傲慢 40F）', desc: '屍毒爆發・劍氣震波・蛛網牢籠＋疾病術', icon: '🗼' },
+    { id: 970105, name: '地獄的黑豹（傲慢 50F）', desc: '獵殺衝刺・蝙蝠風暴・詛咒流沙＋高速猛撲', icon: '🗼' },
+    { id: 970106, name: '不死的木乃伊王（傲慢 60F）', desc: '詛咒流沙・屍毒爆發・冰火交界＋木乃伊的詛咒', icon: '🗼' },
+    { id: 970107, name: '冷酷的艾莉絲（傲慢 70F）', desc: '冰火交界・幻象光線・靈魂風暴＋旋身斬擊', icon: '🗼' },
+    { id: 970108, name: '闇黑的騎士范德（傲慢 80F）', desc: '劍氣震波・獵殺衝刺・蝙蝠風暴＋重擊', icon: '🗼' },
+    { id: 970109, name: '不滅的巫妖（傲慢 90F）', desc: '靈魂風暴・幻象光線・死神印記＋死亡之指', icon: '🗼' },
+    { id: 970110, name: '邪惡的鐮刀死神（傲慢 100F）', desc: '死神印記・冰火交界・獵殺衝刺＋鎌刀劍氣斬', icon: '🗼' },
+    { id: 970111, name: '傲慢的烏格奴斯（頂層隱藏王）', desc: '全 10 種傲慢首領大招隨機施放＋傲慢之炎', icon: '👑' }
   ];
   const RAID_ATK_KEYS = new Set([
     'dmg', 'rate', 'cast', 'range', 'p132', 'p149', 'p175', 'p174', 'p166',
@@ -8541,7 +8556,7 @@ function hv(m,dt,d){
   }
   function resetVillageRaidState(clearFakeLoot) {
     villageRaid = null; vilCrowdTarget = 0; _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0;
-    PHASEQ.length = 0; LINGER.length = 0;
+    PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null;
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; zones = []; fiss = []; METQ.length = 0; HZ.length = 0;
     boss = null; bossSpawned = false;
     const bb = $id('bossbar'); if (bb) bb.style.display = 'none';
@@ -8552,7 +8567,7 @@ function hv(m,dt,d){
   function finishVillageRaid(m) {
     if (m) purgeMons(m);
     villageRaid = null; vilCrowdTarget = 0; _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0;
-    PHASEQ.length = 0; eprojs = []; zones = []; fiss = []; arrows = []; mproj = []; METQ.length = 0; HZ.length = 0;
+    PHASEQ.length = 0; eprojs = []; zones = []; fiss = []; arrows = []; mproj = []; METQ.length = 0; HZ.length = 0; if (typeof TWFS !== 'undefined') TWFS = null;
     boss = null; bossSpawned = false;
     const bb = $id('bossbar'); if (bb) bb.style.display = 'none';
     if (P) { P._vilDown = false; P._vilRev = 0; P.deadT = 0; P.shooting = false; }
@@ -8621,7 +8636,7 @@ function hv(m,dt,d){
       if (firstStart) {
         pRaidCards = grantVillageRaidCards(P, true);
         P.hp = P.maxhp; P.mp = P.maxmp;
-        PHASEQ.length = 0; LINGER.length = 0; mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; zones = []; fiss = []; METQ.length = 0; HZ.length = 0;
+        PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null; mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; zones = []; fiss = []; METQ.length = 0; HZ.length = 0;
         _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0;
         gitems = gitems.filter(g => !g.fake);
         if (vilCrowdTarget > 0) applyVillageCrowd(vilCrowdTarget);
@@ -15842,7 +15857,7 @@ function hv(m,dt,d){
           + '<div class="gmm-cards" style="margin-bottom:8px;' + (gmOk && village ? '' : 'opacity:.65') + '">';
         for (const d of VILLAGE_DRAGONS) {
           const dc = isVillageRaid() ? cntOfDragon(d.id) : 0;
-          h += '<div class="gmm-card ' + (dc > 0 ? 'on' : '') + '" data-vdragon="' + d.id + '"><div class="gmm-card-t"><span>🐉 ' + esc(d.name) + '</span><span>' + (dc > 0 ? ('場上 ' + dc + ' 隻｜+' + vilSpawnCnt) : ('召喚 ×' + vilSpawnCnt)) + '</span></div><div class="gmm-card-d">' + esc(d.desc) + '</div></div>';
+          h += '<div class="gmm-card ' + (dc > 0 ? 'on' : '') + '" data-vdragon="' + d.id + '"><div class="gmm-card-t"><span>' + (d.icon || '🐉') + ' ' + esc(d.name) + '</span><span>' + (dc > 0 ? ('場上 ' + dc + ' 隻｜+' + vilSpawnCnt) : ('召喚 ×' + vilSpawnCnt)) + '</span></div><div class="gmm-card-d">' + esc(d.desc) + '</div></div>';
         }
         h += '</div><div class="gmm-row"><span class="gmm-btn r" data-act="cancelVilRaid">🧹 取消討伐／清空龍與慶祝物品並回復原狀</span></div></div>';
         h += '<div class="gmm-sec"><div class="gmm-sh"><span>⚔️ 戰局速刷／清怪／每日任務</span></div><div class="gmm-row">'
