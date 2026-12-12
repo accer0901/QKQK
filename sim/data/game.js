@@ -8627,20 +8627,22 @@ function hv(m,dt,d){
     }
   }
   const VILLAGE_BOSS_MAX = 20;
-  function spawnVillageDragon(bossId, count, diffIdx) {
-    if (!isGmUnlocked() || !gmmOn()) { addChat('只有開啟 🔥 GM Mode 才能在村莊召喚龍！', 'warn'); return false; }
+  function spawnVillageDragon(bossId, count, diffIdx, opts) {
+    const fromEvent = !!(opts && opts.fromEvent);
+    if (!fromEvent && (!isGmUnlocked() || !gmmOn())) { addChat('只有開啟 🔥 GM Mode 才能在村莊召喚龍！', 'warn'); return false; }
     if (!village || !running || over || !P) { addChat('請先回到奇岩村再召喚村莊首領！', 'warn'); return false; }
-    if (SRV()) { addChat('伺服器即時連線模式下無法使用村莊放龍。', 'warn'); return false; }
+    if (SRV()) { addChat('伺服器即時連線模式下無法使用村莊召喚首領。', 'warn'); return false; }
     const cfg = VILLAGE_DRAGONS.find(x => x.id === +bossId);
     const def = BX(+bossId);
     if (!cfg || !def) { addChat('找不到指定的首領資料（ID:' + bossId + '）', 'warn'); return false; }
-    const dIdx = Math.max(1, Math.min(3, (diffIdx | 0) || 1));
+    const firstStart = !isVillageRaid();
+    const curActive = firstStart ? 0 : villageRaidRemaining();
+    if (fromEvent && curActive > 0) { addChat('目前奇岩廣場已有首領在場上（1 次只能召喚 1 隻），請先擊敗後再召喚！', 'warn'); return false; }
+    const dIdx = fromEvent ? 3 : Math.max(1, Math.min(3, (diffIdx | 0) || 1));
     const dName = DIFF_NAMES[dIdx] || '普通';
     const dBossMul = (DIFFT[dIdx] || DIFFT[1]).boss || 1;
     const dPrefix = dIdx > 1 ? ('[' + dName + '] ') : '';
-    const firstStart = !isVillageRaid();
-    const curActive = firstStart ? 0 : villageRaidRemaining();
-    const req = Math.max(1, Math.min(10, Math.round(Number(count) || 1)));
+    const req = fromEvent ? 1 : Math.max(1, Math.min(10, Math.round(Number(count) || 1)));
     const canSpawn = Math.min(req, VILLAGE_BOSS_MAX - curActive);
     if (canSpawn <= 0) { addChat('【GM】場上村莊首領已達上限（最多 ' + VILLAGE_BOSS_MAX + ' 隻），請先擊敗或取消討伐！', 'warn'); return false; }
     const pickDragonSpot = (sp, idx) => {
@@ -8669,7 +8671,7 @@ function hv(m,dt,d){
       return { x: sp.x + rnd(-90, 90), y: sp.y + rnd(-45, 45) };
     };
     const doSpawn = () => {
-      if (!village || !running || over || !P || !gmmOn()) return;
+      if (!village || !running || over || !P || (!fromEvent && !gmmOn())) return;
       npcClose(); clrTalk(); { const pm = $id('pmenu'); if (pm) pm.style.display = 'none'; }
       if (P._vilDown) { P._vilDown = false; P._vilRev = 0; P.deadT = 0; }
       let pRaidCards = [];
@@ -8679,13 +8681,18 @@ function hv(m,dt,d){
         PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null; mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; zones = []; fiss = []; METQ.length = 0; HZ.length = 0;
         _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0;
         gitems = gitems.filter(g => !g.fake);
-        if (vilCrowdTarget > 0) applyVillageCrowd(vilCrowdTarget);
-        else if (!VILLAGE_ALTS.length) initVillageAlts();
+        if (fromEvent) {
+          if (vilCrowdTarget > 0) applyVillageCrowd(0);
+          else if (!VILLAGE_ALTS.length) initVillageAlts();
+        } else {
+          if (vilCrowdTarget > 0) applyVillageCrowd(vilCrowdTarget);
+          else if (!VILLAGE_ALTS.length) initVillageAlts();
+        }
       } else {
         if (vilCrowdTarget > 0 && VILLAGE_ALTS.filter(v => !v._raidBench).length < vilCrowdTarget) applyVillageCrowd(vilCrowdTarget);
         else if (!VILLAGE_ALTS.length) initVillageAlts();
       }
-      villageRaid = { active: true, bossId: cfg.id, bossName: def.name };
+      villageRaid = { active: true, bossId: cfg.id, bossName: def.name, fromEvent };
       for (let i = 0; i < VILLAGE_ALTS.length; i++) {
         if (!VILLAGE_ALTS[i]._raidBench && (firstStart || !VILLAGE_ALTS[i].combat)) prepareVillageFighter(VILLAGE_ALTS[i], i);
       }
@@ -8708,10 +8715,11 @@ function hv(m,dt,d){
       if ($id('bossName')) $id('bossName').textContent = dPrefix + def.name + (totalBoss > 1 ? ('（場上 ' + totalBoss + ' 隻）') : '');
       const cnt = VILLAGE_ALTS.filter(v => v.combat && !v._raidBench).length;
       const dTag = dName + (dBossMul > 1 ? ('·血傷×' + dBossMul) : '');
+      const tagPre = fromEvent ? '活動專區召喚' : 'GM 村莊放龍';
       if (firstStart && spawnedN === 1) {
-        addChat('【GM 村莊放龍 · ' + dTag + '】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + VILLAGE_REVIVE_SEC + 's / 玩家 5s 自動復活）！', 'warn');
+        addChat('【' + tagPre + ' · ' + dTag + '】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + VILLAGE_REVIVE_SEC + 's / 玩家 5s 自動復活）！', 'warn');
       } else {
-        addChat('【GM 村莊放龍 · ' + dTag + '】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
+        addChat('【' + tagPre + ' · ' + dTag + '】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
       }
       if (pRaidCards.length) addChat('【討伐臨時強化】依你永久等級獲得 ' + pRaidCards.length + ' 張攻擊卡：' + pRaidCards.join('、') + '（討伐結束自動還原）。', 'sys');
     };
@@ -11477,7 +11485,7 @@ function hv(m,dt,d){
     daily: [['查看今日任務', n => dailyList(n)]],
     tal: [['天賦樹', n => talMain(n)]],
     lb: [['查看排行榜', n => lbOpen(n)]],
-    get event() { const enter = ['進入無限刷怪塔（' + (evLeft() ? '開放剩 ' + evLeft() : '限時活動') + '，每次最多 2 小時）', () => evEnter()], claim = ['領取限時活動排名獎勵', () => evClaim()]; return evOpen() ? [['無限刷怪區（2 小時，測試中）', () => { EVEND = 0; npcClose(); startRun('ev'); }], enter, claim, ['櫻花刷錢區（10 分鐘，怪物×2、金幣×2，今日剩 ' + cashLeft() + ' 場）', () => { if (cashLeft() <= 0) { addChat('今天的刷錢次數用完了（每天 3 場，凌晨 0 點重置）。', 'warn'); return; } npcClose(); cashUse(); startRun('cash'); }]] : [enter, claim]; },
+    get event() { const enter = ['進入無限刷怪塔（' + (evLeft() ? '開放剩 ' + evLeft() : '限時活動') + '，每次最多 2 小時）', () => evEnter()], claim = ['領取限時活動排名獎勵', () => evClaim()], raid = ['奇岩村莊召喚首領（惡夢 · 單隻）', () => eventBossMenu()]; return evOpen() ? [['無限刷怪區（2 小時，測試中）', () => { EVEND = 0; npcClose(); startRun('ev'); }], enter, claim, ['櫻花刷錢區（10 分鐘，怪物×2、金幣×2，今日剩 ' + cashLeft() + ' 場）', () => { if (cashLeft() <= 0) { addChat('今天的刷錢次數用完了（每天 3 場，凌晨 0 點重置）。', 'warn'); return; } npcClose(); cashUse(); startRun('cash'); }], raid] : [enter, claim, raid]; },
     dice: [['擲骰子（猜大小／猜點數）', n => diceMenu()], ['無界擂台（NPC 鬥士對戰下注）', n => arMenu()]],
     dog: [['看出馬表、下注賽狗', n => dogMenu()]],
     tp: [['選擇要去的地圖', n => tpMenu()], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],
@@ -13212,6 +13220,25 @@ function hv(m,dt,d){
     requestAnimationFrame(tick);
   };
   function tpTo(i) { npcClose(); startRun(); enterStage(i); $id('chat').innerHTML = ''; addChat('【測試傳送】' + STAGES[i].name, 'sys'); }
+  function eventBossMenu() {
+    if (!village || !running || over || !P) { addChat('請先回到奇岩村再召喚首領！', 'warn'); return; }
+    if (SRV()) { addChat('伺服器即時連線模式下無法使用村莊召喚首領。', 'warn'); return; }
+    const busy = isVillageRaid() && villageRaidRemaining() > 0;
+    let h = '<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #6b5a33;border-radius:6px;background:rgba(0,0,0,.35);font-size:12.5px;line-height:1.5;color:#e8d9a8">'
+      + '難度固定：<b style="color:#ff8f7a">惡夢（血傷 ×4）</b> ｜ 參戰人數：<b style="color:#9fe0b0">預設</b> ｜ 每次限召喚 <b style="color:#ffd96a">1 隻</b>'
+      + (busy ? '<div style="color:#ff9a8a;margin-top:3px">※ 目前場上已有首領討伐進行中，請先擊敗後再召喚。</div>' : '')
+      + '</div><div style="display:flex;flex-direction:column;gap:5px">';
+    for (const d of VILLAGE_DRAGONS) {
+      h += '<div class="crRow' + (busy ? ' no' : '') + '" data-evboss="' + d.id + '" style="margin:0">'
+        + '<span style="font-size:20px;line-height:1;flex:none">' + (d.icon || '🐉') + '</span>'
+        + '<div style="flex:1;min-width:0"><div class="n">' + aucEsc(d.name) + '</div><div style="font-size:12px;color:#b8ab8a;white-space:normal">' + aucEsc(d.desc) + '</div></div>'
+        + '<span class="s">' + (busy ? '進行中' : '召喚 1 隻') + '</span></div>';
+    }
+    openNpc('活動專區管理員：奇岩村莊召喚首領', h + '</div>');
+    document.querySelectorAll('#nwB [data-evboss]').forEach(el => {
+      el.onclick = () => spawnVillageDragon(+el.dataset.evboss, 1, 3, { fromEvent: true });
+    });
+  }
   function tpMenu() {
     let h = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">';
     STAGES.forEach((st, i) => { h += '<button class="big" style="font-size:14px;padding:6px 4px;margin:0" onclick="window.__tpGo(' + i + ')">' + st.name + '</button>'; });
@@ -16082,7 +16109,7 @@ function hv(m,dt,d){
         renderModal(); return;
       }
       const act = el.dataset.act; if (!act) return;
-      if (act === 'toggleGmm') { GMM.on = !GMM.on; GMM.save(); syncModeBtn(); if (!gmmOn()) cancelVillageRaid(); if (P) recalc(); addChat('【GM Mode】' + (GMM.on ? '已啟動（傷×' + GMM.dmg + ' 速×' + Number(GMM.spd).toFixed(1) + ' 掉×' + GMM.dr + ' 殺×' + GMM.km + ' 金×' + GMM.gm + '）' : '已關閉並恢復正常數值'), 'sys'); renderModal(); return; }
+      if (act === 'toggleGmm') { GMM.on = !GMM.on; GMM.save(); syncModeBtn(); if (!gmmOn() && !(villageRaid && villageRaid.fromEvent)) cancelVillageRaid(); if (P) recalc(); addChat('【GM Mode】' + (GMM.on ? '已啟動（傷×' + GMM.dmg + ' 速×' + Number(GMM.spd).toFixed(1) + ' 掉×' + GMM.dr + ' 殺×' + GMM.km + ' 金×' + GMM.gm + '）' : '已關閉並恢復正常數值'), 'sys'); renderModal(); return; }
       else if (act === 'resetGmm') { GMM.reset(); syncModeBtn(); if (P) recalc(); addChat('【GM Mode】已恢復預設數值（傷×' + GMM.dmg + ' 速×' + Number(GMM.spd).toFixed(1) + ' 掉×' + GMM.dr + ' 殺×' + GMM.km + ' 金×' + GMM.gm + '）', 'sys'); renderModal(); return; }
       else if (act === 'gold') { addItem(40308, +el.dataset.v); invDirty = true; saveSave(); addChat('【GM】金幣 +' + Number(el.dataset.v).toLocaleString(), 'loot'); }
       else if (act === 'goldZero') { const c = countItem(40308); if (c > 0) takeItem(40308, c); invDirty = true; saveSave(); addChat('【GM】金幣已歸零', 'sys'); }
@@ -16189,7 +16216,7 @@ function hv(m,dt,d){
     b.onclick = () => { if (Date.now() < _suppressBarClickUntil) return; if (bd.classList.contains('on')) closeGmModal(); else openGmModal(); };
     bm.onclick = () => {
       if (Date.now() < _suppressBarClickUntil) return;
-      GMM.on = !GMM.on; GMM.save(); syncModeBtn(); if (!gmmOn()) cancelVillageRaid(); if (P) recalc();
+      GMM.on = !GMM.on; GMM.save(); syncModeBtn(); if (!gmmOn() && !(villageRaid && villageRaid.fromEvent)) cancelVillageRaid(); if (P) recalc();
       addChat('【GM Mode】' + (GMM.on ? '已啟動（傷×' + GMM.dmg + ' 速×' + Number(GMM.spd).toFixed(1) + ' 掉×' + GMM.dr + ' 殺×' + GMM.km + ' 金×' + GMM.gm + '）' : '已關閉並恢復正常數值'), 'sys');
       if (bd.classList.contains('on') && activeTab === 'gmm') renderModal();
     };
