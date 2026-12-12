@@ -2730,9 +2730,21 @@
   const TWFSN={cage:['蛛網牢籠','蛛網正在收攏！從綠色缺口鑽出去'],beams:['幻象光線','光線會繞著轉，跟著轉動的方向走，別被掃到'],lanes:['蝙蝠風暴','蝙蝠群橫掃過來！站到綠色缺口的高度'],tiles:['屍毒爆發','地板會輪流爆開，站到沒有變色的格子'],dash:['獵殺衝刺','紅色直線是牠的衝刺路線，快離開'],sand:['詛咒流沙','一排一排的流沙會輪流塌陷，站到沒有變色的那排'],halves:['冰火交界','變色的那半邊會爆炸，跨過白線到另一邊'],rings:['劍氣震波','一圈一圈的劍氣擴散出來，從綠色缺口穿過去'],sanct:['靈魂風暴','只有白色光圈裡安全，光圈會移動，跟著它走'],mark:['死神印記','倒數結束前踩完 3 個白色靈魂光點，印記才會解除']};
   const twfd=(ax,ay,bx,by)=>Math.hypot(ax-bx,(ay-by)*2);
   const twAng=a=>{a%=6.2832;if(a>3.1416)a-=6.2832;if(a<-3.1416)a+=6.2832;return a;};
-  function twHit(pct,o){const F=TWFS;if(!F)return false;o=o||{};if(time<(F.hitAt||0))return false;F.hitAt=time+(o.cd==null?0.8:o.cd);
-    if(RCH.fogward>0){RCH.fogward--;pop(P.x,P.y-90,'避雷卡擋下了！','#8fd0ff',1.5);try{rcHud();}catch(e){}return false;}
-    _src=F.nm;F.nh=(F.nh||0)+1;window.__twHits=(window.__twHits||0)+1;hurtPlayer(P.maxhp*pct*(1-_stv('fsRes')),1);pop(P.x,P.y-90,'被擊中！','#ff5050',1.0);return true;}
+  function twHit(pct, o, tgt) {
+    const F = TWFS; if (!F) return false; o = o || {};
+    const T = tgt || P; if (!T) return false;
+    const hm = F.hitMap || (F.hitMap = new Map());
+    if (time < (hm.get(T) || 0)) return false;
+    hm.set(T, time + (o.cd == null ? 0.8 : o.cd));
+    if (T === P) {
+      if (RCH.fogward > 0) { RCH.fogward--; pop(P.x, P.y - 90, '避雷卡擋下了！', '#8fd0ff', 1.5); try { rcHud(); } catch (e) {} return false; }
+      F.nh = (F.nh || 0) + 1; window.__twHits = (window.__twHits || 0) + 1;
+    }
+    _src = F.nm;
+    hitActor(T, T.maxhp * pct * (1 - ((T.st && T.st.fsRes) || 0)), 1);
+    pop(T.x, T.y - 90, '被擊中！', '#ff5050', 1.0);
+    return true;
+  }
   function twBossTick(dt){
     const m=boss;
     if(!m||m.dead||!m.def||!TWBOSS[m.def.id]){TWFS=null;return;}
@@ -2768,57 +2780,64 @@
     const F=TWFS,m=F.m,k=F.k;F.t+=dt;
     if(k==='cage'){
       if(F.t<0.9)return;F.r=Math.max(60,440-(F.t-0.9)*72);
-      const d=twfd(P.x,P.y,F.cx,F.cy);
-      if(!F.done&&(d>=F.r||F.r<=60)){F.done=F.t;const a=Math.atan2((P.y-F.cy)*2,P.x-F.cx),inGap=F.g.some(g=>Math.abs(twAng(a-g))<0.42);
-        if(!(inGap&&d>=F.r)){if(twHit(0.2,{cd:0}))eFreeze(1.6,'蛛網纏身');}}
+      const cHit=F.cHit||(F.cHit=new Set());
+      for(const T of aliveActors()){
+        if(cHit.has(T))continue;
+        const d=twfd(T.x,T.y,F.cx,F.cy);
+        if(d>=F.r||F.r<=60){cHit.add(T);const a=Math.atan2((T.y-F.cy)*2,T.x-F.cx),inGap=F.g.some(g=>Math.abs(twAng(a-g))<0.42);
+          if(!(inGap&&d>=F.r)){if(twHit(0.2,{cd:0},T))eFreeze(1.6,'蛛網纏身',T);}}
+      }
+      if(!F.done&&(F.r<=60||(P&&P.hp>0&&!P._vilDown&&twfd(P.x,P.y,F.cx,F.cy)>=F.r)))F.done=F.t;
       if(F.done&&F.t>F.done+0.6)twFsEnd();
       return;}
     if(k==='beams'){
       if(F.t>=2){if(!F.fl&&F.t>=6){F.fl=1;F.w=-F.w;}
         if(!(F.fl&&F.t<6.6))F.a+=F.w*dt;
-        const dx=P.x-F.x,dy=(P.y-F.y)*2;
-        if(Math.hypot(dx,dy)>46)for(let i=0;i<F.n;i++){const a=F.a+i*6.2832/F.n,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);if(u>0&&u<1500&&Math.abs(v)<30){twHit(0.16);break;}}}
+        for(const T of aliveActors()){
+          const dx=T.x-F.x,dy=(T.y-F.y)*2;
+          if(Math.hypot(dx,dy)>46)for(let i=0;i<F.n;i++){const a=F.a+i*6.2832/F.n,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);if(u>0&&u<1500&&Math.abs(v)<30){twHit(0.16,null,T);break;}}}}
       if(F.t>=10.5)twFsEnd();return;}
     if(k==='lanes'){
-      F.sp-=dt;if(F.n<6&&F.sp<=0){F.sp=1.45;const s=(F.n%2)?1:-1,g1=P.y-240+Math.random()*200,g2=g1+210+Math.random()*120;F.W.push({x:P.x+s*780,x0:P.x+s*780,vx:-s*400,g:[g1,g2]});F.n++;}
-      for(const w of F.W){const px=w.x;w.x+=w.vx*dt;if((px-P.x)*(w.x-P.x)<=0&&!w.hit){w.hit=1;if(!w.g.some(g=>Math.abs(P.y-g)<62)){if(twHit(0.18,{cd:0.2})&&m&&!m.dead)m.hp=Math.min(m.maxhp,m.hp+m.maxhp*0.015);}}}
+      F.sp-=dt;if(F.n<6&&F.sp<=0){F.sp=1.45;const s=(F.n%2)?1:-1,g1=P.y-240+Math.random()*200,g2=g1+210+Math.random()*120;F.W.push({x:P.x+s*780,x0:P.x+s*780,vx:-s*400,g:[g1,g2],hits:new Set()});F.n++;}
+      for(const w of F.W){const px=w.x;w.x+=w.vx*dt;const hits=w.hits||(w.hits=new Set());
+        for(const T of aliveActors()){if(hits.has(T))continue;if((px-T.x)*(w.x-T.x)<=0){hits.add(T);if(!w.g.some(g=>Math.abs(T.y-g)<62)){if(twHit(0.18,{cd:0.2},T)&&!w._healed&&m&&!m.dead){w._healed=1;m.hp=Math.min(m.maxhp,m.hp+m.maxhp*0.015);}}}}}
       F.W=F.W.filter(w=>Math.abs(w.x-w.x0)<1700);
       if(F.n>=6&&!F.W.length)twFsEnd();return;}
     if(k==='tiles'||k==='sand'){
       F.pt+=dt;
       if(F.ph===0&&F.pt>=1.5){F.ph=1;F.pt=0;try{SND.play(128,0.8,0);}catch(e){}
-        if(twTileOn(F,P.x,P.y)){if(twHit(0.2,{cd:0})&&k==='sand'){P.curseT=Math.max(P.curseT||0,2);}}
+        for(const T of aliveActors()){if(twTileOn(F,T.x,T.y)){if(twHit(0.2,{cd:0},T)&&k==='sand'){T.curseT=Math.max(T.curseT||0,2);}}}
         const cx=Math.floor((P.x-F.x)/200),cy=Math.floor((P.y-F.y)/100);let n=0;for(let j=-3;j<=3&&n<14;j++)for(let i=-3;i<=3&&n<14;i++){const x=F.x+(cx+i+0.5)*200,y=F.y+(cy+j+0.5)*100;if(twTileOn(F,x,y)&&Math.random()<0.5){spawnFx(1990,x,y);n++;}}}
       else if(F.ph===1&&F.pt>=0.4){F.ph=0;F.pt=0;F.rd++;F.p^=1;if(F.rd>=4)twFsEnd();}
       return;}
     if(k==='dash'){
       F.pt-=dt;m.cd=Math.max(m.cd||0,0.5);
-      if(F.ph==='wait'&&F.pt<=0){if(F.i>=6){twFsEnd();return;}F.i++;const dx=P.x-m.x,dy=P.y-m.y,d=Math.hypot(dx,dy)||1;F.ax=m.x;F.ay=m.y;F.ux=dx/d;F.uy=dy/d;F.L=Math.max(520,d+260);F.ph='aim';F.pt=0.65;}
-      else if(F.ph==='aim'&&F.pt<=0){const px=P.x-F.ax,py=P.y-F.ay,u=px*F.ux+py*F.uy,v=Math.abs(-px*F.uy+py*F.ux);if(u>-20&&u<F.L+20&&v<34)twHit(0.2,{cd:0});F.ph='go';F.pt=0.22;try{SND.mon(m,'attack');}catch(e){}}
+      if(F.ph==='wait'&&F.pt<=0){if(F.i>=6){twFsEnd();return;}F.i++;const tg=(P&&P.hp>0&&!P._vilDown)?P:(aliveActors()[0]||P),dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;F.ax=m.x;F.ay=m.y;F.ux=dx/d;F.uy=dy/d;F.L=Math.max(520,d+260);F.ph='aim';F.pt=0.65;}
+      else if(F.ph==='aim'&&F.pt<=0){for(const T of aliveActors()){const px=T.x-F.ax,py=T.y-F.ay,u=px*F.ux+py*F.uy,v=Math.abs(-px*F.uy+py*F.ux);if(u>-20&&u<F.L+20&&v<34)twHit(0.2,{cd:0},T);}F.ph='go';F.pt=0.22;try{SND.mon(m,'attack');}catch(e){}}
       else if(F.ph==='go'){const kk=Math.min(1,1-F.pt/0.22),x=F.ax+F.ux*F.L*kk,y=F.ay+F.uy*F.L*kk;if(walkable(x,y)){m.x=x;m.y=y;}m.state='walk';if(F.pt<=0){F.ph='wait';F.pt=0.28;}}
       return;}
     if(k==='halves'){
       F.pt+=dt;
       if(F.ph===0&&F.pt>=1.7){F.ph=1;F.pt=0;try{SND.play(F.ice?1281:129,0.9,0);}catch(e){}
-        const s=(P.x-F.hx)*Math.cos(F.ha)+(P.y-F.hy)*2*Math.sin(F.ha);
-        if(s<0){if(F.ice){if(twHit(0.12,{cd:0}))eFreeze(1.2,'冰凍');}else twHit(0.22,{cd:0});}}
+        for(const T of aliveActors()){const s=(T.x-F.hx)*Math.cos(F.ha)+(T.y-F.hy)*2*Math.sin(F.ha);
+          if(s<0){if(F.ice){if(twHit(0.12,{cd:0},T))eFreeze(1.2,'冰凍',T);}else twHit(0.22,{cd:0},T);}}}
       else if(F.ph===1&&F.pt>=0.45){F.ph=0;F.pt=0;F.rd++;if(F.rd>=4){twFsEnd();return;}twHalfNew(F);}
       return;}
     if(k==='rings'){
       F.sp-=dt;if(F.n<5&&F.sp<=0){F.sp=1.25;const a=Math.atan2((P.y-F.y)*2,P.x-F.x)+(Math.random()<0.5?1:-1)*(0.9+Math.random()*1.3);F.R.push({r:0,g:a});F.n++;try{SND.play(128,0.6,0);}catch(e){}}
-      const d=twfd(P.x,P.y,F.x,F.y),pa=Math.atan2((P.y-F.y)*2,P.x-F.x);
-      for(const r of F.R){const r0=r.r;r.r+=250*dt;if(r0<d&&r.r>=d&&Math.abs(twAng(pa-r.g))>0.5)twHit(0.22,{cd:0.2});}
+      for(const r of F.R){const r0=r.r;r.r+=250*dt;
+        for(const T of aliveActors()){const d=twfd(T.x,T.y,F.x,F.y),pa=Math.atan2((T.y-F.y)*2,T.x-F.x);if(r0<d&&r.r>=d&&Math.abs(twAng(pa-r.g))>0.5)twHit(0.22,{cd:0.2},T);}}
       F.R=F.R.filter(r=>r.r<1500);
       if(F.n>=5&&!F.R.length)twFsEnd();return;}
     if(k==='sanct'){
       if(F.t>=2.2){F.h+=(Math.random()*2-1)*1.6*dt;let nx=F.sx+Math.cos(F.h)*92*dt,ny=F.sy+Math.sin(F.h)*46*dt;if(!walkable(nx,ny)||!rzInside(nx,ny,60)){F.h+=1.9;nx=F.sx;ny=F.sy;}F.sx=nx;F.sy=ny;
-        F.tk-=dt;if(F.tk<=0){F.tk=0.5;if(twfd(P.x,P.y,F.sx,F.sy)>F.sr)twHit(0.08,{cd:0});}}
+        F.tk-=dt;if(F.tk<=0){F.tk=0.5;for(const T of aliveActors())if(twfd(T.x,T.y,F.sx,F.sy)>F.sr)twHit(0.08,{cd:0},T);}}
       if(F.t>=10.2)twFsEnd();return;}
     if(k==='mark'){
       F.T-=dt;let left=0;for(const l of F.L){if(!l.got&&twfd(P.x,P.y,l.x,l.y)<52){l.got=true;pop(P.x,P.y-90,'淨化 '+F.L.filter(q=>q.got).length+'/3','#bfe9ff',1.0);try{SND.play(517,0.7,0);}catch(e){}}if(!l.got)left++;}
       F.sh-=dt;if(F.sh<=0&&m&&!m.dead){F.sh=1.6;const a=orLead(m,360);eprojs.push({bs:true,nm:m.def.name+'（首領）的鎌刀劍氣斬',x:m.x,y:m.y-24,vx:Math.cos(a)*360,vy:Math.sin(a)*360,rg:{gfx:3396,oy:0,ox:0,hit:3397},m,hr:20,dmg:m.dmg,age:0,life:2.8,home:0,homeT:0});}
       if(!left){twFsEnd();return;}
-      if(F.T<=0){twHit(0.6,{cd:0});twFsEnd();}
+      if(F.T<=0){for(const T of aliveActors())twHit(0.6,{cd:0},T);twFsEnd();}
       return;}
     twFsEnd();
   }
@@ -3039,10 +3058,11 @@
       return true;
     }
     if (m.abr) {
-      if (m.bds === 1) { m.state = 'walk'; m.dir = dirFromVec(m.bdx, m.bdy); m.bdt -= dt; if (m.bdt <= 0) { m.bds = 2; m.bdt = m.bdL / AD_BSP; m.bdh = 0; } return true; }
+      if (m.bds === 1) { m.state = 'walk'; m.dir = dirFromVec(m.bdx, m.bdy); m.bdt -= dt; if (m.bdt <= 0) { m.bds = 2; m.bdt = m.bdL / AD_BSP; m.bdh = 0; m._bdHits = new Set(); } return true; }
       if (m.bds === 2) {
         m.state = 'walk'; m.dir = dirFromVec(m.bdx, m.bdy); m.bdt -= dt; const s = AD_BSP * dt, ox = m.x, oy = m.y; tryMove(m, m.bdx * s, m.bdy * s);
-        if (!m.bdh && Math.hypot(P.x - m.x, P.y - m.y) < 40) { m.bdh = 1; _src = m.def.name + '的衝撞'; hurtPlayer(m.dmg * 1.8); }
+        const bdh = m._bdHits || (m._bdHits = new Set());
+        for (const T of aliveActors()) if (!bdh.has(T) && Math.hypot(T.x - m.x, T.y - m.y) < 40) { bdh.add(T); m.bdh = 1; _src = m.def.name + '的衝撞'; hitActor(T, m.dmg * 1.8); }
         if (m.bdt <= 0 || Math.abs(m.x - ox) + Math.abs(m.y - oy) < s * 0.2) { m.bds = 0; m.bcd = rnd(4, 7); m.cd = 0.5; } return true;
       }
       m.bcd -= dt;
@@ -3279,7 +3299,7 @@
     return L;
   }
   function eDot(k, t, pct, nm) { const E = P.ed || (P.ed = {}); const o = E[k] || (E[k] = { t: 0, acc: 0 }); o.t = Math.max(o.t, t); o.d = pct; o.nm = nm; }
-  function eFreeze(t, nm) { if (P.frzT > 0 && P.frzT > t) return; P.frzT = t; P.frzN = nm; pop(P.x, P.y - 70, nm.slice(0, 2), '#ffe27a', 0.9); }
+  function eFreeze(t, nm, tgt) { const T = tgt || P; if (!T || (T.frzT > 0 && T.frzT > t)) return; T.frzT = t; T.frzN = nm; pop(T.x, T.y - 70, nm.slice(0, 2), '#ffe27a', 0.9); }
   function eTick(dt) {
     const E = P.ed; if (!E) return;
     for (const k of ['psn', 'brn', 'plg']) { const o = E[k]; if (!o || !(o.t > 0)) continue; o.t -= dt; o.acc += dt; if (o.acc >= 1) { o.acc -= 1; const d = P.maxhp * o.d * (1 - ((P && P.st && P.st.dbRes) || 0)) * (typeof dePsnK === 'function' ? dePsnK() : 1); P.hp -= d; lastHit = { n: o.nm, d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), k === 'psn' ? '#8fdc4a' : k === 'brn' ? '#ff9a4a' : '#b6c94a', 0.7); } }
@@ -3552,10 +3572,13 @@
     F.t += dt; F.fl = Math.max(0, F.fl - dt * 5);
     for (let i = F.B.length - 1; i >= 0; i--) { F.B[i].t += dt; if (F.B[i].t > 0.22) F.B.splice(i, 1); }
     if (F.t >= F.warn) {
-      if (!F.hit && !orFogSafe(F, P.x, P.y)) {
+      if (!F.hit) {
         F.hit = true;
-        if (RCH.fogward > 0) { RCH.fogward--; pop(P.x, P.y - 90, '避雷卡擋下了！', '#8fd0ff', 1.5); rcHud(); }
-        else { _src = F.nm; hurtPlayer(P.maxhp * F.pct * (1 - ((P && P.st && P.st.fsRes) || 0)), 1); pop(P.x, P.y - 90, '被擊中！', '#ff5050', 1.2); }
+        for (const T of aliveActors()) {
+          if (orFogSafe(F, T.x, T.y)) continue;
+          if (T === P && RCH.fogward > 0) { RCH.fogward--; pop(P.x, P.y - 90, '避雷卡擋下了！', '#8fd0ff', 1.5); rcHud(); continue; }
+          _src = F.nm; hitActor(T, T.maxhp * F.pct * (1 - ((T.st && T.st.fsRes) || 0)), 1); pop(T.x, T.y - 90, '被擊中！', '#ff5050', 1.2);
+        }
       }
       F.fxT -= dt;
       while (F.fxT <= 0) {
