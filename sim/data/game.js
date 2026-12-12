@@ -4158,7 +4158,7 @@ function hv(m,dt,d){
     PHASEQ.length = 0; LINGER.length = 0; try { rcReset(0); } catch (e) { } if (typeof orFogReset === 'function') orFogReset(); if (typeof TW !== 'undefined') { TW = null; TWFS = null; } if (window.loadAnta && STAGES[i].mapId >= 35 && STAGES[i].mapId <= 37) loadAnta();
     _evMinSeen = -1; _evBossN = 0; P3 = false; stageIdx = i; stageT = 0; boss = null; bossSpawned = false; spawnAcc = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; HZ = []; window.__wallz = 0; campT = 0; movT = 0;
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; fiss = []; sarrows = []; fxs = [];
-    const ST = STAGES[i]; if (ST.hpb && HPL.length) ST.boss = HPL[Math.floor(Math.random() * HPL.length)]; setMap(ST.mapId); inBattle = false; battleT = 0; SND.music(mapMusic(ST.mapId));
+    const ST = STAGES[i]; if (ST.hpb && HPL.length) ST.boss = HPL[Math.floor(Math.random() * HPL.length)]; setMap(ST.mapId); if (ST.boss && ST.boss.gfx && typeof scnPortImg === 'function') scnPortImg(ST.boss.gfx); inBattle = false; battleT = 0; SND.music(mapMusic(ST.mapId));
     const mi = window.MAPS && MAPS[ST.mapId];
     const sp = stageSpawn(ST, mi);
     if (ST.mapId >= 30 && ST.mapId <= 37 && !inDiamond(sp.x, sp.y)) {   // 出生點在範圍外：改站到範圍中間最近的可走地方
@@ -6069,7 +6069,7 @@ function hv(m,dt,d){
         let x = W0 / 2 - F[0] * w, y = cy - bh0 * 0.12 - F[1] * h; x = Math.min(0, Math.max(W0 - w, x)); y = Math.min(cy - bh0 * 0.65 - Math.abs(sk), Math.max(cy + bh0 * 0.65 + Math.abs(sk) - h, y)); x += (1 - slam) * W0 * 0.8 * dir - drift * W0 * 0.035 * dir;
         g.globalAlpha = 0.4; g.drawImage(im, x, y, w, h); artFx(g, im, W0 * ((S.ban && S.ban.width && !pt) ? 0.69 : 0.5), cy, Math.min(bh0, W0) * 0.985, it, dir, c, c2, S.seed, lite, W0, H0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3; g.fillStyle = '#000'; g.fillRect(0, cy + bh0 * 0.2, W0, bh0);
       }
-      const pic = S.pic; if (pic && pic.width) {
+      const pic = scnRdy(S.pic); if (pic) {
         const ph = bh0 * 0.62 * punch, pw = ph * pic.width / pic.height, px = W0 / 2 - pw / 2 + (1 - slam) * W0 * 0.7 * dir, py = cy - bh0 * 0.1 - ph / 2;
         g.globalAlpha = 1; if (!lite) { g.shadowColor = c; g.shadowBlur = 40; } g.fillStyle = '#000'; g.fillRect(px, py, pw, ph); g.shadowBlur = 0; g.drawImage(pic, px, py, pw, ph); g.strokeStyle = c2; g.lineWidth = Math.max(2, H0 * 0.004); g.strokeRect(px, py, pw, ph);
       }
@@ -6120,7 +6120,20 @@ function hv(m,dt,d){
   const SCNHAS = { win: { royal_m: 1, royal_f: 1, knight_m: 1, knight_f: 1, elf_m: 1, elf_f: 1, mage_m: 1, mage_f: 1, darkelf_m: 1, darkelf_f: 1, dk_m: 1, dk_f: 1, ill_m: 1, ill_f: 1 }, tw: { 10: 1, 20: 1, 30: 1, 40: 1, 50: 1, 60: 1, 70: 1, 80: 1, 90: 1, 100: 1 } };
   function scnImg(n) { try { SCN.ic = SCN.ic || {}; let im = SCN.ic[n]; if (!im) { im = SCN.ic[n] = new Image(); im.src = 'assets/fx2/' + n + '.webp'; } return im; } catch (e) { return null; } }
   function scnRdy(im) { return im && im.complete && im.naturalWidth > 0 ? im : null; }
-  function scnPre() { try { if (!pubOn()) return; const k = ultCk() + '_' + ulcSex(); if (SCN.pk === k) return; SCN.pk = k; for (let i = 1; i <= 3; i++) { scnImg('scn_boss_' + i); scnImg('scn_awk_' + i); } if (SCNHAS.win[k]) scnImg('scn_win_' + k); } catch (e) { } }
+  function scnPortImg(gf) {
+    try {
+      if (!gf) return null;
+      SCN.pc = SCN.pc || {};
+      let pic = SCN.pc[gf];
+      if (!pic) {
+        pic = SCN.pc[gf] = new Image();
+        pic.onerror = () => { if (!pic._gh && typeof GH_ASSETS !== 'undefined') { pic._gh = 1; pic.src = GH_ASSETS + 'portrait/' + gf + '.png'; } };
+        pic.src = 'assets/portrait/' + gf + '.png';
+      }
+      return pic;
+    } catch (e) { return null; }
+  }
+  function scnPre() { try { if (!pubOn()) return; const st = STAGES[stageIdx]; if (st && st.boss && st.boss.gfx) scnPortImg(st.boss.gfx); const k = ultCk() + '_' + ulcSex(); if (SCN.pk === k) return; SCN.pk = k; for (let i = 1; i <= 3; i++) { scnImg('scn_boss_' + i); scnImg('scn_awk_' + i); } if (SCNHAS.win[k]) scnImg('scn_win_' + k); } catch (e) { } }
   function scnBossBg(def) { try { const n = String(def.name || ''); let k = 1; if (/龍|安塔瑞斯|法利昂|巴拉卡斯|林德拜爾/.test(n)) k = 3; else { const st = STAGES[stageIdx]; if (st && (st.last || st.tw)) k = 2; } return scnRdy(scnImg('scn_boss_' + k)); } catch (e) { return null; } }
   function scnTower(n) { try { if (!pubOn() || !SCNHAS.tw[n]) return; const im = scnImg('scn_tw_' + n); scnPush({ k: 'tw', live: 1, frz: 1, dur: 2.0, card: im, c: '#ffd24a', c2: '#fff3b0', seed: n }); } catch (e) { } }
   function scnArt() { try { const ck = ultCk(); if (!ULT.C[ck]) return null; const ic = ulcGet(ck); return ic.im ? { im: ic.im, F: ULC.F[ic.k], dir: ic.sx === 'f' ? -1 : 1, D: ULT.C[ck] } : { im: null, dir: 1, D: ULT.C[ck] }; } catch (e) { return null; } }
@@ -6132,7 +6145,7 @@ function hv(m,dt,d){
   }
   function scnBoss(def, test) {
     try {
-      if (!pubOn()) return; if (!def || (!test && (!running || village))) return; let pic = null; try { const gf = def.gfx; if (gf && PORTRAIT_SET.has(gf)) { SCN.pc = SCN.pc || {}; pic = SCN.pc[gf]; if (!pic) { pic = SCN.pc[gf] = new Image(); pic.src = 'assets/portrait/' + gf + '.png'; } } } catch (e) { }
+      if (!pubOn()) return; if (!def || (!test && (!running || village))) return; const pic = scnPortImg(def.gfx);
       scnPush({ k: 'boss', live: !test, frz: 1, dur: 1.7, bg: scnBossBg(def), pic, dir: -1, c: '#ff3a2a', c2: '#ffb347', title: String(def.name || '首領'), sub: '首 領 降 臨', seed: (def.id || 7) % 97 });
     } catch (e) { }
   }
