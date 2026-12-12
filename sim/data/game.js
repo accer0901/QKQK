@@ -981,7 +981,7 @@
     { id: 'cast', name: '施法速度', desc: '所有魔法的施放間隔縮短 15%', max: 8, fx: p => { p.castMul *= 1.15; } },
     { id: 'speed', name: '疾風步', desc: (r, p) => actCk(p) === 'knight' ? '移動速度 +10%、攻擊速度 +15%' : actCk(p) === 'elf' ? '移動速度 +10%、攻擊速度 +18%' : '移動速度 +10%', max: 5, fx: p => { const ck = actCk(p); p.baseSpeed *= 1.10; if (ck === 'knight') p.rate *= 1.15; if (ck === 'elf') p.rate *= 1.18; } },
     { id: 'hp', name: '強健體魄', desc: '最大生命 +30，並回復 30', max: 8, fx: p => { p.baseHp += 30; recalcActor(p); const b4 = p.hp; p.hp = Math.min(p.maxhp, p.hp + 30); bstatHp(p, b4); } },
-    { id: 'magnet', name: '拾取範圍', desc: '經驗寶石與金幣吸取範圍 +45%', max: 5, fx: p => { p.magnet *= 1.45; } },
+    { id: 'magnet', name: '拾取範圍', desc: r => r >= 5 ? '【滿級覺醒】啟動「全圖全吸」：經驗球、金幣、裝備、寶箱全場自動吸來' : '經驗寶石與金幣吸取範圍 +45%（Lv.5 啟動全圖全吸）', max: 5, fx: p => { p.magnet *= 1.45; } },
     { id: 'range', name: '遠射', desc: '射程 +18%', max: 5, fx: p => { p.range *= 1.18; } },
     { id: 'orb', name: '強化補血球', desc: (r, p) => actCk(p) === 'knight' ? '吃一顆補血球回復 ' + ORB_K[Math.min(3, r) - 1] + ' 點生命（最高 3 級：20／30／50）' : '吃一顆補血球回復 ' + (5 + r) + ' 點生命（每級 +1，最高 15）', get max() { return window.__ck === 'knight' ? 3 : 10; }, fx: p => { } },
   ];
@@ -4245,7 +4245,8 @@ function hv(m,dt,d){
     return true;
   }
   function rstat() { return runStats[stageIdx] || (runStats[stageIdx] = { k: 0, gold: 0, pot: 0, scr: 0, spi: 0, eq: 0, boss: 0 }); }
-  const magnetR = () => (gmmOn() && GMM.vac) ? 99999 : P.magnet * PL.magnetMul() * TM.magnet * (1 + ((P.st && P.st.fxMag) || 0));
+  const vacAllOn = () => (gmmOn() && GMM.vac) || !!(P && P.ups && (P.ups.magnet | 0) >= 5);   // 單機完整版特別調整：拾取範圍 Lv.5 啟動等同 GM 的全圖全吸
+  const magnetR = () => vacAllOn() ? 99999 : P.magnet * PL.magnetMul() * TM.magnet * (1 + ((P.st && P.st.fxMag) || 0));
   const pickR = () => 40 * Math.max(1, magnetR() / 60);   // 拾取範圍：跟經驗寶石的吸取範圍一起變大
   const isEquipG = g => { const d = ITEMS[g.id]; return !!d && (d.kind === 'weapon' || d.kind === 'armor'); };   // 裝備類掉落物：不吸附，要走過去才撿
   let _gmT = 0;
@@ -4274,7 +4275,7 @@ function hv(m,dt,d){
       if (g.fake && g.t > 45) { g.dead = true; continue; }
       if (!g.keep && g.t > (g.heal ? 40 : 240)) { g.dead = true; continue; }   // 地上的東西放太久會消失（首領掉落除外）
       const dx = P.x - g.x, dy = (P.y - 6) - g.y, d = Math.hypot(dx, dy);
-      const vacAll = gmmOn() && GMM.vac && !g.heal && !(g.hold > 0);
+      const vacAll = vacAllOn() && !g.heal && !(g.hold > 0);
       if (vacAll || (g.id === 40308 && !g.heal && !(g.hold > 0) && g.t > 0.12 && (g.pull || d < magnetR()))) { g.pull = true; const sp = vacAll ? 2200 : (260 + Math.max(0, 300 - d)), st = Math.min(d, sp * dt); g.x += dx / (d || 1) * st; g.y += dy / (d || 1) * st; }   // 只有金幣會自動吸；裝備／藥水等需走過去撿；GM全吸則吸回全部物品
       if (d < (g.heal ? 40 : 36) && !(g.hold > 0)) { if (g.heal) { g.dead = true; const ha = (window.__ck === 'knight' && P.ups.orb > 0) ? ORB_K[Math.min(3, P.ups.orb) - 1] : g.heal + (P.ups.orb || 0); for (const T of aliveActors()) { const b4 = T.hp; T.hp = Math.min(T.maxhp, T.hp + ha + (T.isAlly ? 10 : 0)); bstatHp(T, b4); spawnFx(FXMETA[744] ? 744 : 2244, T.x, T.y, T === P); pop(T.x, T.y - 60, '+' + Math.max(1, Math.round(T.hp - b4)), '#7dff9a', 1.0); } SND.play(109, 0.9, 60); } else if (pickGround(g)) { g.dead = true; if (CHEST_NAME[g.id]) { chestFlash(g.x, g.y, g.id); CHESTQ.push({ id: g.id, x: g.x, y: g.y }); chestQueueTick(); } } }
     }   // 寶箱：碰到就撿起並直接開（在箱子的位置噴出道具）
@@ -4357,7 +4358,7 @@ function hv(m,dt,d){
       }
     }   // 首領依難度 bossrw 倍率掉首領寶箱；特殊寶箱吃 rare 倍率；惡夢傲慢首領依樓層掉落傳奇武器
     else if (m.elite && Math.random() < 0.008 * _rk * (m.eAff ? m.eAff.length : 1)) giveLoot('', 41244, 1, m, '#5aa9ff');                              // 菁英怪掉稀有寶箱（吃 rare 倍率）
-    else if (Math.random() < 0.005 * _dk) giveLoot('', 40737, 1, m, '#ffffff');                                       // 普通怪 0.5% 掉普通寶箱（吃 drop 倍率）
+    else if (Math.random() < 0.05 * _dk) giveLoot('', 40737, 1, m, '#ffffff');                                       // 單機完整版特別調整：普通怪基礎 5% 掉普通寶箱（原 0.5%，吃 drop 倍率）
     if (PANA_BOSS_CH > 0 && m.boss && Math.random() < Math.min(0.95, PANA_BOSS_CH * _rk)) { const pid = Object.keys(PANA)[rndi(0, 5)]; if (!NO_DROP.has(+pid)) giveLoot(ITEMS[pid].name, +pid, 1, m, '#9fd8ff'); }   // 萬能藥（已依官網設 PANA_BOSS_CH=0 並列入 NO_DROP 停掉）
     if (!NO_DROP.has(84072) && (m.boss || m.elite) && Math.random() < Math.min(0.95, (m.boss ? 0.25 * _rk : 0.04 * _dk))) { giveLoot('純白的萬能藥', 84072, 1, m, '#e8f4ff'); }   // 純白的萬能藥（已依官網列入 NO_DROP 停掉）
     if (DOLL_ON && m.boss && Math.random() < Math.min(1, 0.7 * _bk)) { const n = Math.max(1, Math.round(rndi(1, 2) * Math.max(1, _bk * 0.5))); dollTok += n; if (RUNON) RUNREP.dt += n; saveVill(); addChat('獲得 魔法娃娃召喚符 ×' + n, 'loot'); lootLog.push({ text: '魔法娃娃召喚符 ×' + n, t: 0 }); }
@@ -5390,7 +5391,7 @@ function hv(m,dt,d){
     // 寶石
     for (const g of gems) {
       const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-      if (gmmOn() && GMM.vac) { g.x = P.x; g.y = P.y; g.dead = true; giveXp(g.v); continue; }
+      if (vacAllOn()) { g.x = P.x; g.y = P.y; g.dead = true; giveXp(g.v); continue; }
       if (d < magnetR() || g.pull) { g.pull = true; const s = 260 + Math.max(0, 300 - d); g.x += dx / (d || 1) * s * dt; g.y += dy / (d || 1) * s * dt; }
       if (d < 14) { g.dead = true; giveXp(g.v); }
     }
@@ -10496,7 +10497,7 @@ function hv(m,dt,d){
     // 基本強化（攻擊速度、移動速度、最大生命…）：全部列在右邊
     const UIC = { orb: 'u_orb', hp: 42, dmg: 'u_dmg', rate: 'u_rate', cast: 'u_cast', speed: 'u_speed', magnet: 'u_magnet', range: 'u_range' };
     const pc = (b, r) => Math.round((Math.pow(b, r) - 1) * 100);
-    const UCUM = { dmg: r => '箭矢傷害 +' + pc(1.25, r) + '%', rate: r => '射箭速度 +' + pc(1.18, r) + '%', cast: r => '所有魔法的施放間隔縮短 ' + Math.round((1 - 1 / Math.pow(1.15, r)) * 100) + '%', speed: r => '移動速度 +' + pc(1.10, r) + '%' + (window.__ck === 'knight' ? '、攻擊速度 +' + pc(1.15, r) + '%' : window.__ck === 'elf' ? '、攻擊速度 +' + pc(1.18, r) + '%' : ''), hp: r => '最大生命 +' + (30 * r), magnet: r => '經驗寶石吸取範圍 +' + pc(1.45, r) + '%', range: r => '射程 +' + pc(1.18, r) + '%' };
+    const UCUM = { dmg: r => '箭矢傷害 +' + pc(1.25, r) + '%', rate: r => '射箭速度 +' + pc(1.18, r) + '%', cast: r => '所有魔法的施放間隔縮短 ' + Math.round((1 - 1 / Math.pow(1.15, r)) * 100) + '%', speed: r => '移動速度 +' + pc(1.10, r) + '%' + (window.__ck === 'knight' ? '、攻擊速度 +' + pc(1.15, r) + '%' : window.__ck === 'elf' ? '、攻擊速度 +' + pc(1.18, r) + '%' : ''), hp: r => '最大生命 +' + (30 * r), magnet: r => r >= 5 ? '經驗寶石吸取範圍 +' + pc(1.45, r) + '%（Lv.5 已啟動全圖全吸：經驗球、金幣、裝備、寶箱全場自動吸來）' : '經驗寶石吸取範圍 +' + pc(1.45, r) + '%（Lv.5 啟動全圖全吸）', range: r => '射程 +' + pc(1.18, r) + '%' };
     for (const u of UP_POOL) { const r = P.ups[u.id] || 0; if (!r) continue; pas.push({ name: u.name, r, max: (u.id === 'speed' && window.__ck === 'elf') ? 8 : u.max, t: UCUM[u.id] ? UCUM[u.id](r) : u.desc(r), src: GH_ASSETS + 'spell/' + (NEWIC[u.id] || UIC[u.id]) + '.png', dk: '_atk', pk: 1 }); }
     { const r = P.ups.g_mpr || 0; if (r) pas.push({ name: LU.MPR.name, r, max: LU.MPR.max, t: LU.MPR.desc(r), src: GH_ASSETS + 'spell/c_mpr.png' }); }
     // 武器專屬強化：圖示用目前裝備的武器；沒裝對應武器時只顯示文字
@@ -13918,7 +13919,7 @@ function hv(m,dt,d){
   }
   function wxChestBonus(cid) {
     if (SRV()) return null;
-    const ch = cid === 40418 ? 0.25 : cid === 49099 ? 0.18 : cid === 41244 ? 0.08 : cid === 40737 ? 0.025 : 0;
+    const ch = cid === 40418 ? 0.25 : cid === 49099 ? 0.18 : cid === 41244 ? 0.08 : 0;   // 單機完整版特別調整：取消普通寶箱（40737）額外 2.5% 隨機非傳奇未鑑定武器（僅保留特殊 25%／首領 18%／稀有 8%）
     if (!ch || Math.random() >= ch) return null;
     const pool = [];
     for (const id in ITEMS) {
