@@ -6,7 +6,7 @@
   const hasMapZoomOpt = z => MAP_ZOOM_OPTS.some(o => o[1] === z);
   const DROP_MULT = 1, EQ_MULT = 1, GOLD_MULT = 1, ETC_MULT = 1, SCR_MULT = 1;   // 已取消作者掉寶砍率懲罰，全部改回 1（原廠真實機率）
   const GMM = (() => {
-    const def = { on: true, dmg: 1.5, spd: 1, dr: 0.04, km: 1, gm: 1, god: false, vac: false, autoLvl: false, godAtk: false, ultTest: false, coll: false };
+    const def = { on: true, dmg: 1.5, spd: 1, dr: 0.04, km: 1, gm: 1, god: false, vac: false, autoLvl: false, godAtk: false, ultTest: false, coll: false, allyAi: 3 };
     const s = Object.assign({}, def);
     try { localStorage.removeItem('l1s_gmm'); } catch (e) {}   // 不記憶 GM Mode 設定：每次重新進入頁面都回到預設值
     s.save = () => {};
@@ -7997,7 +7997,19 @@ function hv(m,dt,d){
     if (SRV() || village || !PARTY.length) return;
     for (const u of PARTY) partyLevelUpOne(u);
   }
-  function partyHazardVec(u, ranged, idx) {   // 大招／彈幕迴避向量：全員必閃地板預警、火風暴、地裂線、衝鋒與撲擊，以及首領／控場彈幕；遠程（含劍氣騎士）連一般彈幕也閃
+  const ALLY_AI_CFG = [
+    null,
+    { n: 'Lv.1 木頭掛機', desc: '幾乎不走位也不風箏，僅極慢機率性小閃首領重招', tick: 0.85, react: 0.35, line: 0, proj: 0, look: 0.25, margin: 0.45, spd: 0.85, kite: 0 },
+    { n: 'Lv.2 反應遲鈍', desc: '延遲近半秒才偶爾躲地板招與撲擊，不閃彈幕與地裂線、輕微拉打', tick: 0.48, react: 0.55, line: 0, proj: 0, look: 0.45, margin: 0.65, spd: 0.92, kite: 0.35 },
+    { n: 'Lv.3 普通玩家（預設）', desc: '約 260ms 反應，會躲範圍招與首領彈幕但偶爾貪刀吃招、適度走位', tick: 0.26, react: 0.72, line: 1, proj: 1, look: 0.70, margin: 0.80, spd: 0.98, kite: 0.65 },
+    { n: 'Lv.4 熟練老手', desc: '反應較快，九成機率閃避各類範圍招與遠程閃小怪彈幕、積極風箏', tick: 0.14, react: 0.90, line: 1, proj: 2, look: 0.88, margin: 0.92, spd: 1.05, kite: 0.85 },
+    { n: 'Lv.5 完美機器人', desc: '原版零延遲每幀運算，100% 閃招、彈幕預判與極限拉打', tick: 0, react: 1, line: 1, proj: 2, look: 1, margin: 1.0, spd: 1.12, kite: 1.0 }
+  ];
+  const allyAiLv = () => Math.max(1, Math.min(5, (GMM.allyAi | 0) || 3));
+  const allyAiCfg = () => ALLY_AI_CFG[allyAiLv()];
+  function partyHazardVec(u, ranged, idx, cfg) {   // 大招／彈幕迴避向量：依隊友 AI 等級決定反應寬度、彈幕預測與閃避範圍
+    cfg = cfg || allyAiCfg();
+    const mg = cfg.margin;
     let ax = 0, ay = 0, urgent = false;
     const addAway = (dx, dy, w) => {
       const L = Math.hypot(dx, dy);
@@ -8009,9 +8021,9 @@ function hv(m,dt,d){
     // 1. 地板範圍招式（落雷、落石、重擊、火牆、冰雪暴、實傷毒／紅霧／冰牆）
     for (const z of zones) {
       if (!z || (z.k !== 'bolt' && z.k !== 'quake' && z.k !== 'slam' && z.k !== 'fire' && !(z.pct > 0) && !(z.dmg > 0) && !z.slow && !z.wall)) continue;
-      const rx = (z.r || 50) + 28, ry = Math.max(16, rx * 0.5);
+      const rx = (z.r || 50) + 28 * mg, ry = Math.max(16, rx * 0.5);
       const dx = u.x - z.x, dy = u.y - z.y, nd = Math.hypot(dx / rx, dy / ry);
-      if (nd < 1.0) {
+      if (nd < (0.85 + 0.15 * mg)) {
         const w = (1.35 - nd) * ((z.k === 'bolt' || z.k === 'slam' || z.k === 'quake') ? 3.2 : 2.4);
         let vx = dx, vy = dy * 2;
         if (Math.hypot(vx, vy) < 4) { vx = P ? (P.x - u.x) : 0; vy = P ? (P.y - u.y) : 0; }
@@ -8019,63 +8031,72 @@ function hv(m,dt,d){
       }
     }
     // 2. 移動火風暴 HZ
-    if (typeof HZ !== 'undefined') {
+    if (typeof HZ !== 'undefined' && cfg.kite > 0) {
       for (const h of HZ) {
-        const hx = h.x + (h.vx || 0) * 0.2, hy = h.y + (h.vy || 0) * 0.2, hr = (h.r || 72) + 36;
+        const hx = h.x + (h.vx || 0) * 0.2 * cfg.look, hy = h.y + (h.vy || 0) * 0.2 * cfg.look, hr = (h.r || 72) + 36 * mg;
         const dx = u.x - hx, dy = u.y - hy, d = Math.hypot(dx, dy);
         if (d < hr) addAway(d >= 2 ? dx : -(h.vy || 0), d >= 2 ? dy : (h.vx || 1), 2.6 * (1.2 - d / hr));
       }
     }
     // 3. 地裂術／火龍捲／極道落雷直線噴發
-    for (const f of fiss) {
-      const fx = (f.wait > 0 && f.m && !f.m.dead) ? f.m.x : f.x, fy = (f.wait > 0 && f.m && !f.m.dead) ? f.m.y : f.y;
-      let ux = f.ux || 0, uy = f.uy || 0;
-      if (f.wait > 0 && f.m && !f.m.dead && P) { const a = Math.atan2(P.y - fy, P.x - fx); ux = Math.cos(a); uy = Math.sin(a); }
-      const l = f.line, sp = l ? l.sp : 40, ln = l ? l.L : 26, maxLen = ln * sp + 45;
-      const rx = u.x - fx, ry = u.y - fy, along = rx * ux + ry * uy, minA = Math.max(-20, (f.n || 0) * sp - 45);
-      if (along >= minA && along <= maxLen) {
-        const lat = rx * (-uy) + ry * ux, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-        if (Math.abs(lat) < 58) addAway(s * (-uy), s * ux, 2.8 * (1.15 - Math.abs(lat) / 58));
+    if (cfg.line) {
+      const lThr = 58 * mg;
+      for (const f of fiss) {
+        const fx = (f.wait > 0 && f.m && !f.m.dead) ? f.m.x : f.x, fy = (f.wait > 0 && f.m && !f.m.dead) ? f.m.y : f.y;
+        let ux = f.ux || 0, uy = f.uy || 0;
+        if (f.wait > 0 && f.m && !f.m.dead && P) { const a = Math.atan2(P.y - fy, P.x - fx); ux = Math.cos(a); uy = Math.sin(a); }
+        const l = f.line, sp = l ? l.sp : 40, ln = l ? l.L : 26, maxLen = ln * sp + 45;
+        const rx = u.x - fx, ry = u.y - fy, along = rx * ux + ry * uy, minA = Math.max(-20, (f.n || 0) * sp - 45);
+        if (along >= minA && along <= maxLen) {
+          const lat = rx * (-uy) + ry * ux, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
+          if (Math.abs(lat) < lThr) addAway(s * (-uy), s * ux, 2.8 * (1.15 - Math.abs(lat) / lThr));
+        }
       }
     }
     // 4. 怪物撲擊落點與衝鋒蓄力路線
+    const jThr = 100 * mg, cThr = 54 * mg;
     for (const m of mons) {
       if (m.dead || m.hid) continue;
       if (m.jmp) {
         const dx = u.x - m.jmp.tx, dy = u.y - m.jmp.ty, d = Math.hypot(dx, dy);
-        if (d < 100) addAway(dx, dy * 1.4, 2.6 * (1.15 - d / 100));
+        if (d < jThr) addAway(dx, dy * 1.4, 2.6 * (1.15 - d / jThr));
       }
-      if ((m.chs === 1 || m.chs === 2) && m.chx != null) {
+      if (cfg.line && (m.chs === 1 || m.chs === 2) && m.chx != null) {
         const len = (m.speed || 100) * 4.2 * 0.58 + 50, rx = u.x - m.x, ry = u.y - m.y, along = rx * m.chx + ry * m.chy;
         if (along >= -24 && along <= len) {
           const lat = rx * (-m.chy) + ry * m.chx, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-          if (Math.abs(lat) < 54) addAway(s * (-m.chy), s * m.chx, 2.7 * (1.15 - Math.abs(lat) / 54));
+          if (Math.abs(lat) < cThr) addAway(s * (-m.chy), s * m.chx, 2.7 * (1.15 - Math.abs(lat) / cThr));
         }
       }
     }
-    // 5. 敵方飛行彈幕（近戰只閃首領彈與控場彈；遠程／劍氣騎士連小怪彈幕也閃）
-    for (const e of eprojs) {
-      if (e.wait > 0 || (!ranged && !e.bs && !e.frz && !e.curse)) continue;
-      const sp2 = e.vx * e.vx + e.vy * e.vy; if (sp2 < 100) continue;
-      const rx = u.x - e.x, ry = (u.y - 22) - e.y, tc = Math.max(0, Math.min(0.55, (rx * e.vx + ry * e.vy) / sp2));
-      const cx = e.x + e.vx * tc, cy = e.y + e.vy * tc, dx = u.x - cx, dy = (u.y - 22) - cy, d = Math.hypot(dx, dy);
-      const thr = (e.hr || 18) + (e.bs ? 30 : 24);
-      if (d < thr) {
-        const w = (e.bs ? 2.6 : 2.0) * (1.15 - d / thr) * (1.2 - tc * 0.8);
-        if (d > 2) addAway(dx, dy, w);
-        else { const s = u._dSide || (u._dSide = sideSign); addAway(s * (-e.vy), s * e.vx, w); }
+    // 5. 敵方飛行彈幕（proj=0 不閃；proj=1 僅閃首領／控場彈；proj=2 遠程連小怪彈幕也閃）
+    if (cfg.proj > 0) {
+      for (const e of eprojs) {
+        if (e.wait > 0 || (!(cfg.proj >= 2 && ranged) && !e.bs && !e.frz && !e.curse)) continue;
+        const sp2 = e.vx * e.vx + e.vy * e.vy; if (sp2 < 100) continue;
+        const rx = u.x - e.x, ry = (u.y - 22) - e.y, tc = Math.max(0, Math.min(0.55 * cfg.look, (rx * e.vx + ry * e.vy) / sp2));
+        const cx = e.x + e.vx * tc, cy = e.y + e.vy * tc, dx = u.x - cx, dy = (u.y - 22) - cy, d = Math.hypot(dx, dy);
+        const thr = (e.hr || 18) + (e.bs ? 30 : 24) * mg;
+        if (d < thr) {
+          const w = (e.bs ? 2.6 : 2.0) * (1.15 - d / thr) * (1.2 - tc * 0.8);
+          if (d > 2) addAway(dx, dy, w);
+          else { const s = u._dSide || (u._dSide = sideSign); addAway(s * (-e.vy), s * e.vx, w); }
+        }
       }
     }
     return { ax, ay, urgent };
   }
-  function partyKiteVec(u) {   // 遠程（弓／法／幻／劍氣騎士）對貼近小怪與首領的防貼臉斥力
+  function partyKiteVec(u, cfg) {   // 遠程（弓／法／幻／劍氣騎士）對貼近小怪與首領的防貼臉斥力
+    cfg = cfg || allyAiCfg();
+    if (cfg.kite <= 0) return { kx: 0, ky: 0 };
     let kx = 0, ky = 0;
+    const km = 0.5 + 0.5 * cfg.kite;
     for (const m of mons) {
       if (m.dead || m.hid) continue;
-      const safeR = m.boss ? 155 : 112;
+      const safeR = (m.boss ? 155 : 112) * km;
       const dx = u.x - m.x, dy = u.y - m.y, d = Math.hypot(dx, dy);
       if (d < safeR) {
-        const w = (1.1 - d / safeR) * (m.boss ? 1.8 : 1.15);
+        const w = (1.1 - d / safeR) * (m.boss ? 1.8 : 1.15) * cfg.kite;
         if (d >= 1) { kx += (dx / d) * w; ky += (dy / d) * w; }
         else { const a = (u._slot || 0) * 2.1 + 0.8; kx += Math.cos(a) * w; ky += Math.sin(a) * w; }
       }
@@ -8168,16 +8189,23 @@ function hv(m,dt,d){
       if (u.sks && u.sks.dash && u.sks.dash.t <= u.sks.dash.dur) continue;
       const cs = u.frzT > 0 ? 0 : (u.curseT > 0 ? 0.4 : 1), sp = Math.max(u.speed, P.speed * 0.96) * cs;
       if (sp <= 0) { u.moving = false; continue; }
-      const haz = partyHazardVec(u, ranged, idx);
+      const aiCfg = allyAiCfg();
+      u._aiT = Math.max(0, (u._aiT || 0) - dt);
+      if (aiCfg.tick <= 0 || !u._aiHaz || u._aiT <= 0) {
+        u._aiT = aiCfg.tick > 0 ? aiCfg.tick * (0.85 + Math.random() * 0.3) : 0;
+        const _hz = partyHazardVec(u, ranged, idx, aiCfg);
+        u._aiHaz = (_hz.urgent && (aiCfg.react >= 1 || Math.random() < aiCfg.react)) ? _hz : { ax: 0, ay: 0, urgent: false };
+      }
+      const haz = u._aiHaz;
       if (haz.urgent) {
         let ex = haz.ax, ey = haz.ay;
         if (!inVil && distP > 320) { const pL = distP || 1; ex += (P.x - u.x) / pL * 0.65; ey += (P.y - u.y) / pL * 0.65; }
-        if (!partyMoveSafe(u, ex, ey, sp * 1.12, dt, true)) u.moving = false;
+        if (!partyMoveSafe(u, ex, ey, sp * aiCfg.spd, dt, true)) u.moving = false;
         else if (tg && u.shooting) u.dir = dirFromVec(tg.x - u.x, tg.y - u.y);
       } else if (tg) {
         const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1, effR = ck === 'mage' ? 240 : rng;
         if (ranged) {
-          const kv = partyKiteVec(u), hasKite = (kv.kx * kv.kx + kv.ky * kv.ky) > 0.01;
+          const kv = partyKiteVec(u, aiCfg), hasKite = (kv.kx * kv.kx + kv.ky * kv.ky) > 0.01;
           if (hasKite) {
             let kx = kv.kx, ky = kv.ky;
             const kL = Math.hypot(kx, ky) || 1; kx /= kL; ky /= kL;
@@ -15460,6 +15488,14 @@ function hv(m,dt,d){
           h += '<div class="gmm-card ' + (on ? 'on' : '') + '" data-tgmm="' + tk + '"><div class="gmm-card-t"><span>' + tt + '</span><span>' + (on ? 'ON' : 'OFF') + '</span></div><div class="gmm-card-d">' + td + '</div></div>';
         }
         h += '</div></div>';
+        const _alv = allyAiLv(), _ac = allyAiCfg();
+        h += '<div class="gmm-sec"><div class="gmm-sh"><span>🏃 AI 隊友閃招／走位強度（預設 Lv.3）</span><span style="font-size:12px;color:#ffd96a">目前：' + _ac.n + '</span></div>'
+          + '<div class="gmm-row" style="margin-bottom:6px">';
+        for (let lv = 1; lv <= 5; lv++) {
+          const c = ALLY_AI_CFG[lv], sel = lv === _alv;
+          h += '<span class="gmm-btn' + (sel ? ' y' : '') + '" data-allyai="' + lv + '">' + (sel ? '✓ ' : '') + 'Lv.' + lv + ' ' + c.n.slice(5) + '</span>';
+        }
+        h += '</div><div style="font-size:12px;color:#cfbfa0">' + _ac.desc + '（即使關閉 GM 倍率也依此強度運作）</div></div>';
         window.__gmPresets = PRESETS;
         body.innerHTML = h;
       } else if (activeTab === 'money') {
@@ -15747,10 +15783,18 @@ function hv(m,dt,d){
     bd.addEventListener('click', e => {
       if (e.target === bd) { closeGmModal(); return; }
       if (e.target && e.target.closest && e.target.closest('#gmLootBlHost')) return;
-      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
+      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-allyai],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
       if (!el) return;
       if (el.id === 'gmClose') { closeGmModal(); return; }
       if (el.dataset.tab && el.classList && el.classList.contains('gmm-tab')) { activeTab = el.dataset.tab; renderModal(); return; }
+      if (el.dataset.allyai !== undefined) {
+        const lv = Math.max(1, Math.min(5, +el.dataset.allyai || 3));
+        GMM.allyAi = lv; GMM.save();
+        for (const al of PARTY) if (al) { al._aiT = 0; al._aiHaz = null; }
+        for (const al of VILLAGE_ALTS) if (al) { al._aiT = 0; al._aiHaz = null; }
+        addChat('【GM】AI 隊友閃招走位已設為：' + ALLY_AI_CFG[lv].n + '（' + ALLY_AI_CFG[lv].desc + '）', 'sys');
+        renderModal(); return;
+      }
       if (el.dataset.preset) {
         const pr = (window.__gmPresets || []).find(x => x[0] === el.dataset.preset);
         if (pr) { Object.assign(GMM, pr[3], { on: true }); GMM.save(); syncModeBtn(); if (P) recalc(); addChat('【GM Mode】已套用「' + pr[1] + '」', 'loot'); renderModal(); }
