@@ -11102,9 +11102,43 @@ function hv(m,dt,d){
     showPlace('首領　' + name + '　登場！', '小心！牠就在你附近', 'boss');
     const f = $id('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
     $id('bossName').textContent = name; $id('bossbar').style.display = 'block';
-    // 天堂R 怪物肖像（assets/portrait/<圖像編號>.png）：有圖才顯示，沒有就維持原樣
+    // 天堂R 怪物肖像（assets/portrait/<圖像編號>.png → GitHub圖床 portrait/ → 本體動作圖裁切保底）
     const pic = $id('bossPic'), ip = $id('bossIntroImg'), box = $id('bossIntro'); pic.style.display = 'none'; box.classList.remove('on');
-    if (gfx) { const u = 'assets/portrait/' + gfx + '.png', im = new Image(); im.onload = () => { pic.src = u; pic.style.display = 'block'; ip.src = u; void box.offsetWidth; box.classList.add('on'); }; im.src = u; }
+    if (gfx) {
+      const showPort = u => { pic.src = u; pic.style.display = 'block'; ip.src = u; void box.offsetWidth; box.classList.add('on'); };
+      const trySpriteFallback = () => {
+        try {
+          const d = (typeof DATA !== 'undefined' && DATA.monsters) ? DATA.monsters.find(m => String(m.gfx) === String(gfx)) : null;
+          const act = d && d.acts && (d.acts.idle || d.acts.walk || d.acts.attack);
+          const base = (act && act.seq && act.seq[0]) ? act.seq[0][0] : 8;
+          const mtab = (typeof META !== 'undefined' && META[gfx]) || {};
+          let f = base + 5;
+          if (!mtab[f]) f = [base + 4, base + 3, base + 6, base].find(x => mtab[x]) ?? Object.keys(mtab)[0];
+          const fm = f != null ? mtab[f] : null;
+          if (!fm || !fm.cellW || !fm.cellH) return;
+          const si = new Image(); si.crossOrigin = 'anonymous';
+          si.onload = () => {
+            try {
+              const cw = fm.cellW, ch = fm.cellH, c = document.createElement('canvas'); c.width = 123; c.height = 185;
+              const x = c.getContext('2d'); x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, 123, 185);
+              const sc = Math.min(107 / cw, 165 / ch), dw = Math.max(1, Math.round(cw * sc)), dh = Math.max(1, Math.round(ch * sc));
+              x.drawImage(si, 0, 0, cw, ch, Math.round((123 - dw) / 2), Math.round((185 - dh) / 2), dw, dh);
+              showPort(c.toDataURL('image/png'));
+            } catch (_) { }
+          };
+          si.src = 'assets/' + gfx + '/' + gfx + '-' + f + '.png' + _assetQ;
+        } catch (_) { }
+      };
+      const u = 'assets/portrait/' + gfx + '.png', im = new Image();
+      im.onload = () => showPort(u);
+      im.onerror = () => {
+        const gu = GH_ASSETS + 'portrait/' + gfx + '.png', g2 = new Image();
+        g2.onload = () => showPort(gu);
+        g2.onerror = trySpriteFallback;
+        g2.src = gu;
+      };
+      im.src = u;
+    }
   }
 
   // ================= 村莊（奇岩內城） =================
@@ -11316,7 +11350,7 @@ function hv(m,dt,d){
     for (const st of L) {
       const k = fk.indexOf(st.mapId) >= 0, b = st.boss, g = (b && b.gfx) || '', nm = (b && b.name) || '首領', fl = st.name || ('地圖 ' + st.mapId);
       h += '<div style="border:1px solid ' + (k ? '#a8782f' : '#6b4a2a') + ';border-radius:3px;padding:5px;text-align:center;background:linear-gradient(' + (k ? '#3a2a12' : '#2a1a0e') + ',#120a04)">'
-        + '<img src="assets/portrait/' + g + '.png" onerror="this.style.visibility=\'hidden\'" style="display:block;margin:0 auto;width:82px;height:123px;border:2px solid ' + (k ? '#a8782f' : '#3a2a1a') + ';background:#0a0a0a;' + (k ? '' : 'filter:brightness(.2);opacity:.85') + '">'
+        + '<img src="assets/portrait/' + g + '.png" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + GH_ASSETS + 'portrait/' + g + '.png\';}else this.style.visibility=\'hidden\'" style="display:block;margin:0 auto;width:82px;height:123px;border:2px solid ' + (k ? '#a8782f' : '#3a2a1a') + ';background:#0a0a0a;' + (k ? '' : 'filter:brightness(.2);opacity:.85') + '">'
         + '<div style="margin-top:4px;font-size:13px;color:' + (k ? '#ffe9b0' : '#888') + '">' + (k ? nm : '？？？') + '</div>'
         + '<div style="font-size:12px;color:#b9a77a;margin-top:1px">' + fl + '</div>'
         + '<div style="font-size:12px;margin-top:2px;font-weight:bold;color:' + (k ? '#7fe39f' : '#5a5a5a') + '">' + (k ? '已首殺 ✓' : '未首殺') + '</div></div>';
