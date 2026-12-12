@@ -7039,7 +7039,7 @@ function hv(m,dt,d){
     if (m._villageRaid) {
       m.dead = true; m.deadT = 0; SND.mon(m, 'death');
       if (m.boss && m.def.next) {
-        PHASEQ.push({ t: 2.4, id: m.def.next, x: m.x, y: m.y, vr: 1 });
+        PHASEQ.push({ t: 2.4, id: m.def.next, x: m.x, y: m.y, vr: 1, vdiff: m._vilDiff || 1 });
         addChat('「' + m.def.name + '」倒下了…準備進入下一階段！', 'warn');
         return;
       }
@@ -7049,7 +7049,8 @@ function hv(m,dt,d){
         const nx = mons.find(x => x._villageRaid && !x.dead);
         if (nx) {
           boss = nx;
-          if ($id('bossName')) $id('bossName').textContent = nx.def.name + (rem > 1 ? ('（場上 ' + rem + ' 隻）') : '');
+          const _vp = (nx._vilDiff > 1 && DIFF_NAMES[nx._vilDiff]) ? ('[' + DIFF_NAMES[nx._vilDiff] + '] ') : '';
+          if ($id('bossName')) $id('bossName').textContent = _vp + nx.def.name + (rem > 1 ? ('（場上 ' + rem + ' 隻）') : '');
           if ($id('bossbar')) $id('bossbar').style.display = 'block';
         }
         addChat('【村莊討伐】已擊敗「' + m.def.name + '」！周圍散落慶祝戰利品，場上還剩 ' + rem + ' 隻首領／待機階段！', 'loot');
@@ -7165,9 +7166,16 @@ function hv(m,dt,d){
     while (PHASEQ.length && PHASEQ[0].t <= 0) {
       const q = PHASEQ.shift(), def = BX(q.id), nm = spawnMon(def, true); if (!nm) continue;
       nm.x = q.x; nm.y = q.y;
-      if (q.vr) { nm._villageRaid = true; if (villageRaid) { villageRaid.bossId = def.id; villageRaid.bossName = def.name; } }
+      if (q.vr) {
+        const vd = Math.max(1, Math.min(3, (q.vdiff | 0) || 1)), vmul = (DIFFT[vd] || DIFFT[1]).boss;
+        nm._villageRaid = true; nm._vilDiff = vd;
+        if (vmul !== 1) { nm.hp = Math.round(nm.hp * vmul); nm.maxhp = nm.hp; nm.dmgK *= vmul; }
+        if (villageRaid) { villageRaid.bossId = def.id; villageRaid.bossName = def.name; }
+      }
       boss = nm; bossEntry(nm); bossAlert(def.name, def.gfx);
-      addChat((q.vr ? '【村莊討伐】' : '') + '首領「' + def.name + '」登場了！', 'warn');
+      const _vp = (q.vr && nm._vilDiff > 1 && DIFF_NAMES[nm._vilDiff]) ? ('[' + DIFF_NAMES[nm._vilDiff] + '] ') : '';
+      if (q.vr && $id('bossName')) { const _rem = villageRaidRemaining(); $id('bossName').textContent = _vp + def.name + (_rem > 1 ? ('（場上 ' + _rem + ' 隻）') : ''); }
+      addChat((q.vr ? '【村莊討伐】' : '') + '首領「' + _vp + def.name + '」登場了！', 'warn');
     }
   }
   function purgeMons(boss) {   // 首領一死：現場其他怪物全部直接死亡，不掉落物品、不給經驗，也不算擊殺數；怪物的投射物、地面預警一併清掉
@@ -8263,7 +8271,7 @@ function hv(m,dt,d){
     { id: 9105, name: '飛龍（強化首領版）', desc: '火風暴＋俯衝近戰，適合熱鬧試刀', hpOv: 45000 }
   ];
   const RAID_ATK_KEYS = new Set([
-    'dmg', 'rate', 'cast', 'range', 132, 149, 175, 174, 166,
+    'dmg', 'rate', 'cast', 'range', 'p132', 'p149', 'p175', 'p174', 'p166',
     'r_spear', 'r_archer', 'r_shark', 'r_templar', 'r_order', 'r_morale', 'r_aim',
     'k_wnum', 'k_wpier', 'k_shield', 'k_quake', 'k_storm', 'k_break', 'k_wstun', 'k_slayer',
     'e_str', 'e_dex', 'e_first', 'e_low', 'e_still', 'e_run', 'e_reach', 'e_psn', 'e_elite',
@@ -8286,10 +8294,10 @@ function hv(m,dt,d){
   function isRaidAtkCard(c, actor) {
     if (!c || c.form) return false;
     const k = c.key;
-    if (k === 'cast') return ['mage', 'elf', 'royal', 'ill'].includes(actCk(actor));
+    if (k === 'cast') return ['mage', 'elf', 'royal'].includes(actCk(actor));
     if (RAID_ATK_KEYS.has(k)) return true;
     if (typeof k === 'string') {
-      if (k.startsWith('w_') || k.startsWith('x_')) return true;
+      if (k.startsWith('x_')) return true;
       if (/^m(\d+)$/.test(k)) { const m = typeof MAGIC !== 'undefined' && MAGIC[RegExp.$1]; return !!(m && !m.undead && !m.slow); }
     }
     return false;
@@ -8551,13 +8559,17 @@ function hv(m,dt,d){
     }
   }
   const VILLAGE_BOSS_MAX = 20;
-  function spawnVillageDragon(bossId, count) {
+  function spawnVillageDragon(bossId, count, diffIdx) {
     if (!isGmUnlocked() || !gmmOn()) { addChat('只有開啟 🔥 GM Mode 才能在村莊召喚龍！', 'warn'); return false; }
     if (!village || !running || over || !P) { addChat('請先回到奇岩村再召喚村莊首領！', 'warn'); return false; }
     if (SRV()) { addChat('伺服器即時連線模式下無法使用村莊放龍。', 'warn'); return false; }
     const cfg = VILLAGE_DRAGONS.find(x => x.id === +bossId);
     const def = BX(+bossId);
     if (!cfg || !def) { addChat('找不到指定的首領資料（ID:' + bossId + '）', 'warn'); return false; }
+    const dIdx = Math.max(1, Math.min(3, (diffIdx | 0) || 1));
+    const dName = DIFF_NAMES[dIdx] || '普通';
+    const dBossMul = (DIFFT[dIdx] || DIFFT[1]).boss || 1;
+    const dPrefix = dIdx > 1 ? ('[' + dName + '] ') : '';
     const firstStart = !isVillageRaid();
     const curActive = firstStart ? 0 : villageRaidRemaining();
     const req = Math.max(1, Math.min(10, Math.round(Number(count) || 1)));
@@ -8615,8 +8627,9 @@ function hv(m,dt,d){
         const pt = pickDragonSpot(sp, i);
         const nm = spawnMon(def, true);
         if (!nm) break;
-        nm.x = pt.x; nm.y = pt.y; nm._villageRaid = true;
-        if (cfg.hpOv) { nm.hp = cfg.hpOv; nm.maxhp = cfg.hpOv; nm.dmgK = Math.max(nm.dmgK || 1, 2.2); }
+        nm.x = pt.x; nm.y = pt.y; nm._villageRaid = true; nm._vilDiff = dIdx;
+        if (cfg.hpOv) { nm.hp = Math.round(cfg.hpOv * dBossMul); nm.maxhp = nm.hp; nm.dmgK = Math.max(nm.dmgK || 1, 2.2) * dBossMul; }
+        else if (dBossMul !== 1) { nm.hp = Math.round(nm.hp * dBossMul); nm.maxhp = nm.hp; nm.dmgK *= dBossMul; }
         boss = nm; bossSpawned = true;
         bossEntry(nm);
         lastNm = nm; spawnedN++;
@@ -8624,12 +8637,13 @@ function hv(m,dt,d){
       if (!spawnedN) { if (firstStart) resetVillageRaidState(true); addChat('召喚首領失敗', 'warn'); return; }
       bossAlert(def.name, def.gfx);
       const totalBoss = villageRaidRemaining();
-      if ($id('bossName')) $id('bossName').textContent = def.name + (totalBoss > 1 ? ('（場上 ' + totalBoss + ' 隻）') : '');
+      if ($id('bossName')) $id('bossName').textContent = dPrefix + def.name + (totalBoss > 1 ? ('（場上 ' + totalBoss + ' 隻）') : '');
       const cnt = VILLAGE_ALTS.filter(v => v.combat && !v._raidBench).length;
+      const dTag = dName + (dBossMul > 1 ? ('·血傷×' + dBossMul) : '');
       if (firstStart && spawnedN === 1) {
-        addChat('【GM 村莊放龍】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + VILLAGE_REVIVE_SEC + 's / 玩家 5s 自動復活）！', 'warn');
+        addChat('【GM 村莊放龍 · ' + dTag + '】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + VILLAGE_REVIVE_SEC + 's / 玩家 5s 自動復活）！', 'warn');
       } else {
-        addChat('【GM 村莊放龍】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
+        addChat('【GM 村莊放龍 · ' + dTag + '】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
       }
       if (pRaidCards.length) addChat('【討伐臨時強化】依你永久等級獲得 ' + pRaidCards.length + ' 張攻擊卡：' + pRaidCards.join('、') + '（討伐結束自動還原）。', 'sys');
     };
@@ -15279,7 +15293,7 @@ function hv(m,dt,d){
   }
   // ---- GM 總管控制台（單機版一律有；線上版只有 GM 白名單帳號才會出現）：復古大彈窗＋分頁＋戰鬥自動暫停＋手機支援 ----
   (function () {
-    let tpOnly = false, activeTab = 'gmm', _gmPausedRun = false, itemCat = 'all', itemQ = '', vilSpawnCnt = 1, vilKeepOpen = false;
+    let tpOnly = false, activeTab = 'gmm', _gmPausedRun = false, itemCat = 'all', itemQ = '', vilSpawnCnt = 1, vilSpawnDiff = 1, vilKeepOpen = false;
     const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const st = document.createElement('style');
     st.textContent =
@@ -15770,6 +15784,10 @@ function hv(m,dt,d){
           + [1, 2, 3, 5].map(n => '<span class="gmm-btn' + (vilSpawnCnt === n ? ' y' : '') + '" data-vdcnt="' + n + '">' + n + ' 隻</span>').join('')
           + '<span class="gmm-btn' + (vilKeepOpen ? ' g' : '') + '" data-act="toggleVKeep">' + (vilKeepOpen ? '✓ 連續放龍（不關視窗）' : '連續放龍：關（點即關視窗）') + '</span>'
           + '</div>'
+          + '<div class="gmm-row" style="margin-bottom:8px;align-items:center">'
+          + '<span style="font-size:12.5px;color:#dfd0a8">首領難度：</span>'
+          + [[1, '普通（預設 ×1）', 'g'], [2, '困難（血傷 ×2）', 'y'], [3, '惡夢（血傷 ×4）', 'r']].map(([d, lb, cl]) => '<span class="gmm-btn' + (vilSpawnDiff === d ? (' ' + cl) : '') + '" data-vddiff="' + d + '">' + lb + '</span>').join('')
+          + '</div>'
           + '<div class="gmm-cards" style="margin-bottom:8px;' + (gmOk && village ? '' : 'opacity:.65') + '">';
         for (const d of VILLAGE_DRAGONS) {
           const dc = isVillageRaid() ? cntOfDragon(d.id) : 0;
@@ -15930,9 +15948,13 @@ function hv(m,dt,d){
         vilSpawnCnt = Math.max(1, Math.min(10, +el.dataset.vdcnt || 1));
         renderModal(); return;
       }
+      if (el.dataset.vddiff !== undefined) {
+        vilSpawnDiff = Math.max(1, Math.min(3, +el.dataset.vddiff || 1));
+        renderModal(); return;
+      }
       if (el.dataset.vdragon !== undefined) {
         if (!isGmUnlocked() || !gmmOn()) { addChat('只有開啟 🔥 GM Mode 才能在村莊召喚龍！', 'warn'); return; }
-        if (spawnVillageDragon(+el.dataset.vdragon, vilSpawnCnt)) {
+        if (spawnVillageDragon(+el.dataset.vdragon, vilSpawnCnt, vilSpawnDiff)) {
           if (!vilKeepOpen) { closeGmModal(); return; }
         }
         renderModal(); return;
