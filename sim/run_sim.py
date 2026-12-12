@@ -3,7 +3,7 @@
 《天堂倖存者》70 NPC 生態與經濟本機模擬器（未來可直接由 GitHub Actions 排程執行）
 
 特性：
-1. 直接解析 2_輕量版 內的遊戲真實數值：
+1. 直接解析 1_完整版 內的遊戲真實數值：
    - plevel.js (EXPT / MEXP / BXP / REC / MAXLV)
    - data.js (DATA.monsters 掉寶與等級)
    - items.js / items2.js / items3.js / itemuse.js (ITEMS / GEARCATS / ITEMUSE / STARTW)
@@ -19,7 +19,7 @@
    - Lv.50 畢業老玩家退坑＋同職階 Lv.1 新手補充
    - 動態市場基準價 marketPrice（供需調整 + 全服通膨阻尼）
 4. 離線範本台詞與「依正在販賣的商品叫賣」語句生成（亦預留選配 --ai 接口）。
-5. 產出 world_state.json 並同步寫入 2_輕量版 與 1_完整版 根目錄。
+5. 產出 world_state.json 並寫入 1_完整版 根目錄。
 """
 
 from __future__ import annotations
@@ -4037,7 +4037,6 @@ def main() -> None:
         type=Path,
         nargs="*",
         default=[
-            base_dir / "2_輕量版" / "world_state.json",
             base_dir / "1_完整版" / "world_state.json",
         ],
         help="輸出 world_state.json 的目標路徑清單",
