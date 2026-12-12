@@ -8376,7 +8376,8 @@ function hv(m,dt,d){
     if (!actor) return [];
     const lv = isPlayer ? ((typeof PL !== 'undefined' && PL.S) ? (PL.S().lv | 0) : 1) : ((actor.pl && actor.pl.lv) || actor.lv || 1);
     const need = raidCardCount(lv);
-    if (need <= 0) return [];
+    const needMageStart = isPlayer && actCk(actor) === 'mage' && !((actor.ups && actor.ups.m4) > 0);
+    if (need <= 0 && !needMageStart) return [];
     if (isPlayer && !actor._vilCardBak) {
       const srcR = actor._godB || actor;
       const bak = { ups: Object.assign({}, actor.ups || {}) };
@@ -8384,6 +8385,10 @@ function hv(m,dt,d){
       actor._vilCardBak = bak;
     }
     if (!actor.ups) actor.ups = {};
+    if (needMageStart) {
+      actor.ups.m4 = 1;
+      actor._vilMageStart = 1;
+    }
     const picked = [];
     for (let i = 0; i < need; i++) {
       const pool = buildPoolFor(actor).filter(c => isRaidAtkCard(c, actor));
@@ -8394,7 +8399,7 @@ function hv(m,dt,d){
       actor.ups[c.key] = (actor.ups[c.key] || 0) + 1;
       picked.push(c.name + ' Lv.' + actor.ups[c.key]);
     }
-    if (picked.length) {
+    if (picked.length || needMageStart) {
       if (isPlayer) recalc();
       else recalcActor(actor);
     }
@@ -8412,7 +8417,7 @@ function hv(m,dt,d){
         for (const p of RAID_BAK_PROPS) if (b[p] !== undefined) P[p] = b[p];
         recalc();
       }
-      delete P._vilRaidCards;
+      delete P._vilRaidCards; delete P._vilMageStart;
     }
     for (let i = VILLAGE_ALTS.length - 1; i >= 0; i--) {
       if (VILLAGE_ALTS[i].isRaidSimNpc) VILLAGE_ALTS.splice(i, 1);
@@ -8724,6 +8729,7 @@ function hv(m,dt,d){
       } else {
         addChat('【' + tagPre + ' · ' + dTag + '】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
       }
+      if (P._vilMageStart) { delete P._vilMageStart; addChat('【法師預設技能】村莊討伐期間預設配發「光箭 Lv.1」（討伐結束自動還原）。', 'sys'); }
       if (pRaidCards.length) addChat('【討伐臨時強化】依你永久等級獲得 ' + pRaidCards.length + ' 張攻擊卡：' + pRaidCards.join('、') + '（討伐結束自動還原）。', 'sys');
     };
     const needAnta = (cfg.id === 71014 && window.loadAnta);
