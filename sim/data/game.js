@@ -4181,7 +4181,7 @@ function hv(m,dt,d){
     if (SRV() && !RUNON && CHEST_NAME[id]) return;   // 無限刷怪塔／刷錢區不走伺服器結算：這裡撿到的寶箱伺服器的背包裡沒有，打開會被拒絕（「你沒有這個寶箱」），所以這兩個區域不掉寶箱
     if (typeof window.__l1sIsBlocked === 'function' && window.__l1sIsBlocked(id, d.name || name)) return;
     name = d.name;
-    const _wxq = !SRV() && d.kind === 'weapon' && m && !m.dead && Math.random() < (m.boss ? 0.45 : m.elite ? 0.25 : 0.08);
+    const _wxq = !SRV() && d.kind === 'weapon' && m && m.def && Math.random() < (m.boss ? 0.45 : m.elite ? 0.25 : 0.08);
     const a = Math.random() * 6.283, r = rnd(6, 26);
     gitems.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r * 0.5, id, n, name, wxq: _wxq ? 1 : 0, col: _wxq ? '#ffe27a' : (col || '#ffd75e'), t: 0, ph: Math.random() * 6, keep: !!m.boss });   // keep＝首領掉落，不會被自動清掉
     { const st = rstat(); if (id === 40308) { st.gold += n; dqProg('g', n); } else if (id === 40319) st.spi += n; else if (d.kind === 'weapon' || d.kind === 'armor') st.eq += n; else if (/藥水|藥劑/.test(d.name)) st.pot += n; else if (/卷軸|捲軸/.test(d.name)) st.scr += n; if (m.boss) st.boss += n; }
@@ -9073,10 +9073,12 @@ function hv(m,dt,d){
       if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue;
       const qty = Math.max(1, it.n || 1);
       const q = window.SIM_WORLD.quoteSellToNpc(v.simId, it, qty, sellPrice(it));
+      const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
       rows.push({
         icon: it.id,
-        name: iname(it) + (qty > 1 ? ' ×' + qty : ''),
-        info: q.ok ? ((q.demandLabel ? '[' + q.demandLabel + '] ' : '') + '出價 ' + q.offer.toLocaleString() + ' 金幣') : ('不收：' + q.reason),
+        name: iname(it) + (wx ? wx.tag : '') + (qty > 1 ? ' ×' + qty : ''),
+        col: wx ? wx.col : ((idef(it) || {}).lg ? LGC : ''),
+        info: (q.ok ? ((q.demandLabel ? '[' + q.demandLabel + '] ' : '') + '出價 ' + q.offer.toLocaleString() + ' 金幣') : ('不收：' + q.reason)) + (wx ? ' · ' + wx.brief : ''),
         off: !q.ok,
         _ok: q.ok ? 1 : 0,
         _offer: q.ok ? (q.offer | 0) : 0,
@@ -9102,17 +9104,26 @@ function hv(m,dt,d){
     $id('dgT').textContent = '兜售確認：' + v.name;
     skinDlg(null);
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
-    const nm = iname(it) + (qty > 1 ? ' ×' + qty : '');
+    const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
+    const nm = iname(it) + (wx ? wx.tag : '') + (qty > 1 ? ' ×' + qty : '');
 
     const hdr = document.createElement('div');
     hdr.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px';
-    hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(it.id) + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:#ffe29c">' + escH(nm) + '</b><br><span style="color:#8ff09c">對方開價：' + q.offer.toLocaleString() + ' 金幣</span></div>';
+    const nmCol = (wx && wx.col) ? wx.col : '#ffe29c';
+    hdr.innerHTML = '<img src="' + GH_ASSETS + 'icons/' + ICF(it.id) + '.png" style="width:32px;height:32px;image-rendering:pixelated"><div><b style="color:' + nmCol + '">' + escH(nm) + '</b><br><span style="color:#8ff09c">對方開價：' + q.offer.toLocaleString() + ' 金幣</span></div>';
     B.appendChild(hdr);
 
     const msg = document.createElement('div');
     msg.style.cssText = 'font-size:12px;color:#cfbfa0;margin-bottom:8px';
     msg.textContent = '「' + v.name + '」（' + (q.tierLabel || '冒險者') + '）願意以 ' + q.offer.toLocaleString() + ' 金幣收購這項物品（參考市價約 ' + q.refUnit.toLocaleString() + '）。確定賣出嗎？';
     B.appendChild(msg);
+    const wxHtml = typeof wxTipLines === 'function' ? wxTipLines(it) : '';
+    if (wxHtml) {
+      const wd = document.createElement('div');
+      wd.style.cssText = 'font-size:11px;line-height:1.5;margin-bottom:8px;padding:6px 8px;border-radius:4px;background:rgba(0,0,0,0.28);color:#ddd3b8';
+      wd.innerHTML = wxHtml.replace(/^\n/, '').replace(/\n/g, '<br>');
+      B.appendChild(wd);
+    }
 
     const br = document.createElement('div');
     const addDlgBtn = (txt, fn, css) => {
@@ -11708,7 +11719,7 @@ function hv(m,dt,d){
       '#newsw.on{display:block}#newsw.hasbg{background:none;border:none;box-shadow:none;border-radius:0}' +
       '#newsw .bgi{position:absolute;left:0;top:0;width:800px;height:720px;pointer-events:none;box-sizing:border-box;border-style:solid;border-width:130px 0 130px 0;border-image:url(assets/ui3/news_bg.png) 130 0 130 0 fill stretch}' +
       '#newsw .tt{position:absolute;left:0;top:92px;width:800px;text-align:center;font-size:28px;font-weight:700;color:#ffe08a;text-shadow:0 2px 4px #000;letter-spacing:6px}' +
-      '#newsw .ls{position:absolute;left:66px;top:146px;width:262px;height:458px;overflow:hidden;padding-right:4px;display:flex;flex-direction:column}#newsw .ls .pn{flex:none}#newsw .ls .sc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#b08a3e #1a1008}#newsw .ls .sc::-webkit-scrollbar{width:8px}#newsw .ls .sc::-webkit-scrollbar-thumb{background:#b08a3e;border-radius:4px}#newsw .ls .sc::-webkit-scrollbar-track{background:#1a1008}' +
+      '#newsw .ls{position:absolute;left:66px;top:146px;width:262px;height:458px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#b08a3e #1a1008}#newsw .ls::-webkit-scrollbar{width:8px}#newsw .ls::-webkit-scrollbar-thumb{background:#b08a3e;border-radius:4px}#newsw .ls::-webkit-scrollbar-track{background:#1a1008}' +
       '#newsw .dt{position:absolute;left:350px;top:146px;width:380px;height:458px;overflow-y:auto;padding:0 6px 0 4px;font-size:17px;line-height:27px}' +
       '#newsw .dv{position:absolute;left:339px;top:150px;width:2px;height:450px;background:linear-gradient(transparent,#8a6a30,transparent)}' +
       '#newsw .it{padding:9px 12px;margin-bottom:8px;border:1px solid #6b4f26;border-radius:6px;background:linear-gradient(#2a1c10,#170e07);cursor:pointer}' +
@@ -11734,12 +11745,12 @@ function hv(m,dt,d){
     const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     let h = '<img src="assets/ui3/news_bg.png" style="display:none" onload="this.parentNode.classList.add(\'hasbg\')" onerror="this.style.display=\'none\'"><div class="bgi"></div><div class="tt">更新公告</div><div class="dv"></div><div class="ls">';
     const itm = (x, i) => '<div class="it' + (i === NEWSSEL ? ' sel' : '') + '" data-i="' + i + '"><div class="d">' + (x.pin ? '📌 置頂　' : '') + esc(x.d.replace(/-/g, '.')) + '</div><div class="h">' + esc(x.h) + '</div></div>';
-    h += '<div class="pn">'; L.forEach((x, i) => { if (x.pin) h += itm(x, i); }); h += '</div><div class="sc">'; L.forEach((x, i) => { if (!x.pin) h += itm(x, i); }); h += '</div>';   // 置頂的固定不動，下面其他公告可以上下捲動
+    h += '<div class="pn">'; L.forEach((x, i) => { if (x.pin) h += itm(x, i); }); h += '</div><div class="sc">'; L.forEach((x, i) => { if (!x.pin) h += itm(x, i); }); h += '</div>';   // 置頂排在最上方，整欄 .ls 可一起上下捲動避免置頂較多時把舊公告擠沒
     if (!L.length) h += '<div class="it" style="cursor:default">（目前沒有公告）</div>';
     h += '</div><div class="dt">';
     if (e) h += '<h3>' + esc(e.h) + '</h3>' + e.t.map(x => '<div class="p">‧ ' + x + '</div>').join('');   // 內容由公告檔提供（含連結），不是玩家輸入
     h += '</div><div class="cl" id="newsX">關閉</div>';
-    const _sc = w.querySelector('.ls .sc'), _st = _sc ? _sc.scrollTop : 0; w.innerHTML = h; { const n = w.querySelector('.ls .sc'); if (n) n.scrollTop = _st; }   // 點選公告時清單不要跳回最上面
+    const _sc = w.querySelector('.ls'), _st = _sc ? _sc.scrollTop : 0; w.innerHTML = h; { const n = w.querySelector('.ls'); if (n) n.scrollTop = _st; }   // 點選公告時清單不要跳回最上面
     w.querySelectorAll('.it[data-i]').forEach(el => el.onclick = () => { NEWSSEL = +el.dataset.i; newsRender(); });
     $id('newsX').onclick = npcClose;
   }
@@ -13330,7 +13341,8 @@ function hv(m,dt,d){
           ? ('<img src="' + escH(r.iconUrl) + '" style="object-fit:contain"' + (r.iconFb ? (' onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + escH(r.iconFb) + '\';}"') : '') + '>')
           : (r.icon ? '<img src="' + GH_ASSETS + 'icons/' + ICF(r.icon) + '.png">' : '<img style="visibility:hidden">');
         d.innerHTML = imgTag + '<div class="lt"><div class="ln"></div><div class="li"></div></div>';
-        d.querySelector('.ln').textContent = r.name; d.querySelector('.li').textContent = r.info || '';
+        const _ln = d.querySelector('.ln'); _ln.textContent = r.name; if (r.col) _ln.style.color = r.col;
+        d.querySelector('.li').textContent = r.info || '';
         if (r.tip) d.dataset.tip = r.tip;
         if (r.off) d.classList.add('off'); else if (r.fn) d.onclick = e => r.fn(e);
       }
@@ -13749,8 +13761,9 @@ function hv(m,dt,d){
     if (inv.some(it => !(it.eq || it.lk || it.pl || it.id === 40308))) rows.push(whSortRow(() => whIn(n)));
     for (const it of whSorted(inv)) {
       if (it.eq || it.lk || it.pl || it.id === 40308) continue;
+      const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
       rows.push({
-        icon: it.id, name: iname(it), info: it.n > 1 ? '×' + it.n : '', fn: () => {
+        icon: it.id, name: iname(it) + (wx ? wx.tag : ''), col: wx ? wx.col : ((idef(it) || {}).lg ? LGC : ''), info: (it.n > 1 ? '×' + it.n + (wx ? ' · ' : '') : '') + (wx ? wx.brief : ''), fn: () => {
           if (SRV()) { srvDo('whPut', { id: it.id, ench: it.ench || 0, n: it.n, u: it.su || undefined }, () => whIn(n)); return; }   // 上線版：由伺服器直接搬，不會再被蓋回去
           inv.splice(inv.indexOf(it), 1); const f = idef(it).kind === 'etc' ? wh.find(w => w.id === it.id) : null;
           if (f) f.n += it.n; else wh.push({ id: it.id, n: it.n, ench: it.ench || 0, su: it.su || undefined, wx: it.wx || undefined });
@@ -13924,6 +13937,17 @@ function hv(m,dt,d){
   }
   const WXI = { el: null, sel: '', busy: 0, res: null, msg: '' };
   function wxEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function wxListInfo(it) {
+    const w = it && it.wx; if (!w) return null;
+    if (w.q) return { tag: ' [未鑑定]', col: '#ffd24a', brief: '未鑑定（找超級壞鑑定）' };
+    const a = w.a || [];
+    if (a.length) {
+      const r = WXRN[w.r | 0] || WXRN[1];
+      const ts = (w.t || []).map(p => p[0] + p[1]).join(' / ');
+      return { tag: ' [' + r[0] + '詞條×' + a.length + ']', col: r[1], brief: ts || (r[0] + '詞條×' + a.length) };
+    }
+    return { tag: ' [無詞條]', col: '#c9c9c9', brief: '已鑑定（無額外詞條）' };
+  }
   function wxTipLines(it) {
     try {
       const w = it && it.wx; if (!w) return '';
@@ -14208,8 +14232,9 @@ function hv(m,dt,d){
   function shopSell(n) {
     const rows = []; for (const it of inv.slice()) {
       if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue; const p = sellPrice(it) * it.n;
+      const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
       rows.push({
-        icon: it.id, name: iname(it), info: (it.n > 1 ? '×' + it.n + '　' : '') + p.toLocaleString() + ' 金幣', tip: tipOf(it), fn: () => {
+        icon: it.id, name: iname(it) + (wx ? wx.tag : ''), col: wx ? wx.col : ((idef(it) || {}).lg ? LGC : ''), info: (it.n > 1 ? '×' + it.n + '　' : '') + p.toLocaleString() + ' 金幣' + (wx ? ' · ' + wx.brief : ''), tip: tipOf(it), fn: () => {
           const _gk = idef(it).kind, _u1 = sellPrice(it);
           const _go = q => {
             q = Math.max(1, Math.min(it.n, Math.floor(q || it.n)));
@@ -14235,8 +14260,9 @@ function hv(m,dt,d){
             return;
           }
           if (_gk === 'weapon' || _gk === 'armor') {
-            const _lg = idef(it).lg;
-            mkForm(_lg ? '確定賣出傳奇武器？' : '確定賣出裝備？', (_lg ? '<b style="color:' + LGC + '">' : '') + iname(it) + (it.ench ? (' +' + it.ench) : '') + (_lg ? '</b><br><span style="color:#ff8a7a">這是非常稀有的傳奇武器，賣給商人只拿得到很少的金幣，賣掉就拿不回來。<br>想換錢可以改放拍賣場。</span>' : '<br>賣掉就拿不回來了（可得 ' + p.toLocaleString() + ' 金幣）。') + '<br>' + mkBtn('確定賣出', '__selOk()') + mkBtn('取消', '__selNo()'));
+            const _lg = idef(it).lg, _wxc = (wx && wx.col) || (_lg ? LGC : '#ffe29c');
+            const _wxDetail = typeof wxTipLines === 'function' ? wxTipLines(it).replace(/\n/g, '<br>') : '';
+            mkForm(_lg ? '確定賣出傳奇武器？' : '確定賣出裝備？', '<b style="color:' + _wxc + '">' + iname(it) + (wx ? wx.tag : '') + '</b>' + _wxDetail + (_lg ? '<br><span style="color:#ff8a7a">這是非常稀有的傳奇武器，賣給商人只拿得到很少的金幣，賣掉就拿不回來。<br>想換錢可以改放拍賣場。</span>' : '<br>賣掉就拿不回來了（可得 ' + p.toLocaleString() + ' 金幣）。') + '<br>' + mkBtn('確定賣出', '__selOk()') + mkBtn('取消', '__selNo()'));
             window.__selOk = () => { window.__selOk = () => { }; _go(it.n); };
             window.__selNo = () => shopSell(n);
             return;
