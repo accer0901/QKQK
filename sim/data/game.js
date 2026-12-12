@@ -10809,8 +10809,10 @@ function hv(m,dt,d){
         'body.pt #nwB div[style*="grid-template-columns"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}body.pt #nwB div[style*="grid-template-columns"]>div{width:auto!important}body.pt #nwB div[style*="grid-template-columns"] img{width:100%!important;height:auto!important}' +
         'body.pt #dgB{overflow-y:auto!important;touch-action:pan-y}' +
         'body.pt .ncols{flex-direction:column}body.pt .nw{max-width:98vw!important;width:98vw}body.pt .panel{padding:10px 12px}' +
-        'body.pt #bossbar{width:94vw!important;margin-left:-47vw!important;top:calc(var(--ptt) + 222px)!important}' +
-        'body.pt #place{font-size:28px!important;top:18%!important}body.pt #place.boss{font-size:34px!important}';
+        'body.pt #bossbar{left:calc(3vw + 62px)!important;width:calc(94vw - 62px)!important;margin-left:0!important;top:calc(var(--ptt) + 206px)!important}' +
+        'body.pt #bossPic{left:-62px!important;width:54px!important;height:81px!important}' +
+        'body.pt #place{font-size:28px!important;top:18%!important}body.pt #place.boss{font-size:34px!important;top:calc(var(--ptt) + 258px)!important}' +
+        'body.pt #bossIntro{top:calc(var(--ptt) + 345px)!important;z-index:8!important}';
       const st = document.createElement('style'); st.id = 'ptCss'; st.textContent = css; document.head.appendChild(st);
       const B = document.body, mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; B.appendChild(d); return d; };
       const L = mk('ptL', '<div class="r1"><b id="ptLv"></b><em id="ptBl"></em></div><div class="pb mp"><i></i><span></span></div><div class="pb hp"><i></i><span></span></div><div class="pb bx" id="ptBxW"><i></i><span></span></div><div class="pb px thin"><i></i><span></span></div>');
