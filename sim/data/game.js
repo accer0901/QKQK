@@ -10108,8 +10108,10 @@ function hv(m,dt,d){
         if ((isPT() || TOUCHDEV) && window.__skAll && window.__skAll.length) { ids.length = 0; for (const o of window.__skAll) ids.push(o); }   // 手機直立/觸控：戰局裡學到的所有技能／強化都收在這裡，點開才看
         ids.slice(0, 32).forEach((o, i) => {
           const c = document.createElement('div'); c.className = 'cell has'; c.style.left = (53 + (i % 4) * 34) + 'px'; c.style.top = (20 + Math.floor(i / 4) * 34) + 'px';
-          const ic = o.src || (o.id != null ? GH_ASSETS + 'spell/' + o.id + '.png' : '');
-          c.innerHTML = (ic ? '<img class="ic" src="' + ic + '" draggable="false">' : '<div class="ic" style="display:flex;align-items:center;justify-content:center;font:700 11px/12px sans-serif;color:#f3d98b;text-align:center;background:rgba(20,14,6,.8)">' + (o.badge || o.name.slice(0, 2)) + '</div>') + '<img class="hv" src="assets/ui2/sel.png">';
+          const ic = o.src || ((o.sid && !NOIC.has(o.sid)) ? GH_ASSETS + 'spell/' + o.sid + '.png' : (o.id != null ? GH_ASSETS + 'spell/' + o.id + '.png' : ''));
+          const badgeHtml = '<div class="ic" style="position:absolute;left:1px;top:1px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font:700 11px/12px sans-serif;color:#f3d98b;text-align:center;background:rgba(20,14,6,.8)">' + escH(o.badge || o.name.slice(0, 2)) + '</div>';
+          c.innerHTML = (ic ? '<img class="ic" src="' + ic + '" draggable="false">' : badgeHtml) + '<img class="hv" src="assets/ui2/sel.png">';
+          if (ic) { const _im = c.querySelector('img.ic'); if (_im) _im.onerror = () => { _im.outerHTML = badgeHtml; }; }
           const e = document.createElement('span'); e.className = 'e'; e.textContent = o.r; c.appendChild(e);
           c.dataset.tip = '<b>' + o.name + '</b>　Lv.' + o.r + '/' + o.max + '\n' + o.t + '\n（升級時選擇，自動發動）';
           if (o.dk) { c.dataset.sk = o.dk; c.dataset.pk = o.pk ? '1' : '0'; }
@@ -15888,7 +15890,7 @@ function hv(m,dt,d){
     bd.addEventListener('click', e => {
       if (e.target === bd) { closeGmModal(); return; }
       if (e.target && e.target.closest && e.target.closest('#gmLootBlHost')) return;
-      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-allyai],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
+      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vddiff],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-allyai],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
       if (!el) return;
       if (el.id === 'gmClose') { closeGmModal(); return; }
       if (el.dataset.tab && el.classList && el.classList.contains('gmm-tab')) { activeTab = el.dataset.tab; renderModal(); return; }
