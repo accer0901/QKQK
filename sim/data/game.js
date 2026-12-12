@@ -1688,9 +1688,10 @@
   const IMPL = {};
   const START_KNOWN = []; let mproj = []; let PROAM = [], BLIZ = [], HZ = [], SPIR = [], SPPROJ = [];
   const ROAM_MAX = 8, BLIZ_MAX = 2;
-  const PARTY = [], VILLAGE_ALTS = [], PARTY_MAX_ALLY = 3, PARTY_REVIVE_SEC = 30, VILLAGE_REVIVE_SEC = 30, PARTY_REVIVE_INVUL = 5;
+  const PARTY = [], VILLAGE_ALTS = [], PARTY_MAX_ALLY = 3, PARTY_REVIVE_SEC = 30, VILLAGE_REVIVE_SEC = 30, VILLAGE_EVENT_REVIVE_SEC = 60, PARTY_REVIVE_INVUL = 5;
   let villageRaid = null, vilCrowdTarget = 0, _vilDeadQ = [], _vilDeadT = 0, _vilRevQ = [], _vilRevT = 0;
   const isVillageRaid = () => !!(village && villageRaid && villageRaid.active);
+  const villageReviveSec = () => (villageRaid && villageRaid.fromEvent) ? VILLAGE_EVENT_REVIVE_SEC : VILLAGE_REVIVE_SEC;
   function raidAimTarget(m) {
     if (m && m.tgs && !m.tgs.dead && m.tgs.hp > 0) return m.tgs;
     if (P && P.hp > 0 && !P._vilDown) return P;
@@ -5901,8 +5902,8 @@ function hv(m,dt,d){
   function fx2Up(n, x, y, hgt, al) { const m = FX2M[n], im = fx2(n); if (!im || !m) return false; const s = hgt / m.up; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, al)); ctx.drawImage(im, 0, 0, m.w, m.cut, x - m.ax * s, y - m.ay * s, m.w * s, m.cut * s); ctx.restore(); return true; }
   function fx2Box(n, x, y, Wd, al, rot, ys) { const m = FX2M[n], im = fx2(n); if (!im || !m || !(Wd > 0)) return false; const s = Wd / m.bw, t = ys || s, ax = m.ax != null ? m.ax : m.bx + m.bw / 2, ay = m.ly != null ? m.ly : (m.ay != null ? m.ay : m.by + m.bh / 2); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, al)); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.drawImage(im, 0, 0, m.w, m.cut, -ax * s, -ay * t, m.w * s, m.cut * t); ctx.restore(); return true; }
   const FXSHK = { until: 0, a: 0, d: 1 };
-  function fxShake(a, d) { try { if (typeof OPT !== 'undefined' && OPT.fxMode >= 1) return; if (FXSHK.until > time && FXSHK.until - time <= FXSHK.d && FXSHK.a > a) return; a = Math.min(8, a); d = Math.min(0.5, d); FXSHK.a = a; FXSHK.d = d; FXSHK.until = time + d; } catch (e) { } }
-  function fxShakeV() { try { const r = FXSHK.until - time; if (paused || over || !(r > 0) || !(r <= FXSHK.d) || !(FXSHK.d <= 1)) { if (!(r > 0) || r > FXSHK.d) FXSHK.until = 0; return 0; } return Math.min(8, FXSHK.a * r / FXSHK.d); } catch (e) { return 0; } }
+  function fxShake(a, d) { try { if (typeof OPT !== 'undefined' && (OPT.fxMode >= 1 || OPT.noShake || OPT.allOff)) return; if (FXSHK.until > time && FXSHK.until - time <= FXSHK.d && FXSHK.a > a) return; a = Math.min(8, a); d = Math.min(0.5, d); FXSHK.a = a; FXSHK.d = d; FXSHK.until = time + d; } catch (e) { } }
+  function fxShakeV() { try { if (typeof OPT !== 'undefined' && (OPT.noShake || OPT.allOff)) return 0; const r = FXSHK.until - time; if (paused || over || !(r > 0) || !(r <= FXSHK.d) || !(FXSHK.d <= 1)) { if (!(r > 0) || r > FXSHK.d) FXSHK.until = 0; return 0; } return Math.min(8, FXSHK.a * r / FXSHK.d); } catch (e) { return 0; } }
 
   // ---- V187~V241 黑暗妖精（保留單機 d_dash 1.5s 破控與解全異常） ----
   const DE = {
@@ -7307,7 +7308,7 @@ function hv(m,dt,d){
         addChat('隊友「' + u.name + '」觸發不屈意志重新站起來！', 'sys');
         return;
       }
-      const rSec = vr ? VILLAGE_REVIVE_SEC : PARTY_REVIVE_SEC;
+      const rSec = vr ? villageReviveSec() : PARTY_REVIVE_SEC;
       u.hp = 0; u.dead = true; u.deadT = 0; u.rev = rSec; u.shooting = false;
       if (u.sum && u.sum.length) {
         for (const s of u.sum) { s.hp = 0; s.dead = true; s.deadT = 0; s.rev = 9999; s.state = 'walk'; }
@@ -8195,7 +8196,7 @@ function hv(m,dt,d){
   function stepAllyCombatGroup(list, dt, inVil) {
     if (!list || !list.length || !P) return;
     const spCtr = inVil ? cellToXY(VILL.spawn[0], VILL.spawn[1]) : P;
-    const revSec = inVil ? VILLAGE_REVIVE_SEC : PARTY_REVIVE_SEC;
+    const revSec = inVil ? villageReviveSec() : PARTY_REVIVE_SEC;
     for (let idx = 0; idx < list.length; idx++) {
       const u = list[idx];
       if (!u || (inVil && (!u.combat || u._raidBench))) continue;
@@ -8576,19 +8577,20 @@ function hv(m,dt,d){
     if (!isVillageRaid()) { _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0; return; }
     const flush = (q, isDead) => {
       const cnt = villageRaidCounts();
+      const revSec = villageReviveSec();
       const uniq = [];
       for (const n of q) if (n && !uniq.includes(n)) uniq.push(n);
       const picks = uniq.length <= 3 ? uniq : [uniq[0], uniq[uniq.length >> 1], uniq[uniq.length - 1]];
       if (q.length === 1) {
         addChat(isDead
-          ? ('冒險者「' + q[0] + '」陣亡了！（' + VILLAGE_REVIVE_SEC + ' 秒後自動復活，存活 ' + cnt.alive + '/' + cnt.total + ' 人）')
+          ? ('冒險者「' + q[0] + '」陣亡了！（' + revSec + ' 秒後自動復活，存活 ' + cnt.alive + '/' + cnt.total + ' 人）')
           : ('冒險者「' + q[0] + '」已復活（無敵 ' + PARTY_REVIVE_INVUL + ' 秒，存活 ' + cnt.alive + '/' + cnt.total + ' 人）！'), isDead ? 'warn' : 'sys');
         return;
       }
       const nm = picks.map(x => '「' + x + '」').join('、');
       const who = nm + (q.length > 3 ? (' 等 ' + q.length + ' 人') : ('（共 ' + q.length + ' 人）'));
       addChat(isDead
-        ? ('冒險者 ' + who + '陣亡了！（' + VILLAGE_REVIVE_SEC + ' 秒後復活，目前存活 ' + cnt.alive + '/' + cnt.total + ' 人）')
+        ? ('冒險者 ' + who + '陣亡了！（' + revSec + ' 秒後復活，目前存活 ' + cnt.alive + '/' + cnt.total + ' 人）')
         : ('冒險者 ' + who + '已於噴水池復活（目前存活 ' + cnt.alive + '/' + cnt.total + ' 人）！'), isDead ? 'warn' : 'sys');
     };
     if (_vilDeadQ.length && (_vilDeadT -= dt) <= 0) flush(_vilDeadQ.splice(0, _vilDeadQ.length), true);
@@ -8716,8 +8718,9 @@ function hv(m,dt,d){
       const cnt = VILLAGE_ALTS.filter(v => v.combat && !v._raidBench).length;
       const dTag = dName + (dBossMul > 1 ? ('·血傷×' + dBossMul) : '');
       const tagPre = fromEvent ? '活動專區召喚' : 'GM 村莊放龍';
+      const revSec = villageReviveSec();
       if (firstStart && spawnedN === 1) {
-        addChat('【' + tagPre + ' · ' + dTag + '】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + VILLAGE_REVIVE_SEC + 's / 玩家 5s 自動復活）！', 'warn');
+        addChat('【' + tagPre + ' · ' + dTag + '】「' + def.name + '」降臨奇岩廣場！現場共 ' + (cnt + 1) + ' 名冒險者一同迎戰（NPC ' + revSec + 's / 玩家 5s 自動復活）！', 'warn');
       } else {
         addChat('【' + tagPre + ' · ' + dTag + '】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
       }
@@ -10277,6 +10280,7 @@ function hv(m,dt,d){
           add(141, 149, '10913', 63, 13);
           chk(148, 172, '顯示怪物血條', 'hpbars'); chk(326, 172, '顯示傷害數字', 'dmg');
           chk(148, 194, '顯示 Miss', 'miss'); chk(326, 194, '掉落物飄字', 'lootpop'); chk(148, 216, '顯示怪物名稱', 'names'); allChk(326, 216);
+          chk(148, 238, '關閉畫面震動', 'noShake');
           lab(148, 52, '歡迎使用天堂倖存者 Beta 1.5', "#978670"); lab(148, 72, '左邊的分頁可以調整介面、遊戲與查看快捷鍵。');
           lab(148, 92, '快捷格 F5～F12（藥水、卷軸、道具）；1～4 對應前四格。');
         } else if (w.tab === 'app') {
@@ -10309,6 +10313,7 @@ function hv(m,dt,d){
           chk(148, 87, '顯示傷害數字', 'dmg'); chk(326, 87, '顯示 Miss', 'miss'); chk(148, 105, '顯示怪物名稱', 'names'); { const fm = lab(326, 105, '技能特效：' + FXMODE_N[OPT.fxMode | 0] + ' ▸', (OPT.fxMode | 0) ? '#ffd27a' : '#aba383'); fm.className = 'tx n op'; fm.title = '點一下選擇要全部顯示、半關或全關'; fm.onclick = () => fxModeDlg(); }
           lab(148, 135, '畫質（手機卡頓請選低）'); allChk(326, 135);
           ['高', '中', '低'].forEach((t, i) => { const b = lab(148 + i * 60, 160, (((OPT.gfx | 0) === i) ? '● ' : '○ ') + t, ((OPT.gfx | 0) === i) ? '#ffd27a' : '#aba383'); b.className = 'tx n op'; b.onclick = () => { OPT.gfx = i; saveOpt(); try { resize(); } catch (e) { } refreshWin('opt'); }; });
+          chk(326, 160, '關閉畫面震動', 'noShake');
           lab(148, 186, '低畫質：怪物上限 45%、解析度降到最低、特效與飄字大減、屍體提早消失；', '#978670'); lab(148, 204, '為了公平，經驗與掉落機率不受畫質影響。', '#978670');
           chk(148, 230, '手機省資源（地圖、怪物用小圖）', 'mobLite'); chk(148, 250, '顯示效能資訊（卡頓時截圖給 GM）', 'perf');
           lab(166, 268, '省資源：只在手機上作用，改完重新整理最完整。', '#978670'); chk(148, 288, '不接受決鬥邀請', 'noDuel');
@@ -10339,13 +10344,14 @@ function hv(m,dt,d){
     sys: {
       src: 'ui2/sys3', w: 223, h: 336, cr: [6, 4, 28, 15], key: '', render(el) {   // 原版新式選單底圖（圖號 588）
         TXT(el, 40, 32, '系統選單', 'g c', 150);
-        const mk = (y, label, fn, col) => {
-          const d = document.createElement('div'); d.className = 'tx n op'; d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:30px;line-height:30px;text-align:center;font-size:14px;cursor:pointer;border:1px solid #8a7a52;background:rgba(0,0,0,.6);color:' + (col || '#e8d9a8');
-          d.onmouseenter = () => d.style.background = 'rgba(90,75,45,.75)'; d.onmouseleave = () => d.style.background = 'rgba(0,0,0,.6)'; d.textContent = label; d.onclick = fn; el.appendChild(d);
+        const hBtn = !village ? 28 : 30;
+        const mk = (y, label, fn, col, bg) => {
+          const d = document.createElement('div'); d.className = 'tx n op'; d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:' + hBtn + 'px;line-height:' + hBtn + 'px;text-align:center;font-size:14px;cursor:pointer;border:1px solid ' + (bg ? '#c98658' : '#8a7a52') + ';background:' + (bg || 'rgba(0,0,0,.6)') + ';color:' + (col || '#e8d9a8');
+          d.onmouseenter = () => d.style.background = bg ? 'rgba(110,36,28,.9)' : 'rgba(90,75,45,.75)'; d.onmouseleave = () => d.style.background = bg || 'rgba(0,0,0,.6)'; d.textContent = label; d.onclick = fn; el.appendChild(d);
         };
         mk(70, '繼續遊戲', () => closeWin('sys'));
-        let yy = 114;
-        const stepY = (!village && !ONLINE) ? 43 : 50;
+        let yy = !village ? 112 : 114;
+        const stepY = (!village && !ONLINE) ? 38 : 48;
         if (!village) {   // 戰局專用選項：在村莊不顯示
           mk(yy, '重新開始本局', () => { closeAll(); startRun(RUNROUTE); }); yy += stepY;
           mk(yy, _stageClearedWait ? '通關結算並回村' : '放棄並結算', () => { closeAll(); if (running && !over) { if (_stageClearedWait) endGame(true); else endGame(false, false, true); } }, _stageClearedWait ? '#7fe08a' : null); yy += stepY;
@@ -10353,6 +10359,7 @@ function hv(m,dt,d){
             mk(yy, '暫時離開遊戲（存進度）', () => { closeAll(); if (typeof tempLeaveRun === 'function') tempLeaveRun(); }, '#ffd27a'); yy += stepY;
           }
         }
+        mk(yy, '登出', () => { closeWin('sys'); if (P && typeof confirmLogout === 'function') confirmLogout(); }, '#ffe3bd', 'linear-gradient(180deg,#5a1e17,#2b0d09)'); yy += stepY;
         mk(yy, '離開遊戲（回登入畫面）', () => { try { netLeave(); } catch (e) { } saveSave(); saveVill(); location.reload(); }, '#ff9a8a');
       }
     },
@@ -10369,7 +10376,7 @@ function hv(m,dt,d){
     },
   };
   const WORDER = ['help', 'char', 'skill', 'inv', 'party', 'opt', 'sys'];
-  const OPT_DEF = { sfxOn: false, musOn: true, sfxVol: 0.7, musVol: 0.5, names: true, hpbars: true, dmg: false, miss: true, lootpop: true, noCoinSnd: false, buffnote: true, noFx: false, fxMode: 0, mobLite: true, perf: false, noDuel: false, allOff: false, fxPrev: 0, whSort: 0, gfx: (TOUCHDEV ? 2 : 0), scale: (TOUCHDEV ? 1.5 : 1), alpha: 1, mapZoom: 0 };   // 預設關閉音效、開啟背景音樂；手機預設把介面放大一點
+  const OPT_DEF = { sfxOn: false, musOn: true, sfxVol: 0.7, musVol: 0.5, names: true, hpbars: true, dmg: false, miss: true, lootpop: true, noCoinSnd: false, buffnote: true, noFx: false, fxMode: 0, mobLite: true, perf: false, noDuel: false, allOff: false, noShake: false, fxPrev: 0, whSort: 0, gfx: (TOUCHDEV ? 2 : 0), scale: (TOUCHDEV ? 1.5 : 1), alpha: 1, mapZoom: 0 };   // 預設關閉音效、開啟背景音樂；手機預設把介面放大一點
   const OPT = Object.assign({}, OPT_DEF); window.OPT = OPT;
   try { Object.assign(OPT, JSON.parse(localStorage.getItem('l1s_opt') || '{}')); } catch (e) { }
   /*【V412i】音樂修正：套用背景音樂開關，進遊戲後不再播登入音樂*/
@@ -10801,11 +10808,9 @@ function hv(m,dt,d){
     d.title = { help: '說明 (H)', char: '角色 (C)', map: '（尚未開放）', skill: '魔法 (K)', inv: '背包 (I)', party: '組隊 (P)', opt: '選項 (O)', sys: '系統選單 (Esc)' }[k];
     d.onclick = () => { if (P && k !== 'map') uiAction(k); }; $id('hud').appendChild(d);
   });   // 綠色十字（地圖）先沒有功能
-  (function () {   // 桌機 HUD 登出按鈕（位於右段選項上方，與左側戰局等級對稱）及二次確認對話框樣式
+  (function () {   // 登出二次確認對話框樣式（桌機「登出」改置於系統選單；手機版底部/上方登出鈕維持不變）
     const st = document.createElement('style'); st.id = 'logoutUiCss';
     st.textContent =
-      '#logoutHudBtn{position:absolute;left:834px;top:-25px;width:62px;height:21px;padding:0;margin:0;border-radius:7px;background:linear-gradient(180deg,#5a1e17,#2b0d09);border:1px solid #c98658;box-shadow:0 2px 6px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,215,170,.08),inset 0 1px 0 rgba(255,220,180,.2);color:#ffe3bd;font:700 11px/19px "Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;text-shadow:0 1px 2px #000;cursor:pointer;z-index:5;letter-spacing:1px}' +
-      '#logoutHudBtn:hover{filter:brightness(1.18);border-color:#ffd27a;color:#fff}#logoutHudBtn:active{transform:translateY(1px)}' +
       'body:not(.pt) #hud>#buffT{left:686px;max-width:142px}' +
       '#l1sLogoutDlg{margin:auto;padding:18px 18px 16px;border:2px solid #d4ab4a;border-radius:10px;width:min(92vw,390px);max-width:92vw;box-sizing:border-box;background:linear-gradient(180deg,#2a1d10 0%,#160f08 100%);color:#f1e3b8;box-shadow:inset 0 0 0 1px #523b18,0 16px 44px #000e;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;text-align:center}' +
       '#l1sLogoutDlg:modal{overscroll-behavior:contain}' +
@@ -10819,14 +10824,6 @@ function hv(m,dt,d){
       '#l1sLogoutDlg .lgConfirm{background:linear-gradient(#7a261f,#4a130e);border:1.5px solid #d4ab4a;color:#ffe9a8}' +
       '#l1sLogoutDlg .lgBtn:focus-visible{outline:2px solid #ffd96a;outline-offset:2px}';
     document.head.appendChild(st);
-    if (!TOUCHDEV) {
-      const lb = document.createElement('button');
-      lb.type = 'button'; lb.id = 'logoutHudBtn'; lb.textContent = '登出';
-      lb.title = '登出（戰局中會先保存進度）';
-      lb.dataset.tip = '<b>登出（暫時離開遊戲）</b>\n點選後需再次確認\n戰局中會自動保存進度，下次登入可繼續戰鬥';
-      lb.onclick = e => { e.stopPropagation(); if (P) confirmLogout(); };
-      $id('hud').appendChild(lb);
-    }
   })();
   // ===== 手機直立版介面（只在手機直立時啟動；電腦和手機橫向完全不變）=====
   // 仿「RO 倖存者」：左上血條與經驗、右上小地圖＋時間/擊殺/金幣、左下搖桿、右下功能鈕、最下面一排快捷格。
