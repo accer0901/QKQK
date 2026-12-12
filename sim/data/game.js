@@ -4446,7 +4446,7 @@ function hv(m,dt,d){
   function spCards(a) { return skxCards(a).filter(c => c.sp); }
   function spDps(a) { let d = 0; try { d = (!a || a === P) ? dpsNow() : dpsBasic(a); } catch (e) { } return Math.max(4, d || 0); }
   function spTick(dt) {
-    if (village || !P) { SPIR.length = 0; SPPROJ.length = 0; return; }
+    if ((village && !isVillageRaid()) || !P) { SPIR.length = 0; SPPROJ.length = 0; return; }
     const owners = aliveActors().filter(ow => spCards(ow).length > 0);
     if (!owners.length && !SPIR.length) return; spInit();
     const validKeys = new Set();
@@ -4851,7 +4851,7 @@ function hv(m,dt,d){
     if (b) SND.music([AUDIO_MUSIC.hunting], false, mp); else SND.music(mp);
   }
   function fRoamTick(dt) {
-    if (village || !running || over) { if (PROAM.length) PROAM = []; if (BLIZ.length) BLIZ = []; return; }
+    if ((village && !isVillageRaid()) || !running || over) { if (PROAM.length) PROAM = []; if (BLIZ.length) BLIZ = []; return; }
     if (PROAM.length) {
       for (const e of PROAM) {
         const ow = e.owner || P; e.life -= dt; e.retarget -= dt; e.tick -= dt; e.emit = (e.emit || 0) - dt;
@@ -5511,6 +5511,7 @@ function hv(m,dt,d){
     if (!m.rg) {
       for (const u of (P.sum || [])) { if (u.dead) continue; const d = Math.hypot(u.x - m.x, u.y - m.y); if (d < bd && d < 300) { bd = d; best = u; } }
       for (const al of PARTY) { if (al.dead || !al.sum) continue; for (const u of al.sum) { if (u.dead) continue; const d = Math.hypot(u.x - m.x, u.y - m.y); if (d < bd && d < 300) { bd = d; best = u; } } }
+      if (vr) for (const al of VILLAGE_ALTS) { if (!al || !al.combat || al._raidBench || al.dead || !al.sum) continue; for (const u of al.sum) { if (u.dead) continue; const d = Math.hypot(u.x - m.x, u.y - m.y); if (d < bd && d < 300) { bd = d; best = u; } } }
     }
     for (const al of PARTY) { if (al.dead || al.hp <= 0) continue; const d = Math.hypot(al.x - m.x, al.y - m.y); if (d < bd && d < (m.rg ? 420 : 320)) { bd = d; best = al; } }
     if (vr) {
@@ -5603,12 +5604,12 @@ function hv(m,dt,d){
   }
   function updateSum(dt) {
     for (const ow of [P, ...PARTY]) ilUpdate(dt, ow);
-    if (village) {
+    if (village && !isVillageRaid()) {
       if (P.sum && P.sum.length) P.sum = [];
       for (const al of PARTY) if (al.sum && al.sum.length) al.sum = [];
       sarrows = []; saura = []; return;
     }
-    const owners = [P, ...PARTY];
+    const owners = isVillageRaid() ? aliveActors() : [P, ...PARTY];
     const hasAny = owners.some(ow => actCk(ow) === 'royal' || formAb(ow).wolves || (ow.sum && ow.sum.length));
     if (!hasAny) { sarrows = []; updAura(dt); return; }
     sumReadyInit();
@@ -7344,6 +7345,7 @@ function hv(m,dt,d){
         if (v._raidBench || v.x < cx - 120 || v.x > cx + vw + 120 || v.y < cy - 120 || v.y > cy + vh + 160) continue;
         ents.push({ y: v.y, va: v });
         if (isVillageRaid() && v.combat && !v.dead && v.ils) for (const u of v.ils) ents.push({ y: u.y, il: u });
+        if (isVillageRaid() && v.combat && !v.dead && v.sum) for (const u of v.sum) ents.push({ y: u.y, su: u });
       }
     } else {
       for (const al of PARTY) {
@@ -7352,7 +7354,7 @@ function hv(m,dt,d){
         if (!al.dead && al.ils) for (const u of al.ils) ents.push({ y: u.y, il: u });
       }
     }
-    if (P.dollE) ents.push({ y: P.dollE.y, dl: true }); if (P.sum && !village) for (const u of P.sum) ents.push({ y: u.y, su: u });
+    if (P.dollE) ents.push({ y: P.dollE.y, dl: true }); if (P.sum && (!village || isVillageRaid())) for (const u of P.sum) ents.push({ y: u.y, su: u });
     if (P.ils) for (const u of P.ils) ents.push({ y: u.y, il: u });
     const vnear = village ? nearNpc(110, true) : null;
     if (village) for (const n of VNPC) { const p = npcXY(n); if (p.x < cx - 120 || p.x > cx + vw + 120 || p.y < cy - 120 || p.y > cy + vh + 160) continue; ents.push({ y: p.y, n }); }
@@ -8260,6 +8262,102 @@ function hv(m,dt,d){
     { id: 45683, name: '法利昂（水龍）', desc: '32 道極道落雷＋8 路冰錐＋緩速水龍領域' },
     { id: 9105, name: '飛龍（強化首領版）', desc: '火風暴＋俯衝近戰，適合熱鬧試刀', hpOv: 45000 }
   ];
+  const RAID_ATK_KEYS = new Set([
+    'dmg', 'rate', 'cast', 'range', 132, 149, 175, 174, 166,
+    'r_spear', 'r_archer', 'r_shark', 'r_templar', 'r_order', 'r_morale', 'r_aim',
+    'k_wnum', 'k_wpier', 'k_shield', 'k_quake', 'k_storm', 'k_break', 'k_wstun', 'k_slayer',
+    'e_str', 'e_dex', 'e_first', 'e_low', 'e_still', 'e_run', 'e_reach', 'e_psn', 'e_elite',
+    'e_wide', 'e_chain', 'e_venom', 'e_fang', 'd_double', 'e_burn', 'd_dash', 'e_cloud', 'e_break', 'e_final', 'e_clone',
+    'k2_len', 'k2_spd', 'k2_tip', 'k2_near', 'k2_rage', 'k2_run', 'k2_still', 'k2_elite', 'k2_boss',
+    'k2_burn', 'k2_brk', 'k2_lust', 'k2_back', 'k2_magma', 'k2_frost', 'k2_grab', 'k2_foe', 'k2_mortal', 'k2_anta', 'k2_fafu', 'k2_vala', 'k2_roar',
+    'i2_dmg', 'i2_spd', 'i2_mark', 'i2_crng', 'i2_cdur', 'i2_bolt', 'i2_cap', 'i2_ogre', 'i2_lich',
+    'i2_focus', 'i2_cfire', 'i2_avatar', 'i2_cquake', 'i2_cshock', 'i2_mind', 'i2_fant', 'i2_sac'
+  ]);
+  const RAID_BAK_PROPS = ['baseHp', 'baseMp', 'baseMpr', 'baseSpeed', 'dmgMul', 'rate', 'arrows', 'pierce', 'magnet', 'range', 'castMul', 'hasteMul', 'rateMul'];
+  function raidCardCount(plLv) {
+    const lv = Math.max(1, plLv | 0);
+    if (lv >= 50) return 5;
+    if (lv >= 48) return 4;
+    if (lv >= 45) return 3;
+    if (lv >= 40) return 2;
+    if (lv >= 30) return 1;
+    return 0;
+  }
+  function isRaidAtkCard(c, actor) {
+    if (!c || c.form) return false;
+    const k = c.key;
+    if (k === 'cast') return ['mage', 'elf', 'royal', 'ill'].includes(actCk(actor));
+    if (RAID_ATK_KEYS.has(k)) return true;
+    if (typeof k === 'string') {
+      if (k.startsWith('w_') || k.startsWith('x_')) return true;
+      if (/^m(\d+)$/.test(k)) { const m = typeof MAGIC !== 'undefined' && MAGIC[RegExp.$1]; return !!(m && !m.undead && !m.slow); }
+    }
+    return false;
+  }
+  /** 依永久等級於村莊討伐開始時隨機補發攻擊強化卡，玩家會備份原本能力以便結束時完整還原 */
+  function grantVillageRaidCards(actor, isPlayer) {
+    if (!actor) return [];
+    const lv = isPlayer ? ((typeof PL !== 'undefined' && PL.S) ? (PL.S().lv | 0) : 1) : ((actor.pl && actor.pl.lv) || actor.lv || 1);
+    const need = raidCardCount(lv);
+    if (need <= 0) return [];
+    if (isPlayer && !actor._vilCardBak) {
+      const srcR = actor._godB || actor;
+      const bak = { ups: Object.assign({}, actor.ups || {}) };
+      for (const p of RAID_BAK_PROPS) bak[p] = (p === 'arrows' || p === 'pierce' || p === 'range') ? srcR[p] : actor[p];
+      actor._vilCardBak = bak;
+    }
+    if (!actor.ups) actor.ups = {};
+    const picked = [];
+    for (let i = 0; i < need; i++) {
+      const pool = buildPoolFor(actor).filter(c => isRaidAtkCard(c, actor));
+      if (!pool.length) break;
+      const c = (LU && typeof LU.draw === 'function' ? LU.draw(pool, 1)[0] : null) || pool[Math.floor(Math.random() * pool.length)];
+      if (!c) break;
+      if (typeof c.fx === 'function') c.fx(actor);
+      actor.ups[c.key] = (actor.ups[c.key] || 0) + 1;
+      picked.push(c.name + ' Lv.' + actor.ups[c.key]);
+    }
+    if (picked.length) {
+      if (isPlayer) recalc();
+      else recalcActor(actor);
+    }
+    actor._vilRaidCards = picked;
+    return picked;
+  }
+  function restoreVillageRaidActors() {
+    PROAM = []; BLIZ = []; SPIR.length = 0; SPPROJ = []; sarrows = []; saura = [];
+    if (P) {
+      P.sum = []; P.ils = []; P.sks = null; P.mcd = {};
+      if (P._vilCardBak) {
+        const b = P._vilCardBak;
+        delete P._vilCardBak; delete P._godB;
+        P.ups = Object.assign({}, b.ups || {});
+        for (const p of RAID_BAK_PROPS) if (b[p] !== undefined) P[p] = b[p];
+        recalc();
+      }
+      delete P._vilRaidCards;
+    }
+    for (let i = VILLAGE_ALTS.length - 1; i >= 0; i--) {
+      if (VILLAGE_ALTS[i].isRaidSimNpc) VILLAGE_ALTS.splice(i, 1);
+    }
+    for (const v of VILLAGE_ALTS) {
+      v._raidBench = false; v.combat = false; v.isAlly = false; v.dead = false; v.deadT = 0; v.rev = 0;
+      v.shooting = false; v.shootT = 0; v.invul = 0; v.revInvul = 0; v.hurt = 0; v.curseT = 0; v.frzT = 0;
+      v.moving = false; v.waitT = rnd(0.5, 2.5);
+      v._raidPrepped = false; v._vilRaidCards = null; v.ups = {}; v.sum = []; v.ils = []; v.sks = null; v.mcd = {};
+    }
+    if (typeof syncVillageAltFlags === 'function') syncVillageAltFlags();
+  }
+  let _vilNpcWarnT = 0;
+  function vilRaidBlockNpc() {
+    if (!isVillageRaid()) return false;
+    const now = performance.now();
+    if (now - _vilNpcWarnT > 2500) {
+      _vilNpcWarnT = now;
+      addChat('【村莊討伐中】戰鬥期間暫時無法與 NPC 對話，請先擊敗或取消討伐！', 'warn');
+    }
+    return true;
+  }
   function prepareVillageFighter(v, idx) {
     if (!v || v._raidBench) return;
     if (!v._raidPrepped) {
@@ -8274,6 +8372,7 @@ function hv(m,dt,d){
           hasteMul: a.hasteMul, rateMul: a.rateMul, castMul: a.castMul, lastArrow: a.lastArrow, _raidPrepped: true
         });
       }
+      grantVillageRaidCards(v, false);
     }
     v.isAlly = true; v.combat = true; v.pauseMenu = false; v.dead = false; v.deadT = 0; v.rev = 0;
     v.invul = 1.5; v.revInvul = 0; v.hurt = 0; v.curseT = 0; v.frzT = 0; v.shooting = false; v.shootT = 0;
@@ -8427,15 +8526,7 @@ function hv(m,dt,d){
     const bb = $id('bossbar'); if (bb) bb.style.display = 'none';
     if (clearFakeLoot) gitems = gitems.filter(g => !g.fake);
     if (P) { P._vilDown = false; P._vilRev = 0; P.deadT = 0; P.shooting = false; }
-    for (let i = VILLAGE_ALTS.length - 1; i >= 0; i--) {
-      if (VILLAGE_ALTS[i].isRaidSimNpc) VILLAGE_ALTS.splice(i, 1);
-    }
-    for (const v of VILLAGE_ALTS) {
-      v._raidBench = false; v.combat = false; v.isAlly = false; v.dead = false; v.deadT = 0; v.rev = 0;
-      v.shooting = false; v.shootT = 0; v.invul = 0; v.revInvul = 0; v.hurt = 0; v.curseT = 0; v.frzT = 0;
-      v.moving = false; v.waitT = rnd(0.5, 2.5);
-    }
-    if (typeof syncVillageAltFlags === 'function') syncVillageAltFlags();
+    restoreVillageRaidActors();
   }
   function finishVillageRaid(m) {
     if (m) purgeMons(m);
@@ -8443,21 +8534,13 @@ function hv(m,dt,d){
     PHASEQ.length = 0; eprojs = []; zones = []; fiss = []; arrows = []; mproj = []; METQ.length = 0; HZ.length = 0;
     boss = null; bossSpawned = false;
     const bb = $id('bossbar'); if (bb) bb.style.display = 'none';
+    if (P) { P._vilDown = false; P._vilRev = 0; P.deadT = 0; P.shooting = false; }
+    restoreVillageRaidActors();
     if (P) {
-      P._vilDown = false; P._vilRev = 0; P.deadT = 0; P.shooting = false;
       P.hp = Math.max(P.hp, Math.round(P.maxhp * 0.5)); P.mp = Math.max(P.mp, Math.round(P.maxmp * 0.5));
     }
-    for (let i = VILLAGE_ALTS.length - 1; i >= 0; i--) {
-      if (VILLAGE_ALTS[i].isRaidSimNpc) VILLAGE_ALTS.splice(i, 1);
-    }
-    for (const v of VILLAGE_ALTS) {
-      v._raidBench = false; v.combat = false; v.isAlly = false; v.dead = false; v.deadT = 0; v.rev = 0;
-      v.shooting = false; v.shootT = 0; v.invul = 0; v.revInvul = 0; v.hurt = 0; v.curseT = 0; v.frzT = 0;
-      v.moving = false; v.waitT = rnd(0.5, 2.5);
-    }
-    if (typeof syncVillageAltFlags === 'function') syncVillageAltFlags();
     spawnFakeVillageLoot(m);
-    addChat('【村莊防衛成功】眾人合力擊敗了「' + (m && m.def ? m.def.name : '首領') + '」！周圍散落了大量慶祝金幣與神裝（幻影娛樂用，不列入帳號）；廣場人數已回復原狀。', 'loot');
+    addChat('【村莊防衛成功】眾人合力擊敗了「' + (m && m.def ? m.def.name : '首領') + '」！周圍散落了大量慶祝金幣與神裝（幻影娛樂用，不列入帳號）；廣場人數與暫時卡片均已還原。', 'loot');
   }
   function cancelVillageRaid() {
     const hadRaid = !!villageRaid || vilCrowdTarget > 0 || mons.some(x => x._villageRaid);
@@ -8507,9 +8590,11 @@ function hv(m,dt,d){
     };
     const doSpawn = () => {
       if (!village || !running || over || !P || !gmmOn()) return;
-      npcClose();
+      npcClose(); clrTalk(); { const pm = $id('pmenu'); if (pm) pm.style.display = 'none'; }
       if (P._vilDown) { P._vilDown = false; P._vilRev = 0; P.deadT = 0; }
+      let pRaidCards = [];
       if (firstStart) {
+        pRaidCards = grantVillageRaidCards(P, true);
         P.hp = P.maxhp; P.mp = P.maxmp;
         PHASEQ.length = 0; LINGER.length = 0; mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; zones = []; fiss = []; METQ.length = 0; HZ.length = 0;
         _vilDeadQ.length = 0; _vilRevQ.length = 0; _vilDeadT = 0; _vilRevT = 0;
@@ -8546,6 +8631,7 @@ function hv(m,dt,d){
       } else {
         addChat('【GM 村莊放龍】召喚了 ' + spawnedN + ' 隻「' + def.name + '」！目前場上共 ' + totalBoss + ' 隻首領（現場 ' + (cnt + 1) + ' 名冒險者迎戰中）！', 'warn');
       }
+      if (pRaidCards.length) addChat('【討伐臨時強化】依你永久等級獲得 ' + pRaidCards.length + ' 張攻擊卡：' + pRaidCards.join('、') + '（討伐結束自動還原）。', 'sys');
     };
     const needAnta = (cfg.id === 71014 && window.loadAnta);
     try {
@@ -9178,7 +9264,7 @@ function hv(m,dt,d){
     $id('npcdlg').classList.remove('hidden');
   }
   function openFixedNpcDialog(v) {
-    if (!v || !village) return;
+    if (!v || !village || vilRaidBlockNpc()) return;
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     v.dir = dirFromVec(P.x - v.x, P.y - v.y);
@@ -9205,11 +9291,12 @@ function hv(m,dt,d){
     $id('npcdlg').classList.remove('hidden');
   }
   function talkToFixedNpc(v) {
-    if (!v || !village) return;
+    if (!v || !village || vilRaidBlockNpc()) return;
     if (Math.hypot(v.x - P.x, v.y - P.y) > 150) { v.pauseMenu = true; P.talkNpc = null; P.talkAlt = v; P.dest = { x: v.x, y: v.y }; return; }
     openFixedNpcDialog(v);
   }
   function openVillageAltMenu(v, x, y) {
+    if (vilRaidBlockNpc()) return;
     let m = $id('pmenu');
     if (!m) { m = document.createElement('div'); m.id = 'pmenu'; document.body.appendChild(m); document.addEventListener('mousedown', ev => { if (!ev.target.closest || !ev.target.closest('#pmenu')) { m.style.display = 'none'; if (!npcOpen) for (const al of VILLAGE_ALTS) al.pauseMenu = false; } }); }
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
@@ -13226,7 +13313,7 @@ function hv(m,dt,d){
   }
   const evOpen = () => !ONLINE || !!(window.CLOUD && CLOUD.gm);   // 活動專區目前只有 GM 帳號（和單機版）能進
   function talkTo(n) {
-    if (!n) return;
+    if (!n || vilRaidBlockNpc()) return;
     if (n.kind === 'event' && SRV() && !n._r && !SRVBUSY) { const again = () => { n._r = 1; try { talkTo(n); } finally { n._r = 0; } }; evInfo(again, again); return; }   // 先向伺服器問活動狀態（有沒有開、還剩多久）再開對話
     if (n.kind === 'event') n.talk = evOpen() ? '活動專區（GM 測試入口＋限時活動）：' : '限時活動專員：活動開放的 3 小時內都可以進入無限刷怪塔（每次最多打 2 小時），存活最久的前三名會得到倖存者金幣（15／10／5 個）。得獎的話，請本人（同帳號、同角色）在這裡自己領取：';
     if (n.kind === 'gate') { openGateWin(n); return; }
@@ -13274,7 +13361,7 @@ function hv(m,dt,d){
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && npcOpen) { npcClose(); return; }
-    if (e.key === ' ' && village && running && !paused && !uiBlock()) { e.preventDefault(); const n = nearNpc(110, true); if (n) talkTo(n); else if (!SRV()) { let b = null, bd = 110 * 110; for (const v of VILLAGE_ALTS) { if (!v.isFixedNpc) continue; const d = (v.x - P.x) ** 2 + (v.y - P.y) ** 2; if (d < bd) { bd = d; b = v; } } if (b) talkToFixedNpc(b); } }
+    if (e.key === ' ' && village && running && !paused && !uiBlock()) { e.preventDefault(); if (vilRaidBlockNpc()) return; const n = nearNpc(110, true); if (n) talkTo(n); else if (!SRV()) { let b = null, bd = 110 * 110; for (const v of VILLAGE_ALTS) { if (!v.isFixedNpc) continue; const d = (v.x - P.x) ** 2 + (v.y - P.y) ** 2; if (d < bd) { bd = d; b = v; } } if (b) talkToFixedNpc(b); } }
   });
   // ---- 滑鼠：點地面移動、點 NPC 走過去對話、指到 NPC 游標變成「說話」 ----
   const MOUSE = { x: 0, y: 0, held: false };
@@ -13332,7 +13419,7 @@ function hv(m,dt,d){
     MOUSE.x = e.clientX; MOUSE.y = e.clientY;
     if (!P || !running) { cv.style.cursor = ''; return; }
     const w = mouseWorld();
-    cv.style.cursor = (village && !uiBlock() && (npcAt(w) || (!SRV() && villageAltAt(w)))) ? TALK_CURSOR : '';
+    cv.style.cursor = (village && !isVillageRaid() && !uiBlock() && (npcAt(w) || (!SRV() && villageAltAt(w)))) ? TALK_CURSOR : '';
   });
   cv.addEventListener('mousedown', e => {
     MOUSE.x = e.clientX; MOUSE.y = e.clientY;
@@ -13340,13 +13427,13 @@ function hv(m,dt,d){
     for (const k in WINS) if (k !== 'map' && WINS[k].el && !WINS[k].el.classList.contains('hidden')) closeWin(k); if (npcOpen) npcClose();   // 點視窗外面的地圖＝關掉所有開著的視窗（背包、角色、NPC 對話…），同一下照常走路
     if (uiBlock()) return;
     const w = mouseWorld();
-    if (village && (npcAt(w) || remoteAt(w) || (!SRV() && villageAltAt(w)))) return;   // 村莊：點到 NPC／其他玩家由 click 處理；戰鬥中點到怪物也照樣走路（怪物不可點擊）
+    if (village && !isVillageRaid() && (npcAt(w) || remoteAt(w) || (!SRV() && villageAltAt(w)))) return;   // 村莊：點到 NPC／其他玩家由 click 處理；戰鬥中點到怪物也照樣走路（怪物不可點擊）
     MOUSE.held = true; P.dest = { x: w.x, y: w.y }; clrTalk();
   });
   window.addEventListener('mouseup', () => { MOUSE.held = false; });
   window.addEventListener('blur', () => { MOUSE.held = false; });
   cv.addEventListener('click', e => {
-    if (!village) return;   // 戰鬥中怪物不可點擊（滑鼠指到怪物只顯示名字）
+    if (!village || isVillageRaid()) return;   // 戰鬥與村莊討伐中不可點擊 NPC 對話（空白鍵與點擊均不觸發）
     if (!village || !running || uiBlock()) return;
     const vw = W / ZOOM, vh = H / ZOOM, wx = e.clientX / ZOOM + P.x - vw / 2, wy = e.clientY / ZOOM + P.y - vh / 2;
     { const rp = remoteAt({ x: wx, y: wy }); if (rp && !npcAt({ x: wx, y: wy })) { openPlayerMenu(rp, e.clientX, e.clientY); return; } }
