@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const TICK = 1000 / 24; let ZOOM = 1.7;
-  const MAP_ZOOM_OPTS = [['極遠 0.5x', 0.5], ['遠 0.75x', 0.75], ['低 1x', 1], ['中 1.25x', 1.25], ['高 1.5x', 1.5]];
+  const MAP_ZOOM_OPTS = [['極遠 0.5x', 0.5], ['遠 0.75x', 0.75], ['低 1x', 1], ['中 1.5x', 1.5], ['高 2x', 2]];
   const hasMapZoomOpt = z => MAP_ZOOM_OPTS.some(o => o[1] === z);
   const DROP_MULT = 1, EQ_MULT = 1, GOLD_MULT = 1, ETC_MULT = 1, SCR_MULT = 1;   // 已取消作者掉寶砍率懲罰，全部改回 1（原廠真實機率）
   const GMM = (() => {
