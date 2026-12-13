@@ -1779,7 +1779,6 @@
     const d = idef(it);
     if (window.__ck && window.__ck !== 'elf' && typeof ITEMUSE !== 'undefined') { const u = ITEMUSE[d.id]; const i = CKEYS.indexOf(window.__ck); if (u && i >= 0 && u[i] === '0') return '你的職業無法使用這件裝備。'; }
     if (window.__ck === 'elf' && (d.kind === 'weapon' || d.kind === 'armor')) { if (!d.elf) return '精靈無法使用這件裝備。'; if (d.kind === 'weapon' && d.type !== 'bow') return '精靈弓箭手只能使用弓。'; }   // 提示文字早就這樣寫，但以前其實擋不住
-    if (d.minlvl && level < d.minlvl) return '需要等級 ' + d.minlvl + '。';
     if (d.kind === 'armor' && d.slot === 'shield') { const w = weaponIt(); if (w && TWOH.has(idef(w).type)) return '雙手武器不能同時裝備盾牌。'; }
     if (!slotFor(it) || !EQPOS[slotFor(it)]) return '無法裝備這種道具。';
     return null;
