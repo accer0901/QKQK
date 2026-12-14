@@ -3100,7 +3100,7 @@ def simulate_tick(
     for i, npc in enumerate(npcs):
         if npc["lv"] >= retire_lv:
             npc["maxLvTicks"] = npc.get("maxLvTicks", 0) + 1
-        # 滿級與非肝帝分級／高齡自然退坑循環（滿級皆需待滿 100 ticks：肝帝/元老 7%、其餘 5%；非肝帝 45-46/47-48/49 等依序為 1%/1.25%/2%，高齡 > 1000 ticks 為 1.2%）
+        # 滿級與非肝帝分級／高齡自然退坑循環（滿級皆需待滿 100 ticks：肝帝/元老 7%、其餘 5%；非肝帝 45-46/47-48/49 等依序為 1%/1.25%/2%，高齡 > 2000 ticks 為 1.2%）
         is_whale_retire = (npc["tier"] == "whale") or bool(npc.get("whaleRetire"))
         retire_prob = 0.0
         if npc["maxLvTicks"] >= 100:
@@ -3113,7 +3113,7 @@ def simulate_tick(
                     retire_prob = max(retire_prob, 0.0125)
                 elif npc["lv"] >= 45:
                     retire_prob = max(retire_prob, 0.01)
-            if npc.get("ageTicks", 0) > 1000:
+            if npc.get("ageTicks", 0) > 2000:
                 retire_prob = max(retire_prob, 0.012)
         if retire_prob > 0 and rng.random() < retire_prob:
             retired_total += 1
