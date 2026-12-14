@@ -3369,16 +3369,6 @@ def upgrade_npc_gear_and_enchant(
             else:
                 break
 
-    def _has_backup_weapon(min_ench: int = 6) -> bool:
-        for bk, cnt_b in bag.items():
-            if cnt_b <= 0:
-                continue
-            b_id, b_e, _, _ = bag_key_parse(bk)
-            b_it = db.items.get(b_id)
-            if b_it and b_it.get("kind") == "weapon" and b_e >= min_ench and db.can_equip(cls, b_id):
-                return True
-        return False
-
     def _try_oversafe_slot(slot_key: str, kind: str) -> None:
         obj = eq.get(slot_key)
         if not obj:
@@ -3387,26 +3377,21 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
-        cap = (ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B) if is_high_ench else ENCH_MAX
-        # 肝帝/富商無備用武器時，身上主武最高點到 +8 保底避免爆回白武；有備用武器或防具可點至對應上限
-        if kind == "weapon" and is_high_ench and cur_e >= 8 and not _has_backup_weapon(6):
-            return
-        if safe <= 0 or cur_e < safe or cur_e >= cap:
+        # 身上主裝鎖在安全線（武器：肝帝/富商 +8、一般/新手 +7；防具：肝帝/富商 safe+2、一般/新手 safe+1），更高強化改用背包備用裝衝
+        if kind == "weapon":
+            safe_cap = min(ENCH_MAX, (8 if is_high_ench else 7) + ench_bonus)
+        else:
+            safe_cap = min(ENCH_MAX, safe + (2 if is_high_ench else 1) + ench_bonus)
+        if safe <= 0 or cur_e < safe or cur_e >= safe_cap:
             return
         n_k = w_scr if kind == "weapon" else a_scr
         b_k = bw_scr if kind == "weapon" else ba_scr
-        if cur_e >= ENCH_MAX:
-            if not is_high_ench or bag.get(b_k, 0) <= 0:
-                return
+        if bag.get(n_k, 0) > 0:
+            use_key = n_k
+        elif is_high_ench and bag.get(b_k, 0) > 0:
             use_key = b_k
         else:
-            # 一般/新手用一般捲衝到 +9；肝帝/富商優先用一般捲衝 +9，一般捲用完才考慮祝捲
-            if bag.get(n_k, 0) > 0:
-                use_key = n_k
-            elif is_high_ench and bag.get(b_k, 0) > 0:
-                use_key = b_k
-            else:
-                return
+            return
         blessed = use_key == b_k
         bag[use_key] -= 1
         if bag[use_key] <= 0:
@@ -3429,10 +3414,8 @@ def upgrade_npc_gear_and_enchant(
                 del eq[slot_key]
             ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
 
-    def _try_push_spare_blessed() -> None:
-        """肝帝與富商拿背包備用裝用一般捲/祝捲繼續往上衝（武器最高 +21、防具最高 +10），不冒險爆主武器"""
-        if not is_high_ench:
-            return
+    def _try_push_spare_gear() -> None:
+        """所有階層拿背包備用第二把武器／防具繼續衝 +8/+9（肝帝與富商可用祝捲衝至 +21 / +10），不冒險爆身上主裝"""
         spare_cands: list[tuple[float, str, int, int, str, dict[str, Any] | None, str, int]] = []
         for sk_b, cnt_b in list(bag.items()):
             if cnt_b <= 0:
@@ -3445,43 +3428,57 @@ def upgrade_npc_gear_and_enchant(
                 continue
             k_b = it_b["kind"]
             s_b = max(0, int(it_b.get("safe", 6 if k_b == "weapon" else 4)))
-            cap_b = ENCH_MAX_BW if k_b == "weapon" else ENCH_MAX_B
-            if s_b <= 0 or e_b < s_b or e_b >= cap_b:
+            cap_b = (ENCH_MAX_BW if k_b == "weapon" else ENCH_MAX_B) if is_high_ench else ENCH_MAX
+            if s_b <= 0 or e_b >= cap_b:
                 continue
+            # 未達安定值之備用裝只挑潛力足夠追上身上裝備的品項
+            if e_b < s_b:
+                sl_b = "weapon" if k_b == "weapon" else it_b.get("slot", "armor")
+                if sl_b == "ring":
+                    sl_b = "ring1" if "ring1" in eq else "ring2"
+                cur_eq = eq.get(sl_b)
+                cur_sc = (db.item_power_score(cls, cur_eq["id"], cur_eq.get("ench", 0)) + wx_power_bonus(cur_eq.get("wx"))) if cur_eq else 0.0
+                pot_sc = db.item_power_score(cls, iid_b, s_b + 1) + wx_power_bonus(wx_b)
+                if pot_sc < cur_sc - 3.0:
+                    continue
             sc_b = db.item_power_score(cls, iid_b, e_b) + wx_power_bonus(wx_b)
             spare_cands.append((sc_b, sk_b, iid_b, e_b, aff_b, wx_b, k_b, s_b))
         if not spare_cands:
             return
         spare_cands.sort(key=lambda x: x[0], reverse=True)
-        _, sk_b, iid_b, cur_e, aff_b, wx_b, k_b, s_b = spare_cands[0]
-        n_k = w_scr if k_b == "weapon" else a_scr
-        b_k = bw_scr if k_b == "weapon" else ba_scr
-        if cur_e >= ENCH_MAX:
-            if bag.get(b_k, 0) <= 0:
-                return
-            use_k = b_k
-        else:
-            use_k = n_k if bag.get(n_k, 0) > 0 else (b_k if bag.get(b_k, 0) > 0 else None)
-            if not use_k:
-                return
-        blessed = use_k == b_k
-        bag[use_k] -= 1
-        if bag[use_k] <= 0:
-            del bag[use_k]
-        bag[sk_b] -= 1
-        if bag[sk_b] <= 0:
-            del bag[sk_b]
-        p = _npc_enchant_step_prob(k_b, cur_e, s_b, blessed=blessed)
-        it_name = db.items.get(iid_b, {}).get("name", f"#{iid_b}")
-        if rng.random() < p:
-            new_e = cur_e + 1
-            aff_obj = next((a for a in AFFIX_POOL if a["k"] == aff_b), None) if aff_b else None
-            self_bag_add(npc, iid_b, new_e, 1, aff_obj, wx_b)
-            if new_e >= 9:
-                ticker.append(f"🌟【突破極限】「{npc['name']}」用{'祝福' if blessed else '一般'}卷軸衝出【+{new_e} {it_name}】！")
-                new_events.append(f"在倉庫偷偷點出了 +{new_e} {it_name}！")
-        elif cur_e >= 8:
-            ticker.append(f"💥【高階碎裂】「{npc['name']}」衝 +{cur_e+1} {it_name} 失敗化為光影……")
+        for _, sk_b, iid_b, cur_e, aff_b, wx_b, k_b, s_b in spare_cands[:3]:
+            n_k = w_scr if k_b == "weapon" else a_scr
+            b_k = bw_scr if k_b == "weapon" else ba_scr
+            if cur_e >= ENCH_MAX:
+                if not is_high_ench or bag.get(b_k, 0) <= 0:
+                    continue
+                use_k = b_k
+            else:
+                if bag.get(n_k, 0) > 0:
+                    use_k = n_k
+                elif is_high_ench and bag.get(b_k, 0) > 0:
+                    use_k = b_k
+                else:
+                    continue
+            blessed = use_k == b_k
+            bag[use_k] -= 1
+            if bag[use_k] <= 0:
+                del bag[use_k]
+            bag[sk_b] -= 1
+            if bag[sk_b] <= 0:
+                del bag[sk_b]
+            p = _npc_enchant_step_prob(k_b, cur_e, s_b, blessed=blessed)
+            it_name = db.items.get(iid_b, {}).get("name", f"#{iid_b}")
+            if rng.random() < p:
+                new_e = cur_e + 1
+                aff_obj = next((a for a in AFFIX_POOL if a["k"] == aff_b), None) if aff_b else None
+                self_bag_add(npc, iid_b, new_e, 1, aff_obj, wx_b)
+                if new_e >= 8:
+                    ticker.append(f"🌟【突破極限】「{npc['name']}」用{'祝福' if blessed else '一般'}卷軸將備用【+{new_e} {it_name}】強化成功！")
+                    new_events.append(f"在倉庫偷偷點出了 +{new_e} {it_name}！")
+            elif cur_e >= 8:
+                ticker.append(f"💥【高階碎裂】「{npc['name']}」衝 +{cur_e+1} {it_name} 失敗化為光影……")
+            break
 
     # B1. 先將身上武器與所有可安全強化防具補滿至安定值（全員皆點滿）
     w_obj = eq.get("weapon")
@@ -3498,7 +3495,7 @@ def upgrade_npc_gear_and_enchant(
         if _asafe > 0:
             _enchant_to_safe(_a_obj, "armor", _asafe)
 
-    # B2. 過安定高風險強化：一般/新手可用一般捲衝到 +9；肝帝/富商可再拿備用裝用祝捲衝到 +21 / +10
+    # B2. 過安定高風險強化：身上主裝鎖在安全線，再用背包備用裝衝 +8～+9～+21/+10
     _try_oversafe_slot("weapon", "weapon")
     over_arm_slots = []
     for _sl in arm_slots:
@@ -3506,12 +3503,12 @@ def upgrade_npc_gear_and_enchant(
         if not _a_obj:
             continue
         _asafe = max(0, int(db.items.get(_a_obj["id"], {}).get("safe", 4)))
-        _acap = ENCH_MAX_B if is_high_ench else ENCH_MAX
+        _acap = min(ENCH_MAX, _asafe + (2 if is_high_ench else 1) + ench_bonus)
         if _asafe > 0 and _asafe <= _a_obj.get("ench", 0) < _acap:
             over_arm_slots.append(_sl)
     if over_arm_slots and (bag.get(a_scr, 0) > 0 or (is_high_ench and bag.get(ba_scr, 0) > 0)):
         _try_oversafe_slot(rng.choice(over_arm_slots), "armor")
-    _try_push_spare_blessed()
+    _try_push_spare_gear()
 
 
 def scalper_gamble_resell_gear(
