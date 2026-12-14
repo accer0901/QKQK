@@ -10140,8 +10140,10 @@ function hv(m,dt,d){
         RES.forEach((lb, i) => { mk(20, resY[i], lb, GOLD, 8.5); mk(42, resY[i], '0%', NUM, 8); });
         {
           const lf = pl.lawful | 0, lc = lawfulColor(lf), ld = lawfulDesc(lf);
-          mk(136, 286, mqMe(), lc, 8.2);
-          mk(136, 302, '正義 ' + (lf >= 0 ? '+' : '') + lf.toLocaleString() + ' (' + ld + ')', lc, 7.6);
+          const nmE = mk(134, 281, mqMe(), lc, 8.2);
+          nmE.style.maxWidth = (150 * K) + 'px'; nmE.style.overflow = 'hidden'; nmE.style.textOverflow = 'ellipsis';
+          const lfE = mk(134, 296, '正義 ' + (lf >= 0 ? '+' : '') + lf.toLocaleString() + ' (' + ld + ')', lc, 7.6);
+          lfE.style.maxWidth = (150 * K) + 'px'; lfE.style.overflow = 'hidden'; lfE.style.textOverflow = 'ellipsis';
         }
         const EQ = { helm: [186, 66], amulet: [186, 112], armor: [186, 160], belt: [186, 212], boots: [186, 262], weapon: [135, 96], cloak: [135, 142], ring1: [135, 190], glove: [135, 240], shield: [236, 96], earring: [236, 142], ring2: [236, 190], pants: [236, 240] };
         for (const sl in EQ) {
@@ -10170,8 +10172,10 @@ function hv(m,dt,d){
         { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:' + (18 * K) + 'px;top:' + (36 * K) + 'px;width:' + (224 * K) + 'px;height:' + (13 * K) + 'px;background:linear-gradient(#5c8a4a,#2e4a24);opacity:.55;border-radius:' + (3 * K) + 'px;pointer-events:none'; el.appendChild(bar); }
         const _insLf = simObj ? (simObj.lawful | 0) : (typeof u.lawful === 'number' ? u.lawful : (pl.lawful | 0));
         const _insCol = (simObj || typeof u.lawful === 'number') ? lawfulColor(_insLf) : '#fff2b8';
-        mk(20, 38, name + ' (' + (CLSN[ck] || ck) + ') Lv.' + (pl.lv || 1) + roleTag, _insCol, 8.2);
-        mk(146, 302, '正義 ' + (_insLf >= 0 ? '+' : '') + _insLf.toLocaleString() + ' (' + lawfulDesc(_insLf) + ')', _insCol, 7.6);
+        const _insHdr = mk(20, 38, name + ' (' + (CLSN[ck] || ck) + ') Lv.' + (pl.lv || 1) + roleTag, _insCol, 8.2);
+        _insHdr.style.maxWidth = (220 * K) + 'px'; _insHdr.style.overflow = 'hidden'; _insHdr.style.textOverflow = 'ellipsis';
+        const _insLfEl = mk(134, 281, '正義 ' + (_insLf >= 0 ? '+' : '') + _insLf.toLocaleString() + ' (' + lawfulDesc(_insLf) + ')', _insCol, 7.6);
+        _insLfEl.style.maxWidth = (150 * K) + 'px'; _insLfEl.style.overflow = 'hidden'; _insLfEl.style.textOverflow = 'ellipsis';
         const statY = [59, 75, 90, 105, 120, 135, 149, 164, 179, 194, 209, 224, 239];
         const atkVal = ck === 'elf' ? ('+' + ((st.bowDmg | 0))) : ('+' + ((st.dmg | 0)));
         const ST = [
@@ -10206,19 +10210,18 @@ function hv(m,dt,d){
           const c = SLOT(cx, cy, it, () => { if (it) itemInfoPopup({ it, id: it.id, readOnly: true }); });
           if (!it) c.dataset.tip = SLOTNAME[sl];
         }
-        mk(146, 286, '角色裝備屬性', '#ffd75e', 8.5);
         {
           let sockN = 0; const parts = [];
           for (const it of uInv) if (it.eq && it.msock && it.msock.length) sockN += it.msock.length;
           if (u.mcDmg) parts.push('火+' + Math.round(u.mcDmg * 100) + '%傷');
           if (u.mcSum && u.mcSum.t) {
             const mcLine = document.createElement('div');
-            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '56px' : '40px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '58px' : '42px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             mcLine.textContent = '🎴 怪物卡：收集 ' + u.mcSum.t + ' 種（金' + (u.mcSum.g | 0) + '/銀' + (u.mcSum.s | 0) + '/普' + (u.mcSum.n | 0) + '）· 已插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
             el.appendChild(mcLine);
           } else if (sockN > 0) {
             const mcLine = document.createElement('div');
-            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '56px' : '40px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '58px' : '42px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             mcLine.textContent = '🎴 怪物卡：已插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
             el.appendChild(mcLine);
           }

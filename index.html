@@ -742,12 +742,19 @@
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
     }
 
+    dialog#npcDlg[open] {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
     dialog#npcDlg::backdrop {
       background: rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(2px);
     }
 
     .dlg-hdr {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -759,14 +766,45 @@
 
     .dlg-hdr h2 {
       margin: 0;
+      min-inline-size: 0;
       font-size: 1.12rem;
+      line-height: 1.35;
       color: var(--accent);
+      overflow-wrap: anywhere;
+    }
+
+    .dlg-hdr .btn {
+      flex: none;
     }
 
     .dlg-body {
+      flex: 1 1 auto;
+      min-block-size: 0;
       padding: 16px 18px;
       overflow-y: auto;
-      max-block-size: calc(88vh - 68px);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .dlg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-block-end: 8px;
+      font-size: 0.92rem;
+      align-items: center;
+    }
+
+    .dlg-stats {
+      flex: 1 0 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
     }
 
     .eq-grid {
@@ -975,11 +1013,69 @@
 
       .dlg-hdr {
         padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .dlg-hdr h2 {
+        font-size: 0.98rem;
       }
 
       .dlg-body {
-        padding: 12px;
-        max-block-size: calc(92dvh - 60px);
+        padding: 10px 12px;
+      }
+
+      .dlg-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+        font-size: 0.85rem;
+      }
+
+      .dlg-stats {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        gap: 4px 8px;
+      }
+
+      .dlg-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        overflow: visible;
+        border-block-end: 0;
+        margin-block: 8px 12px;
+      }
+
+      .dlg-tabs button[role="tab"] {
+        min-inline-size: 0;
+        padding: 8px 6px;
+        font-size: 0.82rem;
+        white-space: normal;
+        line-height: 1.25;
+        text-align: center;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+      }
+
+      .dlg-tabs button[role="tab"][aria-selected="true"] {
+        border-color: var(--accent);
+        background: rgba(232, 200, 114, 0.14);
+      }
+
+      .dlg-tabs button[role="tab"][aria-selected="true"]::after {
+        display: none;
+      }
+
+      .dlg-table-wrap .dlg-shop {
+        min-inline-size: 0;
+        font-size: 0.82rem;
+      }
+
+      .dlg-shop th,
+      .dlg-shop td {
+        padding: 6px 6px;
       }
 
       .eq-grid {
@@ -1907,12 +2003,12 @@
 
         const st = n.stats || {};
         dlgBody.innerHTML =
-          '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px;font-size:0.92rem">' +
+          '<div class="dlg-meta">' +
           '<span>狀態：<strong>' + (n.state === 'village' ? '奇岩村擺攤' : '練功打寶中') + '</strong></span>' +
           '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
-          '<span>力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0) + ' 智' + (st.int || 0) + '</span>' +
+          '<div class="dlg-stats"><span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
           (n.shout || n.talk ? '<p style="margin:4px 0 10px;padding:7px 11px;border-radius:8px;background:var(--surface-2);font-size:0.88rem">💬「' + esc(n.shout || n.talk) + '」</p>' : '') +
           '<div class="tablist dlg-tabs" role="tablist" aria-label="冒險者細項分頁">' +
