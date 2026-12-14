@@ -34,6 +34,7 @@ import random
 import re
 import sys
 import urllib.request
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -172,6 +173,7 @@ LAWFUL_MAX = 32767
 ENCH_BLESS_W = [0.25, 0.22, 0.19, 0.16, 0.13, 0.10, 0.08, 0.06, 0.045, 0.03, 0.02, 0.01]
 ENCH_BLESS_A9 = 0.015
 BLESS_MUL = 1.5
+MAX_GLOBAL_IDENTICAL_EQUIP = 5
 
 SCROLL_ARMOR_NORMAL = 40074
 SCROLL_WEAPON_NORMAL = 40087
@@ -3273,11 +3275,23 @@ def simulate_tick(
         # --- 3b. 奇岩商人偶爾拿背包多餘藍／白裝或安定 0 飾品賭強化轉賣 ---
         scalper_gamble_resell_gear(npc, db, market, rng, ticker)
 
-        # --- 3c. 整理背包 → 下架過期品／補進個人商店貨架 ---
-        restock_npc_shop(npc, db, market, rng, tick_id, state)
-
         if new_events:
             npc["lastEvent"] = new_events[-1]
+
+    # --- 3c. 全服貨架同款裝備上限控管（最多 5 件）→ 各 NPC 下架過期品／補貨上架 ---
+    global_equip_cnt = enforce_global_equip_cap(npcs, db, MAX_GLOBAL_IDENTICAL_EQUIP)
+    for npc in npcs:
+        restock_npc_shop(
+            npc,
+            db,
+            market,
+            rng,
+            tick_id,
+            state,
+            all_npcs=npcs,
+            global_equip_cnt=global_equip_cnt,
+            ticker=ticker,
+        )
 
     # --- 4. NPC ↔ NPC 跨商店市場交易（10% 稅金銷毀，減稅日降為 3%）---
     run_npc_market_clearing(npcs, db, market, rng, ticker, state)
@@ -3810,6 +3824,204 @@ def scalper_gamble_resell_gear(
         ticker.append(f"💥【加工成灰】「{npc['name']}」將庫存 {it['name']} 衝 +{cur_e+1} 失敗蒸發……")
 
 
+def _equip_shelf_sig(
+    iid: int,
+    ench: int,
+    aff_k: str | None,
+    wx_o: dict[str, Any] | None,
+    db: GameDatabase,
+) -> tuple[int, int, str, str] | None:
+    """回傳裝備於貨架的完全相同比對簽名；非武器/防具回傳 None。"""
+    it = db.items.get(iid)
+    if not it or it.get("kind") not in ("weapon", "armor"):
+        return None
+    wx_sig = (
+        json.dumps(wx_o, sort_keys=True, separators=(",", ":"))
+        if isinstance(wx_o, dict) and (wx_o.get("q") or wx_o.get("a"))
+        else ""
+    )
+    return (int(iid), int(ench), str(aff_k or ""), wx_sig)
+
+
+def _listing_equip_sig(lst: dict[str, Any], db: GameDatabase) -> tuple[int, int, str, str] | None:
+    if "mcard" in lst:
+        return None
+    aff_o = lst.get("aff")
+    aff_k = str(aff_o.get("k") or "") if isinstance(aff_o, dict) else str(aff_o or "")
+    return _equip_shelf_sig(int(lst["item"]), int(lst.get("ench", 0)), aff_k, lst.get("wx"), db)
+
+
+def enforce_global_equip_cap(
+    npcs: list[dict[str, Any]],
+    db: GameDatabase,
+    max_identical: int = MAX_GLOBAL_IDENTICAL_EQUIP,
+) -> Counter[tuple[int, int, str, str]]:
+    """確保全玩家貨架上完全相同的裝備總數不超過上限，超出者退回持有者背包（保留最低價／最早掛單）。"""
+    grouped: dict[tuple[int, int, str, str], list[tuple[int, int, int, int, dict[str, Any], dict[str, Any]]]] = defaultdict(list)
+    for npc_idx, owner in enumerate(npcs):
+        for lst_idx, lst in enumerate(owner.get("shop", [])):
+            sig = _listing_equip_sig(lst, db)
+            if sig is not None:
+                grouped[sig].append((int(lst.get("price", 0)), int(lst.get("tick", 0)), npc_idx, lst_idx, owner, lst))
+
+    drop_ids_by_owner: dict[int, set[str]] = defaultdict(set)
+    cnt: Counter[tuple[int, int, str, str]] = Counter()
+    for sig, entries in grouped.items():
+        if len(entries) > max_identical:
+            entries.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+            for _, _, _, _, owner, lst in entries[max_identical:]:
+                drop_ids_by_owner[id(owner)].add(str(lst["id"]))
+                self_bag_add(
+                    owner,
+                    int(lst["item"]),
+                    int(lst.get("ench", 0)),
+                    max(1, int(lst.get("n", 1))),
+                    lst.get("aff") if isinstance(lst.get("aff"), dict) else None,
+                    lst.get("wx"),
+                )
+            cnt[sig] = max_identical
+        else:
+            cnt[sig] = len(entries)
+
+    if drop_ids_by_owner:
+        for owner in npcs:
+            dids = drop_ids_by_owner.get(id(owner))
+            if dids:
+                owner["shop"] = [s for s in owner.get("shop", []) if str(s.get("id")) not in dids]
+    return cnt
+
+
+def _acquire_scroll_for_enchant(
+    buyer: dict[str, Any],
+    scr_id: int,
+    ref_cost: int,
+    db: GameDatabase,
+    market: dict[str, int],
+    state: dict[str, Any] | None,
+    all_npcs: list[dict[str, Any]] | None,
+) -> bool:
+    """嘗試取得 1 張強化卷軸：先用自己背包，沒有則優先向其他 NPC 貨架購買，否則向商店／市價購買。"""
+    bag = buyer["bag"]
+    scr_k = f"{scr_id}:0:"
+    if bag.get(scr_k, 0) > 0:
+        bag[scr_k] -= 1
+        if bag[scr_k] <= 0:
+            del bag[scr_k]
+        return True
+
+    max_mkt_p = int(ref_cost * 1.25)
+    best: tuple[int, dict[str, Any], dict[str, Any]] | None = None
+    if all_npcs:
+        for seller in all_npcs:
+            if seller["id"] == buyer["id"]:
+                continue
+            for sl in seller.get("shop", []):
+                if "mcard" in sl or int(sl.get("item", 0)) != scr_id:
+                    continue
+                qty_s = max(1, int(sl.get("n", 1)))
+                unit_p = max(1, int(round(int(sl.get("price", 0)) / qty_s)))
+                if unit_p <= max_mkt_p and buyer["gold"] >= unit_p:
+                    if best is None or unit_p < best[0]:
+                        best = (unit_p, seller, sl)
+
+    if best is not None:
+        unit_p, seller, sl = best
+        ev = (state or {}).get("dailyEvent") or {}
+        tax_rate = float(ev.get("taxRate", 0.10))
+        buyer["gold"] -= unit_p
+        net_get = int(unit_p * (1.0 - tax_rate))
+        tax_paid = max(0, unit_p - net_get)
+        seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)
+        if int(sl.get("n", 1)) > 1:
+            sl["n"] = int(sl["n"]) - 1
+            sl["price"] = max(1, int(sl["price"]) - unit_p)
+        else:
+            seller["shop"] = [x for x in seller.get("shop", []) if x["id"] != sl["id"]]
+        if state is not None:
+            est_live = calc_live_price(db, scr_id, 0, market, state)
+            nm_t = db.items.get(scr_id, {}).get("name", f"#{scr_id}")
+            state.setdefault("tradeLog", []).append({
+                "t": int(state.get("tick", 0)),
+                "bId": buyer["id"],
+                "b": buyer["name"],
+                "bt": buyer["tier"],
+                "sId": seller["id"],
+                "s": seller["name"],
+                "st": seller["tier"],
+                "id": scr_id,
+                "nm": nm_t,
+                "e": 0,
+                "n": 1,
+                "aff": None,
+                "p": unit_p,
+                "tax": tax_paid,
+                "r": round(unit_p / max(1, est_live), 2),
+            })
+        return True
+
+    if buyer["gold"] >= ref_cost:
+        buyer["gold"] -= ref_cost
+        return True
+    return False
+
+
+def _try_enchant_unsold_equip_plus1(
+    npc: dict[str, Any],
+    lst: dict[str, Any],
+    db: GameDatabase,
+    market: dict[str, int],
+    rng: random.Random,
+    state: dict[str, Any] | None,
+    all_npcs: list[dict[str, Any]] | None,
+    ticker: list[str] | None,
+    post_enchanted: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]],
+) -> bool:
+    """流拍下架裝備嘗試自費買捲強化 +1；成功進待補背包清單，過安定失敗蒸發；無法強化回傳 False。"""
+    iid = int(lst["item"])
+    it = db.items.get(iid)
+    if not it or it.get("kind") not in ("weapon", "armor"):
+        return False
+    kind = it["kind"]
+    safe = int(it.get("safe", 6 if kind == "weapon" else 4))
+    cap = ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B
+    cur_e = int(lst.get("ench", 0))
+    if safe < 0 or cur_e >= cap:
+        return False
+
+    need_blessed = cur_e >= ENCH_MAX
+    if need_blessed:
+        scr_id = SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED
+        ref_cost = market.get(
+            f"{scr_id}_0",
+            db.market_base.get(scr_id, 2_600_000 if kind == "weapon" else 1_450_000),
+        )
+    else:
+        scr_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
+        ref_cost = db.shop_anchor.get(scr_id, 85_000 if kind == "weapon" else 41_000)
+
+    qty = max(1, int(lst.get("n", 1)))
+    aff_obj = lst.get("aff") if isinstance(lst.get("aff"), dict) else None
+    wx_o = lst.get("wx")
+    attempted_any = False
+    for _ in range(qty):
+        if not _acquire_scroll_for_enchant(npc, scr_id, ref_cost, db, market, state, all_npcs):
+            if not attempted_any:
+                return False
+            post_enchanted.append((iid, cur_e, 1, aff_obj, wx_o))
+            continue
+        attempted_any = True
+        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=need_blessed, uncapped=False)
+        if rng.random() < p:
+            new_e = cur_e + 1
+            post_enchanted.append((iid, new_e, 1, aff_obj, wx_o))
+            if ticker is not None and new_e >= max(8, safe + 2):
+                ticker.append(f"🔨【流拍再衝】「{npc['name']}」將滯銷 {it['name']} 強化成功升至【+{new_e}】！")
+        else:
+            if ticker is not None and cur_e >= 8:
+                ticker.append(f"💥【流拍碎裂】「{npc['name']}」將滯銷 +{cur_e} {it['name']} 強衝 +{cur_e+1} 失敗蒸發……")
+    return attempted_any
+
+
 def restock_npc_shop(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -3817,13 +4029,17 @@ def restock_npc_shop(
     rng: random.Random,
     tick_id: int,
     state: dict[str, Any],
+    all_npcs: list[dict[str, Any]] | None = None,
+    global_equip_cnt: Counter[tuple[int, int, str, str]] | None = None,
+    ticker: list[str] | None = None,
 ) -> None:
     shop: list[dict[str, Any]] = npc.setdefault("shop", [])
     HIGH_VALUE_KEEP = 5_000_000
+    post_enchanted: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]] = []
     # 移除或處理掛太久沒賣掉的舊貨：
     # 1) 48~59 ticks 打 9 折促銷；
     # 2) 第 1 次滿 60 ticks 沒賣掉 → 打折 (65%，不破保底 55%) 重新上架；
-    # 3) 重掛滿 60 ticks 仍沒賣掉 → 估值 >= 500 萬保留回背包，其餘直接賣遊戲商店回收
+    # 3) 重掛滿 60 ticks 仍沒賣掉 → 裝備先嘗試買捲自衝 +1（無法衝或無錢購捲者：>= 500 萬保留回背包，其餘賣商店回收）
     kept: list[dict[str, Any]] = []
     for lst in shop:
         age = tick_id - lst.get("tick", tick_id)
@@ -3847,15 +4063,23 @@ def restock_npc_shop(
                 lst["relisted"] = True
                 kept.append(lst)
             else:
+                if global_equip_cnt is not None and not is_mc:
+                    del_sig = _listing_equip_sig(lst, db)
+                    if del_sig is not None and global_equip_cnt.get(del_sig, 0) > 0:
+                        global_equip_cnt[del_sig] -= 1
                 if is_mc:
                     own_mc = npc.setdefault("mcards", {"own": {}, "sock": {}}).setdefault("own", {})
                     mc_arr = own_mc.setdefault(str(lst["mcard"]), [0, 0, 0])
                     mc_s = max(1, min(3, int(lst.get("star", 1))))
                     mc_arr[mc_s - 1] = int(mc_arr[mc_s - 1]) + max(1, int(lst.get("n", 1)))
+                elif _try_enchant_unsold_equip_plus1(
+                    npc, lst, db, market, rng, state, all_npcs, ticker, post_enchanted
+                ):
+                    pass
                 elif est_l >= HIGH_VALUE_KEEP:
                     self_bag_add(npc, lst["item"], lst.get("ench", 0), lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 else:
-                    # 估值未達 500 萬且重掛仍流拍：直接賣給遊戲商店回收換水錢
+                    # 無法強化且估值未達 500 萬：直接賣給遊戲商店回收換水錢
                     vendor_gold = max(25, int(est_l * 0.35))
                     npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + vendor_gold)
         else:
@@ -4038,6 +4262,14 @@ def restock_npc_shop(
             del bag[key]
             continue
 
+        eq_sig = _equip_shelf_sig(iid, ench, aff_k, wx_o, db)
+        if (
+            eq_sig is not None
+            and global_equip_cnt is not None
+            and global_equip_cnt.get(eq_sig, 0) >= MAX_GLOBAL_IDENTICAL_EQUIP
+        ):
+            continue
+
         seq = state["nextSeq"]
         state["nextSeq"] += 1
         listing: dict[str, Any] = {
@@ -4055,6 +4287,8 @@ def restock_npc_shop(
         if wx_o:
             listing["wx"] = wx_o
         shop.append(listing)
+        if eq_sig is not None and global_equip_cnt is not None:
+            global_equip_cnt[eq_sig] = global_equip_cnt.get(eq_sig, 0) + 1
         bag[key] -= sell_n
         if bag[key] <= 0:
             del bag[key]
@@ -4086,6 +4320,9 @@ def restock_npc_shop(
                 "price": unit_p,
                 "tick": tick_id,
             })
+
+    for p_iid, p_ench, p_qty, p_aff, p_wx in post_enchanted:
+        self_bag_add(npc, p_iid, p_ench, p_qty, p_aff, p_wx)
 
 
 def run_npc_market_clearing(
