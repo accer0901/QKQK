@@ -1013,15 +1013,16 @@ class GameDatabase:
             return min(cap, res)
 
         FX_VALUE = {
-            "leech": 650_000,   # 1% 吸血
-            "drain": 720_000,   # 1% 護盾吸收
-            "exp": 450_000,     # 經驗加成
-            "dr": 420_000,      # 受傷減免
-            "spd": 380_000,     # 移速加成
-            "hpTR": 320_000,    # 每秒回血
-            "mpTR": 320_000,    # 每秒回盾
-            "mag": 220_000,     # 拾取範圍
+            "leech": 1_250_000,   # 1% 吸血
+            "drain": 180_000,     # 1% 護盾吸收
+            "exp": 550_000,       # 經驗加成
+            "dr": 1_600_000,      # 受傷減免
+            "spd": 300_000,       # 移速加成
+            "hpTR": 320_000,      # 每秒回血
+            "mpTR": 140_000,      # 每秒回盾
+            "mag": 180_000,       # 拾取範圍
         }
+        power_floors: dict[int, int] = {}
 
         # 第一階段：武器、防具、消耗品、掉落材料、寶石、魔法書初估底價
         for iid, it in self.items.items():
@@ -1033,7 +1034,11 @@ class GameDatabase:
             nm = it.get("name", "")
             if kind in ("weapon", "armor"):
                 add = it.get("add") or {}
-                stat_score = sum(abs(v) for k, v in add.items() if k != "hp") * 85000 + abs(add.get("hp", 0)) * 4500
+                stat_score = max(
+                    0,
+                    sum(v * (320_000 if k == "sp" else 110_000) for k, v in add.items() if k != "hp")
+                    + add.get("hp", 0) * 5000,
+                )
                 fx_score = 0
                 for fk, fv in self.item_fx.get(iid, {}).items():
                     unit_fx = FX_VALUE.get(fk, 180_000)
@@ -1041,32 +1046,46 @@ class GameDatabase:
                     mult = (fv / 0.01) if fv < 0.5 else fv
                     fx_score += int(unit_fx * max(0.8, min(2.0, mult)))
 
-                power = (
-                    it.get("dmgS", 0) * 4500
-                    + it.get("dmgL", 0) * 3200
-                    + it.get("hit", 0) * 14000
-                    + it.get("dmg", 0) * 32000
-                    + abs(it.get("ac", 0)) * 13500
-                    + it.get("mdef", 0) * 7500
-                    + it.get("dr", 0) * 75000
-                    + it.get("bowHit", 0) * 16500
-                    + it.get("bowDmg", 0) * 38000
-                    + stat_score
-                    + fx_score
-                    + (100000 if it.get("minlvl", 0) >= 30 else 0)
-                )
-                drop_floor = calc_drop_floor(iid, scale=0.36, cap=22_000_000)
+                sc_best = self.best_item_score(iid)
+                if kind == "weapon":
+                    raw_atk = (
+                        it.get("dmgS", 0) * 4500
+                        + it.get("dmgL", 0) * 3200
+                        + it.get("hit", 0) * 14000
+                        + it.get("dmg", 0) * 32000
+                        + it.get("bowHit", 0) * 16500
+                        + it.get("bowDmg", 0) * 38000
+                    )
+                    power = (
+                        raw_atk * 3.0
+                        + (max(0.0, sc_best - 12.0) ** 1.45) * 14000
+                        + stat_score
+                        + fx_score
+                        + (150000 if it.get("minlvl", 0) >= 30 else 0)
+                    )
+                else:
+                    power = (
+                        (abs(it.get("ac", 0)) * 13500 + it.get("mdef", 0) * 12000 + it.get("dr", 0) * 90000) * 2.5
+                        + (
+                            it.get("dmg", 0) * 32000
+                            + it.get("hit", 0) * 14000
+                            + it.get("bowDmg", 0) * 38000
+                            + it.get("bowHit", 0) * 16500
+                        ) * 3.0
+                        + stat_score
+                        + fx_score
+                        + (120000 if it.get("minlvl", 0) >= 30 else 0)
+                    )
+                power_floors[iid] = max(3500, int(power))
+                drop_floor = calc_drop_floor(iid, scale=0.16, cap=12_000_000)
                 acc_floor = 0
                 if slot in ("ring", "amulet", "earring", "belt"):
                     acc_floor = 5_500_000 if (iid in sources_by_item or slot == "earring") else 4_500_000
                 elif slot == "guarder":
                     acc_floor = 3_800_000
 
-                # 若有多隻主線低/中階小怪都能掉 (如巨斧 14 隻怪各 1%)，不要被目錄標價×2硬拉太高；無野怪掉落品保留目錄價 2.0x 保底
-                srcs = [s for s in sources_by_item.get(iid, []) if s[4]]
-                easy_mob_drop = sum(1 for lvl, _, is_boss, eff_ch, _ in srcs if not is_boss and lvl <= 35 and eff_ch >= 8000) >= 2
-                gp_raw = self.gear_prices.get(iid, 0)
-                gp = gp_raw if easy_mob_drop else gp_raw * 2
+                # 直接以村莊商店目錄原價 (1×) 作為保底參考，避免未在主線低圖大量掉落的白裝被 2× 硬拉高而壓過強裝
+                gp = self.gear_prices.get(iid, 0)
 
                 if iid == 172:
                     p = 50
@@ -1234,6 +1253,45 @@ class GameDatabase:
                         if target_p > self.market_base.get(oid, 0):
                             self.market_base[oid] = target_p
 
+        # 第三階段：同武器類型／同防具部位強弱單調校準（確保 +0 弱裝不會比強裝貴）
+        special_utility_ids = {
+            47, 126, 131,
+            20013, 20014, 20015,
+            20172, 20177, 20181, 20187,
+            20264, 20281, 20284, 20288, 21019, 21105, 21106,
+        }
+        groups: dict[tuple[str, str], list[int]] = {}
+        for iid, it in self.items.items():
+            if it.get("kind") in ("weapon", "armor") and not it.get("lg") and iid != 172 and iid not in special_utility_ids:
+                gkey = (it["kind"], it.get("type", "?") if it["kind"] == "weapon" else (it.get("slot") or it.get("type") or "?"))
+                groups.setdefault(gkey, []).append(iid)
+
+        for ids in groups.values():
+            ids_sorted = sorted(ids, key=lambda x: (round(self.best_item_score(x), 2), self.market_base.get(x, 0), x))
+            for idx in range(len(ids_sorted) - 2, -1, -1):
+                w_id, s_id = ids_sorted[idx], ids_sorted[idx + 1]
+                w_sc, s_sc = round(self.best_item_score(w_id), 2), round(self.best_item_score(s_id), 2)
+                w_p, s_p = self.market_base.get(w_id, 3500), self.market_base.get(s_id, 3500)
+                w_fl = power_floors.get(w_id, 3500)
+                if w_sc < s_sc:
+                    max_allowed_w = int(round((s_p / 1.08) / 10.0) * 10)
+                    if w_p > max_allowed_w:
+                        self.market_base[w_id] = int(round(max(w_fl, min(w_p, max_allowed_w)) / 10.0) * 10)
+                elif w_p > s_p:
+                    self.market_base[w_id] = int(round(max(w_fl, s_p) / 10.0) * 10)
+            for idx in range(len(ids_sorted) - 2, -1, -1):
+                w_id, s_id = ids_sorted[idx], ids_sorted[idx + 1]
+                w_sc, s_sc = round(self.best_item_score(w_id), 2), round(self.best_item_score(s_id), 2)
+                if w_sc == s_sc and self.market_base.get(s_id, 0) > self.market_base.get(w_id, 0):
+                    s_fl = power_floors.get(s_id, 3500)
+                    self.market_base[s_id] = int(round(max(s_fl, self.market_base[w_id]) / 10.0) * 10)
+            for idx in range(1, len(ids_sorted)):
+                w_id, s_id = ids_sorted[idx - 1], ids_sorted[idx]
+                w_sc, s_sc = round(self.best_item_score(w_id), 2), round(self.best_item_score(s_id), 2)
+                min_s = int(round((self.market_base[w_id] * (1.06 if s_sc > w_sc else 1.0)) / 10.0) * 10)
+                if self.market_base[s_id] < min_s:
+                    self.market_base[s_id] = min_s
+
     def can_equip(self, cls: str, iid: int) -> bool:
         it = self.items.get(iid)
         if not it:
@@ -1258,6 +1316,12 @@ class GameDatabase:
                 return False
         return True
 
+    def best_item_score(self, iid: int) -> float:
+        scores = [self.item_power_score(c, iid, 0) for c in CLASSES if self.can_equip(c, iid)]
+        if not scores:
+            scores = [self.item_power_score(c, iid, 0) for c in CLASSES]
+        return max(scores)
+
     def item_power_score(self, cls: str, iid: int, ench: int = 0) -> float:
         it = self.items.get(iid)
         if not it:
@@ -1265,18 +1329,25 @@ class GameDatabase:
         kind = it.get("kind")
         add = it.get("add") or {}
         if kind == "weapon":
-            base = (it.get("dmgS", 0) + it.get("dmgL", 0)) * 0.5 + it.get("dmg", 0) * 1.4 + it.get("hit", 0) * 0.7
-            if cls in ("mage", "ill"):
-                base += add.get("sp", 0) * 5.0 + add.get("int", 0) * 2.5
-            elif cls == "elf":
-                base += it.get("bowDmg", 0) * 1.8 + it.get("bowHit", 0) * 0.9
+            lg_bonus = 20.0 if it.get("lg") else 0.0
+            if cls == "mage":
+                # 法師選武器與法傷看魔杖專精、sp、int 與特效，不看物理攻擊與命中
+                staff_bonus = 6.0 if it.get("type") == "staff" else 0.0
+                base = staff_bonus + lg_bonus + add.get("sp", 0) * 6.0 + add.get("int", 0) * 3.0
+            elif cls == "ill":
+                # 幻術師公式看重 dmgS、dmg 與 sp/int，用不到命中 (hit) 與大怪傷 (dmgL)
+                base = lg_bonus + it.get("dmgS", 0) * 1.0 + it.get("dmg", 0) * 1.4 + add.get("sp", 0) * 5.0 + add.get("int", 0) * 2.5
+            else:
+                base = lg_bonus + (it.get("dmgS", 0) + it.get("dmgL", 0)) * 0.5 + it.get("dmg", 0) * 1.4 + it.get("hit", 0) * 0.7
+                if cls == "elf":
+                    base += it.get("bowDmg", 0) * 1.8 + it.get("bowHit", 0) * 0.9
             fx = self.item_fx.get(iid, {})
-            fx_pts = fx.get("leech", 0) * 450 + fx.get("drain", 0) * 500 + fx.get("exp", 0) * 120 + fx.get("spd", 0) * 100 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 2.5
+            fx_pts = fx.get("leech", 0) * 800 + fx.get("drain", 0) * 150 + fx.get("exp", 0) * 120 + fx.get("spd", 0) * 100 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 1.0
             return base + ench * 2.1 + sum(add.values()) * 1.2 + fx_pts
         if kind == "armor":
             ac_pts = abs(it.get("ac", 0)) + ench
             fx = self.item_fx.get(iid, {})
-            fx_pts = fx.get("dr", 0) * 4.0 + fx.get("exp", 0) * 100 + fx.get("spd", 0) * 80 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 2.5
+            fx_pts = fx.get("dr", 0) * 12.0 + fx.get("exp", 0) * 100 + fx.get("spd", 0) * 80 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 1.0
             return (
                 ac_pts * 2.0
                 + it.get("dr", 0) * 5.0
