@@ -1809,7 +1809,7 @@
         if (!WORLD || !_dlgNpcId) return;
         const n = WORLD.npcs.find(x => x.id === _dlgNpcId);
         if (!n) return;
-        dlgTitle.textContent = n.name + ' · Lv.' + n.lv + ' ' + (CLS_ZH[n.cls] || n.cls) + '（' + (TIER_ZH[n.tier] || n.tier) + '）';
+        dlgTitle.textContent = n.name + ' (' + (n.sex ? '♀' : '♂') + ') · Lv.' + n.lv + ' ' + (CLS_ZH[n.cls] || n.cls) + '（' + (TIER_ZH[n.tier] || n.tier) + '）';
         const eqHtml = (n.eq || []).map(e => {
           const sl = SLOT_ZH[e.eq] || e.eq;
           const d = itemDef(e.id);
@@ -2022,7 +2022,7 @@
           const cardTag = card ? ('<span class="badge card-' + esc(card.tier) + '">' + esc(card.zh) + '</span>') : '';
           return '<tr>' +
             '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '">' + esc(n.name) + '</button>' + cardTag + '</div></th>' +
-            '<td data-value="' + esc(CLS_ZH[n.cls] || n.cls) + '"><div class="cell-val">' + esc(CLS_ZH[n.cls] || n.cls) + ' <span class="badge ' + esc(n.tier) + '">' + esc(TIER_ZH[n.tier] || n.tier) + '</span></div></td>' +
+            '<td data-value="' + esc(CLS_ZH[n.cls] || n.cls) + '"><div class="cell-val">' + esc(CLS_ZH[n.cls] || n.cls) + ' <span aria-label="' + (n.sex ? '女' : '男') + '" style="color:' + (n.sex ? '#f472b6' : '#60a5fa') + ';font-weight:700">' + (n.sex ? '♀' : '♂') + '</span> <span class="badge ' + esc(n.tier) + '">' + esc(TIER_ZH[n.tier] || n.tier) + '</span></div></td>' +
             '<td data-align="end" data-value="' + n.lv + '"><span class="cell-val"><strong>Lv.' + n.lv + '</strong></span></td>' +
             '<td data-align="end" data-value="' + n.gold + '"><span class="cell-val">' + fmtNum(n.gold) + '</span></td>' +
             '<td data-align="end" data-value="' + shopCnt + '"><span class="cell-val">' + shopCnt + ' 件</span></td>' +

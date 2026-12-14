@@ -328,26 +328,91 @@ def bag_key_parse(key: str) -> tuple[int, int, str, dict[str, Any] | None]:
         return iid, ench, "", None
     return iid, ench, tag, None
 
-SCALPER_NAMES = [
-    "奇岩大盤商", "老張收武捲", "阿明雜貨鋪", "祝福捲大亨", "專賣過安定",
-    "物價風向球", "低買高賣王", "小本生意仔", "紅水批發站", "奇岩擺攤王",
-    "誠信交易所", "老K百貨鋪", "貨源充足", "便宜沒好貨", "撿漏達人",
+# 奇岩商人（scalper）依性別區分老闆 / 闆娘 / 中性攤位（0=男, 1=女）
+SCALPER_NAMES_BY_SEX: dict[int, list[str]] = {
+    0: [
+        "奇岩大盤商", "老張收武捲", "阿明雜貨鋪", "老K百貨鋪", "阿伯擺地攤",
+        "阿強急售屋", "黑心包租公", "祝捲大亨哥", "奇岩盤子哥", "阿財批發部",
+    ],
+    1: [
+        "奇岩小闆娘", "闆娘不二價", "阿珠雜貨店", "美美代購鋪", "紅水批發姐",
+        "小資百貨姐", "省錢小闆娘", "珠寶盒闆娘", "歐尼醬收捲", "薇薇安商行",
+    ],
+}
+SCALPER_NAMES_NEUTRAL = [
+    "專賣過安定", "物價風向球", "低買高賣王", "奇岩擺攤王", "誠信交易所",
+    "貨源充足", "便宜沒好貨", "撿漏達人", "刷卡不手軟", "全服最低價",
+    "急售湊結婚基金", "現貨不用等", "不二價謝謝", "盤子回收站", "今天不打折",
 ]
+SCALPER_NAMES = SCALPER_NAMES_BY_SEX[0] + SCALPER_NAMES_BY_SEX[1] + SCALPER_NAMES_NEUTRAL
+
+# 重課肝帝（whale）依職業 × 性別專屬霸氣稱號（0=男, 1=女）
+WHALE_NAMES_BY_CLS_SEX: dict[tuple[str, int], list[str]] = {
+    ("royal", 0): ["亞丁霸主", "皇城之巔", "天命聖王", "紫禁皇權"],
+    ("royal", 1): ["亞丁女帝", "緋紅女皇", "薔薇聖姬", "神聖女皇"],
+    ("knight", 0): ["傲慢劍聖", "不滅鋼壁", "斷罪重劍", "全服第一坦"],
+    ("knight", 1): ["聖盾女武神", "雪嵐女戰神", "不倒騎士姬", "銀鎧戰姬"],
+    ("elf", 0): ["絕影神射", "貫日箭尊", "蒼穹風行者", "滅神穿楊手"],
+    ("elf", 1): ["月影女神", "霜翼女武神", "星辰箭姬", "森之女帝"],
+    ("mage", 0): ["滅世大魔導", "究極流星雨", "深淵禁咒師", "魔力暴君"],
+    ("mage", 1): ["冰雪女皇", "星詠大魔導", "天罰聖女", "絕對零度姬"],
+    ("darkelf", 0): ["修羅暗影殺", "無形奪命刃", "血月修羅", "地獄破壞神"],
+    ("darkelf", 1): ["夜煞魅影", "血櫻暗姬", "幽冥女帝", "紫蝶絕殺"],
+    ("dk", 0): ["龍皇屠滅者", "煉獄龍騎皇", "焚天龍尊", "霸王龍血脈"],
+    ("dk", 1): ["龍炎女帝", "緋龍戰姬", "赤龍女武神", "滅龍女皇"],
+    ("ill", 0): ["時空主宰者", "混沌幻術皇", "虛空支配者", "深淵幻帝"],
+    ("ill", 1): ["夢境女皇", "星穹幻姬", "月華幻術師", "琉璃迷夢姬"],
+}
+
+# 一般／新手依職業 × 性別風格 ID（0=男, 1=女）
+CLS_SEX_NAMES: dict[tuple[str, int], list[str]] = {
+    ("royal", 0): ["肯特領主", "亞丁盟主", "紫禁之巔", "奇岩城主", "見習王子", "血盟工具人", "收稅小王子", "公會財務長"],
+    ("royal", 1): ["亞丁小公主", "肯特女爵", "血盟小秘書", "王城大小姐", "甜心盟主妹", "奇岩女城主", "白馬在哪裡", "晚安大小姐"],
+    ("knight", 0): ["鐵血巴拉", "星塵騎士", "全村的肉盾", "水喝最兇的", "衝鋒第一名", "坦不住別噴", "風木守衛", "重裝大叔"],
+    ("knight", 1): ["銀月女騎士", "重裝美少女", "持盾小姊姊", "粉紅女坦克", "白銀女劍士", "防禦點滿妹", "拿盾的萌妹", "不敗女劍客"],
+    ("elf", 0): ["風之精靈", "森野追風", "孤鷹射手", "綠林旅人", "WindElf", "三重矢連發", "箭矢免錢嗎", "說話島農夫"],
+    ("elf", 1): ["艾爾莎弓手", "精靈餅乾控", "微風輕語", "月光精靈妹", "香香女精靈", "花漾精靈妹", "森野小仙女", "水屬性小弓"],
+    ("mage", 0): ["魔力溢位", "冰錐亂飛", "巴風特之眼", "烈焰風暴", "亞丁大魔導", "魔結晶收藏", "專業吸魔哥", "補血要收費"],
+    ("mage", 1): ["星辰賢者", "Qn的小徒弟", "水魔法甜心", "火焰小魔女", "呆萌小法師", "甜心小補師", "純白萬能藥", "魔力不夠用"],
+    ("darkelf", 0): ["暗影雙刃", "幽冥利爪", "倫德雙刀控", "暗殺小隊長", "黑夜疾風", "專業撿骨師", "尾刀大魔王", "暴走黑妖男"],
+    ("darkelf", 1): ["黑暗魅影", "影子舞者", "冷豔小刺客", "暗夜貓女郎", "水蛇腰本人", "紫月小黑妖", "背後刺一下", "黑夜小貓咪"],
+    ("dk", 0): ["熾炎龍騎", "深紅屠龍者", "龍之血脈", "暴走龍騎士", "拿巨斧的哥", "龍谷礦工", "歐吉恐懼症", "阿龍打寶去"],
+    ("dk", 1): ["赤焰龍女", "緋紅龍姬", "龍紋女戰士", "小龍女本尊", "暴力龍妹紙", "龍窟小姊姊", "龍騎美眉", "屠龍美少女"],
+    ("ill", 0): ["幻夢立方", "奇古獸研究員", "精神爆擊哥", "幻覺工程師", "鏡像分身術", "念力發電哥", "魔法劍少年", "海音魔導男"],
+    ("ill", 1): ["幻夢小精靈", "星月幻術娘", "夢遊小仙子", "心靈小魔女", "琉璃幻術妹", "發光奇古妹", "奇幻美少女", "泡泡幻夢姬"],
+}
+
+# 台灣網路梗／台服生態男女角 ID（0=男, 1=女）
+MEME_NAMES_BY_SEX: dict[int, list[str]] = {
+    0: [
+        "大叔打電動", "Ken仔", "阿龍上班偷玩", "社畜下班掛機", "房貸還沒繳完",
+        "工程師修肝中", "今晚吃泡麵", "微課變重課", "保底必定歪", "再衝一次就睡",
+        "老婆不給課", "凌晨三點奇岩", "阿伯騎山豬", "台南無糖綠", "全村的希望",
+        "夜市撈金魚王", "非洲酋長本尊", "歐洲機票過期", "單身手速最快", "吉娃娃戰神",
+        "老闆在後面看", "外送還沒來", "早餐大冰奶", "雙北通勤族", "別打我會哭",
+        "我真的沒開外掛", "台積電員工證", "無課也想飛", "肝帝不睡覺", "只打不強化",
+        "爆裝哭哭喔", "今天會掉寶", "加班掛機中", "半夜不睡覺", "裝備衝爆王",
+        "紅水喝不完", "菜鳥求帶飛", "螞蟻窩常客", "試煉之路", "老玩家的浪漫",
+        "奇岩守門員", "海音漁夫", "不死鳥", "Antares", "Koma77", "LinTaiwan",
+        "小資男上班中", "剛領年終全衝了", "不要再問幾等了", "月底吃土中",
+    ],
+    1: [
+        "Momo茶", "水蛇腰", "珍珠微糖少冰", "奶茶喝不完", "姊姊不給追",
+        "可愛即是正義", "小仙女掛機中", "閨蜜帶我飛", "網美不打怪", "貓奴打寶中",
+        "草莓生乳捲", "粉紅小惡魔", "可鹽可甜妹紙", "傲嬌小公主", "老公幫我刷",
+        "追劇順便掛機", "美甲剛做好", "下午茶沒吃飽", "不課金的公主", "小資女要變強",
+        "宵夜鹽酥雞", "手搖飲控本人", "全糖去冰謝謝", "加班還要追劇", "貓咪踩到鍵盤",
+        "今天也是小仙女", "路過撿個寶", "歐皇小姊姊", "爆裝想喝珍奶", "我只是路過補血",
+        "別搶我的怪啦", "乖乖掛機不吵", "奇岩逛街女孩", "台北微涼好睡", "週末不想出門",
+        "刷副本等外送", "只買可愛外觀", "非洲小公主", "剛睡醒就掉寶", "奇岩最美風景",
+    ],
+}
 
 NPC_NAME_POOL = [
-    # 王族/騎士風
-    "紫禁之巔", "亞丁盟主", "肯特領主", "傲慢戰神", "血染征途", "蒼穹劍聖", "鐵血巴拉", "奇岩城主", "星塵騎士", "銀月破曉",
-    # 妖精/遊俠風
-    "風之精靈", "森野追風", "月影神射", "艾爾莎弓手", "WindElf", "綠林旅人", "精靈餅乾控", "霜翼箭雨", "微風輕語", "孤鷹射手",
-    # 法師/幻術風
-    "冰錐亂飛", "魔力溢位", "亞丁大魔導", "巴風特之眼", "烈焰風暴", "Qn的小徒弟", "星辰賢者", "幻夢立方", "魔結晶收藏", "深淵詠唱者",
-    # 黑妖/龍騎風
-    "暗影雙刃", "幽冥利爪", "龍之血脈", "暗殺小隊長", "黑暗魅影", "熾炎龍騎", "黑夜疾風", "深紅屠龍者", "影子舞者", "倫德雙刀控",
-    # 真實台服生態 ID
-    "無課也想飛", "阿龍打寶去", "Momo茶", "水蛇腰", "肝帝不睡覺", "只打不強化", "爆裝哭哭喔", "今天會掉寶", "加班掛機中",
-    "Ken仔", "專業撿骨師", "說話島農夫", "Antares", "Koma77", "LinTaiwan", "BaphoHunter", "GiranBoss",
-    "半夜不睡覺", "小資玩家", "裝備衝爆王", "紅水喝不完", "歐吉恐懼症", "菜鳥求帶飛", "地監探險王", "純白萬能藥",
-    "風木守衛", "海音漁夫", "龍谷礦工", "螞蟻窩常客", "試煉之路", "老玩家的浪漫", "奇岩守門員", "不死鳥", "暴走精靈", "大叔打電動",
+    *[nm for lst in WHALE_NAMES_BY_CLS_SEX.values() for nm in lst],
+    *[nm for lst in CLS_SEX_NAMES.values() for nm in lst],
+    *MEME_NAMES_BY_SEX[0],
+    *MEME_NAMES_BY_SEX[1],
 ]
 
 
@@ -1848,17 +1913,44 @@ def npc_base_hp_mp(cls: str, lv: int, cs: dict[str, int]) -> tuple[int, int]:
     return max(0, hp_g), max(0, mp_g)
 
 
-def pick_unused_name(used: set[str], rng: random.Random, tier: str = "regular") -> str:
-    pool = SCALPER_NAMES if tier == "scalper" else NPC_NAME_POOL
-    avail = [n for n in pool if n not in used]
-    if not avail:
-        avail = [n for n in NPC_NAME_POOL if n not in used]
-    if avail:
-        nm = rng.choice(avail)
+def pick_unused_name(
+    used: set[str], rng: random.Random, tier: str = "regular", cls: str = "knight", sex: int = 0
+) -> str:
+    """依階層（商人／肝帝／一般）、職業與性別（0=男, 1=女）挑選未重複的角色 ID"""
+    sx = 1 if sex else 0
+    if tier == "scalper":
+        cands = [n for n in (SCALPER_NAMES_BY_SEX.get(sx, []) + SCALPER_NAMES_NEUTRAL) if n not in used]
+        if not cands:
+            cands = [n for n in MEME_NAMES_BY_SEX.get(sx, []) if n not in used]
+    elif tier == "whale":
+        cands = [n for n in WHALE_NAMES_BY_CLS_SEX.get((cls, sx), []) if n not in used]
+        if not cands:
+            cands = [n for (c_k, s_k), lst in WHALE_NAMES_BY_CLS_SEX.items() if s_k == sx for n in lst if n not in used]
+        if not cands:
+            cands = [n for n in CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+    else:
+        cls_avail = [n for n in CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+        meme_avail = [n for n in MEME_NAMES_BY_SEX.get(sx, []) if n not in used]
+        if cls_avail and meme_avail:
+            cands = cls_avail if rng.random() < 0.45 else meme_avail
+        else:
+            cands = cls_avail or meme_avail
+        if not cands:
+            cands = [n for n in MEME_NAMES_BY_SEX.get(sx, []) + CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+    if not cands:
+        cands = [n for n in NPC_NAME_POOL if n not in used]
+    if cands:
+        nm = rng.choice(cands)
         used.add(nm)
         return nm
+    base_pool = (
+        WHALE_NAMES_BY_CLS_SEX.get((cls, sx))
+        or CLS_SEX_NAMES.get((cls, sx))
+        or MEME_NAMES_BY_SEX.get(sx)
+        or NPC_NAME_POOL
+    )
     for i in range(1, 999):
-        cand = f"{rng.choice(pool)}{i}"
+        cand = f"{rng.choice(base_pool)}{i}"
         if cand not in used:
             used.add(cand)
             return cand
@@ -1874,7 +1966,8 @@ def create_new_npc(
     rng: random.Random,
     whale_retire: bool = False,
 ) -> dict[str, Any]:
-    name = pick_unused_name(used_names, rng, tier)
+    sex = rng.randint(0, 1)
+    name = pick_unused_name(used_names, rng, tier, cls=cls, sex=sex)
     base_st = dict(CLASS_BASE_STATS[cls])
     for k in base_st:
         base_st[k] = max(7, min(20, base_st[k] + rng.choice([-1, 0, 0, 1])))
@@ -1887,7 +1980,7 @@ def create_new_npc(
         "id": npc_id,
         "name": name,
         "cls": cls,
-        "sex": rng.randint(0, 1),
+        "sex": sex,
         "tier": tier,
         "lv": 1,
         "exp": 0,
