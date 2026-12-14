@@ -1581,6 +1581,31 @@
       const AFFIX_ZH = { atk: '勇猛', hit: '精準', hp: '體魄', dr: '守護', spd: '迅捷', crit: '必殺' };
       const collator = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
       const fmtNum = (n) => Number(n || 0).toLocaleString('zh-Hant');
+      function lawfulColor(v) {
+        const x = Number(v) || 0;
+        if (x >= 30000) return '#1d4ed8';
+        if (x >= 10000) return '#2563eb';
+        if (x >= 1) return '#0284c7';
+        if (x === 0) return '#334155';
+        if (x >= -9999) return '#ea580c';
+        if (x >= -29999) return '#dc2626';
+        return '#991b1b';
+      }
+      function lawfulDesc(v) {
+        const x = Number(v) || 0;
+        if (x >= 30000) return '正義楷模';
+        if (x >= 10000) return '善良';
+        if (x >= 1) return '略帶正義';
+        if (x === 0) return '中立';
+        if (x >= -9999) return '略帶邪惡';
+        if (x >= -29999) return '邪惡';
+        return '極惡紅人';
+      }
+      function npcLawful(id) {
+        if (!WORLD || !Array.isArray(WORLD.npcs)) return 0;
+        const found = WORLD.npcs.find(x => x.id === id);
+        return found ? (Number(found.lawful) || 0) : 0;
+      }
 
       let WORLD = null;
       let ALL_SHOPS = [];
@@ -1809,7 +1834,9 @@
         if (!WORLD || !_dlgNpcId) return;
         const n = WORLD.npcs.find(x => x.id === _dlgNpcId);
         if (!n) return;
-        dlgTitle.textContent = n.name + ' (' + (n.sex ? '♀' : '♂') + ') · Lv.' + n.lv + ' ' + (CLS_ZH[n.cls] || n.cls) + '（' + (TIER_ZH[n.tier] || n.tier) + '）';
+        const lfNow = Number(n.lawful) || 0;
+        const lfCol = lawfulColor(lfNow);
+        dlgTitle.innerHTML = '<span style="color:' + lfCol + '">' + esc(n.name) + '</span> (' + (n.sex ? '♀' : '♂') + ') · Lv.' + n.lv + ' ' + esc(CLS_ZH[n.cls] || n.cls) + '（' + esc(TIER_ZH[n.tier] || n.tier) + '）';
         const eqHtml = (n.eq || []).map(e => {
           const sl = SLOT_ZH[e.eq] || e.eq;
           const d = itemDef(e.id);
@@ -1872,7 +1899,7 @@
           const otherNm = isBuy ? tr.s : tr.b;
           return '<tr>' +
             '<td data-align="end">#' + tr.t + '</td>' +
-            '<td><span class="badge ' + (isBuy ? 'res-win' : 'whale') + '">' + (isBuy ? '買入' : '賣出') + '</span> <button type="button" class="link-btn" data-npc="' + esc(otherId) + '">' + esc(otherNm) + '</button></td>' +
+            '<td><span class="badge ' + (isBuy ? 'res-win' : 'whale') + '">' + (isBuy ? '買入' : '賣出') + '</span> <button type="button" class="link-btn" data-npc="' + esc(otherId) + '" style="color:' + lawfulColor(npcLawful(otherId)) + '">' + esc(otherNm) + '</button></td>' +
             '<td><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.n > 1 ? ' ×' + tr.n : '') + '</span></span></td>' +
             '<td data-align="end"><strong style="color:var(--accent)">' + fmtNum(tr.p) + ' 金</strong> <span style="color:var(--muted);font-size:0.78rem">(' + Math.round((tr.r || 1) * 100) + '%)</span></td>' +
             '</tr>';
@@ -1882,6 +1909,7 @@
         dlgBody.innerHTML =
           '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px;font-size:0.92rem">' +
           '<span>狀態：<strong>' + (n.state === 'village' ? '奇岩村擺攤' : '練功打寶中') + '</strong></span>' +
+          '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
           '<span>力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0) + ' 智' + (st.int || 0) + '</span>' +
@@ -1976,7 +2004,7 @@
           '<td data-align="end" data-value="' + r.n + '"><span class="cell-val">' + fmtNum(r.n) + '</span></td>' +
           '<td data-align="end" data-value="' + r.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(r.price) + '</strong></span></td>' +
           '<td data-align="end" data-value="' + r.refTotal + '"><span class="cell-val">' + fmtNum(r.refTotal) + '</span></td>' +
-          '<td data-value="' + esc(r.sellerName) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(r.sellerId) + '">' + esc(r.sellerName) + '</button> <span class="badge ' + esc(r.tier) + '">' + esc(TIER_ZH[r.tier] || '') + '</span></div></td>' +
+          '<td data-value="' + esc(r.sellerName) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(r.sellerId) + '" style="color:' + lawfulColor(npcLawful(r.sellerId)) + '">' + esc(r.sellerName) + '</button> <span class="badge ' + esc(r.tier) + '">' + esc(TIER_ZH[r.tier] || '') + '</span></div></td>' +
           '</tr>'
         ).join('');
         renderPager('pgShops', 'shops', pg, renderShops);
@@ -2020,8 +2048,11 @@
           const bagTypes = bagInfo ? bagInfo.items.length : 0;
           const card = CARD_MAP.get(n.id);
           const cardTag = card ? ('<span class="badge card-' + esc(card.tier) + '">' + esc(card.zh) + '</span>') : '';
+          const lfVal = Number(n.lawful) || 0;
+          const lfCol = lawfulColor(lfVal);
+          const lfTxt = (lfVal >= 0 ? '+' : '') + fmtNum(lfVal);
           return '<tr>' +
-            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '">' + esc(n.name) + '</button>' + cardTag + '</div></th>' +
+            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '" style="color:' + lfCol + '">' + esc(n.name) + '</button>' + cardTag + '<span class="badge" style="color:' + lfCol + '" title="' + esc(lawfulDesc(lfVal)) + '">正義 ' + lfTxt + '</span></div></th>' +
             '<td data-value="' + esc(CLS_ZH[n.cls] || n.cls) + '"><div class="cell-val">' + esc(CLS_ZH[n.cls] || n.cls) + ' <span aria-label="' + (n.sex ? '女' : '男') + '" style="color:' + (n.sex ? '#f472b6' : '#60a5fa') + ';font-weight:700">' + (n.sex ? '♀' : '♂') + '</span> <span class="badge ' + esc(n.tier) + '">' + esc(TIER_ZH[n.tier] || n.tier) + '</span></div></td>' +
             '<td data-align="end" data-value="' + n.lv + '"><span class="cell-val"><strong>Lv.' + n.lv + '</strong></span></td>' +
             '<td data-align="end" data-value="' + n.gold + '"><span class="cell-val">' + fmtNum(n.gold) + '</span></td>' +
@@ -2095,7 +2126,7 @@
           const drTxt = (r.dr || []).slice(0, 5).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';
           return '<tr>' +
             '<td data-align="end" data-value="' + r.t + '"><span class="cell-val"><strong>#' + r.t + '</strong></span></td>' +
-            '<th scope="row" data-value="' + esc(r.npcName) + '"><div class="npc-cell"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '">' + esc(r.npcName) + '</button><span class="badge">Lv.' + (r.lv || '-') + '</span></div><div><span class="badge card-' + esc(r.cardTier || 'white') + '">' + esc(r.cardZh || r.card || '白卡') + ' · 群×' + (r.aoe || 1) + '</span></div></div></th>' +
+            '<th scope="row" data-value="' + esc(r.npcName) + '"><div class="npc-cell"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '" style="color:' + lawfulColor(npcLawful(r.npcId)) + '">' + esc(r.npcName) + '</button><span class="badge">Lv.' + (r.lv || '-') + '</span></div><div><span class="badge card-' + esc(r.cardTier || 'white') + '">' + esc(r.cardZh || r.card || '白卡') + ' · 群×' + (r.aoe || 1) + '</span></div></div></th>' +
             '<td data-value="' + esc(r.seg) + '"><div class="cell-val"><strong>' + esc(r.seg) + '</strong><br><span class="badge">' + esc(r.diff) + '</span> <span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span></div></td>' +
             '<td><div class="cell-val"><div class="combat-floors">' + flHtml + '</div></div></td>' +
             '<td data-align="end" data-value="' + r.k + '"><div class="cell-val">' + fmtNum(r.k) + ' 隻<br><span style="color:var(--muted);font-size:0.78rem">EXP +' + fmtNum(r.exp) + '</span></div></td>' +
@@ -2130,8 +2161,8 @@
           const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm;
           return '<tr>' +
             '<td data-align="end" data-value="' + tr.t + '"><span class="cell-val"><strong>#' + tr.t + '</strong></span></td>' +
-            '<td data-value="' + esc(tr.b) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.bId) + '">' + esc(tr.b) + '</button> <span class="badge ' + esc(tr.bt) + '">' + esc(TIER_ZH[tr.bt] || '') + '</span></div></td>' +
-            '<td data-value="' + esc(tr.s) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.sId) + '">' + esc(tr.s) + '</button> <span class="badge ' + esc(tr.st) + '">' + esc(TIER_ZH[tr.st] || '') + '</span></div></td>' +
+            '<td data-value="' + esc(tr.b) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.bId) + '" style="color:' + lawfulColor(npcLawful(tr.bId)) + '">' + esc(tr.b) + '</button> <span class="badge ' + esc(tr.bt) + '">' + esc(TIER_ZH[tr.bt] || '') + '</span></div></td>' +
+            '<td data-value="' + esc(tr.s) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.sId) + '" style="color:' + lawfulColor(npcLawful(tr.sId)) + '">' + esc(tr.s) + '</button> <span class="badge ' + esc(tr.st) + '">' + esc(TIER_ZH[tr.st] || '') + '</span></div></td>' +
             '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
             '<td data-align="end" data-value="' + (tr.n || 1) + '"><span class="cell-val">' + fmtNum(tr.n || 1) + '</span></td>' +
             '<td data-align="end" data-value="' + tr.p + '"><div class="cell-val"><strong style="color:var(--accent)">' + fmtNum(tr.p) + '</strong><br><span style="color:var(--muted);font-size:0.78rem">稅 -' + fmtNum(tr.tax || 0) + '</span></div></td>' +

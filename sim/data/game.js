@@ -1220,6 +1220,36 @@
   }
   window.__l1sGetLiveStat = () => (!P || village) ? null : buildRunRecord('live');
   function dsr(d, k, own) { if ((own && own !== P) || !(d > 0) || village) return; const key = k || DSRC || '_'; DREC[key] = (DREC[key] || 0) + d; }
+  let _stageLawfulKills = 0, _curStageCleared = false, _stageLawfulSettled = false;
+  function lawfulColor(v) {
+    const x = v | 0;
+    if (x >= 30000) return '#3b82f6';
+    if (x >= 10000) return '#60a5fa';
+    if (x >= 1) return '#bae6fd';
+    if (x === 0) return '#ffffff';
+    if (x >= -9999) return '#ff9482';
+    if (x >= -29999) return '#ff4747';
+    return '#ef1d1d';
+  }
+  function lawfulDesc(v) {
+    const x = v | 0;
+    if (x >= 30000) return '正義楷模';
+    if (x >= 10000) return '善良';
+    if (x >= 1) return '略帶正義';
+    if (x === 0) return '中立';
+    if (x >= -9999) return '略帶邪惡';
+    if (x >= -29999) return '邪惡';
+    return '極惡紅人';
+  }
+  function settleFailLawful() {
+    if (village || _curStageCleared || _stageLawfulSettled) return;
+    _stageLawfulSettled = true;
+    _stageLawfulKills = 0;
+    if (typeof PL !== 'undefined' && PL.addLawful) {
+      const r = PL.addLawful(-1000);
+      try { addChat('【正義】本關未通關（擊殺不計入正義值），正義值 -1,000（目前 ' + r.after.toLocaleString() + '）', 'warn'); } catch (e) { }
+    }
+  }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
     BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
@@ -1238,7 +1268,7 @@
     loadVill(); loadBest(); if (cardSel) { cardSel = 0; saveVill(); try { localStorage.setItem(ckey('l1s_csel'), '0'); } catch (e) { } }   // 變身圖鑑已移除：舊存檔裡選的卡片外觀一律取消，回到玩家本來的樣子
     applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!vill && !restoring) grantStartMagnet(P); recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
     PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null;
-    paused = false; stageIdx = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; campT = 0; movT = 0; lastHurtAt = 0; lastPressAt = 0; runStats = []; stageT = 0; transT = 0; _stageClearedWait = false; pendingLv = 0; kills = 0; time = 0; level = 1; xp = 0; _lsMsg = -1; xpNeed = 9; running = true; paused = false; boss = null; bossSpawned = false; spawnAcc = 0; over = false;
+    paused = false; stageIdx = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; campT = 0; movT = 0; lastHurtAt = 0; lastPressAt = 0; runStats = []; stageT = 0; transT = 0; _stageClearedWait = false; pendingLv = 0; kills = 0; _stageLawfulKills = 0; _curStageCleared = false; _stageLawfulSettled = false; time = 0; level = 1; xp = 0; _lsMsg = -1; xpNeed = 9; running = true; paused = false; boss = null; bossSpawned = false; spawnAcc = 0; over = false;
     if (vill) { PARTY.length = 0; enterVillage(); }
     else buildPartyForRun();
     if (!vill && window.__ck === 'mage') P.openPick = 1;   // 【V050】法師戰局開始→三選一（2級光箭/冰箭/風刃）
@@ -4103,6 +4133,15 @@ function hv(m,dt,d){
     addChat('【無限刷怪區】首領「' + pk.def.name + '」登場了！', 'warn');
   }
   function stageClear() {
+    if (!village && !_curStageCleared) {
+      _curStageCleared = true; _stageLawfulSettled = true;
+      const gain = Math.floor(_stageLawfulKills / 10);
+      _stageLawfulKills = 0;
+      if (typeof PL !== 'undefined' && PL.addLawful) {
+        const r = PL.addLawful(gain);
+        if (gain > 0) try { addChat('【正義】通關獎勵：殺怪累計正義值 +' + gain.toLocaleString() + '（目前 ' + r.after.toLocaleString() + '）', 'sys'); } catch (e) { }
+      }
+    }
     if (!SRV()) { const _st = STAGES[stageIdx], _mi = _st && _st.mapId; if (_st && _st.boss && _mi != null) { talLocalLoad(); if (!TALST.fk.includes(_mi)) { TALST.fk.push(_mi); talLocalSave(); talLocalCalc(); addChat('首次擊敗這張地圖的首領，獲得 1 點天賦點！', 'sys'); } } }   // 離線版：首領首殺 +1 天賦點（連線版由伺服器記）
     { const st = rstat(); addChat('本關統計：擊殺 ' + st.k + '　金幣 ' + st.gold.toLocaleString() + '　藥水 ' + st.pot + '　卷軸 ' + st.scr + '　武器防具 ' + st.eq + '　首領掉落 ' + st.boss, 'sys'); }
     for (const g of gitems) { if (!g.dead && !g.heal && g.n > 0) { g.hold = 0; if (pickGround(g)) g.dead = true; } }   // 過關：地上所有物品（金幣、裝備、藥水、材料、寶箱）直接收進身上；背包放不下的留在地上
@@ -4170,6 +4209,7 @@ function hv(m,dt,d){
   }
   function leaveToVillage() {
     if (over || village) return;
+    settleFailLawful();
     if (typeof clearRunSnap === 'function') clearRunSnap();
     if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord('home_cp'));
     const _rwSnap = (typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap('home_cp') : null;
@@ -4198,7 +4238,7 @@ function hv(m,dt,d){
   function enterStage(i, cb) { const _mid = STAGES[i] && STAGES[i].mapId; if (window.ensureMap && _mid != null && window.__mapReady && !window.__mapReady(_mid)) { window.ensureMap(_mid, () => { enterStage0(i); if (cb) cb(); }); return; } enterStage0(i); if (cb) cb(); }
   function enterStage0(i) {
     if (RUNON) { const _mp = STAGES[i].mapId; if (!RUNREP.st.includes(_mp)) RUNREP.st.push(_mp); }
-    transT = 0; _stageClearedWait = false; gitems = []; hideClearWin();   // 換地圖前把地上剩的收起來並清除上張圖的過關倒數
+    transT = 0; _stageClearedWait = false; _stageLawfulKills = 0; _curStageCleared = false; _stageLawfulSettled = false; gitems = []; hideClearWin();   // 換地圖前把地上剩的收起來並清除上張圖的過關倒數
     PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null; try { rcReset(0); } catch (e) { } if (typeof orFogReset === 'function') orFogReset(); if (typeof TW !== 'undefined') { TW = null; TWFS = null; } if (window.loadAnta && STAGES[i].mapId >= 35 && STAGES[i].mapId <= 37) loadAnta();
     _evMinSeen = -1; _evBossN = 0; P3 = false; stageIdx = i; stageT = 0; boss = null; bossSpawned = false; spawnAcc = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; HZ = []; window.__wallz = 0; campT = 0; movT = 0;
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; fiss = []; sarrows = []; fxs = [];
@@ -7118,7 +7158,7 @@ function hv(m,dt,d){
     }
     if (hasAff(m, 'undy') && !m.rev && !m.boss) { m.rev = 1; m.hp = m.maxhp * 0.4; m.dmgK *= 1.4; m.speed *= 1.25; m.state = 'walk'; m.stT = 0; m.cd = 1; m.chs = 0; pop(m.x, m.y - 70, '不滅！復活', '#ffd75e', 1.4); return; }
     const _km = gmmOn() ? Math.max(1, GMM.km | 0) : 1;
-    m.dead = true; m.deadT = 0; kills += _km; if (m.boss) { try { bsDie(m); } catch (e) { } } SND.mon(m, 'death'); ltKill(m); if (typeof axKill === 'function') axKill(m);
+    m.dead = true; m.deadT = 0; kills += _km; if (!village && !_curStageCleared) _stageLawfulKills += _km; if (m.boss) { try { bsDie(m); } catch (e) { } } SND.mon(m, 'death'); ltKill(m); if (typeof axKill === 'function') axKill(m);
     const doWill = a => { const r = actCk(a) === 'knight' && a && a.hp > 0 && !a.dead ? actCkLv(a, 'k_will') : 0; if (r) { const _b4 = a.hp; a.hp = Math.min(a.maxhp, a.hp + a.maxhp * CKV.will[r - 1]); bstatHp(a, _b4); } };
     doWill(P); if (m._lastOwn && m._lastOwn !== P && m._lastOwn.isAlly) doWill(m._lastOwn);   // 騎士的意志：每擊殺回血
     deKillHeal(m._lastOwn || P);
@@ -7321,7 +7361,7 @@ function hv(m,dt,d){
     }
   }
   function endGame(win, home, quit) {
-    hideClearWin(); if (over) return; try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
+    hideClearWin(); if (over) return; if (!win) settleFailLawful(); try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
     const _rwWhy = home ? 'home' : win ? 'win' : quit ? 'quit' : 'dead';
     if (!village && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord(_rwWhy));
     const _rwSnap = (!SRV() && typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap(_rwWhy) : null;
@@ -7724,6 +7764,15 @@ function hv(m,dt,d){
         ctx.fillStyle = '#000c'; ctx.fillRect(bx - 1, by - 1, w + 2, 4); ctx.fillStyle = '#4aa8ff'; ctx.fillRect(bx, by, Math.max(1, Math.round(w * sr)), 2);
       }
     }
+    if (OPT.names || village) {
+      const h = playerHead(), showHp = !!(OPT.hpbars && P.maxhp > 0 && (!village || isVillageRaid()));
+      const ny = showHp ? h.y - 13 : h.y - 5;
+      const lf = (typeof PL !== 'undefined' && PL.getLawful) ? PL.getLawful() : 0;
+      const nm = mqMe();
+      ctx.font = village ? 'bold 12px "Microsoft JhengHei","Noto Sans TC",sans-serif' : 'bold 11px "Microsoft JhengHei","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+      ctx.strokeText(nm, h.x, ny); ctx.fillStyle = lawfulColor(lf); ctx.fillText(nm, h.x, ny);
+    }
   }
   // ---------- 單機版：多角色組隊系統（全隊上限 4 人／含本機角色與 4 名固定 NPC 隊友／固定 30 秒復活＋5 秒無敵／王族士兵依 owner 完全隔離） ----------
   function pvStat() {   /* V374：玩家狀態特效（冰凍 / 中毒 / 燃燒 / 緩速詛咒） */
@@ -7840,12 +7889,12 @@ function hv(m,dt,d){
       for (const c of list) {
         if (!c || !c.name || (act === cur.a && c.name === cur.n)) continue;
         const sKey = act + '@' + c.name, ck = c.cls || 'elf', sex = c.sex ? 1 : 0;
-        let lv = Math.max(1, c.lv | 0 || 1);
-        try { const pl = JSON.parse(localStorage.getItem('l1s_pl@' + sKey) || 'null'); if (pl && pl.lv) lv = Math.max(1, Math.min(PL.MAXLV || 50, pl.lv | 0 || 1)); } catch (e) { }
+        let lv = Math.max(1, c.lv | 0 || 1), lawful = 0;
+        try { const pl = JSON.parse(localStorage.getItem('l1s_pl@' + sKey) || 'null'); if (pl) { if (pl.lv) lv = Math.max(1, Math.min(PL.MAXLV || 50, pl.lv | 0 || 1)); if (pl.lawful != null) lawful = pl.lawful | 0; } } catch (e) { }
         const eq = [];
         try { const sv = JSON.parse(localStorage.getItem('l1s_save2@' + sKey) || 'null'); if (sv && Array.isArray(sv.inv)) for (const o of sv.inv) if (o && o.eq && ITEMS[o.id] && idef(o).type !== 'arrow') eq.push({ id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq }); } catch (e) { }
         const w = eq.find(x => x.eq === 'weapon') || { id: (typeof STARTW !== 'undefined' && STARTW[ck]) || 172, n: 1, ench: 0, eq: 'weapon' };
-        out.push({ acct: act, sameAcct: act === cur.a, name: c.name, cls: ck, sex, stats: c.stats || {}, lv, eq, weapon: w });
+        out.push({ acct: act, sameAcct: act === cur.a, name: c.name, cls: ck, sex, stats: c.stats || {}, lv, lawful, eq, weapon: w });
       }
     }
     return out;
@@ -7914,9 +7963,10 @@ function hv(m,dt,d){
     const MPF = [x => x, x => Math.trunc(x * 2 / 3), x => Math.trunc(x * 1.5), x => x * 2, x => Math.trunc(x * 1.5), x => Math.trunc(x * 2 / 3), x => Math.trunc(x * 5 / 3)];
     const ct = CT[ck] != null ? CT[ck] : 2;
     let o = null; try { o = JSON.parse(localStorage.getItem('l1s_pl@' + sKey) || 'null'); } catch (e) { }
-    let lv = Math.max(1, fallbackLv | 0 || 1), hpG = 0, mpG = 0;
+    let lv = Math.max(1, fallbackLv | 0 || 1), hpG = 0, mpG = 0, lawful = 0;
     if (o && typeof o === 'object') {
       lv = Math.max(1, Math.min(PL.MAXLV || 50, o.lv | 0 || 1));
+      lawful = o.lawful | 0;
       if (o.hpG != null && o.mpG != null) { hpG = Math.max(0, +o.hpG || 0); mpG = Math.max(0, +o.mpG || 0); }
       else {
         const w = (cs.wis || 12), c0 = (cs.con || 12);
@@ -7926,7 +7976,7 @@ function hv(m,dt,d){
         mpG = Math.round((lv - 1) * MPF[ct](((y + 1) / 2) + z));
       }
     }
-    return { lv, hpG: Math.min(hpG, MAXHP[ct] - 100), mpG: Math.min(mpG, MAXMP[ct] - 40) };
+    return { lv, hpG: Math.min(hpG, MAXHP[ct] - 100), mpG: Math.min(mpG, MAXMP[ct] - 40), lawful };
   }
   function buildPartyActor(acct, name, slotIdx, dryRun) {
     const fn = findFixedPartyNpc(acct, name);
@@ -7946,7 +7996,7 @@ function hv(m,dt,d){
     } else if (sim) {
       ck = sim.cls || 'elf'; sex = sim.sex ? 1 : 0;
       cs = Object.assign({ str: 8, dex: 12, con: 12, wis: 12, int: 12, cha: 9 }, sim.stats || {});
-      pl = { lv: sim.lv || 1, hpG: sim.hpG || 0, mpG: sim.mpG || 0 };
+      pl = { lv: sim.lv || 1, hpG: sim.hpG || 0, mpG: sim.mpG || 0, lawful: sim.lawful | 0 };
       uUpg = { hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 };
       uPots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
       uTm = talModsOf(talCalcObj({}, pl.lv), false);
@@ -7992,7 +8042,7 @@ function hv(m,dt,d){
     const px = P ? P.x + Math.cos(ang) * 72 : 0, py = P ? P.y + Math.sin(ang) * 44 : 0;
     const pos = (!dryRun && HAVE_MAP && !walkable(px, py)) ? { x: P ? P.x : 0, y: P ? P.y : 0 } : { x: px, y: py };
     const u = {
-      isAlly: true, isFixedNpc: !!fn, aid: sKey, acct, name, ck, sex, cs,
+      isAlly: true, isFixedNpc: !!fn, aid: sKey, acct, name, ck, sex, cs, lawful: (pl && pl.lawful) || 0,
       upg: uUpg, pots: uPots, tm: uTm, pl, inv: uInv, cardOwn: uCards, doll: uDoll, msock: uMsock, msockBySu: uMsockBySu, mcSum: uMcSum,
       spr: dryRun ? null : spriteForActor(ck, sex), sum: [], picks: [],
       x: pos.x, y: pos.y, dir: P ? P.dir : 5, hp: 100, maxhp: 100, mp: 40, maxmp: 40,
@@ -8755,6 +8805,7 @@ function hv(m,dt,d){
     const pushVillageChar = (c, px, py, extra) => {
       VILLAGE_ALTS.push(Object.assign({
         acct: c.acct, sameAcct: c.sameAcct, name: c.name, ck: c.cls, cls: c.cls, sex: c.sex, cs: c.stats, lv: c.lv,
+        lawful: typeof c.lawful === 'number' ? c.lawful : undefined,
         eq: c.eq, weapon: c.weapon, inv: c.eq.length ? c.eq : [c.weapon], ups: {},
         spr: spriteForActor(c.cls, c.sex),
         x: px, y: py, ax: px, ay: py, tx: px, ty: py, dir: rndi(0, 7),
@@ -8856,7 +8907,7 @@ function hv(m,dt,d){
       spr: spriteForActor(c.cls, c.sex),
       x: pos.x, y: pos.y, ax: pos.x, ay: pos.y, tx: pos.x, ty: pos.y, dir: rndi(0, 7),
       moving: false, waitT: 5.0, pauseMenu: false,
-      isSimNpc: true, simId: c.simId, tier: c.tier, tierLabel: c.tierLabel,
+      isSimNpc: true, simId: c.simId, tier: c.tier, tierLabel: c.tierLabel, lawful: c.lawful | 0,
       talk: c.talk, shout: c.shout, say: '', sayT: 0, nextShoutT: rnd(5, 26), ctrX: ctr.x, ctrY: ctr.y
     });
   }
@@ -9092,8 +9143,9 @@ function hv(m,dt,d){
             : ((inPartyNow ? '★[隊友] ' : '') + T.name + (T.sameAcct ? '' : ' (' + T.acct + ')')))
         : ('[隊友] ' + T.name);
       const ny = showHp ? h.y - 13 : h.y - 5;
-      if (!isVillageAlt) { ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(label, h.x, ny); }
-      ctx.fillStyle = isVillageAlt ? (inPartyNow ? '#9fdcff' : (T.isFixedNpc ? '#7fe0ff' : T.isSimNpc ? (hasShop ? '#a8f5b8' : '#f6e7c4') : (T.sameAcct ? '#ffffff' : '#ffe2a8'))) : '#9fdcff';
+      if (!isVillageAlt || typeof T.lawful === 'number') { ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(label, h.x, ny); }
+      const _lawCol = (typeof T.lawful === 'number') ? lawfulColor(T.lawful) : null;
+      ctx.fillStyle = _lawCol || (isVillageAlt ? (inPartyNow ? '#9fdcff' : (T.isFixedNpc ? '#7fe0ff' : T.isSimNpc ? (hasShop ? '#a8f5b8' : '#f6e7c4') : (T.sameAcct ? '#ffffff' : '#ffe2a8'))) : '#9fdcff');
       ctx.fillText(label, h.x, ny);
       if (isVillageAlt) {
         ctx.font = '10px "Microsoft JhengHei","Noto Sans TC",sans-serif';
@@ -10086,6 +10138,11 @@ function hv(m,dt,d){
         ST.forEach((o, i) => { mk(22, statY[i], o[0], GOLD, 8.5); mk(56, statY[i], String(o[1]), NUM, 8); });
         const resY = [262, 278, 293, 308], RES = ['火抗', '冰抗', '雷抗', '混抗'];
         RES.forEach((lb, i) => { mk(20, resY[i], lb, GOLD, 8.5); mk(42, resY[i], '0%', NUM, 8); });
+        {
+          const lf = pl.lawful | 0, lc = lawfulColor(lf), ld = lawfulDesc(lf);
+          mk(136, 286, mqMe(), lc, 8.2);
+          mk(136, 302, '正義 ' + (lf >= 0 ? '+' : '') + lf.toLocaleString() + ' (' + ld + ')', lc, 7.6);
+        }
         const EQ = { helm: [186, 66], amulet: [186, 112], armor: [186, 160], belt: [186, 212], boots: [186, 262], weapon: [135, 96], cloak: [135, 142], ring1: [135, 190], glove: [135, 240], shield: [236, 96], earring: [236, 142], ring2: [236, 190], pants: [236, 240] };
         for (const sl in EQ) {
           const [cx, cy] = EQ[sl], it = eqOf(sl);
@@ -10111,7 +10168,10 @@ function hv(m,dt,d){
         const mpNow = liveAlly ? Math.max(0, Math.round(liveAlly.mp)) : (u.maxmp | 0);
         const roleTag = simObj && window.SIM_WORLD && window.SIM_WORLD.TIER_LABEL ? (' · ' + (window.SIM_WORLD.TIER_LABEL[simObj.tier] || '冒險者')) : (acct === FIXED_NPC_ACCT ? ' · 固定NPC' : '');
         { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:' + (18 * K) + 'px;top:' + (36 * K) + 'px;width:' + (224 * K) + 'px;height:' + (13 * K) + 'px;background:linear-gradient(#5c8a4a,#2e4a24);opacity:.55;border-radius:' + (3 * K) + 'px;pointer-events:none'; el.appendChild(bar); }
-        mk(20, 38, name + ' (' + (CLSN[ck] || ck) + ') Lv.' + (pl.lv || 1) + roleTag, '#fff2b8', 8.2);
+        const _insLf = simObj ? (simObj.lawful | 0) : (typeof u.lawful === 'number' ? u.lawful : (pl.lawful | 0));
+        const _insCol = (simObj || typeof u.lawful === 'number') ? lawfulColor(_insLf) : '#fff2b8';
+        mk(20, 38, name + ' (' + (CLSN[ck] || ck) + ') Lv.' + (pl.lv || 1) + roleTag, _insCol, 8.2);
+        mk(146, 302, '正義 ' + (_insLf >= 0 ? '+' : '') + _insLf.toLocaleString() + ' (' + lawfulDesc(_insLf) + ')', _insCol, 7.6);
         const statY = [59, 75, 90, 105, 120, 135, 149, 164, 179, 194, 209, 224, 239];
         const atkVal = ck === 'elf' ? ('+' + ((st.bowDmg | 0))) : ('+' + ((st.dmg | 0)));
         const ST = [

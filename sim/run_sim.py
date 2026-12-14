@@ -167,6 +167,8 @@ ENCH_HARD_W = [0.20, 0.05]
 ENCH_MAX = 9
 ENCH_MAX_B = 10
 ENCH_MAX_BW = 21
+LAWFUL_MIN = -32768
+LAWFUL_MAX = 32767
 ENCH_BLESS_W = [0.25, 0.22, 0.19, 0.16, 0.13, 0.10, 0.08, 0.06, 0.045, 0.03, 0.02, 0.01]
 ENCH_BLESS_A9 = 0.015
 BLESS_MUL = 1.5
@@ -1994,6 +1996,7 @@ def create_new_npc(
         "lv": 1,
         "exp": 0,
         "gold": gold,
+        "lawful": 0,
         "kills": 0,
         "runs": 0,
         "ageTicks": 0,
@@ -3071,6 +3074,12 @@ def simulate_tick(
                         break
 
             npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
+            # 天堂正義值：通關該局才以「殺怪 10 隻 +1」結算；未通關不加並扣 1000
+            cur_lf = int(npc.get("lawful", 0))
+            if not wiped:
+                npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
+            else:
+                npc["lawful"] = max(LAWFUL_MIN, cur_lf - 1000)
             # 紀錄本場戰鬥資訊至後台 npc_state.json（滾動保留最近 66 ticks）
             sorted_drops = sorted(
                 run_drops.items(),
@@ -4354,6 +4363,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
             "lv": npc["lv"],
             "hpG": hp_g,
             "mpG": mp_g,
+            "lawful": int(npc.get("lawful", 0)),
             "gold": npc["gold"],
             "stats": npc["stats"],
             "eq": eq_list,
