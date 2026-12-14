@@ -3172,12 +3172,12 @@ def simulate_tick(
                         break
 
             npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
-            # 天堂正義值：通關該局以「殺怪 10 隻 +1」結算；未通關時正／中立扣 200，若 < 0 則扣 100 並計入殺怪獲得
+            # 天堂正義值：通關該局以「殺怪 10 隻 +1」結算；未通關時正／中立扣 200，若 < 0 則扣 150 並計入殺怪獲得
             cur_lf = int(npc.get("lawful", 0))
             if not wiped:
                 npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
             elif cur_lf < 0:
-                npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 100 + (run_kills_acc // 10)))
+                npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 150 + (run_kills_acc // 10)))
             else:
                 npc["lawful"] = max(LAWFUL_MIN, cur_lf - 200)
             # 紀錄本場戰鬥資訊至後台 npc_state.json（滾動保留最近 66 ticks）
