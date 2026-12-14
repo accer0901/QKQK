@@ -10175,8 +10175,6 @@ function hv(m,dt,d){
         const _insCol = (simObj || typeof u.lawful === 'number') ? lawfulColor(_insLf) : '#fff2b8';
         const _insHdr = mk(20, 38, name + ' (' + (CLSN[ck] || ck) + ') Lv.' + (pl.lv || 1) + roleTag, _insCol, 8.2);
         _insHdr.style.maxWidth = (220 * K) + 'px'; _insHdr.style.overflow = 'hidden'; _insHdr.style.textOverflow = 'ellipsis';
-        const _insLfEl = mk(134, 281, '正義 ' + (_insLf >= 0 ? '+' : '') + _insLf.toLocaleString() + ' (' + lawfulDesc(_insLf) + ')', _insCol, 7.6);
-        _insLfEl.style.maxWidth = (150 * K) + 'px'; _insLfEl.style.overflow = 'hidden'; _insLfEl.style.textOverflow = 'ellipsis';
         const statY = [59, 75, 90, 105, 120, 135, 149, 164, 179, 194, 209, 224, 239];
         const atkVal = ck === 'elf' ? ('+' + ((st.bowDmg | 0))) : ('+' + ((st.dmg | 0)));
         const ST = [
@@ -10212,26 +10210,29 @@ function hv(m,dt,d){
           if (!it) c.dataset.tip = SLOTNAME[sl];
         }
         {
+          const meta = document.createElement('div'); meta.className = 'ins-meta';
+          const lfEl = document.createElement('div'); lfEl.className = 'ins-lf';
+          lfEl.style.color = _insCol;
+          lfEl.textContent = '正義 ' + (_insLf >= 0 ? '+' : '') + _insLf.toLocaleString() + ' (' + lawfulDesc(_insLf) + ')';
+          meta.appendChild(lfEl);
           let sockN = 0; const parts = [];
           for (const it of uInv) if (it.eq && it.msock && it.msock.length) sockN += it.msock.length;
-          if (u.mcDmg) parts.push('火+' + Math.round(u.mcDmg * 100) + '%傷');
+          if (u.mcDmg) parts.push('火+' + Math.round(u.mcDmg * 100) + '%');
           if (u.mcSum && u.mcSum.t) {
-            const mcLine = document.createElement('div');
-            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '58px' : '42px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-            mcLine.textContent = '🎴 怪物卡：收集 ' + u.mcSum.t + ' 種（金' + (u.mcSum.g | 0) + '/銀' + (u.mcSum.s | 0) + '/普' + (u.mcSum.n | 0) + '）· 已插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
-            el.appendChild(mcLine);
+            const mcLine = document.createElement('div'); mcLine.className = 'ins-mc';
+            mcLine.textContent = '🎴 怪卡 ' + u.mcSum.t + '種(金' + (u.mcSum.g | 0) + '/銀' + (u.mcSum.s | 0) + '/普' + (u.mcSum.n | 0) + ') · 插' + sockN + '格' + (parts.length ? ' ' + parts.join(' ') : '');
+            meta.appendChild(mcLine);
           } else if (sockN > 0) {
-            const mcLine = document.createElement('div');
-            mcLine.style.cssText = 'position:absolute;left:16px;right:16px;bottom:' + ((simObj && simObj.talk) ? '58px' : '42px') + ';font:11px/1.3 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#ffd98a;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-            mcLine.textContent = '🎴 怪物卡：已插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
-            el.appendChild(mcLine);
+            const mcLine = document.createElement('div'); mcLine.className = 'ins-mc';
+            mcLine.textContent = '🎴 怪卡：插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
+            meta.appendChild(mcLine);
           }
-        }
-        if (simObj && simObj.talk) {
-          const tq = document.createElement('div');
-          tq.style.cssText = 'position:absolute;left:16px;right:16px;bottom:40px;font:11px/1.35 "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#dfd4b0;text-align:center;text-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-          tq.textContent = '「' + simObj.talk + '」';
-          el.appendChild(tq);
+          if (simObj && simObj.talk) {
+            const tq = document.createElement('div'); tq.className = 'ins-talk';
+            tq.textContent = '「' + simObj.talk + '」';
+            meta.appendChild(tq);
+          }
+          el.appendChild(meta);
         }
         const bar = document.createElement('div'); bar.className = 'ins-bar';
         const mkBtn = (txt, fn) => { const b = document.createElement('span'); b.className = 'ins-btn'; b.textContent = txt; b.onclick = e => { e.stopPropagation(); fn(); }; bar.appendChild(b); };

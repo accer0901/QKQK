@@ -2685,17 +2685,27 @@ def _take_bag_pot(bag: dict[str, int], iid: int, max_n: int) -> int:
     return take
 
 
+def _npc_lawful_upkeep_mult(lawful: int) -> float:
+    """依 NPC 正義值線性縮放水錢倍率：-32768 (0.5x) ~ 0 (1.0x) ~ +32767 (2.0x)。"""
+    lf = max(LAWFUL_MIN, min(LAWFUL_MAX, int(lawful)))
+    if lf >= 0:
+        return 1.0 + (lf / float(LAWFUL_MAX))
+    return 1.0 - 0.5 * (abs(lf) / float(abs(LAWFUL_MIN)))
+
+
 def _consume_floor_potions(
     npc: dict[str, Any], st: dict[str, Any], diff: dict[str, Any], tier: str, rng: random.Random
 ) -> int:
-    """推進樓層時優先消耗背包紅水／加速／增益水，不足時才折算為向 NPC 雜貨商現買的水錢維持費"""
+    """推進樓層時優先消耗背包紅水／加速／增益水，消耗瓶數與不足折算水錢皆依正義值線性縮放（僅適用 NPC）。"""
     rec_lv = int(st.get("recLv", 10))
-    base_upkeep = 850 + rec_lv * (210 if tier == "whale" else 135 if tier == "regular" else 70)
+    lf_mult = _npc_lawful_upkeep_mult(npc.get("lawful", 0))
+    base_upkeep = (850 + rec_lv * (210 if tier == "whale" else 135 if tier == "regular" else 70)) * lf_mult
     bag = npc["bag"]
     d_idx = int(diff.get("idx", 1))
     cls = npc["cls"]
 
-    need_heal = min(6, 1 + rec_lv // 12 + (1 if d_idx >= 2 else 0))
+    raw_heal = min(6, 1 + rec_lv // 12 + (1 if d_idx >= 2 else 0))
+    need_heal = max(1, int(round(raw_heal * lf_mult)))
     heal_order = (40012, 40011, 40010) if rec_lv >= 25 else (40010, 40011, 40012)
     heal_taken = 0
     for pid in heal_order:
@@ -2704,21 +2714,24 @@ def _consume_floor_potions(
         heal_taken += _take_bag_pot(bag, pid, need_heal - heal_taken)
     heal_cov = min(1.0, heal_taken / max(1, need_heal))
 
-    buff_slots = 1
-    buff_taken = 0
+    base_slots = 2 if (rec_lv >= 15 or d_idx >= 2) else 1
+    buff_slots = max(1, int(round(base_slots * lf_mult)))
+    haste_need = ((buff_slots + 1) // 2) if base_slots == 2 else buff_slots
+    b2_need = max(0, buff_slots - haste_need)
     haste_order = (40018, 40013) if rng.random() < 0.35 else (40013, 40018)
+    haste_got = 0
     for hid in haste_order:
-        if _take_bag_pot(bag, hid, 1) > 0:
-            buff_taken += 1
+        if haste_got >= haste_need:
             break
-    if rec_lv >= 15 or d_idx >= 2:
-        buff_slots += 1
+        haste_got += _take_bag_pot(bag, hid, haste_need - haste_got)
+    b2_got = 0
+    if b2_need > 0:
         b2_order = (40068, 40015) if cls == "elf" else (40016, 40015) if cls in ("mage", "ill") else (40014, 40015)
         for bid in b2_order:
-            if _take_bag_pot(bag, bid, 1) > 0:
-                buff_taken += 1
+            if b2_got >= b2_need:
                 break
-    buff_cov = min(1.0, buff_taken / max(1, buff_slots))
+            b2_got += _take_bag_pot(bag, bid, b2_need - b2_got)
+    buff_cov = min(1.0, (haste_got + b2_got) / max(1, buff_slots))
 
     covered = 0.65 * heal_cov + 0.35 * buff_cov
     return max(0, int(round(base_upkeep * (1.0 - covered))))
