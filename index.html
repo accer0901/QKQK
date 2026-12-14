@@ -538,6 +538,9 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     .item-icon {
@@ -1675,6 +1678,54 @@
       const TIER_ZH = { whale: '重課肝帝', regular: '一般冒險者', casual: '新手探險家', scalper: '奇岩商人' };
       const SLOT_ZH = { weapon: '武器', helm: '頭盔', armor: '盔甲', shield: '盾牌', cloak: '斗篷', glove: '手套', boots: '長靴', pants: '脛甲', belt: '皮帶', ring: '戒指', ring1: '戒指1', ring2: '戒指2', amulet: '項鍊', earring: '耳環', guarder: '臂甲' };
       const AFFIX_ZH = { atk: '勇猛', hit: '精準', hp: '體魄', dr: '守護', spd: '迅捷', crit: '必殺' };
+      function decodeWxTag(tag) {
+        if (!tag || typeof tag !== 'string' || !tag.startsWith('wx_')) return null;
+        try {
+          let b64 = tag.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const obj = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+          return (obj && typeof obj === 'object') ? obj : null;
+        } catch (_) {
+          return null;
+        }
+      }
+      function formatWxText(wx) {
+        if (!wx || typeof wx !== 'object') return '';
+        if (wx.q) return '未鑑定';
+        if (Array.isArray(wx.t) && wx.t.length) {
+          return wx.t.map(p => (Array.isArray(p) ? (p[1] ? (p[0] + ' ' + p[1]) : String(p[0] || '')) : String(p))).filter(Boolean).join(' · ');
+        }
+        return '';
+      }
+      function wxPriceMult(wx) {
+        if (!wx || typeof wx !== 'object') return 1;
+        if (wx.q) return 1.15;
+        if (!Array.isArray(wx.a) || !wx.a.length) return 1;
+        const r = Number(wx.r || 1);
+        return r >= 3 ? 1.85 : r === 2 ? 1.45 : 1.22;
+      }
+      function combineAffText(aff, wx) {
+        let affNm = '';
+        if (aff) {
+          if (typeof aff === 'string') {
+            if (aff.startsWith('wx_')) affNm = formatWxText(decodeWxTag(aff)) || '隨機詞綴';
+            else affNm = AFFIX_ZH[aff] || aff;
+          } else {
+            affNm = aff.name || AFFIX_ZH[aff.k] || '';
+          }
+        }
+        const wxTxt = formatWxText(wx);
+        return [affNm, wxTxt].filter(Boolean).join(' · ');
+      }
+      function affixSpanHtml(aff, wx) {
+        const txt = combineAffText(aff, wx);
+        if (!txt) return '';
+        const isUnid = !!(wx && wx.q);
+        return ' <span class="affix"' + (isUnid ? ' style="color:var(--warn)"' : '') + '>[' + esc(txt) + ']</span>';
+      }
       const collator = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
       const fmtNum = (n) => Number(n || 0).toLocaleString('zh-Hant');
       function lawfulColor(v) {
@@ -1936,14 +1987,13 @@
         const eqHtml = (n.eq || []).map(e => {
           const sl = SLOT_ZH[e.eq] || e.eq;
           const d = itemDef(e.id);
-          const affNm = e.aff ? (typeof e.aff === 'string' ? (AFFIX_ZH[e.aff] || e.aff) : (e.aff.name || AFFIX_ZH[e.aff.k] || '')) : '';
-          return '<div class="eq-card">' + iconHtml(e.id) + '<div><div style="color:var(--muted);font-size:0.76rem">' + esc(sl) + '</div><div>' + esc((e.ench > 0 ? '+' + e.ench + ' ' : '') + ((d && d.name) || '#' + e.id)) + (affNm ? ' <span class="affix">[' + esc(affNm) + ']</span>' : '') + '</div></div></div>';
+          return '<div class="eq-card">' + iconHtml(e.id) + '<div><div style="color:var(--muted);font-size:0.76rem">' + esc(sl) + '</div><div>' + esc((e.ench > 0 ? '+' + e.ench + ' ' : '') + ((d && d.name) || '#' + e.id)) + affixSpanHtml(e.aff, e.wx) + '</div></div></div>';
         }).join('');
 
         const shopRows = (n.shop || []).map(s => {
           const d = itemDef(s.item);
-          const nm = (s.ench > 0 ? '+' + s.ench + ' ' : '') + ((d && d.name) || '#' + s.item) + (s.aff ? ' [' + s.aff.name + ']' : '');
-          return '<tr><td><span class="item-cell">' + iconHtml(s.item) + '<span>' + esc(nm) + '</span></span></td><td data-align="end">' + fmtNum(s.n) + '</td><td data-align="end"><strong>' + fmtNum(s.price) + ' 金</strong></td></tr>';
+          const nm = (s.ench > 0 ? '+' + s.ench + ' ' : '') + ((d && d.name) || '#' + s.item);
+          return '<tr><td><span class="item-cell">' + iconHtml(s.item) + '<span>' + esc(nm) + affixSpanHtml(s.aff, s.wx) + '</span></span></td><td data-align="end">' + fmtNum(s.n) + '</td><td data-align="end"><strong>' + fmtNum(s.price) + ' 金</strong></td></tr>';
         }).join('');
 
         const bagInfo = BAG_MAP.get(n.id);
@@ -1952,7 +2002,7 @@
         if (_dlgPg.bag > bagPages) _dlgPg.bag = bagPages;
         const bagSlice = bagAll.slice((_dlgPg.bag - 1) * DLG_PAGE_SIZE, _dlgPg.bag * DLG_PAGE_SIZE);
         const bagRows = bagSlice.map(b =>
-          '<tr><td><span class="item-cell">' + iconHtml(b.id) + '<span>' + esc(b.disp) + ' <span class="badge">' + esc(b.catLabel) + '</span></span></span></td><td data-align="end">×' + fmtNum(b.qty) + '</td><td data-align="end">' + fmtNum(b.val) + ' 金</td></tr>'
+          '<tr><td><span class="item-cell">' + iconHtml(b.id) + '<span>' + esc(b.baseDisp) + affixSpanHtml(b.aff, b.wx) + ' <span class="badge">' + esc(b.catLabel) + '</span></span></span></td><td data-align="end">×' + fmtNum(b.qty) + '</td><td data-align="end">' + fmtNum(b.val) + ' 金</td></tr>'
         ).join('');
 
         const card = CARD_MAP.get(n.id);
@@ -2095,7 +2145,7 @@
         document.getElementById('nShop').textContent = '符合 ' + fmtNum(pg.total) + ' / ' + fmtNum(ALL_SHOPS.length) + ' 筆';
         document.getElementById('tbShops').innerHTML = pg.slice.map(r =>
           '<tr>' +
-          '<th scope="row" data-value="' + esc(r.name) + '"><span class="item-cell">' + iconHtml(r.item) + '<span>' + esc(r.name) + (r.aff ? ' <span class="affix">[' + esc(r.aff.name) + ']</span>' : '') + '</span></span></th>' +
+          '<th scope="row" data-value="' + esc(r.name) + '"><span class="item-cell">' + iconHtml(r.item) + '<span>' + esc(r.name) + affixSpanHtml(r.aff, r.wx) + '</span></span></th>' +
           '<td><span class="cell-val"><span class="badge">' + esc(r.catLabel) + '</span></span></td>' +
           '<td data-align="end" data-value="' + r.n + '"><span class="cell-val">' + fmtNum(r.n) + '</span></td>' +
           '<td data-align="end" data-value="' + r.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(r.price) + '</strong></span></td>' +
@@ -2388,6 +2438,7 @@
                 item: s.item,
                 name: nm,
                 aff: s.aff || null,
+                wx: s.wx || null,
                 catKey: c.key,
                 catLabel: c.label,
                 n: s.n || 1,
@@ -2396,7 +2447,7 @@
                 sellerId: n.id,
                 sellerName: n.name,
                 tier: n.tier,
-                searchText: (nm + ' ' + n.name + ' ' + (s.aff ? s.aff.name : '') + ' ' + s.item).toLowerCase(),
+                searchText: (nm + ' ' + n.name + ' ' + combineAffText(s.aff, s.wx) + ' ' + s.item).toLowerCase(),
               });
             }
           }
@@ -2433,23 +2484,27 @@
               const names = [];
               for (const [bKey, qty] of Object.entries(rn.bag || {})) {
                 if (!qty || qty <= 0) continue;
-                const [idS, eS, affK] = bKey.split(':');
+                const [idS, eS, ...rest] = bKey.split(':');
+                const affK = rest.join(':');
                 const id = Number(idS);
                 const ench = Number(eS || 0);
                 if (!id || id === 40308) continue;
                 const d = itemDef(id);
                 const c = catOf(d);
-                const affObj = affK ? { k: affK, name: AFFIX_ZH[affK] || affK } : null;
-                const disp = dispName(id, ench, affObj);
+                const wxObj = (affK && affK.startsWith('wx_')) ? decodeWxTag(affK) : null;
+                const affObj = (affK && !affK.startsWith('wx_')) ? { k: affK, name: AFFIX_ZH[affK] || affK } : null;
+                const baseDisp = dispName(id, ench, null);
+                const affTxt = combineAffText(affObj, wxObj);
+                const disp = affTxt ? (baseDisp + ' [' + affTxt + ']') : baseDisp;
                 const mk = id + '_' + ench;
-                const unitRef = mref[mk] || mref[String(id)] || 0;
+                const unitRef = Math.round((mref[mk] || mref[String(id)] || 0) * wxPriceMult(wxObj));
                 const val = unitRef * qty;
                 totalQty += qty;
                 totalVal += val;
                 names.push(disp);
                 BAG_SUPPLY.set(mk, (BAG_SUPPLY.get(mk) || 0) + qty);
                 if (ench === 0) BAG_SUPPLY.set(String(id), (BAG_SUPPLY.get(String(id)) || 0) + qty);
-                items.push({ id, ench, qty, val, disp, catLabel: c.label });
+                items.push({ id, ench, qty, val, disp, baseDisp, aff: affObj, wx: wxObj, catLabel: c.label });
               }
               items.sort((a, b) => b.val - a.val || b.qty - a.qty);
               BAG_MAP.set(rn.id, { items, totalQty, totalVal, searchBlob: names.join(' ') });
