@@ -1054,6 +1054,7 @@ class GameDatabase:
 
         # 補齊 V390~V392 傲慢之塔 10 段與亞丁 2 段動態掉落，讓 70NPC 估價與刷塔/亞丁可真實取得 13 把新武器
         v392_tw = [[270], [368], [204], [369], [181], [355], [184], [385, 275], [190, 271], [344, 372]]
+        kiringku_drop_ids = {270, 368, 369, 355, 385, 271, 344}
         tw_segs = [s for s in self.segments if any(st.get("mapId", 0) // 10 == 10 or st.get("mapId") in (101, 111, 121, 131, 141, 151, 161, 171, 181, 191) for st in s.get("stages", []))]
         def _inject_drop(mid: int, wid: int, ch: int) -> None:
             m = self.monsters_by_id.get(mid)
@@ -1067,7 +1068,7 @@ class GameDatabase:
             for st in sg["stages"]:
                 for mid in st.get("pool", []):
                     for wid in wids:
-                        _inject_drop(mid, wid, 3500)
+                        _inject_drop(mid, wid, 350 if wid in kiringku_drop_ids else 3500)
                 if st.get("bossId"):
                     for wid in wids:
                         _inject_drop(st["bossId"], wid, 25000)
@@ -1075,7 +1076,7 @@ class GameDatabase:
         for mid in ad_mids:
             is_b = bool(self.monsters_by_id.get(mid, {}).get("boss"))
             for wid in (368, 369):
-                _inject_drop(mid, wid, 22000 if is_b else 3500)
+                _inject_drop(mid, wid, 22000 if is_b else 350)
 
     def _compute_all_base_prices(self) -> None:
         # 蒐集每個道具的所有掉落來源，同時區分是否在主線 43 張地圖內可刷到
@@ -1170,7 +1171,8 @@ class GameDatabase:
                     )
                 else:
                     power = (
-                        (abs(it.get("ac", 0)) * 13500 + it.get("mdef", 0) * 12000 + it.get("dr", 0) * 90000) * 2.5
+                        (abs(it.get("ac", 0)) * 52000 + it.get("mdef", 0) * 32000 + it.get("dr", 0) * 180000) * 2.5
+                        + (max(0.0, sc_best - 4.0) ** 1.22) * 8500
                         + (
                             it.get("dmg", 0) * 32000
                             + it.get("hit", 0) * 14000
@@ -1179,7 +1181,8 @@ class GameDatabase:
                         ) * 3.0
                         + stat_score
                         + fx_score
-                        + (120000 if it.get("minlvl", 0) >= 30 else 0)
+                        + (240000 if it.get("minlvl", 0) >= 30 else 0)
+                        + 95000
                     )
                 power_floors[iid] = max(3500, int(power))
                 drop_floor = calc_drop_floor(iid, scale=0.16, cap=12_000_000)
@@ -3976,10 +3979,10 @@ def _try_enchant_unsold_equip_plus1(
     ticker: list[str] | None,
     post_enchanted: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]],
 ) -> bool:
-    """流拍下架裝備嘗試自費買捲強化 +1；成功進待補背包清單，過安定失敗蒸發；無法強化回傳 False。"""
+    """流拍下架武器嘗試自費買捲強化 +1（防具不套用此限制）；成功進待補背包清單，過安定失敗蒸發；無法強化回傳 False。"""
     iid = int(lst["item"])
     it = db.items.get(iid)
-    if not it or it.get("kind") not in ("weapon", "armor"):
+    if not it or it.get("kind") != "weapon":
         return False
     kind = it["kind"]
     safe = int(it.get("safe", 6 if kind == "weapon" else 4))

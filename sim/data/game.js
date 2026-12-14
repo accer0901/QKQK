@@ -1475,18 +1475,19 @@
       giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 354, 3500);
       giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 20313, 2500);
       addDrop(BX(970110), 86, 30000); addDrop(BX(970110), 354, 30000); addDrop(BX(970110), 20313, 25000);
-      /* V390～V392 單機模擬掉落補齊（傲慢之塔每 10 樓一段、亞丁兩段） */
+      /* V390～V392 單機模擬掉落補齊（傲慢之塔每 10 樓一段、亞丁兩段；奇古獸小怪掉率 350） */
       const twDrops = [[270], [368], [204], [369], [181], [355], [184], [385, 275], [190, 271], [344, 372]];
+      const kiringkuDrops = new Set([270, 368, 369, 355, 385, 271, 344]);
       for (const st of STAGES) {
         if (st.tw >= 1 && st.tw <= 10) {
           const ids = twDrops[st.tw - 1] || [];
           const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
-          for (const m of mobs) for (const wid of ids) addDrop(m, wid, 3500);
+          for (const m of mobs) for (const wid of ids) addDrop(m, wid, kiringkuDrops.has(wid) ? 350 : 3500);
           if (st.boss) for (const wid of ids) addDrop(st.boss, wid, 25000);
         }
         if (st.ad) {
           const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
-          for (const m of mobs) for (const wid of [368, 369]) addDrop(m, wid, 3500);
+          for (const m of mobs) for (const wid of [368, 369]) addDrop(m, wid, 350);
           if (st.boss) for (const wid of [368, 369]) addDrop(st.boss, wid, 22000);
         }
       }
