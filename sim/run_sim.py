@@ -538,6 +538,7 @@ class GameDatabase:
         self.stage_mobs: set[int] = set()
         self.recipes: list[dict[str, Any]] = []
         self.recipes_by_out: dict[int, list[dict[str, Any]]] = {}
+        self.recipe_inputs: set[int] = set()
         self.item_fx: dict[int, dict[str, float]] = {}
         self.no_drop: set[int] = set(NO_DROP)
         self.no_sell: set[int] = set(NO_SELL)
@@ -676,6 +677,7 @@ class GameDatabase:
                 }
                 self.recipes.append(rec)
                 self.recipes_by_out.setdefault(oid, []).append(rec)
+        self.recipe_inputs = {in_id for r in self.recipes for in_id, _ in r["inputs"]}
 
         # 與 game.js 保持一致：精靈餅乾/勇敢藥水標記為藥水類
         if 40068 in self.items:
@@ -4072,6 +4074,23 @@ def _try_enchant_unsold_equip_plus1(
     return attempted_any
 
 
+def _is_useless_etc_item(db: GameDatabase, iid: int) -> bool:
+    """判斷是否為無配方、無實戰／消耗用途的雜物、食物、箭矢或純賣錢道具（禁止上架、直接變現）。"""
+    if iid in (GOLD_ID, 49500, SCROLL_GOLD_COIN, 84072, 40070):
+        return False
+    it = db.items.get(iid)
+    if not it or it.get("kind") != "etc":
+        return False
+    if it.get("type") in ("potion", "scroll", "spellbook", "gem", "chest", "coin", "bar", "petitem"):
+        return False
+    return iid not in db.recipe_inputs
+
+
+def _liquidate_useless_etc_gold(db: GameDatabase, iid: int, qty: int, market: dict[str, int]) -> int:
+    base_est = calc_expected_price(db, iid, 0, market)
+    return max(5, int(base_est * 0.45)) * max(1, qty)
+
+
 def restock_npc_shop(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -4092,6 +4111,10 @@ def restock_npc_shop(
     # 3) 重掛滿 60 ticks 仍沒賣掉 → 裝備先嘗試買捲自衝 +1（無法衝或無錢購捲者：>= 500 萬保留回背包，其餘賣商店回收）
     kept: list[dict[str, Any]] = []
     for lst in shop:
+        if "mcard" not in lst and _is_useless_etc_item(db, int(lst.get("item", 0))):
+            cash = _liquidate_useless_etc_gold(db, int(lst["item"]), int(lst.get("n", 1)), market)
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + cash)
+            continue
         age = tick_id - lst.get("tick", tick_id)
         if age >= 48:
             is_mc = "mcard" in lst
@@ -4244,6 +4267,22 @@ def restock_npc_shop(
             bag[pk] -= excess
             if bag[pk] <= 0:
                 del bag[pk]
+    # 無配方／無實戰或消耗用途的雜物、食物、箭矢、哈爾巴斯的執念等全數直接賣給遊戲商店變現（不佔背包與貨架）
+    for uk in list(bag.keys()):
+        u_cnt = int(bag.get(uk, 0) or 0)
+        if u_cnt <= 0:
+            continue
+        ui, ue, _, _ = bag_key_parse(uk)
+        u_it = db.items.get(ui)
+        if not u_it:
+            del bag[uk]
+            continue
+        u_base = calc_expected_price(db, ui, ue, market)
+        if _is_useless_etc_item(db, ui) or (
+            u_base < 300 and u_it.get("kind") == "etc" and u_it.get("type") not in ("material", "gem", "scroll", "spellbook")
+        ):
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _liquidate_useless_etc_gold(db, ui, u_cnt, market))
+            del bag[uk]
     keys = [k for k in keys if k in bag]
     for key in keys:
         cnt = bag.get(key, 0)
@@ -4255,13 +4294,8 @@ def restock_npc_shop(
             bag.pop(key, None)
             continue
 
-        # 過低價值生活雜物（< 300 金，如食物/煙火/燈）直接丟遊戲商店換成水錢
         base_est = calc_expected_price(db, iid, ench, market)
         est = calc_live_price(db, iid, ench, market, state)
-        if base_est < 300 and it.get("kind") == "etc" and it.get("type") not in ("material", "gem", "scroll", "spellbook", "arrow"):
-            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(15, base_est // 2) * cnt)
-            del bag[key]
-            continue
 
         # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），一般強化捲各階自留 2 張衝 +9，祝捲留給肝帝/富商衝 +10+，藥水保留打圖自用量
         if iid in POTION_RESERVE_CFG:
