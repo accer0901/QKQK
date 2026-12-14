@@ -3009,11 +3009,11 @@ def simulate_tick(
         box_spend = 0
         if tier == "scalper":
             if npc["gold"] > sink_cap:
-                box_spend = min(npc["gold"] - sink_cap // 2, 3_000_000 if rng.random() < 0.45 else 1_000_000)
+                box_spend = min(npc["gold"] - sink_cap // 2, 9_000_000 if rng.random() < 0.45 else 3_000_000)
             elif npc["gold"] >= 50_000_000 and rng.random() < 0.20:
-                box_spend = 1_000_000
+                box_spend = 3_000_000
         elif npc["gold"] > sink_cap:
-            box_spend = min(npc["gold"] - sink_cap // 2, 3_000_000 if rng.random() < 0.35 else 1_000_000)
+            box_spend = min(npc["gold"] - sink_cap // 2, 9_000_000 if rng.random() < 0.35 else 3_000_000)
 
         if box_spend > 0:
             spend = box_spend
