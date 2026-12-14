@@ -74,10 +74,10 @@ TIER_BUY_TOL = {
     "scalper": 0.80,
 }
 TIER_GOLD_CAP = {
-    "scalper": 200_000_000,
-    "whale": 54_000_000,
-    "regular": 22_000_000,
-    "casual": 7_500_000,
+    "scalper": 800_000_000,
+    "whale": 216_000_000,
+    "regular": 88_000_000,
+    "casual": 30_000_000,
 }
 TIER_SINK_CAP = {
     "scalper": 160_000_000,
