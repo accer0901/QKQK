@@ -3991,7 +3991,7 @@ def _try_enchant_unsold_equip_plus1(
     ticker: list[str] | None,
     post_enchanted: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]],
 ) -> bool:
-    """流拍下架武器嘗試自費買捲強化 +1（防具不套用此限制）；成功進待補背包清單，過安定失敗蒸發；無法強化回傳 False。"""
+    """流拍下架武器先買／用捲衝滿至安定值，再嘗試自費買捲強化 +1（防具不套用）；過安定失敗蒸發；完全未衝成回傳 False。"""
     iid = int(lst["item"])
     it = db.items.get(iid)
     if not it or it.get("kind") != "weapon":
@@ -3999,41 +3999,63 @@ def _try_enchant_unsold_equip_plus1(
     kind = it["kind"]
     safe = int(it.get("safe", 6 if kind == "weapon" else 4))
     cap = ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B
-    cur_e = int(lst.get("ench", 0))
-    if safe < 0 or cur_e >= cap:
+    start_e = int(lst.get("ench", 0))
+    if safe < 0 or start_e >= cap:
         return False
 
-    need_blessed = cur_e >= ENCH_MAX
-    if need_blessed:
-        scr_id = SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED
-        ref_cost = market.get(
-            f"{scr_id}_0",
-            db.market_base.get(scr_id, 2_600_000 if kind == "weapon" else 1_450_000),
-        )
-    else:
-        scr_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
-        ref_cost = db.shop_anchor.get(scr_id, 85_000 if kind == "weapon" else 41_000)
+    def _scroll_cfg(ench_lv: int) -> tuple[bool, int, int]:
+        need_b = ench_lv >= ENCH_MAX
+        if need_b:
+            s_id = SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED
+            cost = market.get(
+                f"{s_id}_0",
+                db.market_base.get(s_id, 2_600_000 if kind == "weapon" else 1_450_000),
+            )
+        else:
+            s_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
+            cost = db.shop_anchor.get(s_id, 85_000 if kind == "weapon" else 41_000)
+        return need_b, s_id, cost
 
     qty = max(1, int(lst.get("n", 1)))
     aff_obj = lst.get("aff") if isinstance(lst.get("aff"), dict) else None
     wx_o = lst.get("wx")
     attempted_any = False
     for _ in range(qty):
-        if not _acquire_scroll_for_enchant(npc, scr_id, ref_cost, db, market, state, all_npcs):
-            if not attempted_any:
-                return False
-            post_enchanted.append((iid, cur_e, 1, aff_obj, wx_o))
+        cur_e = start_e
+        broke = False
+        # 1) 若尚未達安定值，先用／買捲衝至安定值
+        while cur_e < safe and cur_e < cap:
+            need_b, scr_id, ref_cost = _scroll_cfg(cur_e)
+            if not _acquire_scroll_for_enchant(npc, scr_id, ref_cost, db, market, state, all_npcs):
+                break
+            attempted_any = True
+            p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=need_b, uncapped=False)
+            if rng.random() < p:
+                cur_e += 1
+            else:
+                broke = True
+                break
+        if broke:
             continue
-        attempted_any = True
-        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=need_blessed, uncapped=False)
-        if rng.random() < p:
-            new_e = cur_e + 1
-            post_enchanted.append((iid, new_e, 1, aff_obj, wx_o))
-            if ticker is not None and new_e >= max(8, safe + 2):
-                ticker.append(f"🔨【流拍再衝】「{npc['name']}」將滯銷 {it['name']} 強化成功升至【+{new_e}】！")
-        else:
-            if ticker is not None and cur_e >= 8:
-                ticker.append(f"💥【流拍碎裂】「{npc['name']}」將滯銷 +{cur_e} {it['name']} 強衝 +{cur_e+1} 失敗蒸發……")
+
+        # 2) 達安定值後（或原本已達安定值），再嘗試買／用捲衝 +1
+        if cur_e >= safe and cur_e < cap:
+            need_b, scr_id, ref_cost = _scroll_cfg(cur_e)
+            if _acquire_scroll_for_enchant(npc, scr_id, ref_cost, db, market, state, all_npcs):
+                attempted_any = True
+                p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=need_b, uncapped=False)
+                if rng.random() < p:
+                    cur_e += 1
+                    post_enchanted.append((iid, cur_e, 1, aff_obj, wx_o))
+                    if ticker is not None and cur_e >= max(8, safe + 2):
+                        ticker.append(f"🔨【流拍再衝】「{npc['name']}」將滯銷 {it['name']} 強化成功升至【+{cur_e}】！")
+                else:
+                    if ticker is not None and cur_e >= 8:
+                        ticker.append(f"💥【流拍碎裂】「{npc['name']}」將滯銷 +{cur_e} {it['name']} 強衝 +{cur_e+1} 失敗蒸發……")
+                continue
+
+        if cur_e > start_e:
+            post_enchanted.append((iid, cur_e, 1, aff_obj, wx_o))
     return attempted_any
 
 
