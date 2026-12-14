@@ -1244,10 +1244,17 @@
   function settleFailLawful() {
     if (village || _curStageCleared || _stageLawfulSettled) return;
     _stageLawfulSettled = true;
+    const curKills = _stageLawfulKills;
     _stageLawfulKills = 0;
     if (typeof PL !== 'undefined' && PL.addLawful) {
-      const r = PL.addLawful(-200);
-      try { addChat('【正義】本關未通關（擊殺不計入正義值），正義值 -200（目前 ' + r.after.toLocaleString() + '）', 'warn'); } catch (e) { }
+      const curLf = PL.getLawful ? PL.getLawful() : 0;
+      const killGain = curLf < 0 ? Math.floor(curKills / 10) : 0;
+      const delta = killGain - 200;
+      const r = PL.addLawful(delta);
+      try {
+        if (curLf < 0) addChat('【正義】本關未通關（正義<0 仍計入殺怪 +' + killGain + '），淨變動 ' + (delta >= 0 ? '+' : '') + delta + '（目前 ' + r.after.toLocaleString() + '）', 'warn');
+        else addChat('【正義】本關未通關（擊殺不計入正義值），正義值 -200（目前 ' + r.after.toLocaleString() + '）', 'warn');
+      } catch (e) { }
     }
   }
   function resetGame(vill, restoring) {
