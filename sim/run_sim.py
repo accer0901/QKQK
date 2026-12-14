@@ -158,13 +158,18 @@ WEAPON_AOE: dict[str, float] = {
     "sword": 1.08, "dagger": 1.08, "singlespear": 1.15, "claw": 1.10, "blunt": 1.18,
 }
 
-# 原版 enchRate 常數（見 game.js L997-998）
+# 原版 enchRate 常數（見 game.js L1669-1683）
 ENCH_BASE = 0.50
 ENCH_STEP = 0.06
 ENCH_MIN = 0.12
 ENCH_HARD = [0.20, 0.10, 0.05, 0.03, 0.01]
 ENCH_HARD_W = [0.20, 0.05]
 ENCH_MAX = 9
+ENCH_MAX_B = 10
+ENCH_MAX_BW = 21
+ENCH_BLESS_W = [0.25, 0.22, 0.19, 0.16, 0.13, 0.10, 0.08, 0.06, 0.045, 0.03, 0.02, 0.01]
+ENCH_BLESS_A9 = 0.015
+BLESS_MUL = 1.5
 
 SCROLL_ARMOR_NORMAL = 40074
 SCROLL_WEAPON_NORMAL = 40087
@@ -347,9 +352,19 @@ NPC_NAME_POOL = [
 
 
 def ench_rate(kind: str, ench: int, safe: int, blessed: bool = False, uncapped: bool = False) -> float:
-    """復刻 game.js:enchRate 的真實成功率公式（uncapped=True 時不封頂於 +9）"""
+    """復刻 game.js:enchRate 的真實成功率公式（一般捲封頂 +9；祝防 +10 / 祝武 +21）"""
     if safe < 0:
         return 0.0
+    cap = ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B
+    if not uncapped and ench >= cap:
+        return 0.0
+    if ench >= ENCH_MAX:
+        if not blessed:
+            return 0.0
+        if kind == "weapon":
+            idx_b = min(len(ENCH_BLESS_W) - 1, ench - ENCH_MAX)
+            return ENCH_BLESS_W[idx_b]
+        return ENCH_BLESS_A9
     ch = max(ENCH_MIN, ENCH_BASE - ENCH_STEP * (ench - safe))
     table = ENCH_HARD_W if kind == "weapon" else ENCH_HARD
     hs = 7 if kind == "weapon" else safe + 1
@@ -357,9 +372,7 @@ def ench_rate(kind: str, ench: int, safe: int, blessed: bool = False, uncapped: 
         idx = min(len(table) - 1, ench - hs)
         ch = min(ch, table[idx])
     if blessed:
-        ch = min(1.0, ch * 1.5)
-    if not uncapped and ench >= ENCH_MAX:
-        ch = 0.003 if blessed else 0.0
+        ch = min(1.0, ch * BLESS_MUL)
     return max(0.0, min(1.0, ch))
 
 
@@ -1373,15 +1386,25 @@ def _expected_ench_price(db: GameDatabase, iid: int, ench: int) -> int:
     safe = max(0, int(it.get("safe", 4)))
     kind = it.get("kind", "armor")
     scr_cost = db.market_base.get(SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL, 50000)
+    b_scr_cost = db.market_base.get(SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED, 1_450_000)
     val = float(base)
     for step_e in range(ench):
         if step_e < safe:
             val += scr_cost * 1.08
         else:
-            p = max(0.05, ench_rate(kind, step_e, safe, blessed=(step_e >= ENCH_MAX - 1)))
-            # safe=0 的飾品若完全照連乘阻尼容易暴衝到數十億，改採溫和飾品溢價曲線
-            exp_damp = 0.42 if safe == 0 else 0.72
-            val = (val + scr_cost) / (p ** exp_damp)
+            is_blessed = step_e >= ENCH_MAX
+            step_scr = b_scr_cost if is_blessed else scr_cost
+            p = max(0.015 if is_blessed else 0.05, ench_rate(kind, step_e, safe, blessed=is_blessed))
+            # safe=0 飾品、+9 以上祝捲與超過 safe+2 的高強段採用溫和阻尼，避免高強化溢價暴衝至天文數字
+            if safe == 0:
+                exp_damp = 0.42 if not is_blessed else 0.14
+            elif is_blessed:
+                exp_damp = 0.14
+            elif step_e >= safe + 2:
+                exp_damp = 0.48
+            else:
+                exp_damp = 0.72
+            val = (val + step_scr) / (p ** exp_damp)
     return max(base, int(round(val / 10.0) * 10))
 
 
@@ -3003,20 +3026,38 @@ def simulate_tick(
                         it_b = db.items[bi]
                         b_kind = it_b.get("kind", "armor")
                         b_safe = max(0, int(it_b.get("safe", 6 if b_kind == "weapon" else 4)))
+                        b_cap = ENCH_MAX_BW if b_kind == "weapon" else ENCH_MAX_B
                         scr_id = SCROLL_WEAPON_NORMAL if b_kind == "weapon" else SCROLL_ARMOR_NORMAL
+                        b_scr_id = SCROLL_WEAPON_BLESSED if b_kind == "weapon" else SCROLL_ARMOR_BLESSED
                         scr_cost = db.shop_anchor.get(scr_id, 85_000 if b_kind == "weapon" else 41_000)
+                        b_scr_cost = market.get(f"{b_scr_id}_0", db.market_base.get(b_scr_id, 2_600_000 if b_kind == "weapon" else 1_450_000))
+                        b_bag_k = f"{b_scr_id}:0:"
                         min_target = b_safe + 2
                         cur_e = be
                         exploded = False
-                        while True:
+                        while cur_e < b_cap:
                             if cur_e >= min_target:
                                 push_prob = 0.45 * (0.68 ** (cur_e - min_target))
                                 if rng.random() >= push_prob:
                                     break
-                            if npc["gold"] < scr_cost:
-                                break
-                            npc["gold"] -= scr_cost
-                            p_step = _npc_enchant_step_prob(b_kind, cur_e, b_safe, blessed=False, uncapped=True)
+                            need_blessed = cur_e >= ENCH_MAX
+                            used_blessed = False
+                            if need_blessed:
+                                if npc["bag"].get(b_bag_k, 0) > 0:
+                                    npc["bag"][b_bag_k] -= 1
+                                    if npc["bag"][b_bag_k] <= 0:
+                                        del npc["bag"][b_bag_k]
+                                    used_blessed = True
+                                elif npc["gold"] >= b_scr_cost + 5_000_000:
+                                    npc["gold"] -= b_scr_cost
+                                    used_blessed = True
+                                else:
+                                    break
+                            else:
+                                if npc["gold"] < scr_cost:
+                                    break
+                                npc["gold"] -= scr_cost
+                            p_step = _npc_enchant_step_prob(b_kind, cur_e, b_safe, blessed=used_blessed, uncapped=False)
                             if rng.random() < p_step:
                                 cur_e += 1
                             elif cur_e >= b_safe:
@@ -3294,8 +3335,7 @@ def upgrade_npc_gear_and_enchant(
     a_scr = f"{SCROLL_ARMOR_NORMAL}:0:"
     ba_scr = f"{SCROLL_ARMOR_BLESSED}:0:"
 
-    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)
-    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 60_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
+    is_high_ench = (npc["tier"] == "whale") or (npc["tier"] == "scalper" and npc["gold"] >= 60_000_000)
     gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
 
     def _take_or_buy_pre_safe_scroll(kind: str) -> tuple[bool, bool]:
@@ -3310,7 +3350,7 @@ def upgrade_npc_gear_and_enchant(
         if npc["gold"] >= scr_cost + gold_reserve:
             npc["gold"] -= scr_cost
             return True, False
-        if bag.get(b_k, 0) > 0:
+        if is_high_ench and bag.get(b_k, 0) > 0:
             bag[b_k] -= 1
             if bag[b_k] <= 0:
                 del bag[b_k]
@@ -3329,6 +3369,16 @@ def upgrade_npc_gear_and_enchant(
             else:
                 break
 
+    def _has_backup_weapon(min_ench: int = 6) -> bool:
+        for bk, cnt_b in bag.items():
+            if cnt_b <= 0:
+                continue
+            b_id, b_e, _, _ = bag_key_parse(bk)
+            b_it = db.items.get(b_id)
+            if b_it and b_it.get("kind") == "weapon" and b_e >= min_ench and db.can_equip(cls, b_id):
+                return True
+        return False
+
     def _try_oversafe_slot(slot_key: str, kind: str) -> None:
         obj = eq.get(slot_key)
         if not obj:
@@ -3337,14 +3387,26 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
-        max_try = min(ENCH_MAX, safe + self_over + ench_bonus)
-        if safe <= 0 or cur_e < safe or cur_e >= max_try:
+        cap = (ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B) if is_high_ench else ENCH_MAX
+        # 肝帝/富商無備用武器時，身上主武最高點到 +8 保底避免爆回白武；有備用武器或防具可點至對應上限
+        if kind == "weapon" and is_high_ench and cur_e >= 8 and not _has_backup_weapon(6):
+            return
+        if safe <= 0 or cur_e < safe or cur_e >= cap:
             return
         n_k = w_scr if kind == "weapon" else a_scr
         b_k = bw_scr if kind == "weapon" else ba_scr
-        use_key = b_k if bag.get(b_k, 0) > 0 else n_k if bag.get(n_k, 0) > 0 else None
-        if not use_key:
-            return
+        if cur_e >= ENCH_MAX:
+            if not is_high_ench or bag.get(b_k, 0) <= 0:
+                return
+            use_key = b_k
+        else:
+            # 一般/新手用一般捲衝到 +9；肝帝/富商優先用一般捲衝 +9，一般捲用完才考慮祝捲
+            if bag.get(n_k, 0) > 0:
+                use_key = n_k
+            elif is_high_ench and bag.get(b_k, 0) > 0:
+                use_key = b_k
+            else:
+                return
         blessed = use_key == b_k
         bag[use_key] -= 1
         if bag[use_key] <= 0:
@@ -3367,6 +3429,60 @@ def upgrade_npc_gear_and_enchant(
                 del eq[slot_key]
             ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
 
+    def _try_push_spare_blessed() -> None:
+        """肝帝與富商拿背包備用裝用一般捲/祝捲繼續往上衝（武器最高 +21、防具最高 +10），不冒險爆主武器"""
+        if not is_high_ench:
+            return
+        spare_cands: list[tuple[float, str, int, int, str, dict[str, Any] | None, str, int]] = []
+        for sk_b, cnt_b in list(bag.items()):
+            if cnt_b <= 0:
+                continue
+            iid_b, e_b, aff_b, wx_b = bag_key_parse(sk_b)
+            it_b = db.items.get(iid_b)
+            if not it_b or it_b.get("kind") not in ("weapon", "armor") or iid_b == 172:
+                continue
+            if not db.can_equip(cls, iid_b):
+                continue
+            k_b = it_b["kind"]
+            s_b = max(0, int(it_b.get("safe", 6 if k_b == "weapon" else 4)))
+            cap_b = ENCH_MAX_BW if k_b == "weapon" else ENCH_MAX_B
+            if s_b <= 0 or e_b < s_b or e_b >= cap_b:
+                continue
+            sc_b = db.item_power_score(cls, iid_b, e_b) + wx_power_bonus(wx_b)
+            spare_cands.append((sc_b, sk_b, iid_b, e_b, aff_b, wx_b, k_b, s_b))
+        if not spare_cands:
+            return
+        spare_cands.sort(key=lambda x: x[0], reverse=True)
+        _, sk_b, iid_b, cur_e, aff_b, wx_b, k_b, s_b = spare_cands[0]
+        n_k = w_scr if k_b == "weapon" else a_scr
+        b_k = bw_scr if k_b == "weapon" else ba_scr
+        if cur_e >= ENCH_MAX:
+            if bag.get(b_k, 0) <= 0:
+                return
+            use_k = b_k
+        else:
+            use_k = n_k if bag.get(n_k, 0) > 0 else (b_k if bag.get(b_k, 0) > 0 else None)
+            if not use_k:
+                return
+        blessed = use_k == b_k
+        bag[use_k] -= 1
+        if bag[use_k] <= 0:
+            del bag[use_k]
+        bag[sk_b] -= 1
+        if bag[sk_b] <= 0:
+            del bag[sk_b]
+        p = _npc_enchant_step_prob(k_b, cur_e, s_b, blessed=blessed)
+        it_name = db.items.get(iid_b, {}).get("name", f"#{iid_b}")
+        if rng.random() < p:
+            new_e = cur_e + 1
+            aff_obj = next((a for a in AFFIX_POOL if a["k"] == aff_b), None) if aff_b else None
+            self_bag_add(npc, iid_b, new_e, 1, aff_obj, wx_b)
+            if new_e >= 9:
+                ticker.append(f"🌟【突破極限】「{npc['name']}」用{'祝福' if blessed else '一般'}卷軸衝出【+{new_e} {it_name}】！")
+                new_events.append(f"在倉庫偷偷點出了 +{new_e} {it_name}！")
+        elif cur_e >= 8:
+            ticker.append(f"💥【高階碎裂】「{npc['name']}」衝 +{cur_e+1} {it_name} 失敗化為光影……")
+
     # B1. 先將身上武器與所有可安全強化防具補滿至安定值（全員皆點滿）
     w_obj = eq.get("weapon")
     if w_obj:
@@ -3382,7 +3498,7 @@ def upgrade_npc_gear_and_enchant(
         if _asafe > 0:
             _enchant_to_safe(_a_obj, "armor", _asafe)
 
-    # B2. 過安定高風險強化：武器 1 次＋從已達安定值且未滿上限的防具中挑 1 件衝過安定
+    # B2. 過安定高風險強化：一般/新手可用一般捲衝到 +9；肝帝/富商可再拿備用裝用祝捲衝到 +21 / +10
     _try_oversafe_slot("weapon", "weapon")
     over_arm_slots = []
     for _sl in arm_slots:
@@ -3390,11 +3506,12 @@ def upgrade_npc_gear_and_enchant(
         if not _a_obj:
             continue
         _asafe = max(0, int(db.items.get(_a_obj["id"], {}).get("safe", 4)))
-        _amax = min(ENCH_MAX, _asafe + self_over + ench_bonus)
-        if _asafe > 0 and _asafe <= _a_obj.get("ench", 0) < _amax:
+        _acap = ENCH_MAX_B if is_high_ench else ENCH_MAX
+        if _asafe > 0 and _asafe <= _a_obj.get("ench", 0) < _acap:
             over_arm_slots.append(_sl)
-    if over_arm_slots and (bag.get(a_scr, 0) > 0 or bag.get(ba_scr, 0) > 0):
+    if over_arm_slots and (bag.get(a_scr, 0) > 0 or (is_high_ench and bag.get(ba_scr, 0) > 0)):
         _try_oversafe_slot(rng.choice(over_arm_slots), "armor")
+    _try_push_spare_blessed()
 
 
 def scalper_gamble_resell_gear(
@@ -3419,7 +3536,8 @@ def scalper_gamble_resell_gear(
         if not it or it.get("kind") not in ("weapon", "armor"):
             continue
         safe = int(it.get("safe", 6 if it.get("kind") == "weapon" else 4))
-        if safe < 0 or ench > safe + 1:
+        cap = ENCH_MAX_BW if it.get("kind") == "weapon" else ENCH_MAX_B
+        if safe < 0 or ench >= cap:
             continue
         est = calc_expected_price(db, iid, ench, market)
         if safe > 0 and est < 25_000:
@@ -3431,8 +3549,12 @@ def scalper_gamble_resell_gear(
     cands.sort(key=lambda c: (bag.get(c[0], 0), calc_expected_price(db, c[1], c[2], market)), reverse=True)
     key, iid, cur_e, aff_k, wx_o, safe, it = rng.choice(cands[: min(5, len(cands))])
     kind = it.get("kind", "armor")
+    cap = ENCH_MAX_BW if kind == "weapon" else ENCH_MAX_B
     scr_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
+    b_scr_id = SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED
     scr_cost = db.shop_anchor.get(scr_id, 85_000 if kind == "weapon" else 41_000)
+    b_scr_cost = market.get(f"{b_scr_id}_0", db.market_base.get(b_scr_id, 2_600_000 if kind == "weapon" else 1_450_000))
+    b_bag_k = f"{b_scr_id}:0:"
     if npc["gold"] < scr_cost * 3 + 2_000_000:
         return
 
@@ -3442,17 +3564,31 @@ def scalper_gamble_resell_gear(
 
     start_e = cur_e
     exploded = False
-    while True:
+    while cur_e < cap:
         if cur_e >= safe + 1:
             cont_p = 0.45 if safe == 0 else 0.52
             if cur_e >= safe + 2:
                 cont_p = (0.35 if safe == 0 else 0.42) * (0.62 ** (cur_e - (safe + 2)))
             if rng.random() >= cont_p:
                 break
-        if npc["gold"] < scr_cost + 2_000_000:
-            break
-        npc["gold"] -= scr_cost
-        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=False, uncapped=True)
+        need_blessed = cur_e >= ENCH_MAX
+        used_blessed = False
+        if need_blessed:
+            if bag.get(b_bag_k, 0) > 0:
+                bag[b_bag_k] -= 1
+                if bag[b_bag_k] <= 0:
+                    del bag[b_bag_k]
+                used_blessed = True
+            elif npc["gold"] >= b_scr_cost + 5_000_000:
+                npc["gold"] -= b_scr_cost
+                used_blessed = True
+            else:
+                break
+        else:
+            if npc["gold"] < scr_cost + 2_000_000:
+                break
+            npc["gold"] -= scr_cost
+        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=used_blessed, uncapped=False)
         if rng.random() < p:
             cur_e += 1
         elif cur_e >= safe:
@@ -3628,11 +3764,15 @@ def restock_npc_shop(
             del bag[key]
             continue
 
-        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），強化捲自留 1~2 張
-        if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL) and npc["tier"] in ("whale", "regular"):
+        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），一般強化捲各階自留 2 張衝 +9，祝捲留給肝帝/富商衝 +10+
+        if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL) and npc["tier"] != "scalper":
             if cnt <= 2:
                 continue
             sell_n = min(cnt - 2, rng.choice([1, 2, 3]))
+        elif iid in (SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED) and (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 60_000_000)):
+            if cnt <= 3:
+                continue
+            sell_n = min(cnt - 3, rng.choice([1, 2]))
         elif it.get("kind") != "etc":
             sell_n = 1
         elif base_est >= 100_000:
@@ -3857,7 +3997,7 @@ def run_npc_market_clearing(
                 net_get = int(cost * (1.0 - tax_rate))
                 tax_paid = max(0, cost - net_get)
                 seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
-                self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"))
+                self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 sold_ids.add(lst["id"])
                 seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
                 if state is not None:
