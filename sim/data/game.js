@@ -1246,8 +1246,8 @@
     _stageLawfulSettled = true;
     _stageLawfulKills = 0;
     if (typeof PL !== 'undefined' && PL.addLawful) {
-      const r = PL.addLawful(-1000);
-      try { addChat('【正義】本關未通關（擊殺不計入正義值），正義值 -1,000（目前 ' + r.after.toLocaleString() + '）', 'warn'); } catch (e) { }
+      const r = PL.addLawful(-300);
+      try { addChat('【正義】本關未通關（擊殺不計入正義值），正義值 -300（目前 ' + r.after.toLocaleString() + '）', 'warn'); } catch (e) { }
     }
   }
   function resetGame(vill, restoring) {
