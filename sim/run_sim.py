@@ -47,7 +47,7 @@ CLS_ZH = {
     "dk": "龍騎士",
     "ill": "幻術師",
 }
-TIER_COUNTS = {"whale": 5, "regular": 35, "casual": 20, "scalper": 10}
+TIER_COUNTS = {"whale": 7, "regular": 33, "casual": 20, "scalper": 10}
 WHALE_RETIRE_QUOTAS = {"scalper": 2, "regular": 4, "casual": 3}
 TIER_ZH = {
     "whale": "重課肝帝",
@@ -2320,19 +2320,21 @@ def ensure_npc_mcards(npc: dict[str, Any], db: GameDatabase, rng: random.Random)
 
 
 def make_npc_roster(db: GameDatabase, rng: random.Random) -> list[dict[str, Any]]:
-    # 7 職業各 10 位，總計 70 位；同時把 15/30/15/10 均勻打散至各職業
-    tier_deck: list[str] = []
+    # 7 職業各 10 位，總計 70 位；重課肝帝 (7 位) 保障每職業固定 1 位，其餘 63 席由一般/新手/商人均勻打散
+    other_tiers: list[str] = []
     for t, c in TIER_COUNTS.items():
-        tier_deck.extend([t] * c)
-    rng.shuffle(tier_deck)
+        if t != "whale":
+            other_tiers.extend([t] * c)
+    rng.shuffle(other_tiers)
 
     used_names: set[str] = set()
     npcs: list[dict[str, Any]] = []
     idx = 1
     elite_left = dict(WHALE_RETIRE_QUOTAS)
     for ci, cls in enumerate(CLASSES):
-        for j in range(10):
-            tier = tier_deck[ci * 10 + j]
+        cls_tiers = ["whale", *other_tiers[ci * 9 : (ci + 1) * 9]]
+        rng.shuffle(cls_tiers)
+        for tier in cls_tiers:
             wr = False
             if elite_left.get(tier, 0) > 0:
                 wr = True
@@ -4006,17 +4008,16 @@ def run_npc_market_clearing(
                 continue
 
             iid = lst["item"]
+            it = db.items.get(iid, {})
             ench = lst.get("ench", 0)
             est = calc_live_price(db, iid, ench, market, state or {}) * max(1, lst.get("n", 1))
             ratio = cost / max(1, est)
 
             want = False
             if tier == "scalper" and scalper_arbitrage_ok and ratio <= scalper_buy_max:
-                it_sc = db.items.get(iid, {})
-                if it_sc.get("type") in ("material", "gem", "scroll", "spellbook", "potion") or est >= 30_000:
+                if it.get("type") in ("material", "gem", "scroll", "spellbook", "potion") or est >= 30_000:
                     want = True
             elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 30_000_000):
-                it = db.items.get(iid, {})
                 eff_tol = 1.15 if tier == "scalper" else tol
                 if ratio <= eff_tol:
                     if it.get("kind") in ("weapon", "armor") and db.can_equip(buyer["cls"], iid):
@@ -4046,7 +4047,7 @@ def run_npc_market_clearing(
                 tax_paid = max(0, cost - net_get)
                 seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
                 equipped_now = False
-                if it.get("kind") == "weapon" and db.can_equip(buyer["cls"], iid):
+                if tier != "casual" and it.get("kind") == "weapon" and db.can_equip(buyer["cls"], iid):
                     cur_w = buyer["eq"].get("weapon")
                     cur_ws = (
                         db.item_power_score(buyer["cls"], cur_w["id"], cur_w.get("ench", 0))
