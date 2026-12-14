@@ -181,6 +181,20 @@ SCROLL_ARMOR_PERFECT = 90074
 SCROLL_WEAPON_PERFECT = 90087
 SCROLL_GOLD_COIN = 49100
 GOLD_ID = 40308
+HEAL_POTION_IDS = (40010, 40011, 40012)
+POTION_RESERVE_CFG: dict[int, tuple[int, int]] = {
+    40010: (25, 80),
+    40011: (25, 80),
+    40012: (25, 80),
+    40013: (15, 50),
+    40018: (15, 50),
+    40014: (15, 50),
+    40015: (15, 50),
+    40016: (15, 50),
+    40068: (15, 50),
+    40017: (5, 20),
+    40025: (0, 0),
+}
 
 NO_DROP = {40738, 40740, 40001, 40065, 40002, 40317, 40315, 41160, 40182, 40189, 40196, 40197, 40208, 40223, 40227, 40229, 40230, 40231, 40261, 40269, 49130, 49133, 49134, 49135, 49136, 41246, 84072, 40056, 40005, 40126, 40119, 40319, 40033, 40034, 40035, 40036, 40037, 40038}
 NO_SELL = {172, 40743, 40319, 40308, 49100, 49500}
@@ -2646,6 +2660,59 @@ def eval_boss_combat(
     return survival_prob(boss_eff, base_req)
 
 
+def _take_bag_pot(bag: dict[str, int], iid: int, max_n: int) -> int:
+    k = f"{iid}:0:"
+    have = int(bag.get(k, 0) or 0)
+    if have <= 0 or max_n <= 0:
+        return 0
+    take = min(have, max_n)
+    rem = have - take
+    if rem > 0:
+        bag[k] = rem
+    else:
+        bag.pop(k, None)
+    return take
+
+
+def _consume_floor_potions(
+    npc: dict[str, Any], st: dict[str, Any], diff: dict[str, Any], tier: str, rng: random.Random
+) -> int:
+    """推進樓層時優先消耗背包紅水／加速／增益水，不足時才折算為向 NPC 雜貨商現買的水錢維持費"""
+    rec_lv = int(st.get("recLv", 10))
+    base_upkeep = 850 + rec_lv * (210 if tier == "whale" else 135 if tier == "regular" else 70)
+    bag = npc["bag"]
+    d_idx = int(diff.get("idx", 1))
+    cls = npc["cls"]
+
+    need_heal = min(6, 1 + rec_lv // 12 + (1 if d_idx >= 2 else 0))
+    heal_order = (40012, 40011, 40010) if rec_lv >= 25 else (40010, 40011, 40012)
+    heal_taken = 0
+    for pid in heal_order:
+        if heal_taken >= need_heal:
+            break
+        heal_taken += _take_bag_pot(bag, pid, need_heal - heal_taken)
+    heal_cov = min(1.0, heal_taken / max(1, need_heal))
+
+    buff_slots = 1
+    buff_taken = 0
+    haste_order = (40018, 40013) if rng.random() < 0.35 else (40013, 40018)
+    for hid in haste_order:
+        if _take_bag_pot(bag, hid, 1) > 0:
+            buff_taken += 1
+            break
+    if rec_lv >= 15 or d_idx >= 2:
+        buff_slots += 1
+        b2_order = (40068, 40015) if cls == "elf" else (40016, 40015) if cls in ("mage", "ill") else (40014, 40015)
+        for bid in b2_order:
+            if _take_bag_pot(bag, bid, 1) > 0:
+                buff_taken += 1
+                break
+    buff_cov = min(1.0, buff_taken / max(1, buff_slots))
+
+    covered = 0.65 * heal_cov + 0.35 * buff_cov
+    return max(0, int(round(base_upkeep * (1.0 - covered))))
+
+
 def choose_segment_and_diff(
     npc: dict[str, Any], db: GameDatabase, rng: random.Random, force_hard: bool = False
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -2825,7 +2892,7 @@ def simulate_tick(
 
             for st in floors:
                 pool = st["pool"]
-                upkeep_fl = 850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70)
+                upkeep_fl = _consume_floor_potions(npc, st, diff, tier, rng)
 
                 if not st.get("nopool") and pool:
                     # 1) 小怪推進與掉落預骰（擊殺數與經驗連動實際清怪比，清不動就不會虛高暴升）
@@ -3885,6 +3952,25 @@ def restock_npc_shop(
                 del bag[gk]
             to_trim -= sell_c
         keys = [k for k in keys if k in bag]
+    # 藥水／補給品溢出清倉：超過硬上限的過量藥水直接賣給遊戲商店換水錢，防止無限囤積
+    for pk in list(bag.keys()):
+        p_cnt = int(bag.get(pk, 0) or 0)
+        if p_cnt <= 0:
+            continue
+        pi, pe, _, _ = bag_key_parse(pk)
+        if pi not in POTION_RESERVE_CFG:
+            continue
+        self_k, hard_c = POTION_RESERVE_CFG[pi]
+        if npc["tier"] == "scalper":
+            hard_c = 0 if pi == 40025 else max(12, int(hard_c * 0.55))
+        if p_cnt > hard_c:
+            excess = p_cnt - hard_c
+            p_est = calc_expected_price(db, pi, pe, market)
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(20, int(p_est * 0.35)) * excess)
+            bag[pk] -= excess
+            if bag[pk] <= 0:
+                del bag[pk]
+    keys = [k for k in keys if k in bag]
     for key in keys:
         cnt = bag.get(key, 0)
         if cnt <= 0:
@@ -3903,8 +3989,15 @@ def restock_npc_shop(
             del bag[key]
             continue
 
-        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），一般強化捲各階自留 2 張衝 +9，祝捲留給肝帝/富商衝 +10+
-        if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL) and npc["tier"] != "scalper":
+        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），一般強化捲各階自留 2 張衝 +9，祝捲留給肝帝/富商衝 +10+，藥水保留打圖自用量
+        if iid in POTION_RESERVE_CFG:
+            self_keep = POTION_RESERVE_CFG[iid][0]
+            if npc["tier"] == "scalper":
+                self_keep = 0 if iid == 40025 else max(2, self_keep // 3)
+            if cnt <= self_keep:
+                continue
+            sell_n = min(cnt - self_keep, rng.choice([2, 3, 5, 10]))
+        elif iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL) and npc["tier"] != "scalper":
             if cnt <= 2:
                 continue
             sell_n = min(cnt - 2, rng.choice([1, 2, 3]))
