@@ -1995,9 +1995,15 @@ def create_new_npc(
     db: GameDatabase,
     rng: random.Random,
     whale_retire: bool = False,
+    fixed_name: str | None = None,
+    fixed_sex: int | None = None,
 ) -> dict[str, Any]:
-    sex = rng.randint(0, 1)
-    name = pick_unused_name(used_names, rng, tier, cls=cls, sex=sex)
+    sex = fixed_sex if fixed_sex in (0, 1) else rng.randint(0, 1)
+    if fixed_name:
+        name = str(fixed_name)
+        used_names.add(name)
+    else:
+        name = pick_unused_name(used_names, rng, tier, cls=cls, sex=sex)
     base_st = dict(CLASS_BASE_STATS[cls])
     for k in base_st:
         base_st[k] = max(7, min(20, base_st[k] + rng.choice([-1, 0, 0, 1])))
@@ -2810,7 +2816,12 @@ def survival_prob(eff_power: float, req: float) -> float:
 
 
 def simulate_tick(
-    state: dict[str, Any], db: GameDatabase, rng: random.Random, args: argparse.Namespace, allow_live_event: bool = False
+    state: dict[str, Any],
+    db: GameDatabase,
+    rng: random.Random,
+    args: argparse.Namespace,
+    allow_live_event: bool = False,
+    allow_retire: bool = True,
 ) -> dict[str, Any]:
     state["tick"] = state.get("tick", 0) + 1
     tick_id = state["tick"]
@@ -3300,39 +3311,40 @@ def simulate_tick(
     run_npc_market_clearing(npcs, db, market, rng, ticker, state)
 
     # --- 5. 滿級（預設 Lv.50）退坑循環 → 補進 Lv.1 新手 ---
-    for i, npc in enumerate(npcs):
-        if npc["lv"] >= retire_lv:
-            npc["maxLvTicks"] = npc.get("maxLvTicks", 0) + 1
-        # 滿級與非肝帝分級／高齡自然退坑循環（滿級皆需待滿 100 ticks：肝帝/元老 7%、其餘 5%；非肝帝 45-46/47-48/49 等依序為 1%/1.25%/2%，高齡 > 2000 ticks 為 1.2%）
-        is_whale_retire = (npc["tier"] == "whale") or bool(npc.get("whaleRetire"))
-        retire_prob = 0.0
-        if npc["maxLvTicks"] >= 100:
-            retire_prob = 0.07 if is_whale_retire else 0.05
-        if not is_whale_retire:
-            if npc["lv"] < retire_lv:
-                if npc["lv"] >= 49:
-                    retire_prob = max(retire_prob, 0.02)
-                elif npc["lv"] >= 47:
-                    retire_prob = max(retire_prob, 0.0125)
-                elif npc["lv"] >= 45:
-                    retire_prob = max(retire_prob, 0.01)
-            if npc.get("ageTicks", 0) > 2000:
-                retire_prob = max(retire_prob, 0.012)
-        if retire_prob > 0 and rng.random() < retire_prob:
-            retired_total += 1
-            old_name = npc["name"]
-            old_cls = npc["cls"]
-            old_tier = npc["tier"]
-            retired_by_tier[old_tier] = retired_by_tier.get(old_tier, 0) + 1
-            old_lv = npc["lv"]
-            used_names.discard(old_name)
-            fresh = create_new_npc(
-                npc["id"], old_cls, old_tier, used_names, db, rng, whale_retire=bool(npc.get("whaleRetire"))
-            )
-            npcs[i] = fresh
-            ticker.append(
-                f"🌟【傳承交棒】Lv.{old_lv} {CLS_ZH[old_cls]}「{old_name}」功成身退！新人「{fresh['name']}」加入冒險！"
-            )
+    if allow_retire:
+        for i, npc in enumerate(npcs):
+            if npc["lv"] >= retire_lv:
+                npc["maxLvTicks"] = npc.get("maxLvTicks", 0) + 1
+            # 滿級與非肝帝分級／高齡自然退坑循環（滿級皆需待滿 100 ticks：肝帝/元老 7%、其餘 5%；非肝帝 45-46/47-48/49 等依序為 1%/1.25%/2%，高齡 > 2000 ticks 為 1.2%）
+            is_whale_retire = (npc["tier"] == "whale") or bool(npc.get("whaleRetire"))
+            retire_prob = 0.0
+            if npc["maxLvTicks"] >= 100:
+                retire_prob = 0.07 if is_whale_retire else 0.05
+            if not is_whale_retire:
+                if npc["lv"] < retire_lv:
+                    if npc["lv"] >= 49:
+                        retire_prob = max(retire_prob, 0.02)
+                    elif npc["lv"] >= 47:
+                        retire_prob = max(retire_prob, 0.0125)
+                    elif npc["lv"] >= 45:
+                        retire_prob = max(retire_prob, 0.01)
+                if npc.get("ageTicks", 0) > 2000:
+                    retire_prob = max(retire_prob, 0.012)
+            if retire_prob > 0 and rng.random() < retire_prob:
+                retired_total += 1
+                old_name = npc["name"]
+                old_cls = npc["cls"]
+                old_tier = npc["tier"]
+                retired_by_tier[old_tier] = retired_by_tier.get(old_tier, 0) + 1
+                old_lv = npc["lv"]
+                used_names.discard(old_name)
+                fresh = create_new_npc(
+                    npc["id"], old_cls, old_tier, used_names, db, rng, whale_retire=bool(npc.get("whaleRetire"))
+                )
+                npcs[i] = fresh
+                ticker.append(
+                    f"🌟【傳承交棒】Lv.{old_lv} {CLS_ZH[old_cls]}「{old_name}」功成身退！新人「{fresh['name']}」加入冒險！"
+                )
 
     state["retiredCount"] = retired_total
 
@@ -4755,6 +4767,7 @@ def main() -> None:
     parser.add_argument("--ticks", type=int, default=1, help="每次執行推進幾個虛擬小時 (預設 1)")
     parser.add_argument("--days", type=float, default=0, help="推進天數（會覆蓋 --ticks，如 --days 7）")
     parser.add_argument("--reset", action="store_true", help="重置世界並重跑開服狀態")
+    parser.add_argument("--keep-roster", action="store_true", help="搭配 --reset 使用：保留原 npc_state.json 的 70 位角色名字、性別、職業與生態身份")
     parser.add_argument("--warmup-ticks", type=int, default=1000, help="重置時的暖機虛擬小時數（設 0 則 70 人全員自 tick=0 Lv.1 起步）")
     parser.add_argument("--seed", type=int, default=None, help="固定亂數種子方便測試重現")
     parser.add_argument("--retire-lv", type=int, default=50, help="滿級退坑門檻等級 (預設 50)")
@@ -4780,7 +4793,27 @@ def main() -> None:
     is_fresh = args.reset or not state_file.exists()
     if is_fresh:
         print(f"[初始化] 從 {args.data_dir} 載入 {len(db.items)} 件道具、{len(db.monsters)} 隻怪物、{len(db.stages)} 張地圖")
-        all_rosters = make_npc_roster(db, rng)
+        if args.keep_roster and state_file.exists():
+            prev_state = json.loads(state_file.read_text(encoding="utf-8"))
+            used_keep: set[str] = set()
+            all_rosters = [
+                create_new_npc(
+                    pn["id"],
+                    pn["cls"],
+                    pn["tier"],
+                    used_keep,
+                    db,
+                    rng,
+                    whale_retire=bool(pn.get("whaleRetire")),
+                    fixed_name=pn.get("name"),
+                    fixed_sex=pn.get("sex"),
+                )
+                for pn in prev_state.get("npcs", [])
+            ]
+            ensure_whale_retire_elites(all_rosters)
+            print(f"[保留名單] 沿用原 {len(all_rosters)} 位角色名稱與職業重開服")
+        else:
+            all_rosters = make_npc_roster(db, rng)
         rng.shuffle(all_rosters)
         warmup_ticks = max(0, int(args.warmup_ticks))
         cohorts = [all_rosters[0:22], all_rosters[22:42], all_rosters[42:58], all_rosters[58:70]]
@@ -4809,7 +4842,7 @@ def main() -> None:
                 elif t == c3_t:
                     state["npcs"].extend(cohorts[3])
                 allow_live = (not args.offline) and (t >= max(0, warmup_ticks - 24))
-                simulate_tick(state, db, rng, args, allow_live_event=allow_live)
+                simulate_tick(state, db, rng, args, allow_live_event=allow_live, allow_retire=not args.keep_roster)
     else:
         state = json.loads(state_file.read_text(encoding="utf-8"))
         for _npc in state.get("npcs", []):
