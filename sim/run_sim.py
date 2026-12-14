@@ -82,8 +82,8 @@ TIER_GOLD_CAP = {
 TIER_SINK_CAP = {
     "scalper": 160_000_000,
     "whale": 44_000_000,
-    "regular": 18_000_000,
-    "casual": 6_000_000,
+    "regular": 44_000_000,
+    "casual": 18_000_000,
 }
 
 EVENT_CATS = ("weapon", "armor", "gem", "scroll", "spellbook", "material", "potion", "etc")
