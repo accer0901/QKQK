@@ -1343,7 +1343,8 @@ class GameDatabase:
                     base += it.get("bowDmg", 0) * 1.8 + it.get("bowHit", 0) * 0.9
             fx = self.item_fx.get(iid, {})
             fx_pts = fx.get("leech", 0) * 800 + fx.get("drain", 0) * 150 + fx.get("exp", 0) * 120 + fx.get("spd", 0) * 100 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 1.0
-            return base + ench * 2.1 + sum(add.values()) * 1.2 + fx_pts
+            ench_w = 0.4 if cls == "mage" else 2.1
+            return base + ench * ench_w + sum(add.values()) * 1.2 + fx_pts
         if kind == "armor":
             ac_pts = abs(it.get("ac", 0)) + ench
             fx = self.item_fx.get(iid, {})
