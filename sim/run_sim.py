@@ -3004,7 +3004,7 @@ def simulate_tick(
         if clog:
             npc["combatLog"] = [r for r in clog if r.get("t", 0) > cutoff_tick]
 
-        # 高金幣 NPC 超過開箱門檻開始開曼孟裝備箱；奇岩商人達 5,000 萬起有 20% 機率小額開 1 箱賭安定+2以上，超過 1.6 億才啟動高頻抽水
+        # 高金幣 NPC 超過開箱門檻開始開曼孟裝備箱（非商人扣款的 2/3 平分給奇岩商人，1/3 銷毀；奇岩商人自身開箱 100% 銷毀）；奇岩商人達 5,000 萬起有 20% 機率小額開 1 箱賭安定+2以上，超過 1.6 億才啟動高頻抽水
         sink_cap = TIER_SINK_CAP[tier]
         box_spend = 0
         if tier == "scalper":
@@ -3018,6 +3018,12 @@ def simulate_tick(
         if box_spend > 0:
             spend = box_spend
             npc["gold"] -= spend
+            if tier != "scalper":
+                sc_list = [x for x in npcs if x["tier"] == "scalper"]
+                if sc_list:
+                    share = (spend * 2 // 3) // len(sc_list)
+                    for sc_n in sc_list:
+                        sc_n["gold"] = min(TIER_GOLD_CAP["scalper"], sc_n["gold"] + share)
             if spend >= 1_000_000 and db.box_pool:
                 bi = rng.choice(db.box_pool)
                 be = 4 if rng.random() < 0.05 else 3 if rng.random() < 0.15 else 2 if rng.random() < 0.30 else 0
