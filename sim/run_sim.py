@@ -3450,8 +3450,11 @@ def craft_npc_items(
             if bag[k] <= 0:
                 del bag[k]
 
-    # 先有機率把基礎素材提煉成線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（留一部份原料給玩家買）
-    intermediate_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] != 40378]
+    # 先有機率把基礎素材提煉成線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（留一部份原料給玩家買，並排除地圖/魔法笛子等無用產物）
+    intermediate_recipes = [
+        r for r in db.recipes
+        if db.items.get(r["out"], {}).get("kind") == "etc" and not _is_useless_etc_item(db, r["out"])
+    ]
     rng.shuffle(intermediate_recipes)
     crafted_mid = 0
     for r in intermediate_recipes:
