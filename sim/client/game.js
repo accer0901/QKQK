@@ -11140,9 +11140,11 @@ function hv(m,dt,d){
         'body.pt #lvdlg .card .ct{display:block;flex:1;min-width:0}body.pt #lvdlg .card .ct b{display:inline;font-size:14px;color:#f3d98b;margin:0}' +
         'body.pt #lvdlg .card .ct i{display:inline;font-style:normal;font-size:11px;color:#8fd18f;margin:0 0 0 8px}body.pt #lvdlg .card .ct span{display:block;font-size:11px;color:#d8cfb4;line-height:1.3}' +
         'body.pt #npcdlg,body.pt #lw{transform:translate(-50%,-50%) scale(var(--ptd,1.4))!important}' +
+        'body.pt #npcdlg.dgwide{top:50%!important;transform:translate(-50%,-50%) scale(var(--ptdw,var(--ptd,1.0)))!important}' +
+        'body.pt #npcdlg.sk7{transform:translate(-50%,-50%) scale(var(--ptd7,var(--ptd,1.1)))!important}' +
         'body.pt.ptmodal #joy,body.pt.ptmodal #tbtns,body.pt.ptmodal #ptQ,body.pt.ptmodal #fsb,body.pt.ptmodal #hud>#apBtn{display:none!important}' +
         'body.pt #nwB div[style*="grid-template-columns"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}body.pt #nwB div[style*="grid-template-columns"]>div{width:auto!important}body.pt #nwB div[style*="grid-template-columns"] img{width:100%!important;height:auto!important}' +
-        'body.pt #dgB{overflow-y:auto!important;touch-action:pan-y}' +
+        'body.pt #dgB{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}' +
         'body.pt .ncols{flex-direction:column}body.pt .nw{max-width:98vw!important;width:98vw}body.pt .panel{padding:10px 12px}' +
         'body.pt #bossbar{left:calc(3vw + 62px)!important;width:calc(94vw - 62px)!important;margin-left:0!important;top:calc(var(--ptt) + 206px)!important}' +
         'body.pt #bossPic{left:-62px!important;width:54px!important;height:81px!important}' +
@@ -11203,6 +11205,8 @@ function hv(m,dt,d){
         try { B.classList.toggle('ptmodal', pt && !!npcOpen); } catch (_) { }   // 對話框、商店清單開著時，把搖桿和按鈕收起來（不然會蓋住「離開」）
         const r = document.documentElement.style;
         r.setProperty('--ptd', Math.max(0.8, Math.min(1.7, (innerWidth - 8) / 260, (innerHeight - 60) / 345)).toFixed(3));
+        r.setProperty('--ptdw', Math.max(0.55, Math.min(1.7, (innerWidth - 16) / 400, (innerHeight - 40) / 420)).toFixed(3));
+        r.setProperty('--ptd7', Math.max(0.65, Math.min(1.7, (innerWidth - 12) / 340, (innerHeight - 40) / 234)).toFixed(3));
         r.setProperty('--pqs', Math.max(34, Math.min(50, Math.floor((innerWidth - 16 - 3 * 7) / 6))) + 'px');
       }
       window.addEventListener('resize', () => { sync(); try { ptRelayout(); } catch (_) { } }); window.addEventListener('orientationchange', () => setTimeout(sync, 250));
@@ -11239,9 +11243,9 @@ function hv(m,dt,d){
     for (const n in WINS) if (WINS[n].key === k) { toggleWin(n); return; }
   });
   window.addEventListener('resize', layoutUI); layoutUI();
-  (function () {   // 矮螢幕（手機橫式）：對話框與清單視窗依螢幕高度縮小，才不會被切掉
-    const st = document.createElement('style'); st.textContent = 'body:not(.pt) #npcdlg{transform:translate(-50%,-50%) scale(var(--dz,1.7))!important}body:not(.pt) #lw{transform:translate(-50%,-50%) scale(var(--lz,1.7))!important}'; document.head.appendChild(st);
-    const fit = () => { const r = document.documentElement.style, h = innerHeight, w = innerWidth; r.setProperty('--dz', Math.max(.6, Math.min(1.7, h * .9 / 240, w * .96 / 260)).toFixed(3)); r.setProperty('--lz', Math.max(.6, Math.min(1.7, h * .92 / 336, w * .96 / 257)).toFixed(3)); };
+  (function () {   // 矮螢幕／手機（含寬對話框）：對話框與清單視窗依實際寬高縮放，避免手機看不到全貌
+    const st = document.createElement('style'); st.textContent = 'body:not(.pt) #npcdlg{transform:translate(-50%,-50%) scale(var(--dz,1.7))!important}body:not(.pt) #npcdlg.dgwide{top:50%!important;transform:translate(-50%,-50%) scale(var(--dzw,var(--dz,1.0)))!important}body:not(.pt) #npcdlg.sk7{transform:translate(-50%,-50%) scale(var(--dz7,var(--dz,1.2)))!important}body:not(.pt) #lw{transform:translate(-50%,-50%) scale(var(--lz,1.7))!important}#npcdlg.dgwide #dgB{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}'; document.head.appendChild(st);
+    const fit = () => { const r = document.documentElement.style, h = innerHeight, w = innerWidth; r.setProperty('--dz', Math.max(.6, Math.min(1.7, h * .9 / 240, w * .96 / 260)).toFixed(3)); r.setProperty('--dzw', Math.max(.55, Math.min(1.7, h * .9 / 420, w * .95 / 400)).toFixed(3)); r.setProperty('--dz7', Math.max(.6, Math.min(1.7, h * .9 / 234, w * .95 / 340)).toFixed(3)); r.setProperty('--lz', Math.max(.6, Math.min(1.7, h * .92 / 336, w * .96 / 257)).toFixed(3)); };
     window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
   })();
   let winT = 0;
@@ -13546,7 +13550,7 @@ function hv(m,dt,d){
   const DLGSK = { 70907: 1, 70906: 1, 70905: 1, 70033: 1, 70039: 1, 60008: 1, 70838: 1, 70901: 1, 70902: 1, 70903: 1, 70904: 1, 99998: 1, 70035: 1 };
   const DLGOK = {}; try { for (const id of Object.keys(DLGSK)) { const p = 'assets/ui3/d3_' + id + '.png', im = watchImgMiss(new Image(), p, { source: 'dlgSkin' }); im.onload = () => { DLGOK[id] = 1; }; im.src = p; } } catch (e) { }   // 專屬對話框皮：圖檔真的載入成功才換皮；缺圖（目前只有 d3_70906.png）就維持預設對話框底圖，避免變成透明
   { const st = document.createElement('style'); st.textContent = '#npcdlg.sk7{width:340px!important;height:234px!important}#npcdlg.sk7 #dgT{left:9%!important;top:11%!important;font-size:13px!important}#npcdlg.sk7 #dgB{left:9%!important;right:9%!important;top:25%!important;bottom:13%!important}#npcdlg.sk6 #dgT{left:12%!important;top:15%!important}#npcdlg.sk6 #dgB{left:12%!important;right:12%!important;top:25%!important;bottom:15%!important}'; document.head.appendChild(st); }
-  function skinDlg(n) { const el = $id('npcdlg'); el.classList.toggle('sk6', !!(n && n.id === 70906 && DLGOK[70906])); el.classList.toggle('sk7', !!(n && n.id === 70907 && DLGOK[70907])); if (n && DLGSK[n.id] && DLGOK[n.id]) { el.style.backgroundImage = 'url(assets/ui3/d3_' + n.id + '.png)'; el.classList.add('sk'); } else { el.style.backgroundImage = ''; el.classList.remove('sk'); } }
+  function skinDlg(n) { const el = $id('npcdlg'); el.classList.remove('dgwide'); el.classList.toggle('sk6', !!(n && n.id === 70906 && DLGOK[70906])); el.classList.toggle('sk7', !!(n && n.id === 70907 && DLGOK[70907])); if (n && DLGSK[n.id] && DLGOK[n.id]) { el.style.backgroundImage = 'url(assets/ui3/d3_' + n.id + '.png)'; el.classList.add('sk'); } else { el.style.backgroundImage = ''; el.classList.remove('sk'); } }
   const FLOOR_COST = 2, FLOOR_COIN = 49100;
   function floorMenu(n) {
     const have = countItem(FLOOR_COIN);
