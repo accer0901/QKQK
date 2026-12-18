@@ -1,11 +1,8 @@
 # -*- coding: utf-8 -*-
 """Headless real-engine combat driver for the 70-NPC world simulator.
 
-Serves the static game client locally over 127.0.0.1, opens a single headless
-Chromium browser with multiple isolated BrowserContext tabs running `?headless=1`
-(intercepting image/audio/external network traffic so zero bandwidth or GPU
-rendering is spent), and executes real `game.js` combat loops via
-`window.__AI_BRIDGE__.runHeadlessMatch(...)`.
+Defaults to the fast pure-V8 Node.js worker pool (`node_combat.mjs`, zero browser
+overhead) when Node.js is available, with Playwright Chromium fallback.
 """
 
 from __future__ import annotations
@@ -13,18 +10,21 @@ from __future__ import annotations
 import asyncio
 import functools
 import http.server
+import json
 import os
+import shutil
 import socketserver
+import subprocess
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
-from playwright.async_api import Browser, BrowserContext, Page, Route, async_playwright
-from playwright.sync_api import Browser as SyncBrowser
-from playwright.sync_api import Page as SyncPage
-from playwright.sync_api import Playwright as SyncPlaywright
-from playwright.sync_api import Route as SyncRoute
-from playwright.sync_api import sync_playwright
+if TYPE_CHECKING:
+    from playwright.async_api import Browser, BrowserContext, Page, Route
+    from playwright.sync_api import Browser as SyncBrowser
+    from playwright.sync_api import Page as SyncPage
+    from playwright.sync_api import Playwright as SyncPlaywright
+    from playwright.sync_api import Route as SyncRoute
 
 # Tiny 1x1 transparent PNG to satisfy any unavoidable <img src> instantaneously.
 _BLANK_PNG = (
@@ -67,6 +67,8 @@ class HeadlessCombatEngine:
         self.close()
 
     def start(self) -> None:
+        from playwright.sync_api import sync_playwright
+
         if not (self.client_dir / "index.html").exists():
             raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
 
@@ -144,8 +146,127 @@ class HeadlessCombatEngine:
         self._page = None
 
 
-class HeadlessCombatPool:
+class NodeCombatPool:
+    """Persistent Node.js worker_threads V8 pool running game.js without a browser."""
+
+    engine_name = "Node.js V8"
+
+    def __init__(self, client_dir: Path, workers: int = 0, timeout_ms: int = 120_000) -> None:
+        self.client_dir = client_dir.resolve()
+        cpu_n = os.cpu_count() or 4
+        if workers <= 0:
+            workers = min(8, max(4, cpu_n))
+        self.workers = max(1, workers)
+        self.timeout_ms = timeout_ms
+        self._proc: subprocess.Popen[str] | None = None
+        self._err_thread: threading.Thread | None = None
+        self._seq = 0
+        self._lock = threading.Lock()
+
+    def __enter__(self) -> "NodeCombatPool":
+        self.start()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def start(self) -> None:
+        if not (self.client_dir / "index.html").exists():
+            raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
+        mjs = Path(__file__).resolve().parent / "node_combat.mjs"
+        if not mjs.exists():
+            raise FileNotFoundError(f"找不到 Node.js 模擬引擎: {mjs}")
+        node_bin = shutil.which("node")
+        if not node_bin:
+            raise RuntimeError("系統找不到 node 執行檔")
+
+        self._proc = subprocess.Popen(
+            [node_bin, str(mjs), "--client-dir", str(self.client_dir), "--workers", str(self.workers)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+        )
+
+        def _drain_err() -> None:
+            assert self._proc and self._proc.stderr
+            for line in self._proc.stderr:
+                txt = line.rstrip("\r\n")
+                if txt:
+                    print(f"[NODE] {txt}", flush=True)
+
+        self._err_thread = threading.Thread(target=_drain_err, name="node-combat-stderr", daemon=True)
+        self._err_thread.start()
+
+        assert self._proc.stdout
+        ready_line = self._proc.stdout.readline()
+        if not ready_line:
+            rc = self._proc.poll()
+            raise RuntimeError(f"NodeCombatPool 啟動失敗 (exit={rc})")
+        try:
+            info = json.loads(ready_line)
+        except Exception as exc:
+            raise RuntimeError(f"NodeCombatPool 啟動回應異常: {ready_line!r}") from exc
+        if not info.get("ready"):
+            raise RuntimeError(f"NodeCombatPool 未就緒: {info}")
+
+    def run_batch(self, cfgs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not cfgs:
+            return []
+        with self._lock:
+            if not self._proc or self._proc.poll() is not None or not self._proc.stdin or not self._proc.stdout:
+                raise RuntimeError("NodeCombatPool 尚未啟動或已終止")
+            self._seq += 1
+            req_id = self._seq
+            self._proc.stdin.write(json.dumps({"id": req_id, "cfgs": cfgs}, ensure_ascii=False) + "\n")
+            self._proc.stdin.flush()
+            while True:
+                line = self._proc.stdout.readline()
+                if not line:
+                    rc = self._proc.poll()
+                    raise RuntimeError(f"NodeCombatPool 執行中斷 (exit={rc})")
+                resp = json.loads(line)
+                if resp.get("id") != req_id:
+                    continue
+                res = resp.get("results")
+                if not isinstance(res, list):
+                    return [{"ok": False, "error": str(resp.get("error") or "invalid_batch_result")} for _ in cfgs]
+                return [r if isinstance(r, dict) else {"ok": False, "error": "invalid_result"} for r in res]
+
+    def run_match(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        return self.run_batch([cfg])[0]
+
+    def close(self) -> None:
+        proc = self._proc
+        self._proc = None
+        if proc is None:
+            return
+        try:
+            if proc.stdin and not proc.stdin.closed:
+                proc.stdin.write(json.dumps({"cmd": "close"}) + "\n")
+                proc.stdin.flush()
+                proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            proc.wait(timeout=8)
+        except Exception:
+            try:
+                proc.terminate()
+                proc.wait(timeout=3)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
+
+class _PlaywrightCombatPool:
     """Multi-browser async Playwright pool so each worker gets an isolated Chromium Renderer/V8 OS process."""
+
+    engine_name = "Chromium"
 
     def __init__(self, client_dir: Path, workers: int = 0, timeout_ms: int = 120_000) -> None:
         self.client_dir = client_dir.resolve()
@@ -213,6 +334,8 @@ class HeadlessCombatPool:
         return browser, ctx, page
 
     async def _runner_main(self) -> None:
+        from playwright.async_api import async_playwright
+
         pw = None
         browsers: list[Browser] = []
         contexts: list[BrowserContext] = []
@@ -260,6 +383,8 @@ class HeadlessCombatPool:
             loop.close()
 
     def start(self) -> None:
+        from playwright.sync_api import sync_playwright
+
         if not (self.client_dir / "index.html").exists():
             raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
         handler = functools.partial(_QuietHandler, directory=str(self.client_dir))
@@ -333,3 +458,43 @@ class HeadlessCombatPool:
         self._httpd = None
         self._loop = None
         self._stop_evt = None
+
+
+def _can_use_node_engine() -> bool:
+    pref = (os.environ.get("HEADLESS_ENGINE") or "auto").strip().lower()
+    if pref == "playwright":
+        return False
+    mjs = Path(__file__).resolve().parent / "node_combat.mjs"
+    return bool(shutil.which("node") and mjs.exists())
+
+
+class HeadlessCombatPool:
+    """Unified combat pool: prefers pure Node.js V8 worker_threads, falls back to Chromium."""
+
+    def __init__(self, client_dir: Path, workers: int = 0, timeout_ms: int = 120_000) -> None:
+        self._impl: NodeCombatPool | _PlaywrightCombatPool
+        if _can_use_node_engine():
+            self._impl = NodeCombatPool(client_dir, workers=workers, timeout_ms=timeout_ms)
+        else:
+            self._impl = _PlaywrightCombatPool(client_dir, workers=workers, timeout_ms=timeout_ms)
+        self.workers = self._impl.workers
+        self.engine_name = self._impl.engine_name
+
+    def __enter__(self) -> "HeadlessCombatPool":
+        self._impl.__enter__()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self._impl.__exit__(exc_type, exc, tb)
+
+    def start(self) -> None:
+        self._impl.start()
+
+    def run_batch(self, cfgs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return self._impl.run_batch(cfgs)
+
+    def run_match(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        return self._impl.run_match(cfg)
+
+    def close(self) -> None:
+        self._impl.close()

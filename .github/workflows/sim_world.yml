@@ -4,8 +4,8 @@
 # 大概運作情況：
 #   1. 觸發來源：由 Cloudflare Worker 每小時定時觸發（source=worker，預設推進 4 虛擬小時），
 #      或由 GitHub Actions 手動觸發（source=manual）；已移除 45 分鐘冷卻限制，隨觸發即執行。
-#   2. 做法 A 無頭實戰：使用單一 Playwright Chromium 多分頁並行跑真實 game.js 物理戰鬥，
-#      重複穩刷關卡自動複用該 NPC 最近實測戰果並抽檢重測，新圖／換裝／翻車則必進實戰。
+#   2. 做法 A 無頭實戰（Node.js V8 進階版）：不啟動瀏覽器，直接以 Node.js worker_threads + vm
+#      多核心並行跑真實 game.js 物理戰鬥，重複穩刷關卡自動複用並抽檢，大幅縮短執行時間。
 #   3. AI 總監介入：每小時批次檢視 70 人戰報與物價供需，優先使用免費版 GEMINI_API_KEY
 #      (gemini-3.8-flash)；若遇限流或錯誤自動切換 GEMINI_API_KEY_PAID 付費備援，全失敗退回 0-Token 規則。
 #   4. 產出與看板：更新 world_state.json 與 sim/npc_state.json 並推回 repo，同時於此頁面產出執行摘要。
@@ -73,21 +73,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Cache Playwright browsers
-        id: pw_cache
-        uses: actions/cache@v4
+      - name: Set up Node.js (pure-V8 headless engine)
+        uses: actions/setup-node@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-v1
-
-      - name: Install Playwright and Chromium
-        run: |
-          python -m pip install --upgrade pip
-          pip install playwright
-          if [ "${{ steps.pw_cache.outputs.cache-hit }}" != "true" ]; then
-            playwright install chromium
-          fi
-          playwright install-deps chromium
+          node-version: '22'
 
       - name: Run 70-NPC real headless combat simulation (Approach A + Free→Paid LLM)
         env:

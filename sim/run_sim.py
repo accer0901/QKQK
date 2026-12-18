@@ -5967,7 +5967,7 @@ def main() -> None:
             from headless_combat import HeadlessCombatPool
 
             engine_ctx = HeadlessCombatPool(c_dir, workers=args.workers)
-            print(f"[模式] 做法 A：真實 game.js 無頭物理實戰（來源：{c_dir}，並行瀏覽器={engine_ctx.workers}）")
+            print(f"[模式] 做法 A：真實 game.js 無頭物理實戰（來源：{c_dir}，引擎={engine_ctx.engine_name}，並行數={engine_ctx.workers}）")
         elif run_ticks > 0:
             print("[模式] 傳統數學公式模擬 (formula)")
 

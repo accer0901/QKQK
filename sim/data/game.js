@@ -14980,6 +14980,13 @@ function hv(m,dt,d){
         lootIds,
         runStats: Array.isArray(runStats) ? JSON.parse(JSON.stringify(runStats)) : [],
         battleLoot: blSnap,
+        fightT: Number((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0),
+        aiMet: (typeof AI_MET === 'object' && AI_MET) ? {
+          runT: Number((AI_MET.runT > 0 ? AI_MET.runT : (BSTAT.fightT > 0 ? BSTAT.fightT : time)) || 0),
+          k0: AI_MET.k0 | 0,
+          gold0: AI_MET.gold0 | 0,
+          pot0: AI_MET.pot0 | 0,
+        } : null,
         bstat: JSON.parse(JSON.stringify(BSTAT)),
         drec: Object.assign({}, DREC)
       };
@@ -15052,7 +15059,17 @@ function hv(m,dt,d){
       if (snap.lootIds) { for (const k in snap.lootIds) LOOTID[k] = snap.lootIds[k]; }
       runStats = Array.isArray(snap.runStats) ? snap.runStats : [];
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
-      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (!(BSTAT.fightT > 0)) BSTAT.fightT = Math.max(0, Number(snap.fightT || snap.time || 0));
+      if (typeof AI_MET === 'object' && AI_MET) {
+        const _am = (snap.aiMet && typeof snap.aiMet === 'object') ? snap.aiMet : null;
+        AI_MET.t0 = performance.now();
+        AI_MET.runT = Math.max(0, _am ? Number(_am.runT || 0) : Number(BSTAT.fightT || snap.time || 0));
+        AI_MET.k0 = _am ? (_am.k0 | 0) : 0;
+        AI_MET.gold0 = _am ? (_am.gold0 | 0) : ((typeof gold === 'function' ? gold() : 0) | 0);
+        AI_MET.pot0 = _am ? (_am.pot0 | 0) : aiCountPots();
+        AI_MET.lastEndSeen = false;
+      }
       if (snap.drec && typeof snap.drec === 'object') DREC = Object.assign({}, snap.drec);
 
       P.ups = Object.assign({}, snap.ups || {});
@@ -17048,11 +17065,28 @@ function hv(m,dt,d){
   // <<DUEL_CLIENT_END>>
 
   // ---- AI 玩家橋接介面與參數化走位戰術（未啟動 AI 時對一般玩家零影響） ----
+  const AI_LV_NAMES = [
+    '', '站樁(不閃)', '新手(偶閃紅圈)', '真人手感(預設)', '熟手(看王預判)', '極限神走位',
+  ];
+  const AI_LV_CFGS = [
+    null,
+    { lv: 1, reactMin: 0.60, reactSpan: 0.25, hzScale: 0,    margin: 0,    look: 0,    kite: 0, line: 0, proj: 0, missP: 1,    repelW: 0,    distScale: 0.56, drift: 0.36 },
+    { lv: 2, reactMin: 0.48, reactSpan: 0.20, hzScale: 0.45, margin: 0.30, look: 0.10, kite: 0, line: 0, proj: 0, missP: 0.38, repelW: 0,    distScale: 0.68, drift: 0.25 },
+    { lv: 3, reactMin: 0.34, reactSpan: 0.16, hzScale: 0.72, margin: 0.46, look: 0.22, kite: 0, line: 0, proj: 1, missP: 0.20, repelW: 0.22, distScale: 0.84, drift: 0.14 },
+    { lv: 4, reactMin: 0.22, reactSpan: 0.11, hzScale: 1.05, margin: 0.70, look: 0.42, kite: 1, line: 1, proj: 1, missP: 0.06, repelW: 0.55, distScale: 1.00, drift: 0.05 },
+    { lv: 5, reactMin: 0.10, reactSpan: 0.06, hzScale: 1.50, margin: 0.96, look: 0.68, kite: 1, line: 1, proj: 2, missP: 0,    repelW: 0.95, distScale: 1.18, drift: 0    },
+  ];
+  function aiClampLv(v) { return Math.max(1, Math.min(5, (Number(v) || 3) | 0)); }
+  function aiMapDodgeToLv(dp) { return [1, 3, 4, 5][Math.max(0, Math.min(3, dp | 0))] || 3; }
+  function aiLvToDodge(lv) { lv = aiClampLv(lv); return lv <= 1 ? 0 : lv <= 3 ? 1 : lv === 4 ? 2 : 3; }
+  function aiLevelLabel(lv) { lv = aiClampLv(lv); return 'Lv.' + lv + ' ' + (AI_LV_NAMES[lv] || ''); }
+  function aiLevelCfg(lv) { return AI_LV_CFGS[aiClampLv(lv)]; }
   const AI_TAC = {
     on: false,
     mode: 'herd_kite',    // herd_kite | orbit_kite | chase | loot | evade | hold
     kiteDist: 190,
-    dodgePriority: 1,     // 0=不閃 1=真人手感(閃紅圈/首領大招) 2=謹慎閃大招 3=極限全閃(含小怪彈幕)
+    aiLevel: 3,           // 1~5 級：1 站樁 -> 2 新手 -> 3 真人手感(預設) -> 4 熟手 -> 5 極限神走位
+    dodgePriority: 1,     // 相容舊欄位 (0~3 對應 aiLevel 1/3/4/5)
     lootRadius: 340,
     autoUlt: 'smart',     // smart | always | off
     thought: '',
@@ -17244,7 +17278,8 @@ function hv(m,dt,d){
       AI_TAC._stuckT = 0;
     }
 
-    // 真人反應節奏（約 180~260ms 更新一次決策向量，避免非人類 60fps 像素閃彈）
+    // 依 aiLevel (1~5) 決定反應頻率、閃避寬度、貼臉退讓與人體走位誤差
+    const cfg = aiLevelCfg(AI_TAC.aiLevel);
     AI_TAC._reactT -= dt;
     if (AI_TAC._reactT > 0 && (AI_TAC._curMx || AI_TAC._curMy)) {
       const p0 = 26;
@@ -17252,20 +17287,21 @@ function hv(m,dt,d){
         return { mx: AI_TAC._curMx, my: AI_TAC._curMy };
       }
     }
-    AI_TAC._reactT = 0.18 + Math.random() * 0.08;
+    AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
 
-    const dp = Math.max(0, Math.min(3, AI_TAC.dodgePriority | 0));
-    const hz = dp > 0 ? partyHazardVec(P, AI_TAC.mode === 'orbit_kite' || AI_TAC.mode === 'herd_kite' || AI_TAC.mode === 'evade', 0, {
-      margin: 0.55 + dp * 0.15,
-      look: 0.25 + dp * 0.16,
-      kite: dp >= 1 ? 1 : 0,
-      line: dp >= 1 ? 1 : 0,
-      proj: dp >= 3 ? 2 : (dp >= 1 ? 1 : 0),
+    const doHz = cfg.hzScale > 0 && !(cfg.missP > 0 && Math.random() < cfg.missP);
+    const hz = doHz ? partyHazardVec(P, AI_TAC.mode === 'orbit_kite' || AI_TAC.mode === 'herd_kite' || AI_TAC.mode === 'evade', 0, {
+      margin: cfg.margin,
+      look: cfg.look,
+      kite: cfg.kite,
+      line: cfg.line,
+      proj: cfg.proj,
     }) : { ax: 0, ay: 0, urgent: false };
 
     let gx = 0, gy = 0;
     const mode = AI_TAC.mode || 'herd_kite';
-    const kd = Math.max(60, Math.min(380, Number(AI_TAC.kiteDist) || 190));
+    const baseKd = Math.max(60, Math.min(380, Number(AI_TAC.kiteDist) || 190));
+    const kd = Math.max(55, baseKd * cfg.distScale);
     const m = nearest(1400);
     const loot = aiPickNearestLoot(AI_TAC.lootRadius || 340);
 
@@ -17323,9 +17359,9 @@ function hv(m,dt,d){
         if (d < breath * 0.84) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
         else if (d > breath * 1.16) { gx = -ux * 0.95 + tx * 0.55; gy = -uy * 0.95 + ty * 0.55; }
         else { gx = tx; gy = ty; }
-        if (m) {
+        if (m && cfg.repelW > 0) {
           const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * 0.85; gy += (mdy / md) * 0.85; }
+          if (md < kd * 0.55) { gx += (mdx / md) * cfg.repelW; gy += (mdy / md) * cfg.repelW; }
         }
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 210 : 150)) {
@@ -17345,9 +17381,9 @@ function hv(m,dt,d){
         if (d < breath * 0.82) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
         else if (d > breath * 1.18) { gx = -ux * 0.95 + tx * 0.5; gy = -uy * 0.95 + ty * 0.5; }
         else { gx = tx; gy = ty; }
-        if (m) {
+        if (m && cfg.repelW > 0) {
           const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * 0.8; gy += (mdy / md) * 0.8; }
+          if (md < kd * 0.55) { gx += (mdx / md) * (cfg.repelW * 0.94); gy += (mdy / md) * (cfg.repelW * 0.94); }
         }
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 200 : 145)) {
@@ -17356,11 +17392,18 @@ function hv(m,dt,d){
       }
     }
 
-    const hw = hz.urgent ? (1.0 + dp * 0.35) : 0.9;
+    const hw = doHz ? (hz.urgent ? cfg.hzScale : 0.45 * cfg.hzScale) : 0;
     let mx = hz.ax * hw + gx, my = hz.ay * hw + gy;
     const L = Math.hypot(mx, my);
     if (L < 0.08) { AI_TAC._curMx = 0; AI_TAC._curMy = 0; return null; }
     mx /= L; my /= L;
+
+    if (cfg.drift > 0) {
+      const da = (Math.random() - 0.5) * 2 * cfg.drift;
+      const c = Math.cos(da), s = Math.sin(da);
+      const nx = mx * c - my * s, ny = mx * s + my * c;
+      mx = nx; my = ny;
+    }
 
     // 方向慣性平滑，模擬真人按鍵轉向手感
     if (AI_TAC._curMx || AI_TAC._curMy) {
@@ -17524,7 +17567,7 @@ function hv(m,dt,d){
         else if (CHEST_NAME[it.id]) chestCount += it.n | 0;
         else if (/^hp\.UserAddHp|UserMprBlue/.test(d.cls || '') || [40013, 40014, 40015, 40016, 40018, 40068, 40089].includes(it.id)) potList.push(row);
         else if (/Scroll/.test(d.cls || '')) scrList.push(row);
-        else if (d.kind === 'weapon' || d.kind === 'armor') gearBag.push(Object.assign(row, { canEq: !canEquip(it), sell: sellPrice(it) }));
+        else if (d.kind === 'weapon' || d.kind === 'armor') gearBag.push(Object.assign(row, { canEq: !canEquip(it), sell: sellPrice(it), unid: !!(it.wx && it.wx.q), wx: (typeof wxListInfo === 'function' ? wxListInfo(it) : null) }));
       });
 
       const rerollEl = document.getElementById('lvRe');
@@ -17575,6 +17618,8 @@ function hv(m,dt,d){
           on: AI_TAC.on,
           mode: AI_TAC.mode,
           kiteDist: AI_TAC.kiteDist,
+          aiLevel: aiClampLv(AI_TAC.aiLevel),
+          aiLevelLabel: aiLevelLabel(AI_TAC.aiLevel),
           dodgePriority: AI_TAC.dodgePriority,
           lootRadius: AI_TAC.lootRadius,
           autoUlt: AI_TAC.autoUlt,
@@ -17624,7 +17669,13 @@ function hv(m,dt,d){
       if (opts.on != null) AI_TAC.on = !!opts.on;
       if (['herd_kite', 'orbit_kite', 'chase', 'loot', 'evade', 'hold'].includes(opts.mode)) AI_TAC.mode = opts.mode;
       if (opts.kiteDist != null) AI_TAC.kiteDist = Math.max(60, Math.min(380, Number(opts.kiteDist) || 190));
-      if (opts.dodgePriority != null) AI_TAC.dodgePriority = Math.max(0, Math.min(3, opts.dodgePriority | 0));
+      if (opts.aiLevel != null) {
+        AI_TAC.aiLevel = aiClampLv(opts.aiLevel);
+        AI_TAC.dodgePriority = aiLvToDodge(AI_TAC.aiLevel);
+      } else if (opts.dodgePriority != null) {
+        AI_TAC.dodgePriority = Math.max(0, Math.min(3, opts.dodgePriority | 0));
+        AI_TAC.aiLevel = aiMapDodgeToLv(AI_TAC.dodgePriority);
+      }
       if (opts.lootRadius != null) AI_TAC.lootRadius = Math.max(80, Math.min(600, Number(opts.lootRadius) || 340));
       if (['smart', 'always', 'off'].includes(opts.autoUlt)) AI_TAC.autoUlt = opts.autoUlt;
       if (opts.autoPotPct != null) {
@@ -17784,6 +17835,7 @@ function hv(m,dt,d){
         for (let ix = inv.length - 1; ix >= 0; ix--) {
           const it = inv[ix];
           if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue;
+          if (it.wx && (it.wx.q || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
           const d = idef(it);
           if (!d || (d.kind !== 'weapon' && d.kind !== 'armor') || d.lg || (it.ench || 0) > 0) continue;
           const unusable = !!canEquip(it);
@@ -17940,7 +17992,13 @@ function hv(m,dt,d){
       AI_TAC.on = true;
       AI_TAC.mode = tac.mode || 'herd_kite';
       AI_TAC.kiteDist = tac.kiteDist != null ? tac.kiteDist : 185;
-      AI_TAC.dodgePriority = tac.dodgePriority != null ? tac.dodgePriority : 1;
+      if (tac.aiLevel != null) {
+        AI_TAC.aiLevel = aiClampLv(tac.aiLevel);
+        AI_TAC.dodgePriority = aiLvToDodge(AI_TAC.aiLevel);
+      } else {
+        AI_TAC.dodgePriority = tac.dodgePriority != null ? tac.dodgePriority : 1;
+        AI_TAC.aiLevel = aiMapDodgeToLv(AI_TAC.dodgePriority);
+      }
       AI_TAC.lootRadius = tac.lootRadius != null ? tac.lootRadius : 340;
       AI_TAC.autoUlt = tac.autoUlt || 'smart';
       AI_TAC._pickNoise = Number(tac.pickNoise || 0);
@@ -18024,7 +18082,7 @@ function hv(m,dt,d){
       const dollTokGained = Math.max(0, dollTok - _afterSpendDollTok);
       const talReviveUsed = (P && P._tlRev) ? 1 : 0;
 
-      over = true; running = false; RUNSEGE = -1; NEXTSEG = null; AI_TAC.on = false; AI_TAC._pickNoise = 0;
+      over = true; running = false; RUNSEGE = -1; NEXTSEG = null; AI_TAC.on = false; AI_TAC.aiLevel = 3; AI_TAC.dodgePriority = 1; AI_TAC._pickNoise = 0;
       PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
       if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
@@ -18104,6 +18162,9 @@ function hv(m,dt,d){
       '<button id="aiTacToggle">自動走位：關</button>' +
       '<button id="aiPickToggle">流派自動選卡：關</button>' +
       '<button id="aiUltToggle">大絕招：智能施放</button>' +
+      '<div style="display:flex;align-items:center;gap:3px"><span style="color:#ffd96a;white-space:nowrap">AI等級</span><button id="aiLvDown">-</button><select id="aiLvSel" style="flex:1;min-width:0;background:#261b0e;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px">' +
+      Array.from({ length: 5 }, (_, k) => '<option value="' + (k + 1) + '">' + aiLevelLabel(k + 1) + '</option>').join('') +
+      '</select><button id="aiLvUp">+</button></div>' +
       '<div class="ag" id="aiTacModes">' +
       '<button data-m="herd_kite">聚怪拉打</button>' +
       '<button data-m="orbit_kite">繞圈風箏</button>' +
@@ -18136,6 +18197,16 @@ function hv(m,dt,d){
       AI_TAC.autoUlt = seq[(seq.indexOf(AI_TAC.autoUlt) + 1) % seq.length];
       refresh();
     };
+    const _setAiLv = lv => {
+      AI_TAC.aiLevel = aiClampLv(lv);
+      AI_TAC.dodgePriority = aiLvToDodge(AI_TAC.aiLevel);
+      AI_TAC.thought = '切換 AI 等級：' + aiLevelLabel(AI_TAC.aiLevel);
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiLvSel').onchange = e => _setAiLv(e.target.value);
+    $id('aiLvDown').onclick = () => _setAiLv(aiClampLv(AI_TAC.aiLevel) - 1);
+    $id('aiLvUp').onclick = () => _setAiLv(aiClampLv(AI_TAC.aiLevel) + 1);
     p.querySelectorAll('#aiTacModes button').forEach(b => {
       b.onclick = () => { AI_TAC.mode = b.dataset.m; AI_TAC.on = true; refresh(); };
     });
@@ -18176,6 +18247,8 @@ function hv(m,dt,d){
         ug.textContent = '大絕招：' + lbl;
         ug.classList.toggle('on', AI_TAC.on && AI_TAC.autoUlt !== 'off');
       }
+      const lvs = $id('aiLvSel');
+      if (lvs) lvs.value = String(aiClampLv(AI_TAC.aiLevel));
       p.querySelectorAll('#aiTacModes button').forEach(b => b.classList.toggle('on', AI_TAC.on && AI_TAC.mode === b.dataset.m));
       const curTags = (AI_TAC.autoPick.focusTags || []).join(',');
       p.querySelectorAll('#aiBuildPresets button').forEach(b => {
@@ -18214,9 +18287,9 @@ function hv(m,dt,d){
           else if (_stageClearedWait) statusTxt = '已擊敗最終首領（可結算回村）';
           else if (paused && pendingLv > 0) statusTxt = '升級三選一（等待選卡）';
           else if (paused) statusTxt = '戰局暫停中';
-          else if (boss && !boss.dead) statusTxt = (AI_TAC.on ? ('自動[' + mLbl + ']') : '手動戰鬥') + ' · 首領戰：' + (boss.def ? boss.def.name : '');
+          else if (boss && !boss.dead) statusTxt = (AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + ']') : '手動戰鬥') + ' · 首領戰：' + (boss.def ? boss.def.name : '');
           else if (transT > 0) statusTxt = '已清圖（' + Math.ceil(transT) + 's 後前進下層）';
-          else statusTxt = AI_TAC.on ? ('自動[' + mLbl + '] · 打怪推進中') : '手動戰鬥中';
+          else statusTxt = AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + '] · 打怪推進中') : '手動戰鬥中';
         }
         th.textContent = statusTxt;
       }
