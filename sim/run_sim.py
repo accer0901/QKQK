@@ -4328,6 +4328,41 @@ def simulate_tick(
             ticker.append(
                 f"🌟【傳承交棒】Lv.{old_lv} {CLS_ZH[old_cls]}「{old_name}」功成身退！新人「{fresh['name']}」加入冒險！"
             )
+            # 新人補進時，從已停產清單自動復出最多 2 件該職業可穿的入門武器/防具，確保傳承新手有裝可用
+            purged_map = state.get("purgedShopIds")
+            if isinstance(purged_map, dict) and purged_map:
+                w_pick = None
+                a_pick = None
+                cands_reopen: list[tuple[int, int, str]] = []
+                for pk in list(purged_map.keys()):
+                    try:
+                        pid = int(pk)
+                    except Exception:
+                        continue
+                    pit = db.items.get(pid)
+                    if not pit or pit.get("kind") not in ("weapon", "armor") or pit.get("lg") or pid in db.recipe_inputs:
+                        continue
+                    if int(pit.get("reqLv", 0) or 0) <= 15 and db.can_equip(fresh["cls"], pid):
+                        has_rec = 1 if (db.recipes_by_out.get(pid) or []) else 0
+                        cands_reopen.append((has_rec, db.market_base.get(pid, 0), pk))
+                cands_reopen.sort(reverse=True)
+                reopened_names: list[str] = []
+                for _, _, pk in cands_reopen:
+                    pid = int(pk)
+                    pk_kind = (db.items.get(pid) or {}).get("kind")
+                    if pk_kind == "weapon" and w_pick is None:
+                        w_pick = pk
+                    elif pk_kind == "armor" and a_pick is None:
+                        a_pick = pk
+                    if w_pick is not None and a_pick is not None:
+                        break
+                for pk in [x for x in (w_pick, a_pick) if x is not None]:
+                    purged_map.pop(pk, None)
+                    reopened_names.append((db.items.get(int(pk)) or {}).get("name", f"#{pk}"))
+                if reopened_names:
+                    ticker.append(
+                        f"🔔【經典復刻】隨新人「{fresh['name']}」登場，市場重開「{'、'.join(reopened_names)}」上架與打造！"
+                    )
 
     state["retiredCount"] = retired_total
 
@@ -4393,6 +4428,25 @@ def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
     sh_aff = {"k": old_sh["aff"]} if old_sh.get("aff") else None
     self_bag_add(npc, old_sh["id"], old_sh.get("ench", 0), 1, sh_aff, old_sh.get("wx"))
     return True
+
+
+def _sanitize_purged_shop_ids(state: dict[str, Any], db: GameDatabase) -> list[str]:
+    """清理不該被停產的材料／非武防道具，僅保留非傳奇、非原料的武器與防具。"""
+    purged_map = state.get("purgedShopIds")
+    if not isinstance(purged_map, dict) or not purged_map:
+        return []
+    removed: list[str] = []
+    for k in list(purged_map.keys()):
+        try:
+            iid = int(k)
+        except Exception:
+            purged_map.pop(k, None)
+            continue
+        it = db.items.get(iid)
+        if not it or it.get("kind") not in ("weapon", "armor") or it.get("lg") or iid in db.recipe_inputs:
+            purged_map.pop(k, None)
+            removed.append((it or {}).get("name", f"#{iid}"))
+    return removed
 
 
 EXCHANGE_MAT_IDS = (40494, 40520, 40502, 40505, 40503, 40504, 40508, 40495, 40497, 40509, 40521)
@@ -5459,7 +5513,18 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         sc_now = float(scales_now.get(str(iid), 1.0))
         return f"{iid}:{nm}({kd[0]}/架{sup_by_iid.get(iid,0)}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
 
+    _sanitize_purged_shop_ids(state, db)
     purged_now = state.get("purgedShopIds") or {}
+    rookie_cnt = sum(1 for n in npcs if int(n.get("lv", 1)) <= 18)
+    retired_cnt = int(state.get("retiredCount", 0) or 0)
+    purged_desc_list: list[str] = []
+    for pk, pv in purged_now.items():
+        try:
+            pi = int(pk)
+            pnm = (db.items.get(pi) or {}).get("name", f"#{pk}")
+            purged_desc_list.append(f"{pi}:{pnm}(≤+{int(pv)})")
+        except Exception:
+            purged_desc_list.append(f"{pk}(≤+{pv})")
     # 彙總關鍵 11 項素材兌換配方供需（僅傳這 11 項素材與原料總量，不傳全部 112 張裝備配方省 Token）
     bag_by_iid: dict[int, int] = {}
     for npc_b in npcs:
@@ -5485,7 +5550,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
         "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") + "\n"
         f"素材兌換供需(現行midBatchMax={int(cur_macro.get('midBatchMax', 12))}): " + " | ".join(ex_lines) +
-        (f"\n已清場禁上架ID: {json.dumps(purged_now)}" if purged_now else "")
+        f"\n新手(≤Lv18): {rookie_cnt}位 / 累計傳承退坑: {retired_cnt}次 | 已停產裝備(可藉unpurgeIds復出): " +
+        (", ".join(purged_desc_list) if purged_desc_list else "無")
     )
 
     lines: list[str] = []
@@ -5533,7 +5599,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇且非製作原料的weapon/armor，嚴禁停產etc或製作材料如皮革/寶石)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -5672,15 +5738,21 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         purged_map = state.setdefault("purgedShopIds", {})
         unpurge_logs: list[dict[str, Any]] = []
         for up_id in (parsed.get("unpurgeIds") or []):
-            if str(up_id) in purged_map:
-                purged_map.pop(str(up_id), None)
-                try:
-                    uid_i = int(up_id)
-                except Exception:
-                    uid_i = 0
-                unpurge_logs.append({"id": uid_i, "name": (db.items.get(uid_i) or {}).get("name", f"#{up_id}")})
+            try:
+                uid_i = int(up_id)
+            except Exception:
+                continue
+            key_u = str(uid_i)
+            if key_u in purged_map:
+                purged_map.pop(key_u, None)
+                unpurge_logs.append({"id": uid_i, "name": (db.items.get(uid_i) or {}).get("name", f"#{uid_i}")})
+        if unpurge_logs:
+            re_names = "、".join(u["name"] for u in unpurge_logs[:5])
+            state.setdefault("ticker", []).append(
+                f"🔔【總監復刻】市場需求回溫，「{re_names}」即日起解除停產，重開上架與打造！"
+            )
 
-        # AI 總監下架刪除後期過剩基礎商品（嚴禁刪除傳奇武器/捲軸/倖存幣/復活卷/神話詞綴/+4以上高強化品）
+        # AI 總監下架刪除後期過剩基礎武防（嚴禁刪除傳奇武器/捲軸/素材原料/倖存幣/復活卷/神話詞綴/+4以上高強化品）
         protected_ids = {
             SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED,
             SCROLL_ARMOR_PERFECT, SCROLL_WEAPON_PERFECT, SCROLL_GOLD_COIN, 40089, 40010, 40013, 40014, 40068, 40016,
@@ -5697,7 +5769,14 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             except Exception:
                 continue
             it_del = db.items.get(iid_del)
-            if not it_del or iid_del in protected_ids or it_del.get("lg") or it_del.get("type") in ("scroll", "coin"):
+            if (
+                not it_del
+                or iid_del in protected_ids
+                or iid_del in db.recipe_inputs
+                or it_del.get("kind") not in ("weapon", "armor")
+                or it_del.get("lg")
+                or it_del.get("type") in ("scroll", "coin")
+            ):
                 continue
             purged_map[str(iid_del)] = max_e
             removed_listings = 0
@@ -6128,6 +6207,7 @@ def main() -> None:
             ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
+        _sanitize_purged_shop_ids(state, db)
 
     llm_tick_set: set[int] = set()
     for _tok in str(getattr(args, "llm_ticks", "") or "").split(","):
