@@ -4216,6 +4216,11 @@ def simulate_tick(
 
         if new_events:
             npc["lastEvent"] = new_events[-1]
+            alog = npc.setdefault("actLog", [])
+            for _ev in new_events:
+                alog.append({"t": tick_id, "msg": str(_ev)[:120]})
+            _cutoff_act = tick_id - 66
+            npc["actLog"] = [x for x in alog if int(x.get("t", 0)) >= _cutoff_act][-66:]
 
     # --- 4. NPC ↔ NPC 跨商店市場交易（10% 稅金銷毀，減稅日降為 3%）---
     run_npc_market_clearing(npcs, db, market, rng, ticker, state)
@@ -4401,6 +4406,9 @@ def craft_npc_items(
             npc["gold"] -= r["gold"] * batches
         self_bag_add(npc, r["out"], 0, r["yield"] * batches, None)
         crafted_mid += 1
+        if r["out"] in EXCHANGE_MAT_SET and batches >= 2:
+            out_m_nm = db.items.get(r["out"], {}).get("name", r["outName"])
+            new_events.append(f"兌換提煉 {out_m_nm} ×{r['yield'] * batches}")
 
     # 再檢視是否能合成高價值製作裝 (如力量手套 / 細劍 / 精靈防具 / 法丘 等)
     equip_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") in ("weapon", "armor")]
@@ -5919,7 +5927,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
         "npcs": npcs_pub,
-        "ticker": list(reversed(state.get("ticker", [])[-10:])),
+        "ticker": list(reversed(state.get("ticker", [])[-40:])),
     }
     return world
 

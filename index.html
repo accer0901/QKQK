@@ -1191,6 +1191,7 @@
       </div>
       <div class="event-badges" id="aiMacroBadges"></div>
       <div class="event-meta" id="aiMacroPurge"></div>
+      <div class="event-meta" id="aiMacroMats"></div>
     </section>
 
     <details class="ticker-box" open>
@@ -1233,7 +1234,7 @@
     </details>
 
     <details class="ticker-box" open>
-      <summary>奇岩世界近期快報（最近 10 則）</summary>
+      <summary>奇岩世界近期快報（最近 <span id="cTicker">10</span> 則）</summary>
       <ul class="ticker-list" id="tickerList"></ul>
     </details>
 
@@ -1854,6 +1855,7 @@
       let BAG_SUPPLY = new Map();    // "id_ench" -> totalQty across all 70 NPCs
       let CARD_MAP = new Map();      // npcId -> { tier, zh, name }
       let COMBAT_MAP = new Map();    // npcId -> combatLog[] (newest first)
+      let ACT_MAP = new Map();       // npcId -> actLog[] (newest first)
       let TRADE_MAP = new Map();     // npcId -> tradeLog[] involving this NPC (newest first)
       let RAW_NPC_MAP = new Map();   // npcId -> full npc entry from sim/npc_state.json
       let MKT_SCALE_MAP = {};        // itemId -> AI price scale
@@ -2072,7 +2074,7 @@
 
       let _dlgNpcId = null;
       let _dlgTab = 'gear';
-      let _dlgPg = { bag: 1, trade: 1, combat: 1 };
+      let _dlgPg = { bag: 1, trade: 1, combat: 1, act: 1 };
       const DLG_PAGE_SIZE = 15;
 
       function dlgPagerHtml(subKey, page, pages, total) {
@@ -2121,6 +2123,13 @@
         const cardBadge = card ? ('<span class="badge card-' + esc(card.tier || 'white') + '">' + esc(card.zh) + ' · ' + esc(card.name) + '</span>') : '<span style="color:var(--muted)">尚未同步</span>';
 
         const cLogs = COMBAT_MAP.get(n.id) || [];
+        const aLogs = ACT_MAP.get(n.id) || [];
+        const aPages = Math.max(1, Math.ceil(aLogs.length / DLG_PAGE_SIZE));
+        if (_dlgPg.act > aPages) _dlgPg.act = aPages;
+        const aSlice = aLogs.slice((_dlgPg.act - 1) * DLG_PAGE_SIZE, _dlgPg.act * DLG_PAGE_SIZE);
+        const actRows = aSlice.map(a =>
+          '<tr><td data-align="end">#' + (a.t || 0) + '</td><td>' + esc(a.msg || '') + '</td></tr>'
+        ).join('');
         const cWins = cLogs.filter(x => x.win).length;
         const cRate = cLogs.length ? Math.round(cWins * 100 / cLogs.length) : 0;
         const cPages = Math.max(1, Math.ceil(cLogs.length / DLG_PAGE_SIZE));
@@ -2224,6 +2233,7 @@
           '<button type="button" role="tab" data-dtab="bag" aria-selected="' + (_dlgTab === 'bag') + '">背包物品 (' + bagAll.length + '種)</button>' +
           '<button type="button" role="tab" data-dtab="trade" aria-selected="' + (_dlgTab === 'trade') + '">交易紀錄 (' + tLogs.length + ')</button>' +
           '<button type="button" role="tab" data-dtab="combat" aria-selected="' + (_dlgTab === 'combat') + '">戰鬥紀錄 (' + cLogs.length + '場·' + cRate + '%)</button>' +
+          '<button type="button" role="tab" data-dtab="act" aria-selected="' + (_dlgTab === 'act') + '">行動紀錄 (' + aLogs.length + ')</button>' +
           '</div>' +
           '<section data-dpanel="gear"' + (_dlgTab === 'gear' ? '' : ' hidden') + '>' +
           '<h3 style="margin:6px 0;font-size:0.96rem">身上穿戴裝備 (' + (n.eq || []).length + ' 件)</h3>' +
@@ -2250,6 +2260,12 @@
           (cLogs.length
             ? '<div class="dlg-table-wrap"><table class="dlg-shop"><thead><tr><th data-align="end">Tick</th><th>路線 / 各層詳情</th><th data-align="end">殺怪 / 金幣</th><th>主要掉落</th></tr></thead><tbody>' + combatRows + '</tbody></table></div>' + dlgPagerHtml('combat', _dlgPg.combat, cPages, cLogs.length)
             : '<p style="color:var(--muted);margin:4px 0">尚無最近戰鬥紀錄。</p>') +
+          '</section>' +
+          '<section data-dpanel="act"' + (_dlgTab === 'act' ? '' : ' hidden') + '>' +
+          '<div style="color:var(--muted);font-size:0.86rem;margin-bottom:6px">最近 66 筆日常行動（開箱、素材兌換、鍛造、衝裝、基礎鍛鍊、賭坊、任務、升級）' + (n.lastEvent ? (' · 最新：' + esc(n.lastEvent)) : '') + '</div>' +
+          (aLogs.length
+            ? '<div class="dlg-table-wrap"><table class="dlg-shop"><thead><tr><th data-align="end">Tick</th><th>行動事件內容</th></tr></thead><tbody>' + actRows + '</tbody></table></div>' + dlgPagerHtml('act', _dlgPg.act, aPages, aLogs.length)
+            : '<p style="color:var(--muted);margin:4px 0">尚無最近行動紀錄（下個 tick 起開始累計；目前最後事件：' + esc((rawNpc && rawNpc.lastEvent) || '無') + '）。</p>') +
           '</section>';
 
         dlgBody.querySelectorAll('button[data-dtab]').forEach(b => {
@@ -2274,7 +2290,7 @@
         if (!n) return;
         if (_dlgNpcId !== npcId) {
           _dlgNpcId = npcId;
-          _dlgPg = { bag: 1, trade: 1, combat: 1 };
+          _dlgPg = { bag: 1, trade: 1, combat: 1, act: 1 };
         }
         renderNpcModalBody();
         dlgBody.scrollTop = 0;
@@ -2701,6 +2717,17 @@
               const cls = lbl === '商人掃貨線' ? (num >= 0.82 ? 'up' : num <= 0.76 ? 'down' : '') : (num >= 1.1 ? 'up' : num <= 0.85 ? 'down' : '');
               return '<span class="ev-pill ' + cls + '">' + lbl + ' ×' + num.toFixed(2) + '</span>';
             });
+            if (macro && macro.midBatchMax != null) {
+              const mb = Number(macro.midBatchMax);
+              mpills.push('<span class="ev-pill ' + (mb >= 20 ? 'up' : mb <= 6 ? 'down' : '') + '">兌換上限 ' + mb + '份</span>');
+            }
+            const mex = (macro && macro.matExchangeBias) || {};
+            for (const [midStr, mwVal] of Object.entries(mex)) {
+              const mw = Number(mwVal);
+              if (!Number.isFinite(mw) || Math.abs(mw - 1) < 0.05) continue;
+              const nmM = dispName(Number(midStr), 0, null);
+              mpills.push('<span class="ev-pill ' + (mw > 1 ? 'up' : 'down') + '">' + esc(nmM) + '兌換 ×' + mw.toFixed(2) + '</span>');
+            }
             document.getElementById('aiMacroBadges').innerHTML = mpills.join('');
             const dirPart = (aiDir && aiDir.applied != null) ? ('調整 ' + aiDir.applied + ' 人 · ') : '';
             document.getElementById('aiMacroMeta').textContent = dirPart + '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
@@ -2711,7 +2738,10 @@
           }
 
           // Ticker & live 4-tier stats
-          document.getElementById('tickerList').innerHTML = (WORLD.ticker || []).map(t => '<li>' + esc(t) + '</li>').join('') || '<li style="color:var(--muted)">開服初期尚無重大快報，隨定時推進會持續產生！</li>';
+          const tkList = WORLD.ticker || [];
+          const tkCntEl = document.getElementById('cTicker');
+          if (tkCntEl) tkCntEl.textContent = tkList.length;
+          document.getElementById('tickerList').innerHTML = tkList.map(t => '<li>' + esc(t) + '</li>').join('') || '<li style="color:var(--muted)">開服初期尚無重大快報，隨定時推進會持續產生！</li>';
           for (const tk of ['whale', 'regular', 'scalper', 'casual']) {
             const el = document.querySelector('[data-live="' + tk + '"]');
             if (!el) continue;
@@ -2781,6 +2811,7 @@
           BAG_SUPPLY = new Map();
           CARD_MAP = new Map();
           COMBAT_MAP = new Map();
+          ACT_MAP = new Map();
           RAW_NPC_MAP = new Map();
           ALL_COMBAT = [];
           if (rawState && Array.isArray(rawState.npcs)) {
@@ -2791,6 +2822,8 @@
               const cZh = (rn.card && rn.card.zh) || '白卡';
               const npcLogs = Array.isArray(rn.combatLog) ? rn.combatLog.slice().reverse() : [];
               COMBAT_MAP.set(rn.id, npcLogs);
+              const actLogs = Array.isArray(rn.actLog) ? rn.actLog.slice().reverse() : [];
+              ACT_MAP.set(rn.id, actLogs);
               for (const r of npcLogs) {
                 const flNames = (r.fl || []).map(f => f.m).join(' ');
                 const drNames = (r.dr || []).map(d => d.nm).join(' ');
@@ -2834,6 +2867,17 @@
               items.sort((a, b) => b.val - a.val || b.qty - a.qty);
               BAG_MAP.set(rn.id, { items, totalQty, totalVal, searchBlob: names.join(' ') });
             }
+          }
+          const matsEl = document.getElementById('aiMacroMats');
+          if (matsEl) {
+            const KEY_MATS = [40496, 40494, 40508, 40495, 40497, 40520, 40521];
+            const matTxt = KEY_MATS.map(mid => {
+              const nm = dispName(mid, 0, null);
+              const bgQ = BAG_SUPPLY.get(String(mid)) || 0;
+              const shQ = SUPPLY_MAP.get(String(mid)) || 0;
+              return nm + '(背' + fmtNum(bgQ) + '/架' + fmtNum(shQ) + ')';
+            }).join(' · ');
+            matsEl.textContent = '🪨 全服關鍵素材庫存：' + matTxt;
           }
           ALL_COMBAT.sort((a, b) => b.t - a.t);
 
@@ -2904,6 +2948,12 @@
                 if (mc.scalperBuyMax != null) mActs.push('掃貨×' + Number(mc.scalperBuyMax).toFixed(2));
                 if (mc.gambleMood != null) mActs.push('賭坊×' + Number(mc.gambleMood).toFixed(2));
                 if (mc.upgMood != null) mActs.push('鍛鍊×' + Number(mc.upgMood).toFixed(2));
+                if (mc.midBatchMax != null) mActs.push('兌換上限' + Number(mc.midBatchMax) + '份');
+                if (mc.matExchangeBias && typeof mc.matExchangeBias === 'object') {
+                  for (const [midK, mwV] of Object.entries(mc.matExchangeBias)) {
+                    if (Math.abs(Number(mwV) - 1) >= 0.05) mActs.push(dispName(Number(midK), 0, null) + '×' + Number(mwV).toFixed(2));
+                  }
+                }
                 const rsn = batch.error ? ('備援降級：' + batch.error) : ((batch.news || []).join(' ｜ ') || '全服宏觀供需調控');
                 ALL_AI.push({
                   t, tier, tokTxt, type: 'macro', typeLabel: '🌐 全服宏觀',
