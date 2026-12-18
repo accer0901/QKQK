@@ -4775,8 +4775,8 @@ def upgrade_npc_gear_and_enchant(
     a_scr = f"{SCROLL_ARMOR_NORMAL}:0:"
     ba_scr = f"{SCROLL_ARMOR_BLESSED}:0:"
 
-    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)
-    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 60_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
+    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
+    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
     gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
 
     def _take_or_buy_pre_safe_scroll(kind: str) -> tuple[bool, bool]:
@@ -4813,9 +4813,9 @@ def upgrade_npc_gear_and_enchant(
 
     def _bless_cap_for(kind: str) -> int:
         if kind == "weapon":
-            if npc["tier"] == "whale" or is_rich_scalper or npc["gold"] >= 20_000_000 or enchant_mood >= 1.25:
+            if npc["tier"] == "whale" or npc["gold"] >= 20_000_000 or enchant_mood >= 1.25:
                 return ENCH_MAX_BW
-            if npc["tier"] == "regular":
+            if npc["tier"] == "regular" or is_rich_scalper:
                 return min(ENCH_MAX_BW, 12 + ench_bonus + (1 if enchant_mood >= 1.35 else 0))
             return 10
         if npc["tier"] in ("whale", "regular") or is_rich_scalper or enchant_mood >= 1.15:
@@ -5166,8 +5166,9 @@ def restock_npc_shop(
             del bag[key]
             continue
 
-        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），強化捲（含祝福捲）自留 1~2 張
-        if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED) and npc["tier"] in ("whale", "regular"):
+        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），強化捲（含祝福捲）課長／一般／千萬身家商人自留 1~2 張
+        keep_scroll_npc = npc["tier"] in ("whale", "regular") or (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
+        if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED) and keep_scroll_npc:
             if cnt <= 2:
                 continue
             sell_n = min(cnt - 2, rng.choice([1, 2, 3]))
@@ -5379,7 +5380,7 @@ def run_npc_market_clearing(
                 it_sc = db.items.get(iid, {})
                 if it_sc.get("type") in ("material", "gem", "scroll", "spellbook", "potion") or est >= 30_000:
                     want = True
-            elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 30_000_000):
+            elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 10_000_000):
                 it = db.items.get(iid, {})
                 eff_tol = 1.15 if tier == "scalper" else tol
                 if ratio <= eff_tol:
@@ -5399,8 +5400,9 @@ def run_npc_market_clearing(
                             cand_s = max(cand_s, 3.0)
                         if cand_s > cur_s + (0.5 if cur is None else 2.0):
                             want = True
-                    elif tier in ("whale", "regular") and it.get("type") in ("material", "gem", "scroll", "spellbook", "potion"):
-                        want = rng.random() < (0.55 if tier == "whale" else 0.40)
+                    elif (tier in ("whale", "regular") and it.get("type") in ("material", "gem", "scroll", "spellbook", "potion")) or (tier == "scalper" and it.get("type") == "scroll"):
+                        p_buy = 0.55 if tier == "whale" else (0.40 if tier == "regular" else 0.35)
+                        want = rng.random() < p_buy
             elif tier == "casual" and ratio <= 0.85 and cost < 120_000:
                 want = rng.random() < 0.25
 
