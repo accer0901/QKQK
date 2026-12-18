@@ -91,6 +91,9 @@ jobs:
           fi
           TPH_FLAG=""
           LLM_EVERY="4"
+          if [ "${{ steps.cfg.outputs.ticks }}" -lt 4 ]; then
+            LLM_EVERY="${{ steps.cfg.outputs.ticks }}"
+          fi
           if [ "${{ steps.cfg.outputs.source }}" = "worker" ]; then
             TPH_FLAG="--ticks-per-hour ${{ steps.cfg.outputs.ticks }}"
             LLM_EVERY="${{ steps.cfg.outputs.ticks }}"
@@ -115,6 +118,7 @@ jobs:
           ai = w.get("aiDirector") or {}
           tier_lbl = {"free": "🟢 Free", "paid": "💳 Paid 備援", "fallback_0tok": "⚙️ 0-Token 備援", "none": "無金鑰"}.get(ai.get("tier", ""), ai.get("tier", "-"))
 
+          key_tail = f" · `...{ai.get('keyTail')}`" if ai.get("keyTail") else ""
           lines = [
               "### ⚔️ 《天堂倖存者》70-NPC 模擬執行概況",
               "",
@@ -125,12 +129,14 @@ jobs:
               f"| 全服等級 | Lv.{min(lvs)} ~ Lv.{max(lvs)}（均 **Lv.{st.get('avgLv', '-')}**） |",
               f"| 人均金幣 / 貨架 | **{avg_gold:,}** 金幣 / 架上 **{st.get('totalListings', 0):,}** 件 |",
               f"| 在籍狀態 | 村莊 {st.get('onlineVillage', 0)} 人 · 打寶 {st.get('onlineBattle', 0)} 人 · 退坑替換 {st.get('retiredCount', 0)} 人 |",
-              f"| AI 總監結果 | `{ai.get('model', 'gemini-3.8-flash')}` ({tier_lbl}) · 調度 **{ai.get('applied', 0)}** 人 · 物價 **{ai.get('priceAdj', 0)}** 項 · 清場 **{ai.get('purged', 0)}** 項 |",
+              f"| AI 總監結果 | `{ai.get('model', 'gemini-3.8-flash')}` ({tier_lbl}{key_tail}) · 調度 **{ai.get('applied', 0)}** 人 · 物價 **{ai.get('priceAdj', 0)}** 項 · 清場 **{ai.get('purged', 0)}** 項 |",
           ]
           if ai.get("inTok") is not None:
               lines.append(f"| LLM Token | in={ai.get('inTok'):,} / out={ai.get('outTok', 0):,} |")
           elif ai.get("error"):
               lines.append(f"| LLM 備援說明 | `{ai.get('error')}` |")
+          if ai.get("freeNote") and ai.get("tier") != "free":
+              lines.append(f"| Free Key 狀態 | `{ai.get('freeNote')}` |")
 
           ticker = (w.get("ticker") or [])[:5]
           if ticker:

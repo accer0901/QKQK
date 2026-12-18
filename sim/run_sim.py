@@ -5400,6 +5400,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         last_err: Exception | None = None
         used_tier = key_cands[0][0]
         used_key = key_cands[0][1]
+        free_note = "ok" if any(t == "free" for t, _ in key_cands) else "未設定 GEMINI_API_KEY"
 
         for k_idx, (cand_tier, cand_key) in enumerate(key_cands):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={cand_key}"
@@ -5432,6 +5433,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     parsed = None
             if isinstance(parsed, dict):
                 break
+            if cand_tier == "free":
+                free_note = f"...{cand_key[-4:]} 失效: {str(last_err)[:140]}"
             if k_idx + 1 < len(key_cands):
                 nxt_tier = key_cands[k_idx + 1][0]
                 print(f"[AI 總監 @tick={tick_now}] {cand_tier} Key (...{cand_key[-4:]}) 失效 ({last_err})，自動改用 {nxt_tier} Key 備援！")
@@ -5642,6 +5645,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             "t": tick_now,
             "model": director_model,
             "tier": used_tier,
+            "keyTail": used_key[-4:],
+            "freeNote": free_note,
             "inTok": um.get("promptTokenCount"),
             "outTok": um.get("candidatesTokenCount"),
             "macro": state.get("aiMacro"),
@@ -5659,6 +5664,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             "model": director_model,
             "tier": used_tier,
             "keyTail": used_key[-4:],
+            "freeNote": free_note,
             "applied": applied,
             "priceAdj": adj_cnt,
             "purged": purged_cnt,
