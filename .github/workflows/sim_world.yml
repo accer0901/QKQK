@@ -1,10 +1,24 @@
+# ==============================================================================
+# 《天堂倖存者》70-NPC 虛擬世界模擬 Workflow
+# ------------------------------------------------------------------------------
+# 大概運作情況：
+#   1. 觸發來源：由 Cloudflare Worker 每小時定時觸發（source=worker，預設推進 4 虛擬小時），
+#      或由 GitHub Actions 手動觸發（source=manual）；已移除 45 分鐘冷卻限制，隨觸發即執行。
+#   2. 做法 A 無頭實戰：使用單一 Playwright Chromium 多分頁並行跑真實 game.js 物理戰鬥，
+#      重複穩刷關卡自動複用該 NPC 最近實測戰果並抽檢重測，新圖／換裝／翻車則必進實戰。
+#   3. AI 總監介入：每小時批次檢視 70 人戰報與物價供需，優先使用免費版 GEMINI_API_KEY
+#      (gemini-3.8-flash)；若遇限流或錯誤自動切換 GEMINI_API_KEY_PAID 付費備援，全失敗退回 0-Token 規則。
+#   4. 產出與看板：更新 world_state.json 與 sim/npc_state.json 並推回 repo，同時於此頁面產出執行摘要。
+# ==============================================================================
+
 name: Update 70-NPC World State
+run-name: "70-NPC 模擬 (${{ inputs.source || 'manual' }} | +${{ inputs.ticks || '4' }} ticks${{ inputs.reset && ' | RESET' || '' }})"
 
 on:
   workflow_dispatch:
     inputs:
       ticks:
-        description: '推進虛擬小時數（預設 4 小時／每小時）'
+        description: '推進虛擬小時數（預設 4 小時／每次）'
         required: false
         default: '4'
         type: string
@@ -36,50 +50,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Guard duplicate worker runs
-        id: guard
+      - name: Parse workflow inputs (no cooldown)
+        id: cfg
         shell: python
         run: |
-          import datetime as dt, json, os
-          from pathlib import Path
-
+          import os
           source = "${{ inputs.source }}" or "manual"
           raw_ticks = ("${{ inputs.ticks }}" or "4").strip()
           try:
               ticks = max(1, min(240, int(raw_ticks)))
           except Exception:
               ticks = 4
-
-          skip = False
-          if source == "worker":
-              ws = Path("world_state.json")
-              if ws.exists():
-                  try:
-                      data = json.loads(ws.read_text(encoding="utf-8"))
-                      upd = data.get("updatedAt")
-                      if upd:
-                          last_dt = dt.datetime.fromisoformat(upd)
-                          age_sec = (dt.datetime.now(dt.timezone.utc) - last_dt.astimezone(dt.timezone.utc)).total_seconds()
-                          if 0 <= age_sec < 2700:
-                              print(f"[SKIP] 距離上次更新僅 {age_sec/60:.1f} 分鐘（< 45 分鐘），略過本次 Worker 重複觸發。")
-                              skip = True
-                  except Exception as e:
-                      print(f"[WARN] 檢查 updatedAt 失敗，繼續執行: {e}")
-
+          print(f"[INFO] 觸發來源={source} | 預計推進={ticks} 虛擬小時 | 無冷卻限制，直接執行")
           out_path = os.environ.get("GITHUB_OUTPUT")
           if out_path:
               with open(out_path, "a", encoding="utf-8") as f:
-                  f.write(f"skip={'true' if skip else 'false'}\n")
                   f.write(f"ticks={ticks}\n")
+                  f.write(f"source={source}\n")
 
       - name: Set up Python
-        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Cache Playwright browsers
-        if: steps.guard.outputs.skip != 'true'
         id: pw_cache
         uses: actions/cache@v4
         with:
@@ -87,7 +81,6 @@ jobs:
           key: ${{ runner.os }}-playwright-chromium-v1
 
       - name: Install Playwright and Chromium
-        if: steps.guard.outputs.skip != 'true'
         run: |
           python -m pip install --upgrade pip
           pip install playwright
@@ -97,7 +90,6 @@ jobs:
           playwright install-deps chromium
 
       - name: Run 70-NPC real headless combat simulation (Approach A + Free→Paid LLM)
-        if: steps.guard.outputs.skip != 'true'
         env:
           # 優先使用免費版 GEMINI_API_KEY；若限流/失效自動改用付費備援 GEMINI_API_KEY_PAID
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -110,14 +102,55 @@ jobs:
           fi
           TPH_FLAG=""
           LLM_EVERY="4"
-          if [ "${{ inputs.source }}" = "worker" ]; then
-            TPH_FLAG="--ticks-per-hour ${{ steps.guard.outputs.ticks }}"
-            LLM_EVERY="${{ steps.guard.outputs.ticks }}"
+          if [ "${{ steps.cfg.outputs.source }}" = "worker" ]; then
+            TPH_FLAG="--ticks-per-hour ${{ steps.cfg.outputs.ticks }}"
+            LLM_EVERY="${{ steps.cfg.outputs.ticks }}"
           fi
-          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every "$LLM_EVERY" --ticks "${{ steps.guard.outputs.ticks }}" $TPH_FLAG $RESET_FLAG
+          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every "$LLM_EVERY" --ticks "${{ steps.cfg.outputs.ticks }}" $TPH_FLAG $RESET_FLAG
+
+      - name: Write GitHub Actions run summary
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+
+          ws = Path("world_state.json")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if not ws.exists() or not summary_path:
+              raise SystemExit(0)
+          w = json.loads(ws.read_text(encoding="utf-8"))
+          st = w.get("stats") or {}
+          npcs = w.get("npcs") or []
+          lvs = [int(n.get("lv", 1)) for n in npcs] or [1]
+          avg_gold = sum(int(n.get("gold", 0)) for n in npcs) // max(1, len(npcs))
+          ai = w.get("aiDirector") or {}
+          tier_lbl = {"free": "🟢 Free", "paid": "💳 Paid 備援", "fallback_0tok": "⚙️ 0-Token 備援", "none": "無金鑰"}.get(ai.get("tier", ""), ai.get("tier", "-"))
+
+          lines = [
+              "### ⚔️ 《天堂倖存者》70-NPC 模擬執行概況",
+              "",
+              "| 項目 | 數值 |",
+              "| :--- | :--- |",
+              f"| 觸發來源 / 推進 | `${{ steps.cfg.outputs.source }}` / **+{int('${{ steps.cfg.outputs.ticks }}')} 虛擬小時**（每小時排程 {w.get('ticksPerHour', 4)}h） |",
+              f"| 世界進度 | **Tick #{w.get('tick', 0)}**（`{w.get('version', '-')}`） |",
+              f"| 全服等級 | Lv.{min(lvs)} ~ Lv.{max(lvs)}（均 **Lv.{st.get('avgLv', '-')}**） |",
+              f"| 人均金幣 / 貨架 | **{avg_gold:,}** 金幣 / 架上 **{st.get('totalListings', 0):,}** 件 |",
+              f"| 在籍狀態 | 村莊 {st.get('onlineVillage', 0)} 人 · 打寶 {st.get('onlineBattle', 0)} 人 · 退坑替換 {st.get('retiredCount', 0)} 人 |",
+              f"| AI 總監結果 | `{ai.get('model', 'gemini-3.8-flash')}` ({tier_lbl}) · 調度 **{ai.get('applied', 0)}** 人 · 物價 **{ai.get('priceAdj', 0)}** 項 · 清場 **{ai.get('purged', 0)}** 項 |",
+          ]
+          if ai.get("inTok") is not None:
+              lines.append(f"| LLM Token | in={ai.get('inTok'):,} / out={ai.get('outTok', 0):,} |")
+          elif ai.get("error"):
+              lines.append(f"| LLM 備援說明 | `{ai.get('error')}` |")
+
+          ticker = (w.get("ticker") or [])[:5]
+          if ticker:
+              lines += ["", "#### 🗞️ 近期世界快報"] + [f"- {t}" for t in ticker]
+
+          with open(summary_path, "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
 
       - name: Commit and push updated world_state.json
-        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
