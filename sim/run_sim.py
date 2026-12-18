@@ -4514,8 +4514,27 @@ def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
 PURGE_DURATION_TICKS = 12
 
 
+def _is_lifesteal_gear(db: GameDatabase, iid: int, wx: dict[str, Any] | None = None) -> bool:
+    """判斷是否為帶吸血／吸護盾能力之裝備（含原型 fx/add/名稱或神話詞綴 leech/drain）。"""
+    it = db.items.get(iid) or {}
+    fx = it.get("fx") or {}
+    add = it.get("add") or {}
+    nm = str(it.get("name") or "")
+    if fx.get("leech") or fx.get("drain") or fx.get("wLeech") or fx.get("wDrain"):
+        return True
+    if add.get("leech") or add.get("drain") or add.get("wLeech") or add.get("wDrain"):
+        return True
+    if "吸血" in nm or "嗜血" in nm:
+        return True
+    if isinstance(wx, dict):
+        for ak, _ in (wx.get("a") or []):
+            if ak in ("leech", "drain"):
+                return True
+    return False
+
+
 def _sanitize_purged_shop_ids(state: dict[str, Any], db: GameDatabase) -> list[str]:
-    """清理不該被停產的材料／非武防道具，並補齊 purgedShopUntil 預設 12 tick 期限。"""
+    """清理不該被停產的材料／吸血／非武防道具，並補齊 purgedShopUntil 預設 12 tick 期限。"""
     purged_map = state.get("purgedShopIds")
     purged_until = state.setdefault("purgedShopUntil", {})
     if not isinstance(purged_map, dict) or not purged_map:
@@ -4532,7 +4551,7 @@ def _sanitize_purged_shop_ids(state: dict[str, Any], db: GameDatabase) -> list[s
             purged_until.pop(k, None)
             continue
         it = db.items.get(iid)
-        if not it or it.get("kind") not in ("weapon", "armor") or it.get("lg") or iid in db.recipe_inputs:
+        if not it or it.get("kind") not in ("weapon", "armor") or it.get("lg") or iid in db.recipe_inputs or _is_lifesteal_gear(db, iid):
             purged_map.pop(k, None)
             purged_until.pop(k, None)
             removed.append((it or {}).get("name", f"#{iid}"))
@@ -5098,8 +5117,8 @@ def restock_npc_shop(
                 dc = bag.get(dk, 0)
                 if dc <= 0:
                     continue
-                di, de, _, _ = bag_key_parse(dk)
-                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg"):
+                di, de, _, di_wx = bag_key_parse(dk)
+                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg") and not di_wx and not _is_lifesteal_gear(db, di, di_wx):
                     d_est = calc_expected_price(db, di, de, market)
                     if d_est < 350_000:
                         npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(20, int(d_est * 0.45)) * dc)
@@ -5124,7 +5143,7 @@ def restock_npc_shop(
         if not g_it or g_it.get("kind") not in ("weapon", "armor"):
             continue
         total_bag_gear += g_cnt
-        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg"):
+        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg") or _is_lifesteal_gear(db, gi, g_wx):
             continue
         g_est = int(calc_expected_price(db, gi, ge, market) * wx_price_mult(g_wx))
         if g_est >= HIGH_VALUE_KEEP:
@@ -5154,7 +5173,7 @@ def restock_npc_shop(
             bag.pop(key, None)
             continue
         purged_map = state.get("purgedShopIds") or {}
-        if str(iid) in purged_map and ench <= int(purged_map[str(iid)]) and not wx_o and not it.get("lg"):
+        if str(iid) in purged_map and ench <= int(purged_map[str(iid)]) and not wx_o and not it.get("lg") and not _is_lifesteal_gear(db, iid, wx_o):
             del bag[key]
             continue
 
@@ -5411,7 +5430,7 @@ def run_npc_market_clearing(
                 net_get = int(cost * (1.0 - tax_rate))
                 tax_paid = max(0, cost - net_get)
                 seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
-                self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"))
+                self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 sold_ids.add(lst["id"])
                 seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
                 if state is not None:
@@ -5766,7 +5785,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；四大性格(whale/regular/casual/scalper)預設對中後期仍有限制難度，若各性格(特別是casual新手/scalper商人/regular一般)進入中後期(≥Lv14)且戰力充足、一直打普通刷不到進階裝或勝率極高時，可用macro.tierDiffUnlock整批解鎖(如{\"casual\":\"hard\",\"scalper\":\"nightmare\"})，或於orders個別設定diffUnlock:\"hard\"|\"nightmare\"與diffBias:1|2，讓中後期新手也能刷困難或惡夢地圖；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇且非製作原料的weapon/armor，嚴禁停產etc或製作材料如皮革/寶石)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；四大性格(whale/regular/casual/scalper)預設對中後期仍有限制難度，若各性格(特別是casual新手/scalper商人/regular一般)進入中後期(≥Lv14)且戰力充足、一直打普通刷不到進階裝或勝率極高時，可用macro.tierDiffUnlock整批解鎖(如{\"casual\":\"hard\",\"scalper\":\"nightmare\"})，或於orders個別設定diffUnlock:\"hard\"|\"nightmare\"與diffBias:1|2，讓中後期新手也能刷困難或惡夢地圖；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇、非吸血裝備且非製作原料的weapon/armor，嚴禁停產etc、製作材料如皮革/寶石或吸血裝備)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -5963,6 +5982,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 or it_del.get("kind") not in ("weapon", "armor")
                 or it_del.get("lg")
                 or it_del.get("type") in ("scroll", "coin")
+                or _is_lifesteal_gear(db, iid_del)
             ):
                 continue
             purged_map[str(iid_del)] = max_e
@@ -5972,7 +5992,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 shop_l = npc.get("shop") or []
                 new_shop = []
                 for lst in shop_l:
-                    if "mcard" not in lst and int(lst.get("item", 0)) == iid_del and int(lst.get("ench", 0)) <= max_e and not lst.get("wx"):
+                    if "mcard" not in lst and int(lst.get("item", 0)) == iid_del and int(lst.get("ench", 0)) <= max_e and not lst.get("wx") and not _is_lifesteal_gear(db, iid_del, lst.get("wx")):
                         removed_listings += int(lst.get("n", 1))
                         continue
                     new_shop.append(lst)
@@ -5981,7 +6001,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 bag_l = npc.get("bag") or {}
                 for bk in list(bag_l.keys()):
                     bi, be, _, bwx = bag_key_parse(bk)
-                    if bi == iid_del and be <= max_e and not bwx:
+                    if bi == iid_del and be <= max_e and not bwx and not _is_lifesteal_gear(db, bi, bwx):
                         del bag_l[bk]
             purged_cnt += 1
             purge_logs.append({
