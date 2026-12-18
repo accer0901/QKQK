@@ -2650,10 +2650,10 @@ def choose_segment_and_diff(
     target_entry = max(9, lv + tier_offset)
     max_entry = max(9, lv + (3 if tier == "whale" else 2 if tier == "regular" else 1))
 
-    # 商人金幣低於 1,000 萬時，提高機率優先刷高淨賺金幣路線（螞蟻洞窟 1-3F / 海音地監 1-2F / 古魯丁地監 4-6F含7F）
+    # 商人金幣低於 3,000 萬時，提高機率優先刷高淨賺金幣路線（螞蟻洞窟 1-3F / 海音地監 1-2F / 古魯丁地監 4-6F含7F）
     gold_farm_segs = (
         [g for g in db.segments if g.get("label") in _SCALPER_GOLD_FARM_LABELS and g["entryRec"] <= lv + 2]
-        if (tier == "scalper" and int(npc.get("gold", 0)) < 10_000_000 and lv >= 16)
+        if (tier == "scalper" and int(npc.get("gold", 0)) < 30_000_000 and lv >= 16)
         else []
     )
     if gold_farm_segs and rng.random() < 0.55:
