@@ -5884,15 +5884,19 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         parsed: Any = None
         last_err: Exception | None = None
         used_tier = key_cands[0][0]
-        used_key = key_cands[0][1]
         free_note = "ok" if any(t == "free" for t, _ in key_cands) else "未設定 GEMINI_API_KEY"
 
         for k_idx, (cand_tier, cand_key) in enumerate(key_cands):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={cand_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent"
             last_err = None
             for _attempt in range(3):
                 try:
-                    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+                    req = urllib.request.Request(
+                        url,
+                        data=body,
+                        headers={"Content-Type": "application/json", "x-goog-api-key": cand_key},
+                        method="POST",
+                    )
                     with urllib.request.urlopen(req, timeout=35) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
                     txt = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -5900,7 +5904,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     parsed = json.loads(m.group(0) if m else txt)
                     if isinstance(parsed, dict):
                         used_tier = cand_tier
-                        used_key = cand_key
                         break
                 except urllib.error.HTTPError as exc_http:
                     err_body = ""
@@ -5923,10 +5926,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if isinstance(parsed, dict):
                 break
             if cand_tier == "free":
-                free_note = f"...{cand_key[-4:]} 失效: {str(last_err)[:140]}"
+                free_note = f"free key 失效: {str(last_err)[:140]}"
             if k_idx + 1 < len(key_cands):
                 nxt_tier = key_cands[k_idx + 1][0]
-                print(f"[AI 總監 @tick={tick_now}] {cand_tier} Key (...{cand_key[-4:]}) 失效 ({last_err})，自動改用 {nxt_tier} Key 備援！")
+                print(f"[AI 總監 @tick={tick_now}] {cand_tier} key 失效 ({last_err})，自動改用 {nxt_tier} key 備援！")
 
         if not isinstance(parsed, dict):
             fr = ((data.get("candidates") or [{}])[0]).get("finishReason", "?") if isinstance(data, dict) else "?"
@@ -6202,7 +6205,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             "t": tick_now,
             "model": director_model,
             "tier": used_tier,
-            "keyTail": used_key[-4:],
             "freeNote": free_note,
             "inTok": um.get("promptTokenCount"),
             "outTok": um.get("candidatesTokenCount"),
@@ -6220,7 +6222,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             "tick": tick_now,
             "model": director_model,
             "tier": used_tier,
-            "keyTail": used_key[-4:],
             "freeNote": free_note,
             "applied": applied,
             "priceAdj": adj_cnt,
@@ -6230,7 +6231,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         }
         tier_lbl = "Free" if used_tier == "free" else "Paid備援"
         print(
-            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}:...{used_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
+            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
