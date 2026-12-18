@@ -12,7 +12,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .panel h1{margin:0 0 6px;font-size:34px;letter-spacing:4px;color:#e8c872}
 .panel p{margin:8px 0;line-height:1.7;color:#d8cfb4}
 button.big{font:inherit;font-size:20px;background:#8a6a1f;color:#fff6dc;border:1px solid #d9b45a;border-radius:8px;padding:12px 34px;cursor:pointer;margin-top:12px}
-.nw{width:720px;max-width:94vw;max-height:88vh;overflow:auto;text-align:left}.nw h1{text-align:center}
+.nw{width:720px;max-width:94vw;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;text-align:left}.nw h1{text-align:center}
 .ngold{color:#ffe9a0;margin:4px 0 8px;text-align:right}.ncols{display:flex;gap:14px}.ncols>div{flex:1;min-width:0}
 .nsec{color:#e8c872;border-bottom:1px solid #6b5a33;margin:4px 0 6px;padding-bottom:2px;font-size:15px}
 .nrow{display:flex;align-items:center;gap:6px;padding:3px 6px;border:1px solid transparent;border-radius:6px;cursor:pointer;color:#e6dcc0;font-size:14px;flex-wrap:wrap}
@@ -35,7 +35,7 @@ html[data-skin="classic"],html[data-skin="classic"] body,html[data-skin="classic
 #npcdlg.sk{background-size:100% 100%;image-rendering:auto;filter:drop-shadow(0 4px 10px #000a)}
 #npcdlg.sk #dgT{left:10%;top:9.5%;font-size:12px;color:#f0d890;text-shadow:0 1px 2px #000}
 #npcdlg.sk #dgB{left:9%;top:20%;right:9%;bottom:11%;overflow-y:auto;overflow-x:hidden;color:#e6dcc0;text-shadow:0 1px 2px #000}
-#npcdlg.sk .dgo{display:inline-block!important;width:auto!important;margin:3px 6px 3px 0;padding:3px 16px;line-height:1.3;border-radius:4px;border:1px solid #b8893a;background:linear-gradient(#5a3a1c,#2a1409);box-shadow:inset 0 1px 0 #ffffff22,0 1px 2px #000a;text-shadow:0 1px 1px #000;white-space:nowrap}
+#npcdlg.sk .dgo{display:inline-block!important;width:auto!important;max-width:100%;box-sizing:border-box;margin:3px 6px 3px 0;padding:3px 12px;line-height:1.3;border-radius:4px;border:1px solid #b8893a;background:linear-gradient(#5a3a1c,#2a1409);box-shadow:inset 0 1px 0 #ffffff22,0 1px 2px #000a;text-shadow:0 1px 1px #000;white-space:normal;word-break:break-word;text-align:left}
 #npcdlg.sk .dgo:hover{border-color:#ffe08a;background:linear-gradient(#7a5226,#3a1d0b)}
 #npcdlg.sk .dgo{border:0;border-style:solid;border-width:0 14px;border-image:url(assets/ui3/btn_bronze.png) 0 140 fill/0 14px stretch;background:none;box-shadow:none;border-radius:0;padding:2px 6px;min-height:0;margin:2px 6px 2px 0;color:#f6e3b0;filter:drop-shadow(0 1px 2px #000a)}#npcdlg.sk .dgo:hover{background:none;filter:brightness(1.3) drop-shadow(0 1px 2px #000a);color:#fff}#npcdlg.sk .dgo:active{filter:brightness(.8)}
 #npcdlg.sk #dgB .dgp{margin-bottom:10px}
@@ -446,7 +446,7 @@ body:not(.pt) #hud #rbLab{display:block!important;left:7px;top:3px;width:auto;fo
 body:not(.pt) #hud #xp2T{display:block!important;left:70px;top:3px;width:118px;text-align:right;font-size:11px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;z-index:5}
 #chat div{animation:none!important;opacity:1!important}
 /* ===== 同步原版最新介面 CSS（HUD v2 / 道具 6x9 / 角色裝備欄 / 升級卡框 / NPC 框）===== */
-#npcdlg.sk .dgo{display:inline-block!important;width:auto!important;margin:3px 6px 3px 0;padding:3px 16px;line-height:1.3;border-radius:4px;border:1px solid #b8893a;background:linear-gradient(#5a3a1c,#2a1409);box-shadow:inset 0 1px 0 #ffffff22,0 1px 2px #000a;text-shadow:0 1px 1px #000;white-space:nowrap}
+#npcdlg.sk .dgo{display:inline-block!important;width:auto!important;max-width:100%;box-sizing:border-box;margin:3px 6px 3px 0;padding:3px 12px;line-height:1.3;border-radius:4px;border:1px solid #b8893a;background:linear-gradient(#5a3a1c,#2a1409);box-shadow:inset 0 1px 0 #ffffff22,0 1px 2px #000a;text-shadow:0 1px 1px #000;white-space:normal;word-break:break-word;text-align:left}
 #npcwin.gate #nwT{position:absolute;left:24.8%;top:2.2%;width:50.4%;height:6.3%;margin:0;display:flex;align-items:center;justify-content:center;font-size:22px!important;letter-spacing:3px;color:#f0d890;text-shadow:0 2px 3px #000}
 #npcwin.gate #nwB{flex:1;min-height:0;width:84%;margin-top:11.5%;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable both-edges}
 #npcwin.dogfr .panel,#npcwin.dicefr .panel{border:none;border-image:none;width:min(960px,94vw,calc(92vh*1.3333))!important;aspect-ratio:4/3;max-width:none;max-height:none;padding:0;position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;overflow:hidden;filter:drop-shadow(0 8px 24px #000c);text-align:center}
@@ -469,6 +469,21 @@ body.pt #lvdlg .card.gfr{border-color:#ffd75e!important}
 #npcwin.lbfr .panel{border:none;border-image:none;background:url(assets/ui3/lb_win.png) no-repeat center/100% 100%;width:min(960px,94vw,calc(92vh*1.3484))!important;aspect-ratio:987/732;max-width:none;max-height:none;padding:0;position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;overflow:hidden;filter:drop-shadow(0 8px 24px #000c);text-align:center}
 #npcwin.lbfr #nwT{position:absolute;left:26%;top:3.6%;width:48%;height:12.2%;margin:0;display:flex;align-items:center;justify-content:center;font-size:26px!important;letter-spacing:6px;color:#ffd96a;text-shadow:0 2px 4px #000,0 0 10px #c0391a}
 #npcwin.lbfr #nwX{position:absolute;left:50.3%;top:94.1%;transform:translate(-50%,-50%);margin:0;flex:none;width:36%;height:7.4%;padding:0!important;display:flex;align-items:center;justify-content:center;line-height:1;z-index:3;border:0;background:none;color:#ffe9a8;text-shadow:0 1px 2px #000;font-weight:bold;letter-spacing:4px}
+@media (max-width:680px),(max-height:520px){
+  #npcwin.craftfr .panel,#npcwin.lbfr .panel,#npcwin.dogfr .panel,#npcwin.dicefr .panel,#npcwin.gate .panel{width:min(96vw,calc(90dvh*1.3333))!important;max-height:90dvh!important}
+  #npcwin.lbfr #nwT{font-size:clamp(14px,4.2vw,20px)!important;letter-spacing:2px}
+  #npcwin.lbfr #nwB{width:84%;margin-top:16.5%;margin-bottom:11.5%}
+  #npcwin.lbfr #nwX{font-size:13px;letter-spacing:2px}
+  .lbTabs{gap:3px;margin-bottom:4px}.lbT{width:auto;min-width:0;height:25px;line-height:24px;padding:0 8px;font-size:11.5px}
+  .lbList{height:auto;max-height:none;overflow:visible;padding:4px 2px 2px 0}.lbRow{height:36px;padding:0 6% 0 18%;margin-bottom:3px}.lbRow.t1,.lbRow.t2,.lbRow.t3{height:42px;margin-bottom:4px}
+  .lbRow .lbM.big{width:34px;height:34px}.lbRow.t1 .lbM.big{width:38px;height:38px}.lbRow .lbM.sm{width:24px;height:24px}.lbRow .lbM.sm b{font-size:11px}
+  .lbN{font-size:13px}.lbC{font-size:11px}.lbV{font-size:12.5px;min-width:56px}.lbMy{font-size:12.5px;padding:4px 6px}.lbNote{font-size:11px;padding-left:6px}
+  #npcwin.craftfr #nwT{font-size:clamp(14px,4.2vw,20px)!important;letter-spacing:2px}
+  #npcwin.craftfr #nwB{width:88%;margin-top:14%;margin-bottom:13%;font-size:12px}
+  #npcwin.craftfr #nwX{padding:3px 18px!important;font-size:12px}
+  .crRow{gap:6px;padding:4px 6px;flex-wrap:wrap}.crRow img{width:26px;height:26px}.crRow .n{font-size:13px}.crRow .c{white-space:normal;font-size:11px}.crRow .s{width:auto;font-size:11px}
+  #aucwin .ap{width:min(96vw,calc(90dvh*1.366))!important;max-height:90dvh!important}
+}
 body:not(.pt) #hud.v2{width:723px!important;height:186px!important}
 body:not(.pt) #hud.v2 .bg{background:url(assets/ui4/hud_paladin_v2.webp?v=v37) no-repeat!important;background-size:723px 186px!important}
 body:not(.pt) #hud.v2 #pnl,body:not(.pt) #hud.v2 #mpCov,body:not(.pt) #hud.v2 #hpCov,body:not(.pt) #hud.v2 #lvCov,body:not(.pt) #hud.v2 #rbCov,body:not(.pt) #hud.v2 #goldSock,body:not(.pt) #hud.v2 #goldIc,body:not(.pt) #hud.v2 .bandP,body:not(.pt) #hud.v2 #acT,body:not(.pt) #hud.v2 #btnInv{display:none!important}
