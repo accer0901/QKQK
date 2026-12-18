@@ -10824,7 +10824,7 @@ function hv(m,dt,d){
   }
 
   function autoBuff() {   // 自動喝水開著時：自我加速（一段）、二段加速、護盾藥水依玩家勾選自動喝
-    const _now = performance.now() / 1000; if (_now < (AP.bt || 0)) return; AP.bt = _now + 1;
+    const _now = HEADLESS_SIM ? time : (performance.now() / 1000); if (_now < (AP.bt || 0)) return; AP.bt = _now + 1;
     if (AP.buf.haste && !(P.buffs.potion > 1)) { const it = [40013, 40018].map(id => inv.find(i => i.id === id && i.n > 0)).find(Boolean); if (it) { useItem(it); return; } }   // 自我加速藥水先用便宜的（5 分鐘），沒有才用強化的（30 分鐘）
     const [key, id] = apSecond();
     if (AP.buf.second && key && !(P.buffs[key] > 1)) { const it = inv.find(i => i.id === id && i.n > 0); if (it) { useItem(it); return; } }   // 勇敢藥水（王族、騎士、黑暗妖精、龍騎士）／慎重藥水（法師、幻術師）／精靈餅乾（妖精）
@@ -17740,6 +17740,7 @@ function hv(m,dt,d){
       AP.on = initPots > 0;
       AP.pct = tac.autoPotPct != null ? tac.autoPotPct : 50;
       AP.buf = { haste: initHaste, second: initSec };
+      AP.t = 0; AP.bt = 0; AP.warnT = -99;
 
       RUNDIFF = Math.max(0, Math.min(3, c.diff != null ? (c.diff | 0) : 1));
       if (/^(hl|or|ad|tw)$/.test(routeKey) && RUNDIFF < 1) RUNDIFF = 1;
@@ -17752,7 +17753,7 @@ function hv(m,dt,d){
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
 
       const dt = 0.05;
-      const maxSec = Math.max(300, Number(c.maxSec || (seg.e - seg.s + 1) * 440));
+      const maxSec = Math.max(480, Number(c.maxSec || (seg.e - seg.s + 1) * 720));
       const maxSteps = Math.ceil(maxSec / dt);
       let steps = 0;
       while (!over && !_stageClearedWait && steps < maxSteps) {

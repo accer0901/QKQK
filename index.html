@@ -2015,12 +2015,7 @@
         if (_dlgPg.combat > cPages) _dlgPg.combat = cPages;
         const cSlice = cLogs.slice((_dlgPg.combat - 1) * DLG_PAGE_SIZE, _dlgPg.combat * DLG_PAGE_SIZE);
         const combatRows = cSlice.map(r => {
-          const flHtml = (r.fl || []).map(f => {
-            const cls = f.ok ? (f.bok === false ? 'fail' : 'ok') : 'fail';
-            const mobTxt = f.n === 1 ? '單王' : (f.n + '怪');
-            const ratioTxt = f.clr != null ? (' · 清' + f.clr + '/坦' + f.tk) : (' · 王勝' + Math.round((f.bp || 0) * 100) + '%');
-            return '<span class="fl-chip ' + cls + '">' + esc(f.m) + ' (' + mobTxt + ratioTxt + ')</span>';
-          }).join('');
+          const flHtml = renderCombatFloorsHtml(r, false);
           const drTxt = (r.dr || []).slice(0, 4).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';
           return '<tr>' +
             '<td data-align="end">#' + r.t + '</td>' +
@@ -2241,6 +2236,27 @@
         renderPager('pgMarket', 'market', pg, renderMarket);
       }
 
+      function renderCombatFloorsHtml(r, verbose) {
+        if (Array.isArray(r.fl) && r.fl.length) {
+          return r.fl.map(f => {
+            const cls = f.ok ? (f.bok === false ? 'fail' : 'ok') : 'fail';
+            const mobTxt = f.n === 1 ? '單王' : (f.n + '怪');
+            const detail = verbose
+              ? (f.clr != null ? ('清' + f.clr + '/坦' + f.tk + '/勝' + Math.round((f.p || 0) * 100) + '%') : ('王勝' + Math.round((f.bp || 0) * 100) + '%'))
+              : (f.clr != null ? (' · 清' + f.clr + '/坦' + f.tk) : (' · 王勝' + Math.round((f.bp || 0) * 100) + '%'));
+            return '<span class="fl-chip ' + cls + '">' + esc(f.m) + (verbose ? ' ' : ' (') + mobTxt + (verbose ? ' (' : '') + detail + ')</span>';
+          }).join('');
+        }
+        if (r.mode === 'headless') {
+          const chips = ['<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">實戰 ' + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>'];
+          const topSk = Array.isArray(r.topSk) && r.topSk[0] ? r.topSk[0] : null;
+          if (topSk) chips.push('<span class="fl-chip ok">主力 ' + esc(topSk.name || topSk[0] || '') + ' ' + (topSk.pct != null ? topSk.pct + '%' : '') + '</span>');
+          const hb = Array.isArray(r.hurtBy) && r.hurtBy[0] ? r.hurtBy[0] : null;
+          if (hb && verbose) chips.push('<span class="fl-chip fail">傷源 ' + esc(hb.name || hb[0] || '') + ' ' + (hb.pct != null ? hb.pct + '%' : '') + '</span>');
+          return chips.join('');
+        }
+        return '';
+      }
       function renderCombat() {
         const q = document.getElementById('qCombat').value.trim().toLowerCase();
         const resF = document.getElementById('fCombatRes').value;
@@ -2263,12 +2279,7 @@
         const pg = paginateSlice(sorted, 'combat');
         document.getElementById('nCombat').textContent = '符合 ' + fmtNum(pg.total) + ' 場（通關率 ' + winPct + '%）';
         document.getElementById('tbCombat').innerHTML = pg.slice.map(r => {
-          const flHtml = (r.fl || []).map(f => {
-            const cls = f.ok ? (f.bok === false ? 'fail' : 'ok') : 'fail';
-            const mobTxt = f.n === 1 ? '單王' : (f.n + '怪');
-            const detail = f.clr != null ? ('清' + f.clr + '/坦' + f.tk + '/勝' + Math.round((f.p || 0) * 100) + '%') : ('王勝' + Math.round((f.bp || 0) * 100) + '%');
-            return '<span class="fl-chip ' + cls + '">' + esc(f.m) + ' ' + mobTxt + ' (' + detail + ')</span>';
-          }).join('');
+          const flHtml = renderCombatFloorsHtml(r, true);
           const drTxt = (r.dr || []).slice(0, 5).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';
           return '<tr>' +
             '<td data-align="end" data-value="' + r.t + '"><span class="cell-val"><strong>#' + r.t + '</strong></span></td>' +

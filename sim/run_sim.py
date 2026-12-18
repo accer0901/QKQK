@@ -2672,7 +2672,10 @@ def simulate_tick(
                     print(f"[WARN] headless 戰局失敗({npc['name']} / {seg['label']}): {hres.get('error')}", file=sys.stderr)
                     continue
                 wiped = hres.get("why") != "win"
-                stop_reason = (hres.get("lastHit") or "戰敗") if wiped else None
+                if wiped:
+                    stop_reason = "超時(未擊殺首領)" if hres.get("why") == "timeout" else (hres.get("lastHit") or "戰敗")
+                else:
+                    stop_reason = None
                 run_kills_acc = int(hres.get("kills", 0))
                 npc["kills"] = npc.get("kills", 0) + run_kills_acc
                 run_exp_acc = int(hres.get("pxp", 0))
@@ -2725,6 +2728,8 @@ def simulate_tick(
                     "mode": "headless",
                     "seg": seg["label"],
                     "diff": diff["name"],
+                    "card": npc["card"]["zh"],
+                    "aoe": round(prof["aoe_cap"], 2),
                     "sec": int(hres.get("sec", 0)),
                     "dps": int(hres.get("dps", 0)),
                     "dodge": int(hres.get("dodge", 0)),
