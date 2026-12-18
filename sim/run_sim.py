@@ -3793,7 +3793,8 @@ def simulate_tick(
         npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"]))
 
         # --- 2. 利用 craftdb.js 提煉中間素材或打造製作裝備/餅乾（消耗真實 49100 倖存幣，受 aiMacro.craftBias 調節） ---
-        craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id)
+        purged_ids = state.get("purgedShopIds") or {}
+        craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id, purged_ids=purged_ids)
 
         # --- 2b. 強化基礎能力（模擬器開放，每級 300 萬金幣） ---
         npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)))
@@ -3858,8 +3859,8 @@ def simulate_tick(
 
     state["retiredCount"] = retired_total
 
-    # --- 6. 動態調整物價市場基準 + 全服通膨檢查 ---
-    update_market_prices(npcs, db, market)
+    # --- 6. 動態調整物價市場基準（結合真實成交價回饋＋AI 基準倍率）+ 全服通膨檢查 ---
+    update_market_prices(npcs, db, market, state)
 
     # --- 7. 指派在線狀態（約 30~38 人在村莊逛街/擺攤，其餘 32~40 人在打寶）＆ 產生離線叫賣台詞 ---
     for npc in npcs:
@@ -3931,6 +3932,7 @@ def craft_npc_items(
     new_events: list[str],
     ai_macro: dict[str, Any] | None = None,
     tick_id: int = 0,
+    purged_ids: dict[str, int] | None = None,
 ) -> None:
     """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重調整）"""
     if not db.recipes:
@@ -3974,6 +3976,8 @@ def craft_npc_items(
     equip_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") in ("weapon", "armor")]
     rng.shuffle(equip_recipes)
     for r in equip_recipes:
+        if purged_ids and str(r["out"]) in purged_ids:
+            continue
         out_it = db.items.get(r["out"], {})
         cat_m = wp_mult if out_it.get("kind") == "weapon" else arm_mult
         if rng.random() > min(0.95, 0.72 * cat_m):
@@ -4408,6 +4412,10 @@ def restock_npc_shop(
         if not it or iid in db.no_sell or iid in db.no_drop:
             bag.pop(key, None)
             continue
+        purged_map = state.get("purgedShopIds") or {}
+        if str(iid) in purged_map and ench <= int(purged_map[str(iid)]) and not wx_o and not it.get("lg"):
+            del bag[key]
+            continue
 
         # 過低價值生活雜物（< 300 金，如食物/煙火/燈）直接丟遊戲商店換成水錢
         base_est = calc_expected_price(db, iid, ench, market)
@@ -4698,8 +4706,13 @@ def run_npc_market_clearing(
         state["tradeLog"] = [tr for tr in state["tradeLog"] if tr.get("t", 0) > cutoff_t]
 
 
-def update_market_prices(npcs: list[dict[str, Any]], db: GameDatabase, market: dict[str, int]) -> None:
-    """根據目前全服供給、流拍狀況與人均金幣，動態調整 marketPrice 基準並抑制通膨"""
+def update_market_prices(
+    npcs: list[dict[str, Any]],
+    db: GameDatabase,
+    market: dict[str, int],
+    state: dict[str, Any] | None = None,
+) -> None:
+    """結合真實成交均價 (VWAP)、滯銷壓力、與 AI 基準倍率動態校準物價，打破 0.60x~1.45x 死鎖"""
     supply: dict[str, int] = {}
     for npc in npcs:
         for lst in npc.get("shop", []):
@@ -4708,9 +4721,24 @@ def update_market_prices(npcs: list[dict[str, Any]], db: GameDatabase, market: d
             mk = f"{lst['item']}_{lst.get('ench', 0)}"
             supply[mk] = supply.get(mk, 0) + 1
 
+    st = state or {}
+    tick_now = int(st.get("tick", 0))
+    trade_sum: dict[str, int] = {}
+    trade_qty: dict[str, int] = {}
+    for tr in st.get("tradeLog") or []:
+        if "mcard" in tr or int(tr.get("t", 0)) < tick_now - 24:
+            continue
+        mk_t = f"{int(tr.get('id', 0))}_{int(tr.get('e', 0))}"
+        q_t = max(1, int(tr.get("n", 1)))
+        trade_sum[mk_t] = trade_sum.get(mk_t, 0) + int(tr.get("p", 0))
+        trade_qty[mk_t] = trade_qty.get(mk_t, 0) + q_t
+    trade_vwap = {mk: trade_sum[mk] / trade_qty[mk] for mk in trade_sum if trade_qty[mk] > 0}
+
+    unsold_press = st.get("unsoldPress") or {}
+    base_scales = st.get("marketBaseScale") or {}
+
     adv = [n["gold"] for n in npcs if n["tier"] != "scalper"]
     avg_gold = sum(adv) / max(1, len(adv))
-    # 依一般冒險人口人均金幣做柔和阻尼（排除囤現金的大盤商人，避免誤壓全服基準物價）
     damp = 0.992 if avg_gold > 22_000_000 else 1.003 if avg_gold < 3_000_000 else 1.0
 
     by_iid: dict[int, list[tuple[int, str]]] = {}
@@ -4718,22 +4746,45 @@ def update_market_prices(npcs: list[dict[str, Any]], db: GameDatabase, market: d
         iid_s, ench_s = mk.split("_")
         iid, ench = int(iid_s), int(ench_s)
         cnt = supply.get(mk, 0)
-        if cnt >= 5:
-            adj = 0.978
+        press = int(unsold_press.get(mk, 0))
+        t_c = trade_qty.get(mk, 0)
+        if cnt >= 8 or press >= 5:
+            adj = 0.945
+        elif cnt >= 5 or press >= 3:
+            adj = 0.972
+        elif cnt == 0 and t_c >= 1:
+            adj = 1.015
         elif cnt == 0:
-            adj = 1.008
+            adj = 1.006
         else:
             adj = 1.0
         new_p = int(cur_p * adj * damp)
+        if mk in trade_vwap:
+            # 真實成交均價回饋 (EMA 30%)，讓市價自動貼近真實買氣
+            new_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
+
         base_p = db.market_base.get(iid, 100)
         init_p = _expected_ench_price(db, iid, ench) if ench > 0 else base_p
-        lo = max(20, int(init_p * 0.60))
-        hi = max(lo * 3, int(init_p * (1.45 if ench == 0 else 2.20)))
+        ai_sc = max(0.25, min(3.5, float(base_scales.get(str(iid), 1.0))))
+        eff_init = max(20, int(init_p * ai_sc))
+        lo_mult = 0.25 if (cnt >= 5 or press >= 3 or ai_sc < 1.0) else 0.35
+        hi_mult = 2.50 if ench == 0 else 3.20
+        lo = max(20, int(eff_init * lo_mult))
+        hi = max(lo * 3, int(eff_init * hi_mult))
         if iid in db.shop_anchor and db.items.get(iid, {}).get("kind") == "etc" and ench == 0:
             hi = min(hi, int(db.shop_anchor[iid] * 0.92))
             lo = min(lo, max(10, int(db.shop_anchor[iid] * 0.55)))
         market[mk] = max(lo, min(hi, int(round(new_p / 5.0) * 5)))
         by_iid.setdefault(iid, []).append((ench, mk))
+
+    # 衰減舊流拍壓力計數
+    if isinstance(st.get("unsoldPress"), dict):
+        for uk in list(st["unsoldPress"].keys()):
+            nv = int(st["unsoldPress"][uk] * 0.8)
+            if nv <= 0:
+                del st["unsoldPress"][uk]
+            else:
+                st["unsoldPress"][uk] = nv
 
     # 高強化單調保護：同道具高一階價格至少維持前一階的 1.25×（避免缺貨導致 +7 比 +8 貴）
     for iid, entries in by_iid.items():
@@ -4792,9 +4843,62 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         f"| 現行倍率={json.dumps(cur_macro, ensure_ascii=False)}"
     )
 
+    # 彙總商品滯銷 Top 10 與熱銷 Top 10，供 AI 總監校準物價基準倍率 & 下架刪除過剩基礎裝
+    sup_by_iid: dict[int, int] = {}
+    for npc in npcs:
+        for lst in npc.get("shop") or []:
+            if "mcard" in lst:
+                continue
+            iid_s = int(lst.get("item", 0))
+            sup_by_iid[iid_s] = sup_by_iid.get(iid_s, 0) + 1
+    tr_cnt_iid: dict[int, int] = {}
+    tr_sum_iid: dict[int, int] = {}
+    tick_now = int(state.get("tick", 0))
+    for tr in state.get("tradeLog") or []:
+        if "mcard" in tr or int(tr.get("t", 0)) < tick_now - 24:
+            continue
+        iid_t = int(tr.get("id", 0))
+        q_t = max(1, int(tr.get("n", 1)))
+        tr_cnt_iid[iid_t] = tr_cnt_iid.get(iid_t, 0) + q_t
+        tr_sum_iid[iid_t] = tr_sum_iid.get(iid_t, 0) + int(tr.get("p", 0))
+    press_by_iid: dict[int, int] = {}
+    for uk, uv in (state.get("unsoldPress") or {}).items():
+        if str(uk).startswith("mc_"):
+            continue
+        iid_u = int(str(uk).split("_")[0])
+        press_by_iid[iid_u] = press_by_iid.get(iid_u, 0) + int(uv)
+    market_now = state.get("market") or {}
+    scales_now = state.get("marketBaseScale") or {}
+
+    all_tracked = set(sup_by_iid.keys()) | set(tr_cnt_iid.keys()) | set(press_by_iid.keys())
+    stale_cands = sorted(
+        all_tracked,
+        key=lambda iid: (sup_by_iid.get(iid, 0) * 2 + press_by_iid.get(iid, 0) - tr_cnt_iid.get(iid, 0) * 3, sup_by_iid.get(iid, 0)),
+        reverse=True,
+    )[:10]
+    hot_cands = sorted(
+        all_tracked,
+        key=lambda iid: (tr_cnt_iid.get(iid, 0) * 3 - sup_by_iid.get(iid, 0), tr_cnt_iid.get(iid, 0)),
+        reverse=True,
+    )[:10]
+
+    def _fmt_item_stat(iid: int) -> str:
+        nm = (db.items.get(iid) or {}).get("name", f"#{iid}")
+        kd = (db.items.get(iid) or {}).get("kind", "etc")
+        p_now = market_now.get(f"{iid}_0", db.market_base.get(iid, 0))
+        avg_tr = (tr_sum_iid[iid] // tr_cnt_iid[iid]) if tr_cnt_iid.get(iid, 0) > 0 else 0
+        sc_now = float(scales_now.get(str(iid), 1.0))
+        return f"{iid}:{nm}({kd[0]}/架{sup_by_iid.get(iid,0)}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
+
+    purged_now = state.get("purgedShopIds") or {}
+    market_diag = (
+        "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
+        "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") +
+        (f"\n已清場禁上架ID: {json.dumps(purged_now)}" if purged_now else "")
+    )
+
     lines: list[str] = []
     npc_by_id: dict[str, dict[str, Any]] = {}
-    tick_now = int(state.get("tick", 0))
     for npc in npcs:
         nid = str(npc["id"])
         npc_by_id[nid] = npc
@@ -4828,12 +4932,16 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "欄位規格：{\n"
         '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
         '  "macro": {"craftBias": {"mid": 0.3~2.2, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
+        '  "priceAdjust": [{"id": 170, "scale": 0.25~3.5, "reason": "8字內原因"}],\n'
+        '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
+        '  "unpurgeIds": [],\n'
         '  "orders": [\n'
         '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺時調高craftBias；金幣過多調高gambleMood/boxMood/enchantMood/upgMood；常卡死可設talReset:true並改talRoute:['S','C',...]轉生存；可幫1~3位突出或倒楣者貼title稱號；orders最多18人。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
+        f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
     )
 
@@ -4880,6 +4988,72 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 macro_out["enchantMood"] = round(max(0.3, min(1.8, float(macro_in["enchantMood"]))), 2)
             if isinstance(macro_in.get("boxMood"), (int, float)):
                 macro_out["boxMood"] = round(max(0.3, min(1.8, float(macro_in["boxMood"]))), 2)
+
+        # 校準物價基準倍率 (打破 0.60x~1.45x 死鎖)
+        adj_cnt = 0
+        base_scales = state.setdefault("marketBaseScale", {})
+        for pa in (parsed.get("priceAdjust") or [])[:12]:
+            if not isinstance(pa, dict):
+                continue
+            try:
+                iid_p = int(pa.get("id", 0))
+                sc_p = round(max(0.25, min(3.5, float(pa.get("scale", 1.0)))), 2)
+            except Exception:
+                continue
+            if iid_p not in db.items or iid_p in db.no_sell:
+                continue
+            base_scales[str(iid_p)] = sc_p
+            mk0 = f"{iid_p}_0"
+            if mk0 in market_now and iid_p in db.market_base:
+                target_p = max(20, int(round((db.market_base[iid_p] * sc_p) / 5.0) * 5))
+                market_now[mk0] = max(20, int(round((market_now[mk0] * 0.5 + target_p * 0.5) / 5.0) * 5))
+            adj_cnt += 1
+
+        # 解除禁上架商品
+        purged_map = state.setdefault("purgedShopIds", {})
+        for up_id in (parsed.get("unpurgeIds") or []):
+            purged_map.pop(str(up_id), None)
+
+        # AI 總監下架刪除後期過剩基礎商品（嚴禁刪除傳奇武器/捲軸/倖存幣/復活卷/神話詞綴/+4以上高強化品）
+        protected_ids = {
+            SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED,
+            SCROLL_ARMOR_PERFECT, SCROLL_WEAPON_PERFECT, SCROLL_GOLD_COIN, 40089, 40010, 40013, 40014, 40068, 40016,
+            40737, 41244, 49099, 49500,
+        }
+        purged_cnt = 0
+        for pg in (parsed.get("purgeItems") or [])[:6]:
+            if not isinstance(pg, dict):
+                continue
+            try:
+                iid_del = int(pg.get("id", 0))
+                max_e = max(0, min(3, int(pg.get("maxEnch", 0))))
+            except Exception:
+                continue
+            it_del = db.items.get(iid_del)
+            if not it_del or iid_del in protected_ids or it_del.get("lg") or it_del.get("type") in ("scroll", "coin"):
+                continue
+            purged_map[str(iid_del)] = max_e
+            removed_listings = 0
+            for npc in npcs:
+                shop_l = npc.get("shop") or []
+                new_shop = []
+                for lst in shop_l:
+                    if "mcard" not in lst and int(lst.get("item", 0)) == iid_del and int(lst.get("ench", 0)) <= max_e and not lst.get("wx"):
+                        removed_listings += int(lst.get("n", 1))
+                        continue
+                    new_shop.append(lst)
+                if len(new_shop) != len(shop_l):
+                    npc["shop"] = new_shop
+                bag_l = npc.get("bag") or {}
+                for bk in list(bag_l.keys()):
+                    bi, be, _, bwx = bag_key_parse(bk)
+                    if bi == iid_del and be <= max_e and not bwx:
+                        del bag_l[bk]
+            purged_cnt += 1
+            if removed_listings > 0:
+                state.setdefault("ticker", []).append(
+                    f"🧹【總監清場】「{it_del['name']}」(≤+{max_e}) 市場嚴重過剩，已下架清理 {removed_listings} 件並暫停製作！"
+                )
 
         applied = 0
         for od in (parsed.get("orders") or [])[:24]:
@@ -4941,7 +5115,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 state["ticker"] = ticker[-40:]
 
         print(
-            f"[AI 總監] {GEMINI_FREE_MODEL} (Free Tier) 批次決策完成：調整 {applied} 位冒險者"
+            f"[AI 總監] {GEMINI_FREE_MODEL} (Free Tier) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
