@@ -236,10 +236,19 @@ function makeElement(tagName = 'div', id = '', ctx2d = null) {
   return el;
 }
 
+const SKIP_UI_SCRIPTS = new Set([
+  'assistant.js',
+  'sim_world.js',
+  'patchnotes.js',
+  'save_transfer.js',
+  'standalone_blacklist.js',
+]);
+
 function parseIndexScripts(indexHtml) {
-  // Parse scripts from line containing data.js onward up to </body>
-  const startIdx = indexHtml.indexOf('<script src="data.js');
-  const bodySlice = startIdx >= 0 ? indexHtml.slice(startIdx) : indexHtml;
+  // Strip HTML comments first so commented-out scripts (e.g. <!-- <script src="assistant.js"> -->) never load!
+  const uncommented = indexHtml.replace(/<!--[\s\S]*?-->/g, '');
+  const startIdx = uncommented.indexOf('<script src="data.js');
+  const bodySlice = startIdx >= 0 ? uncommented.slice(startIdx) : uncommented;
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   const out = [];
   let m;
@@ -249,6 +258,8 @@ function parseIndexScripts(indexHtml) {
     const srcM = attr.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
     if (srcM) {
       const cleanSrc = srcM[1].split('?')[0];
+      const baseName = cleanSrc.split('/').pop();
+      if (SKIP_UI_SCRIPTS.has(cleanSrc) || SKIP_UI_SCRIPTS.has(baseName)) continue;
       out.push({ type: 'file', src: cleanSrc });
     } else if (inline.trim()) {
       out.push({ type: 'inline', code: inline });
@@ -381,6 +392,7 @@ async function initGameContext(clientDir) {
     addEventListener() {}
   }
 
+  const origConsoleError = console.error.bind(console);
   const vmConsole = {
     log() {},
     info() {},
@@ -391,65 +403,12 @@ async function initGameContext(clientDir) {
     },
   };
 
-  const sandbox = {
-    console: vmConsole,
-    Math,
-    Date,
-    JSON,
-    Object,
-    Array,
-    Map,
-    Set,
-    WeakMap,
-    WeakSet,
-    Promise,
-    Error,
-    TypeError,
-    RangeError,
-    SyntaxError,
-    RegExp,
-    Number,
-    String,
-    Boolean,
-    Symbol,
-    Int8Array,
-    Uint8Array,
-    Uint8ClampedArray,
-    Int16Array,
-    Uint16Array,
-    Int32Array,
-    Uint32Array,
-    Float32Array,
-    Float64Array,
-    ArrayBuffer,
-    DataView,
-    parseInt,
-    parseFloat,
-    isNaN,
-    isFinite,
-    encodeURIComponent,
-    decodeURIComponent,
-    encodeURI,
-    decodeURI,
-    atob: globalThis.atob,
-    btoa: globalThis.btoa,
-    URL,
-    URLSearchParams,
-    TextEncoder,
-    TextDecoder,
-    AbortController: globalThis.AbortController,
-    performance,
-    crypto: globalThis.crypto,
+  // Run directly in this Worker thread's own isolated V8 globalThis (no vm.createContext proxy deopt!)
+  Object.assign(globalThis, {
     Storage,
     localStorage,
     sessionStorage,
     document: documentStub,
-    navigator: {
-      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) NodeHeadless/1.0',
-      platform: 'Linux x86_64',
-      language: 'zh-TW',
-      maxTouchPoints: 0,
-    },
     location: {
       search: '?headless=1',
       href: 'http://127.0.0.1/index.html?headless=1',
@@ -482,18 +441,6 @@ async function initGameContext(clientDir) {
     cancelAnimationFrame: () => {},
     setInterval: () => 0,
     clearInterval: () => {},
-    setTimeout: (fn, ms, ...args) => {
-      if (typeof fn === 'function' && (ms == null || ms <= 250)) {
-        const t = globalThis.setTimeout(fn, ms, ...args);
-        if (t && typeof t.unref === 'function') t.unref();
-        return t;
-      }
-      return 0;
-    },
-    clearTimeout: (id) => {
-      if (id && typeof id === 'object') globalThis.clearTimeout(id);
-    },
-    queueMicrotask,
     addEventListener() {},
     removeEventListener() {},
     getComputedStyle() {
@@ -506,14 +453,33 @@ async function initGameContext(clientDir) {
     prompt() {
       return null;
     },
+  });
+  Object.defineProperty(globalThis, 'navigator', {
+    value: {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) NodeHeadless/1.0',
+      platform: 'Linux x86_64',
+      language: 'zh-TW',
+      maxTouchPoints: 0,
+    },
+    configurable: true,
+    writable: true,
+  });
+  const origSetTimeout = globalThis.setTimeout.bind(globalThis);
+  globalThis.setTimeout = (fn, ms, ...args) => {
+    if (typeof fn === 'function' && (ms == null || ms <= 250)) {
+      const t = origSetTimeout(fn, ms, ...args);
+      if (t && typeof t.unref === 'function') t.unref();
+      return t;
+    }
+    return 0;
   };
-  sandbox.window = sandbox;
-  sandbox.self = sandbox;
-  sandbox.globalThis = sandbox;
-  sandbox.parent = sandbox;
-  sandbox.top = sandbox;
+  globalThis.console = vmConsole;
+  globalThis.window = globalThis;
+  globalThis.self = globalThis;
+  globalThis.parent = globalThis;
+  globalThis.top = globalThis;
 
-  const ctx = vm.createContext(sandbox);
+  const ctx = globalThis;
   const loadedFiles = new Set();
   const runFile = (relPath) => {
     const norm = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -522,7 +488,7 @@ async function initGameContext(clientDir) {
     if (!fs.existsSync(full)) return;
     loadedFiles.add(norm);
     const code = fs.readFileSync(full, 'utf8');
-    vm.runInContext(code, ctx, { filename: norm });
+    vm.runInThisContext(code, { filename: norm });
   };
 
   // Extract map table T & HOOK from the inline script in index.html if present
@@ -531,11 +497,11 @@ async function initGameContext(clientDir) {
     if (sc.type === 'file') {
       runFile(sc.src);
     } else {
-      vm.runInContext(sc.code, ctx, { filename: 'index.inline.js' });
+      vm.runInThisContext(sc.code, { filename: 'index.inline.js' });
       if (!mapLoaderReplaced && sc.code.includes('window.ensureMap') && sc.code.includes('var T=')) {
         mapLoaderReplaced = true;
         ctx.__nodeLoadRelScript = runFile;
-        vm.runInContext(
+        vm.runInThisContext(
           `(function(){
             var tMatch = ${JSON.stringify(sc.code)}.match(/var T=(\\{[\\s\\S]*?\\});/);
             var tbl = tMatch ? JSON.parse(tMatch[1]) : {};
@@ -552,7 +518,6 @@ async function initGameContext(clientDir) {
               if (cb) cb(true);
             };
           })();`,
-          ctx,
           { filename: 'node_map_shim.js' },
         );
       }
@@ -620,14 +585,19 @@ if (!isMainThread) {
 
   class NodeWorkerPool {
     constructor(dir, nWorkers) {
+      this.dir = dir;
+      this.nWorkers = nWorkers;
+      this.inlineCtxPromise = nWorkers === 1 ? initGameContext(dir) : null;
       this.workers = [];
       this.free = [];
       this.waiters = [];
       this.nextJobId = 1;
-      for (let i = 0; i < nWorkers; i++) {
-        const w = new Worker(__filename, { workerData: { clientDir: dir } });
-        this.workers.push(w);
-        this.free.push(w);
+      if (nWorkers > 1) {
+        for (let i = 0; i < nWorkers; i++) {
+          const w = new Worker(__filename, { workerData: { clientDir: dir } });
+          this.workers.push(w);
+          this.free.push(w);
+        }
       }
     }
     acquire() {
@@ -642,33 +612,45 @@ if (!isMainThread) {
         this.free.push(w);
       }
     }
-    runOne(cfg) {
-      return this.acquire().then(
-        (w) =>
-          new Promise((resolve) => {
-            const jobId = this.nextJobId++;
-            const onMsg = (m) => {
-              if (!m || m.id !== jobId) return;
-              cleanup();
-              this.release(w);
-              resolve(m.res);
-            };
-            const onErr = (err) => {
-              cleanup();
-              this.release(w);
-              resolve({ ok: false, error: String(err) });
-            };
-            const cleanup = () => {
-              w.off('message', onMsg);
-              w.off('error', onErr);
-            };
-            w.on('message', onMsg);
-            w.on('error', onErr);
-            w.postMessage({ id: jobId, cfg });
-          }),
-      );
+    async runOne(cfg) {
+      if (this.inlineCtxPromise) {
+        try {
+          const ctx = await this.inlineCtxPromise;
+          const res = await ctx.window.__AI_BRIDGE__.runHeadlessMatch(cfg);
+          return res && typeof res === 'object' ? res : { ok: false, error: 'invalid_result' };
+        } catch (err) {
+          return { ok: false, error: String(err && err.stack ? err.stack : err) };
+        }
+      }
+      const w = await this.acquire();
+      return new Promise((resolve) => {
+        const jobId = this.nextJobId++;
+        const onMsg = (m) => {
+          if (!m || m.id !== jobId) return;
+          cleanup();
+          this.release(w);
+          resolve(m.res);
+        };
+        const onErr = (err) => {
+          cleanup();
+          this.release(w);
+          resolve({ ok: false, error: String(err) });
+        };
+        const cleanup = () => {
+          w.off('message', onMsg);
+          w.off('error', onErr);
+        };
+        w.on('message', onMsg);
+        w.on('error', onErr);
+        w.postMessage({ id: jobId, cfg });
+      });
     }
     async runBatch(cfgs) {
+      if (this.inlineCtxPromise) {
+        const out = [];
+        for (const c of cfgs) out.push(await this.runOne(c));
+        return out;
+      }
       return Promise.all(cfgs.map((c) => this.runOne(c)));
     }
     async close() {
@@ -683,19 +665,20 @@ if (!isMainThread) {
     }
   }
 
+  const origOutWrite = process.stdout.write.bind(process.stdout);
   const pool = new NodeWorkerPool(absClient, workersCount);
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-  process.stdout.write(JSON.stringify({ ready: true, workers: workersCount }) + '\n');
+  origOutWrite(JSON.stringify({ ready: true, workers: workersCount }) + '\n');
 
-  rl.on('line', async (line) => {
+  for await (const line of rl) {
     const raw = line.trim();
-    if (!raw) return;
+    if (!raw) continue;
     let req;
     try {
       req = JSON.parse(raw);
     } catch (e) {
-      process.stdout.write(JSON.stringify({ id: null, error: 'bad_json' }) + '\n');
-      return;
+      origOutWrite(JSON.stringify({ id: null, error: 'bad_json' }) + '\n');
+      continue;
     }
     if (req.cmd === 'close') {
       await pool.close();
@@ -704,14 +687,11 @@ if (!isMainThread) {
     const cfgs = Array.isArray(req.cfgs) ? req.cfgs : [];
     try {
       const results = await pool.runBatch(cfgs);
-      process.stdout.write(JSON.stringify({ id: req.id, results }) + '\n');
+      origOutWrite(JSON.stringify({ id: req.id, results }) + '\n');
     } catch (err) {
-      process.stdout.write(JSON.stringify({ id: req.id, error: String(err), results: cfgs.map(() => ({ ok: false, error: String(err) })) }) + '\n');
+      origOutWrite(JSON.stringify({ id: req.id, error: String(err), results: cfgs.map(() => ({ ok: false, error: String(err) })) }) + '\n');
     }
-  });
-
-  rl.on('close', async () => {
-    await pool.close();
-    process.exit(0);
-  });
+  }
+  await pool.close();
+  process.exit(0);
 }

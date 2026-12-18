@@ -492,7 +492,7 @@
   function walkable(x, y) {
     const u = (x - MOX - 24) / 24, v = (y - MOY - 12) / 12;
     const gx = Math.round((u - v) / 2), gy = Math.round((u + v) / 2);
-    if (!village && chunkSet) { const i = Math.floor(x / MCH), j = Math.floor(y / MCH), k = i + '_' + j; if (!chunkSet.has(k + '.webp')) return false; const m = VOIDM[k]; if (m) { if (m[(((y - j * MCH) * 128 / MCH) | 0) * 128 + (((x - i * MCH) * 128 / MCH) | 0)]) return false; } else chunkAt(i, j); }   // 所有戰鬥地圖：沒有地圖圖片的地方（整塊沒圖、或圖片裡透明＝畫面上全黑）不能走、不會刷怪（以前只有龍之谷地監有這條）
+    if (!village && chunkSet) { const i = Math.floor(x / MCH), j = Math.floor(y / MCH), k = i + '_' + j; if (!chunkSet.has(k + '.webp')) return false; if (!HEADLESS_SIM) { const m = VOIDM[k]; if (m) { if (m[(((y - j * MCH) * 128 / MCH) | 0) * 128 + (((x - i * MCH) * 128 / MCH) | 0)]) return false; } else chunkAt(i, j); } }   // 所有戰鬥地圖：沒有地圖圖片的地方（整塊沒圖、或圖片裡透明＝畫面上全黑）不能走、不會刷怪（以前只有龍之谷地監有這條）
     if (!village && CROPSET.has(AMAP())) { const _i = Math.floor(x / MCH), _j = Math.floor(y / MCH); if (chunkSet && !chunkSet.has(_i + '_' + _j + '.webp')) return false; return true; }
     if (!village && FRAMES[AMAP()]) { var _f = FRAMES[AMAP()]; if (_f.t === 1) { var _dx = x - _f.a, _dy = y - _f.b, _su = (_dx / 2 + _dy) / (2 * _f.c), _sv = (_dx / 2 - _dy) / (2 * _f.d); return _su >= -1 && _su <= 1 && _sv >= -1 && _sv <= 1; } var _px = (x - _f.a) / _f.c, _py = (y - _f.b) / _f.d; return _px * _px + _py * _py <= 1; }
     if (!village && ((curMapId >= 4201 && curMapId <= 4203) || curMapId === 4301 || curMapId === 2601 || curMapId === 2602 || curMapId === 2603)) { const bx = STAGES[stageIdx] && STAGES[stageIdx].box; if (bx) { const wx = gx + 33024, wy = gy + 32064; if (wx < bx[0] || wx > bx[1] || wy < bx[2] || wy > bx[3]) return false; return true; } }   // 龍之谷三關／火龍窟／妖精森林：只能在各自的區域裡走
@@ -2026,6 +2026,7 @@
   }, 0);
   setInterval(() => { if (RUNON && SRV() && running && !over) CLOUD.flush(); }, 300000);
   function saveSave() {
+    if (HEADLESS_SIM) return;
     try { localStorage.setItem(saveKey(), JSON.stringify({ inv: inv.map(i => { const o = { id: i.id, n: i.n, ench: i.ench, eq: i.eq, lk: i.lk ? 1 : 0 }; if (i.su) o.u = i.su; if (i.wx) o.wx = i.wx; if (i.pl) o.pl = 1; return o; }), known: [], qs: (P && P.qs ? P.qs.map(q => q && (q.t === 'it' || q.t === 'grp') ? q : null) : []) })); } catch (e) { }
   }
   // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：key 帶帳號＋角色名
@@ -5642,16 +5643,18 @@ function hv(m,dt,d){
     }
     eprojs = eprojs.filter(e => e.life > 0);
     for (const m of mons) { if (!__MWK && !m.dead && !walkable(m.x, m.y)) { let ok = false; for (let r = 8; r <= 800 && !ok; r += (r < 160 ? 8 : 32))for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8, qx = m.x + Math.cos(t) * r, qy = m.y + Math.sin(t) * r * 0.5; if (walkable(qx, qy)) { m.x = qx; m.y = qy; ok = true; break; } } } }   // 保險：已經在範圍外的怪拉回來
-    // 怪物間簡單推擠
-    const L = mons.length;
-    for (let i = 0; i < L; i++) {
-      const a = mons[i]; if (a.dead) continue;
-      for (let j = i + 1; j < L; j++) {
-        const b = mons[j]; if (b.dead) continue;
-        const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 20 || Math.abs(dy) > 20) continue;
-        const d2 = dx * dx + dy * dy; if (d2 < 400 && d2 > 0.01) {
-          const d = Math.sqrt(d2), p = (20 - d) * 0.5, fa = b.boss && !a.boss ? 2 : (a.boss ? 0 : 1), fb = a.boss && !b.boss ? 2 : (b.boss ? 0 : 1); const ax = a.x - dx / d * p * fa, ay = a.y - dy / d * p * fa, bx = b.x + dx / d * p * fb, by = b.y + dy / d * p * fb;   // 推擠不能把怪推出地圖範圍（黑框／牆外）
-          if (walkable(ax, ay)) { a.x = ax; a.y = ay; } if (walkable(bx, by)) { b.x = bx; b.y = by; }
+    // 怪物間簡單推擠（無頭模擬每 2 幀執行 1 次並補償推力，省一半 O(N^2) 碰撞開銷）
+    if (!HEADLESS_SIM || ((Math.round(time * 20) & 1) === 0)) {
+      const L = mons.length, _pk = HEADLESS_SIM ? 0.85 : 0.5;
+      for (let i = 0; i < L; i++) {
+        const a = mons[i]; if (a.dead) continue;
+        for (let j = i + 1; j < L; j++) {
+          const b = mons[j]; if (b.dead) continue;
+          const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 20 || Math.abs(dy) > 20) continue;
+          const d2 = dx * dx + dy * dy; if (d2 < 400 && d2 > 0.01) {
+            const d = Math.sqrt(d2), p = (20 - d) * _pk, fa = b.boss && !a.boss ? 2 : (a.boss ? 0 : 1), fb = a.boss && !b.boss ? 2 : (b.boss ? 0 : 1); const ax = a.x - dx / d * p * fa, ay = a.y - dy / d * p * fa, bx = b.x + dx / d * p * fb, by = b.y + dy / d * p * fb;   // 推擠不能把怪推出地圖範圍（黑框／牆外）
+            if (walkable(ax, ay)) { a.x = ax; a.y = ay; } if (walkable(bx, by)) { b.x = bx; b.y = by; }
+          }
         }
       }
     }
@@ -18042,6 +18045,11 @@ function hv(m,dt,d){
         if (pops.length) pops.length = 0;
         if (lootLog.length) lootLog.length = 0;
         steps++;
+        if (bossSpawned && (steps & 31) === 0) {
+          const _stCur = STAGES[stageIdx];
+          const _bElapsed = stageT - ((_stCur && _stCur.len) || 360);
+          if (_bElapsed > 300 || (_bElapsed > 180 && boss && !boss.dead && boss.hp > boss.maxhp * 0.78)) break;
+        }
       }
 
       if (_stageClearedWait) {

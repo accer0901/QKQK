@@ -2603,8 +2603,11 @@ def choose_segment_and_diff(
         low_cands.sort(key=lambda g: (abs(g["entryRec"] - low_target), g["peakRec"]))
         seg = rng.choice(low_cands[: min(4, len(low_cands))])
     else:
-        # 嚴格依目前等級挑選合理入口路線，禁止 Lv.1~5 直接排進奇岩/海音/龍谷越級賭運氣
-        cands = [g for g in db.segments if g["entryRec"] <= max_entry]
+        # 嚴格依目前等級挑選合理入口與尾王上限路線，避免低中期角色反覆排進 4 層含 7F 尾王關超時空磨
+        peak_Allowance = 8 if tier == "whale" else 5 if tier == "regular" else 4
+        cands = [g for g in db.segments if g["entryRec"] <= max_entry and g["peakRec"] <= max_entry + peak_Allowance]
+        if not cands:
+            cands = [g for g in db.segments if g["entryRec"] <= max_entry]
         if not cands:
             cands = [db.segments[0]]
         cands.sort(key=lambda g: (abs(g["entryRec"] - target_entry), abs(g["peakRec"] - target_entry)))
@@ -3274,23 +3277,40 @@ def _can_reuse_headless_cache(
     diff: dict[str, Any],
     doll_id: str,
     carry_revive: bool,
+    db: GameDatabase,
     rng: random.Random,
-) -> tuple[str, str, dict[str, Any] | None]:
+) -> tuple[str, str, float, dict[str, Any] | None]:
     c_key = f"{seg['label']}|{int(diff['idx'])}"
     sig = _npc_build_sig(npc, int(diff["idx"]), doll_id, carry_revive)
+    cur_pwr = round(npc_combat_power(npc, db), 2)
     ent = (npc.get("simCache") or {}).get(c_key)
-    if not isinstance(ent, dict) or ent.get("sig") != sig:
-        return c_key, sig, None
+    if not isinstance(ent, dict):
+        return c_key, sig, cur_pwr, None
     tpl = ent.get("tpl")
     if not isinstance(tpl, dict) or tpl.get("why") != "win":
-        return c_key, sig, None
-    min_streak = 2 if npc.get("tier") == "whale" else 1
-    if int(ent.get("streak", 0)) < min_streak:
-        return c_key, sig, None
-    recheck_p = 0.35 if npc.get("tier") == "whale" else 0.20
+        return c_key, sig, cur_pwr, None
+    # 若上次通關有帶娃娃、這次沒帶娃娃，必須重跑實戰確認
+    if int(ent.get("doll", 0)) > (1 if doll_id else 0):
+        return c_key, sig, cur_pwr, None
+    ent_pwr = float(ent.get("pwr") or 0.0)
+    if ent_pwr > 0:
+        # 戰力未暴跌 (>88%，例如沒爆主武) 且未大幅跨階 (<138%) 時可複用該角色本圖實戰模板
+        if cur_pwr < ent_pwr * 0.88 or cur_pwr > ent_pwr * 1.38:
+            return c_key, sig, cur_pwr, None
+    else:
+        # 相容舊版尚未記錄 pwr 的快取：需仍有主武且等級不低於當時紀錄
+        if not (npc.get("eq") or {}).get("weapon"):
+            return c_key, sig, cur_pwr, None
+        try:
+            old_lv_b = int(str(ent.get("sig", "0")).split("|")[0] or 0)
+        except Exception:
+            old_lv_b = 0
+        if (int(npc.get("lv", 1)) // 5) < old_lv_b:
+            return c_key, sig, cur_pwr, None
+    recheck_p = 0.28 if npc.get("tier") == "whale" else 0.18
     if rng.random() < recheck_p:
-        return c_key, sig, None
-    return c_key, sig, tpl
+        return c_key, sig, cur_pwr, None
+    return c_key, sig, cur_pwr, tpl
 
 
 def _replay_headless_from_cache(
@@ -3609,13 +3629,16 @@ def _apply_headless_run_result(
     if not hres.get("cached") and mcfg.get("_cacheKey"):
         c_key = str(mcfg["_cacheKey"])
         c_sig = str(mcfg.get("_cacheSig") or "")
+        c_pwr = float(mcfg.get("_cachePwr") or round(npc_combat_power(npc, db), 2))
         sim_cache = npc.setdefault("simCache", {})
         if not wiped and rev_used == 0 and c_sig:
             prev_ent = sim_cache.get(c_key) if isinstance(sim_cache.get(c_key), dict) else {}
-            prev_streak = int(prev_ent.get("streak", 0)) if prev_ent.get("sig") == c_sig else 0
+            prev_streak = int(prev_ent.get("streak", 0)) + 1
             sim_cache[c_key] = {
                 "sig": c_sig,
-                "streak": prev_streak + 1,
+                "pwr": c_pwr,
+                "doll": 1 if doll_id else 0,
+                "streak": prev_streak,
                 "t": tick_id,
                 "tpl": {
                     "why": "win",
@@ -3632,7 +3655,7 @@ def _apply_headless_run_result(
                     "hurtBy": hres.get("hurtBy") or [],
                 },
             }
-            if len(sim_cache) > 6:
+            if len(sim_cache) > 12:
                 oldest_k = min(sim_cache.keys(), key=lambda k: int((sim_cache[k] or {}).get("t", 0)))
                 sim_cache.pop(oldest_k, None)
         else:
@@ -3732,10 +3755,11 @@ def simulate_tick(
                 seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
-                c_key, c_sig, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, rng)
+                c_key, c_sig, c_pwr, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, db, rng)
                 mcfg = build_headless_match_cfg(npc, seg, diff, rng, doll_id=doll_id, carry_revive=carry_rev)
                 mcfg["_cacheKey"] = c_key
                 mcfg["_cacheSig"] = c_sig
+                mcfg["_cachePwr"] = c_pwr
                 if cached_tpl is not None:
                     hres_c = _replay_headless_from_cache(npc, cached_tpl, seg, diff, doll_id, db, rng, retire_lv)
                     cached_jobs.append((ctx, seg, diff, doll_id, mcfg, hres_c))
@@ -5405,7 +5429,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         for k_idx, (cand_tier, cand_key) in enumerate(key_cands):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={cand_key}"
             last_err = None
-            for _attempt in range(2):
+            for _attempt in range(3):
                 try:
                     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
                     with urllib.request.urlopen(req, timeout=35) as resp:
@@ -5428,6 +5452,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     # 429 限流 / 403 權限 / 400 金鑰錯誤時直接改用下一把備援 Key
                     if exc_http.code in (400, 401, 403, 404, 429) and k_idx + 1 < len(key_cands):
                         break
+                    if exc_http.code in (500, 502, 503, 504) and _attempt < 2:
+                        import time as _t_mod
+
+                        _t_mod.sleep(3 * (_attempt + 1))
                 except Exception as exc_try:
                     last_err = exc_try
                     parsed = None
