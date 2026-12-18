@@ -447,6 +447,7 @@ class GameDatabase:
         self.box_pool: list[int] = []
         self.shop_anchor: dict[int, int] = {}
         self.market_base: dict[int, int] = {}
+        self.dolls: dict[str, dict[str, Any]] = {}
         self.mcards_cat: list[dict[str, Any]] = []
         self.mcard_by_id: dict[int, dict[str, Any]] = {}
         self.mcard_fx: dict[str, tuple[str, list[int]]] = {
@@ -606,6 +607,20 @@ class GameDatabase:
         self._parse_shop_anchors(game_txt)
         self._parse_stages(game_txt)
         self._parse_mcards(game_txt)
+        if (self.data_dir / "dolls.js").exists():
+            try:
+                dolls_arr = _extract_js_object(self._read("dolls.js"), "const DOLLS=")
+                if isinstance(dolls_arr, list):
+                    for d in dolls_arr:
+                        if isinstance(d, dict) and d.get("id") is not None:
+                            did = str(d["id"])
+                            self.dolls[did] = {
+                                "id": did,
+                                "name": str(d.get("name") or did).strip(),
+                                "pw": d.get("pw") if isinstance(d.get("pw"), list) else [],
+                            }
+            except Exception as e:
+                print(f"[WARN] 解析 dolls.js 失敗: {e}", file=sys.stderr)
         self._compute_all_base_prices()
 
         # 曼孟隨機裝備箱獎池（以 GEARCATS 與有效裝備動態建構，未來加新裝自動進池）
@@ -1813,6 +1828,12 @@ def create_new_npc(
         "shop": [],  # list of listing dicts
         "card": init_npc_card(tier, 1, rng),
         "mcards": {"own": {}, "sock": {}},
+        "tal": {
+            "n": {},
+            "fk": [],
+            "route": ["G", "S", "C", "A", "T"] if tier == "scalper" else (["C", "A", "S", "G", "T"] if tier == "whale" else ["C", "S", "A", "G", "T"]),
+        },
+        "dolls": {"own": [], "tok": 0, "sel": ""},
         "combatLog": [],
         "lastEvent": f"剛加入奇岩冒險的小{CLS_ZH[cls]}",
         "state": "village",
@@ -2530,8 +2551,271 @@ def choose_segment_and_diff(
 
     if force_hard and tier in ("whale", "regular") and rel >= 0.85:
         weights = [0.0, 0.25 * weights[0], weights[1] * 0.6 + weights[2], weights[3] + weights[1] * 0.4 + weights[0] * 0.75]
+
+    ai_bias = int((npc.get("aiDir") or {}).get("diffBias", 0))
+    if ai_bias != 0 and len(db.diffs) == 4:
+        if ai_bias < 0:
+            weights = [weights[0] + weights[1] * 0.5, weights[1] * 0.5 + weights[2] * 0.4, weights[2] * 0.6 + weights[3] * 0.3, weights[3] * 0.7]
+        else:
+            weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.6, weights[1] * 0.4 + weights[2] * 0.7 + weights[3] * 0.2, weights[2] * 0.3 + weights[3] * 0.8]
     diff = rng.choices(db.diffs, weights=weights, k=1)[0]
     return seg, diff
+
+
+# ---- 1. 天賦樹（對應 game.js TALN / TAL_GATE=3） ----
+TALN_META: dict[str, tuple[str, int, int, int]] = {
+    "s1": ("S", 1, 5, 1), "s2": ("S", 1, 5, 1), "s3": ("S", 2, 5, 1), "s4": ("S", 3, 5, 2), "s5": ("S", 5, 1, 3),
+    "a1": ("A", 1, 5, 1), "a2": ("A", 2, 5, 1), "a3": ("A", 3, 5, 2), "a4": ("A", 4, 5, 2), "a5": ("A", 5, 1, 3),
+    "g1": ("G", 1, 5, 1), "g2": ("G", 2, 5, 1), "g3": ("G", 3, 5, 2), "g4": ("G", 4, 3, 2), "g5": ("G", 5, 1, 3),
+    "t1": ("T", 1, 6, 1), "t2": ("T", 1, 6, 1), "t3": ("T", 1, 6, 1), "t4": ("T", 1, 6, 1),
+    "t5": ("T", 1, 6, 1), "t6": ("T", 1, 6, 1), "t7": ("T", 5, 1, 3), "t8": ("T", 7, 1, 4),
+    "c1": ("C", 1, 3, 1), "c2": ("C", 2, 1, 2),
+}
+TAL_GATE = 3
+
+
+def ensure_npc_tal(npc: dict[str, Any], rng: random.Random) -> dict[str, Any]:
+    tal = npc.get("tal")
+    if not isinstance(tal, dict):
+        tal = {}
+    n = tal.get("n") if isinstance(tal.get("n"), dict) else {}
+    fk = [int(x) for x in (tal.get("fk") or []) if str(x).lstrip("-").isdigit()]
+    route = tal.get("route")
+    if not isinstance(route, list) or not route:
+        tier = npc.get("tier", "regular")
+        if tier == "scalper":
+            route = ["G", "S", "C", "A", "T"]
+        elif tier == "whale":
+            route = ["C", "A", "S", "G", "T"]
+        elif tier == "casual":
+            route = rng.choice([["S", "G", "C", "A", "T"], ["A", "G", "S", "C", "T"]])
+        else:
+            route = ["C", "S", "A", "G", "T"]
+    clean_route = [b for b in dict.fromkeys(str(x).upper() for x in route) if b in ("S", "A", "G", "T", "C")]
+    for b in ("C", "S", "A", "G", "T"):
+        if b not in clean_route:
+            clean_route.append(b)
+    tal_obj = {"n": {str(k): int(v) for k, v in n.items() if str(k) in TALN_META and int(v) > 0}, "fk": list(dict.fromkeys(fk)), "route": clean_route}
+    npc["tal"] = tal_obj
+    return tal_obj
+
+
+def tal_branch_nodes(br: str, cls: str, tier: str) -> list[str]:
+    if br == "C":
+        return ["c1", "c2"]
+    if br == "S":
+        return ["s1", "s2", "s3", "s4", "s5"]
+    if br == "A":
+        return ["a1", "a2", "a3", "a4", "a5"]
+    if br == "G":
+        return ["g1", "g2", "g3", "g4", "g5"]
+    if cls == "elf":
+        base = ["t2", "t3", "t1", "t5", "t6", "t4"]
+    elif cls in ("mage", "ill"):
+        base = ["t4", "t5", "t3", "t6", "t2", "t1"]
+    else:
+        base = ["t1", "t3", "t2", "t5", "t6", "t4"]
+    if tier == "scalper":
+        base = ["t6", "t3", base[0], "t5", "t2", "t4"]
+    return [*dict.fromkeys(base), "t7", "t8"]
+
+
+def allocate_npc_talents(npc: dict[str, Any], rng: random.Random) -> dict[str, int]:
+    tal = ensure_npc_tal(npc, rng)
+    n: dict[str, int] = tal["n"]
+    lv = max(1, int(npc.get("lv", 1)))
+    total = max(0, lv - 1) + len(tal["fk"])
+
+    # Clean overflow just like game.js talCalcObj
+    used = sum(int(n[k]) * TALN_META[k][3] for k in list(n.keys()) if k in TALN_META)
+    if used > total:
+        n.clear()
+        used = 0
+    avail = total - used
+
+    br_spent = {"S": 0, "A": 0, "G": 0, "T": 0, "C": 0}
+    for k, q in n.items():
+        if k in TALN_META:
+            br_spent[TALN_META[k][0]] += q * TALN_META[k][3]
+
+    # Allocate round-robin across top preferred branches first (capped gently so high-tier ultimates unlock cleanly)
+    tier = npc.get("tier", "regular")
+    cls = npc.get("cls", "knight")
+    route = tal["route"]
+    # Target point milestones per branch order
+    branch_caps = [15, 12, 12, 18, 5]
+    for b_idx, br in enumerate(route):
+        if avail <= 0:
+            break
+        cap = branch_caps[b_idx] if b_idx < len(branch_caps) else 18
+        if br == "C":
+            cap = 5
+        nodes = tal_branch_nodes(br, cls, tier)
+        progressed = True
+        while avail > 0 and br_spent[br] < cap and progressed:
+            progressed = False
+            for nid in nodes:
+                _, n_tier, n_max, n_cost = TALN_META[nid]
+                cur = n.get(nid, 0)
+                if cur >= n_max:
+                    continue
+                if br_spent[br] < (n_tier - 1) * TAL_GATE:
+                    continue
+                if avail < n_cost or br_spent[br] + n_cost > cap + 2:
+                    continue
+                n[nid] = cur + 1
+                br_spent[br] += n_cost
+                avail -= n_cost
+                progressed = True
+                break
+
+    # Spend any leftover points greedily down the route
+    while avail > 0:
+        picked = False
+        for br in route:
+            for nid in tal_branch_nodes(br, cls, tier):
+                _, n_tier, n_max, n_cost = TALN_META[nid]
+                cur = n.get(nid, 0)
+                if cur < n_max and br_spent[br] >= (n_tier - 1) * TAL_GATE and avail >= n_cost:
+                    n[nid] = cur + 1
+                    br_spent[br] += n_cost
+                    avail -= n_cost
+                    picked = True
+                    break
+            if picked:
+                break
+        if not picked:
+            break
+    return br_spent
+
+
+def tal_summary(npc: dict[str, Any]) -> dict[str, Any]:
+    tal = npc.get("tal") or {}
+    n = tal.get("n") or {}
+    lv = max(1, int(npc.get("lv", 1)))
+    total = max(0, lv - 1) + len(tal.get("fk") or [])
+    br = {"S": 0, "A": 0, "G": 0, "T": 0, "C": 0}
+    used = 0
+    for k, q in n.items():
+        if k in TALN_META:
+            pts = int(q) * TALN_META[k][3]
+            br[TALN_META[k][0]] += pts
+            used += pts
+    return {"used": used, "total": total, "br": br}
+
+
+# ---- 3. 魔法娃娃（打王掉落、每次出戰消耗 1 張召喚符） ----
+def ensure_npc_dolls(npc: dict[str, Any]) -> dict[str, Any]:
+    d = npc.get("dolls")
+    if not isinstance(d, dict):
+        d = {}
+    own = [str(x) for x in dict.fromkeys(d.get("own") or [])]
+    tok = max(0, int(d.get("tok", 0)))
+    sel = str(d.get("sel") or "")
+    if sel and sel not in own:
+        sel = ""
+    obj = {"own": own, "tok": tok, "sel": sel}
+    npc["dolls"] = obj
+    return obj
+
+
+def score_doll_for_cls(doll: dict[str, Any], cls: str) -> float:
+    sc = 0.0
+    for entry in doll.get("pw") or []:
+        if not isinstance(entry, list) or len(entry) < 3:
+            continue
+        code = str(entry[0])
+        v = float(entry[1] or 0)
+        p = float(entry[2] or 0)
+        if code == "Doll_Dmg":
+            sc += v * (6.0 if cls in ("royal", "knight", "darkelf", "dk") else 1.5)
+        elif code == "Doll_DmgBow":
+            sc += v * (6.5 if cls == "elf" else 0.5)
+        elif code == "Doll_Hit":
+            sc += v * (2.5 if cls in ("royal", "knight", "darkelf", "dk") else 0.5)
+        elif code == "Doll_HitBow":
+            sc += v * (2.8 if cls == "elf" else 0.2)
+        elif code == "Doll_Sp":
+            sc += v * (7.0 if cls in ("mage", "ill") else 1.0)
+        elif code == "Doll_DmgDown":
+            sc += v * 3.5
+        elif code == "Doll_DmgDown_Npc" or code == "Doll_DmgDownR":
+            sc += v * max(0.05, p / 100.0) * 6.0
+        elif code == "Doll_Hp":
+            sc += v * 0.22
+        elif code == "Doll_Mp":
+            sc += v * (0.35 if cls in ("mage", "ill") else 0.12)
+        elif code == "Doll_Ac":
+            sc += abs(v) * 2.5
+        elif code == "Doll_Mr":
+            sc += v * 0.7
+        elif code == "Doll_Exp":
+            sc += v * 0.35
+        elif code == "Doll_Speed":
+            sc += 10.0
+        elif code == "Doll_Skill":
+            sc += max(1.0, p) * 2.2
+        elif code == "Doll_HpTR":
+            sc += (v / max(1.0, p)) * 6.0
+        elif code == "Doll_MpTR":
+            sc += (v / max(1.0, p)) * (9.0 if cls in ("mage", "ill") else 3.0)
+        elif code.startswith("Doll_Stat_"):
+            sc += v * 3.2
+        elif code == "Doll_DmgR":
+            sc += v * (p / 100.0) * 4.0
+    return sc
+
+
+def choose_npc_doll(npc: dict[str, Any], db: GameDatabase, diff: dict[str, Any]) -> str:
+    dolls = ensure_npc_dolls(npc)
+    own = [did for did in dolls["own"] if did in db.dolls]
+    if not own or dolls["tok"] <= 0:
+        return ""
+    cls = npc.get("cls", "knight")
+    best_id = max(own, key=lambda did: score_doll_for_cls(db.dolls[did], cls))
+    dolls["sel"] = best_id
+
+    use_pref = str((npc.get("aiDir") or {}).get("useDoll", "")).lower()
+    d_idx = int(diff.get("idx", 1))
+    tok = dolls["tok"]
+    if use_pref == "always":
+        return best_id
+    if use_pref == "save":
+        return best_id if tok >= 6 or d_idx >= 3 else ""
+    if use_pref == "push":
+        return best_id if d_idx >= 2 or tok >= 3 else ""
+
+    tier = npc.get("tier", "regular")
+    if tok >= 5 or (tier in ("whale", "regular") and d_idx >= 1) or d_idx >= 2:
+        return best_id
+    return ""
+
+
+# ---- 4. 復活卷軸（40089：真實打怪掉落 + 雜貨商補強） ----
+def npc_prepare_revive_scroll(npc: dict[str, Any], db: GameDatabase, rng: random.Random) -> bool:
+    bag = npc.setdefault("bag", {})
+    key = "40089:0:"
+    cnt = int(bag.get(key, 0))
+    tier = npc.get("tier", "regular")
+    rev_price = db.shop_anchor.get(40089, 30_000)
+
+    if cnt <= 0:
+        want_buy = (
+            (tier == "whale" and npc["gold"] >= rev_price + 15_000)
+            or (tier == "regular" and npc["gold"] >= rev_price * 3 and rng.random() < 0.85)
+            or (tier == "scalper" and npc["gold"] >= rev_price * 4 and rng.random() < 0.55)
+            or (tier == "casual" and npc["gold"] >= rev_price * 5 and rng.random() < 0.20)
+        )
+        if want_buy:
+            npc["gold"] -= rev_price
+            bag[key] = bag.get(key, 0) + 1
+            cnt += 1
+
+    if cnt <= 0:
+        return False
+    if tier == "casual" and rng.random() < 0.35:
+        return False
+    return True
 
 
 def survival_prob(eff_power: float, req: float) -> float:
@@ -2546,10 +2830,13 @@ def build_headless_match_cfg(
     seg: dict[str, Any],
     diff: dict[str, Any],
     rng: random.Random,
+    doll_id: str = "",
+    carry_revive: bool = False,
 ) -> dict[str, Any]:
     tier = npc["tier"]
     cls = npc["cls"]
     lv = int(npc.get("lv", 1))
+    ai_dir = npc.get("aiDir") or {}
     if tier == "whale":
         mode = "herd_kite"
         kite_dist, dodge_prio, pick_noise, pot_pct, pots = 185, 2, 0, 55, 60
@@ -2571,6 +2858,13 @@ def build_headless_match_cfg(
         use_haste, use_second = (lv >= 8), False
         focus_tags = []
 
+    if ai_dir.get("mode") in ("herd_kite", "orbit_kite", "chase"):
+        mode = str(ai_dir["mode"])
+    if isinstance(ai_dir.get("kiteDist"), (int, float)):
+        kite_dist = max(80, min(260, int(ai_dir["kiteDist"])))
+
+    tal = npc.get("tal") or {"n": {}, "fk": []}
+    dolls = npc.get("dolls") or {"own": [], "tok": 0}
     stages = seg.get("stages") or []
     s_map = stages[0]["mapId"] if stages else 0
     e_map = stages[-1]["mapId"] if stages else 0
@@ -2582,6 +2876,11 @@ def build_headless_match_cfg(
         "stats": npc.get("stats") or {},
         "eq": npc.get("eq") or {},
         "mcards": npc.get("mcards") or {},
+        "tal": {"n": tal.get("n") or {}, "fk": tal.get("fk") or []},
+        "ownDolls": dolls.get("own") or [],
+        "dollTok": int(dolls.get("tok", 0)),
+        "doll": doll_id,
+        "reviveScrolls": 1 if carry_revive else 0,
         "label": seg["label"],
         "sMapId": s_map,
         "eMapId": e_map,
@@ -2655,6 +2954,9 @@ def simulate_tick(
         if not isinstance(npc.get("card"), dict) or npc["card"].get("tier") not in CARD_TIERS:
             npc["card"] = init_npc_card(tier, npc["lv"], rng)
         ensure_npc_mcards(npc, db, rng)
+        ensure_npc_tal(npc, rng)
+        allocate_npc_talents(npc, rng)
+        ensure_npc_dolls(npc)
         mc_exp_mul = 1.0 + npc_mcard_bonuses(npc, db).get("exppct", 0.0) / 100.0
         clog: list[dict[str, Any]] = npc.setdefault("combatLog", [])
         prof = npc_combat_profile(npc, db)
@@ -2666,7 +2968,9 @@ def simulate_tick(
             run_luck = rng.uniform(0.76, 1.32)
 
             if combat_engine is not None:
-                mcfg = build_headless_match_cfg(npc, seg, diff, rng)
+                carry_rev = npc_prepare_revive_scroll(npc, db, rng)
+                doll_id = choose_npc_doll(npc, db, diff)
+                mcfg = build_headless_match_cfg(npc, seg, diff, rng, doll_id=doll_id, carry_revive=carry_rev)
                 hres = combat_engine.run_match(mcfg)
                 if not hres.get("ok"):
                     print(f"[WARN] headless 戰局失敗({npc['name']} / {seg['label']}): {hres.get('error')}", file=sys.stderr)
@@ -2688,6 +2992,38 @@ def simulate_tick(
                     new_events.append(f"實戰升上 Lv.{new_lv}！")
                 if prev_lv < retire_lv <= new_lv:
                     ticker.append(f"🎉【滿級賀電】{CLS_ZH[cls]}「{npc['name']}」在{seg['label']}達成 Lv.{retire_lv}！")
+
+                # 同步天賦首領首殺與升級天賦點數
+                tal_obj = ensure_npc_tal(npc, rng)
+                for _mid in hres.get("talFk") or []:
+                    _mi = int(_mid)
+                    if _mi not in tal_obj["fk"]:
+                        tal_obj["fk"].append(_mi)
+                allocate_npc_talents(npc, rng)
+
+                # 同步魔法娃娃掉落與召喚符消耗/取得
+                doll_obj = ensure_npc_dolls(npc)
+                if hres.get("dollUsed"):
+                    doll_obj["tok"] = max(0, doll_obj["tok"] - 1)
+                tok_gain = max(0, int(hres.get("dollTokGained", 0)))
+                if tok_gain > 0:
+                    doll_obj["tok"] += tok_gain
+                for _did in hres.get("newDolls") or []:
+                    _ds = str(_did)
+                    if _ds not in doll_obj["own"]:
+                        doll_obj["own"].append(_ds)
+                        _dnm = (db.dolls.get(_ds) or {}).get("name") or f"魔法娃娃#{_ds}"
+                        new_events.append(f"打王掉落【{_dnm}】！")
+                        ticker.append(f"🧸【實戰娃娃】「{npc['name']}」擊敗首領獲得【{_dnm}】！")
+
+                # 消耗已觸發的復活卷軸 (40089)
+                rev_used = int(hres.get("reviveUsed", 0))
+                if rev_used > 0:
+                    rev_k = "40089:0:"
+                    if npc.get("bag", {}).get(rev_k, 0) > 0:
+                        npc["bag"][rev_k] -= 1
+                        if npc["bag"][rev_k] <= 0:
+                            del npc["bag"][rev_k]
 
                 pot_p = db.shop_anchor.get(40010, 120)
                 haste_p = db.shop_anchor.get(40013, 1000) if mcfg["useHaste"] else 0
@@ -2735,6 +3071,8 @@ def simulate_tick(
                     "dodge": int(hres.get("dodge", 0)),
                     "topSk": hres.get("topSk") or [],
                     "hurtBy": hres.get("hurtBy") or [],
+                    "doll": (db.dolls.get(doll_id) or {}).get("name", "") if hres.get("dollUsed") else "",
+                    "rev": bool(rev_used),
                     "win": not wiped,
                     "stop": stop_reason,
                     "k": run_kills_acc,
@@ -4036,34 +4374,124 @@ def update_market_prices(npcs: list[dict[str, Any]], db: GameDatabase, market: d
             prev_e, prev_mk = ench, mk
 
 
-def optionally_ai_enrich(world: dict[str, Any]) -> None:
-    """選配 AI API 擴充點：只在環境變數設有 GEMINI_API_KEY 且有下 --ai 時呼叫一次 Batch 潤飾"""
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY")
+GEMINI_FREE_MODEL = "gemini-3.8-flash"
+
+
+def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Random) -> None:
+    """每小時 1 次 70-NPC 戰後批次總監：僅綁定 Free tier gemini-3.8-flash，失敗立即無痛退回 0-Token 預設規則。"""
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not api_key:
+        print("[AI 總監] 未設定 GEMINI_API_KEY，使用 0-Token 預設規則。")
         return
-    # 若為 Gemini Key，單次 Batch 請 AI 潤飾 3 則世界新聞（失敗立即退回原範本）
+
+    npcs: list[dict[str, Any]] = state.get("npcs") or []
+    if not npcs:
+        return
+
+    lines: list[str] = []
+    npc_by_id: dict[str, dict[str, Any]] = {}
+    for npc in npcs:
+        nid = str(npc["id"])
+        npc_by_id[nid] = npc
+        t_sum = tal_summary(npc)
+        br_str = "/".join(f"{k}{v}" for k, v in t_sum["br"].items() if v > 0) or "無"
+        dolls = ensure_npc_dolls(npc)
+        rev_cnt = int((npc.get("bag") or {}).get("40089:0:", 0))
+        clog = npc.get("combatLog") or []
+        last_c = clog[-1] if clog else None
+        if last_c:
+            hb_arr = last_c.get("hurtBy") or []
+            hb_txt = ""
+            if hb_arr and isinstance(hb_arr[0], dict):
+                hb_txt = f" 傷:{hb_arr[0].get('name', '')}({hb_arr[0].get('pct', 0)}%)"
+            res_txt = f"{last_c.get('seg', '')}[{last_c.get('diff', '')}] {'勝' if last_c.get('win') else '敗:' + str(last_c.get('stop', ''))} dps={last_c.get('dps', 0)}{hb_txt}"
+        else:
+            res_txt = "尚未出戰"
+        lines.append(
+            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}"
+            f"|天賦{t_sum['used']}/{t_sum['total']}({br_str})路線{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
+            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|{res_txt}"
+        )
+
+    prompt = (
+        "你是《天堂倖存者》70位NPC冒險者的幕後總監。請檢視本小時實戰戰報，輸出純JSON決定接下來需要調整動向的NPC（沒問題的不必列）：\n"
+        "欄位規格：{\n"
+        '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
+        '  "orders": [\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "note": "12字內原因"}\n'
+        "  ]\n"
+        "}\n"
+        "規則：talRoute只用S(生存/s5復活)/A(輸出)/G(成長/g2拾荒)/T(素質)/C(職業)；常死或遠程傷高可偏S/herd_kite/降難度(-1)；召喚符少時設push/save，多時always；orders最多18人。\n"
+        f"第{state.get('tick', 0)}小時70人戰報：\n" + "\n".join(lines)
+    )
+
     try:
-        if os.environ.get("GEMINI_API_KEY"):
-            sample_npcs = [f"{n['name']}({CLS_ZH[n['cls']]} Lv{n['lv']}): {n['talk']}" for n in world["npcs"][:5]]
-            prompt = (
-                "你是經典《天堂》台服奇岩村的酒館記者，請根據以下幾位冒險者今天的近況，"
-                "用簡短有趣、貼近老玩家語氣的一句話寫 2 條奇岩廣場即時八卦快報，以 JSON 字串陣列回傳：\n"
-                + "\n".join(sample_npcs)
-            )
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-            body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                txt = data["candidates"][0]["content"]["parts"][0]["text"]
-                m = re.search(r"\[.*\]", txt, re.S)
-                if m:
-                    lines = json.loads(m.group(0))
-                    if isinstance(lines, list):
-                        for line in lines[:2]:
-                            world["ticker"].insert(0, f"🗞️【奇岩日報】{line}")
-    except Exception:
-        pass
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_FREE_MODEL}:generateContent?key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.4,
+                "maxOutputTokens": 2048,
+                "responseMimeType": "application/json",
+            },
+        }
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+
+        um = data.get("usageMetadata") or {}
+        txt = data["candidates"][0]["content"]["parts"][0]["text"]
+        m = re.search(r"\{.*\}", txt, re.S)
+        parsed = json.loads(m.group(0) if m else txt)
+        if not isinstance(parsed, dict):
+            return
+
+        applied = 0
+        for od in (parsed.get("orders") or [])[:24]:
+            if not isinstance(od, dict):
+                continue
+            npc = npc_by_id.get(str(od.get("id", "")))
+            if not npc:
+                continue
+            ai_dir = npc.setdefault("aiDir", {})
+            tr = od.get("talRoute")
+            if isinstance(tr, list):
+                valid_br = [b for b in dict.fromkeys(str(x).upper() for x in tr) if b in ("S", "A", "G", "T", "C")]
+                if valid_br:
+                    tal = ensure_npc_tal(npc, rng)
+                    for b in ("C", "S", "A", "G", "T"):
+                        if b not in valid_br:
+                            valid_br.append(b)
+                    tal["route"] = valid_br
+                    allocate_npc_talents(npc, rng)
+            ud = str(od.get("useDoll", "")).lower()
+            if ud in ("always", "push", "save"):
+                ai_dir["useDoll"] = ud
+            if od.get("diffBias") in (-1, 0, 1):
+                ai_dir["diffBias"] = int(od["diffBias"])
+            if od.get("mode") in ("herd_kite", "orbit_kite", "chase"):
+                ai_dir["mode"] = str(od["mode"])
+            if isinstance(od.get("kiteDist"), (int, float)):
+                ai_dir["kiteDist"] = max(100, min(250, int(od["kiteDist"])))
+            if od.get("note"):
+                ai_dir["note"] = str(od["note"])[:24]
+            applied += 1
+
+        news = parsed.get("news")
+        if isinstance(news, list):
+            ticker = state.setdefault("ticker", [])
+            for line in reversed([str(x).strip() for x in news[:2] if str(x).strip()]):
+                ticker.append(f"🗞️【奇岩日報】{line}")
+            if len(ticker) > 40:
+                state["ticker"] = ticker[-40:]
+
+        print(
+            f"[AI 總監] {GEMINI_FREE_MODEL} (Free Tier) 批次決策完成：調整 {applied} 位冒險者"
+            f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
+        )
+    except Exception as e:
+        print(f"[AI 總監] {GEMINI_FREE_MODEL} 呼叫略過，退回 0-Token 預設規則 ({e})")
 
 
 def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = False) -> dict[str, Any]:
@@ -4145,6 +4573,21 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
             npc_pub_row["msock"] = msock_pub
         if mc_sum.get("t", 0) > 0:
             npc_pub_row["mcSum"] = mc_sum
+        t_sum = tal_summary(npc)
+        if t_sum["total"] > 0 or t_sum["used"] > 0:
+            tal_pub: dict[str, Any] = {"u": t_sum["used"], "t": t_sum["total"], "br": t_sum["br"]}
+            ai_note = str((npc.get("aiDir") or {}).get("note") or "").strip()
+            if ai_note:
+                tal_pub["note"] = ai_note
+            npc_pub_row["tal"] = tal_pub
+        d_obj = ensure_npc_dolls(npc)
+        if d_obj["own"] or d_obj["tok"] > 0:
+            sel_id = d_obj.get("sel") or (d_obj["own"][0] if d_obj["own"] else "")
+            sel_nm = (db.dolls.get(sel_id) or {}).get("name", "") if sel_id else ""
+            npc_pub_row["doll"] = {"c": len(d_obj["own"]), "tok": d_obj["tok"], "nm": sel_nm}
+        rev_c = int((npc.get("bag") or {}).get("40089:0:", 0))
+        if rev_c > 0:
+            npc_pub_row["rev"] = rev_c
         if npc.get("whaleRetire"):
             npc_pub_row["whaleRetire"] = True
         npcs_pub.append(npc_pub_row)
@@ -4177,8 +4620,6 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "npcs": npcs_pub,
         "ticker": list(reversed(state.get("ticker", [])[-10:])),
     }
-    if use_ai:
-        optionally_ai_enrich(world)
     return world
 
 
@@ -4261,6 +4702,9 @@ def main() -> None:
         state = json.loads(state_file.read_text(encoding="utf-8"))
         for _npc in state.get("npcs", []):
             ensure_npc_mcards(_npc, db, rng)
+            ensure_npc_tal(_npc, rng)
+            allocate_npc_talents(_npc, rng)
+            ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
 
@@ -4294,6 +4738,8 @@ def main() -> None:
                 simulate_tick(state, db, rng, args, allow_live_event=is_today_window)
         if run_ticks == 0 and (not args.offline) and state.get("dailyEvent"):
             refresh_daily_event_signals(state)
+        if args.ai and run_ticks > 0:
+            run_gemini_director(state, db, rng)
 
     state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 

@@ -98,12 +98,14 @@ jobs:
 
       - name: Run 70-NPC real headless combat simulation (Approach A)
         if: steps.guard.outputs.skip != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           RESET_FLAG=""
           if [ "${{ inputs.reset }}" = "true" ]; then
             RESET_FLAG="--reset --warmup-ticks 0"
           fi
-          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
+          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
 
       - name: Commit and push updated world_state.json
         if: steps.guard.outputs.skip != 'true'

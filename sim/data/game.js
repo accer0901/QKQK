@@ -17677,9 +17677,6 @@ function hv(m,dt,d){
 
       if (typeof upg === 'object' && upg) {
         for (const k in upg) upg[k] = 0;
-        if (c.upg && typeof c.upg === 'object') {
-          for (const k in c.upg) if (k in upg) upg[k] = c.upg[k] | 0;
-        }
       }
 
       if (window.ensureMap) {
@@ -17691,7 +17688,18 @@ function hv(m,dt,d){
         }
       }
 
+      try {
+        localStorage.removeItem(ckey('l1s_up'));
+        localStorage.removeItem(ckey('l1s_tal'));
+        localStorage.removeItem(ckey('l1s_dolls'));
+        localStorage.removeItem(ckey('l1s_doll'));
+        localStorage.removeItem(ckey('l1s_dtok'));
+      } catch (_) {}
+
       resetGame(false);
+      PARTY.length = 0;
+      if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
+      P.baseSpeed = 125; P.speed = 125; P.magnet = 60;
       inv = []; uidN = 1;
       const _simSock = {};
       for (const [sl, obj] of Object.entries(c.eq || {})) {
@@ -17711,14 +17719,35 @@ function hv(m,dt,d){
       const initHaste = c.useHaste ? 1 : 0;
       const secId = (c.cls === 'elf') ? 40068 : (['mage', 'ill'].includes(c.cls) ? 40016 : 40014);
       const initSec = c.useSecond ? 1 : 0;
+      const initRevive = c.reviveScrolls ? 1 : 0;
       if (initPots > 0 && ITEMS[40010]) addItem(40010, initPots);
       if (initHaste > 0 && ITEMS[40013]) addItem(40013, initHaste);
       if (initSec > 0 && ITEMS[secId]) addItem(secId, initSec);
+      if (initRevive > 0 && ITEMS[40089]) addItem(40089, initRevive);
 
       PL.setLv(c.lv || 1);
       PL.S().exp = Math.max(0, Number(c.exp || 0));
-      P.baseHp = 100 + PL.hpMp().hp + 15 * (upg.hp || 0);
-      P.baseMp = 40 + PL.hpMp().mp + 8 * (upg.mp || 0);
+      P.baseHp = 100 + PL.hpMp().hp;
+      P.baseMp = 40 + PL.hpMp().mp;
+      TALST = talCalcObj(c.tal && typeof c.tal === 'object' ? c.tal : { n: {}, fk: [] }, c.lv || 1);
+      try { localStorage.setItem(ckey('l1s_tal'), JSON.stringify({ n: TALST.n, fk: TALST.fk, bx: TALST.bx || 0 })); } catch (_) {}
+      TM = talMods();
+
+      ownDolls = Array.isArray(c.ownDolls) ? c.ownDolls.map(String).filter(id => typeof DOLLBY !== 'undefined' && DOLLBY[id]) : [];
+      dollTok = Math.max(0, c.dollTok | 0);
+      const _startOwnDollsLen = ownDolls.length;
+      let _usedDollId = '';
+      if (c.doll && typeof DOLLBY !== 'undefined' && DOLLBY[String(c.doll)] && dollTok > 0) {
+        _usedDollId = String(c.doll);
+        dollTok = Math.max(0, dollTok - 1);
+        P.doll = DOLLBY[_usedDollId];
+        P.dollE = { x: P.x - 32, y: P.y + 6, dir: P.dir, moving: false };
+      } else {
+        P.doll = null;
+        P.dollE = null;
+      }
+      const _afterSpendDollTok = dollTok;
+
       if (c.mcards && typeof c.mcards === 'object') mcardApply(c.mcards.own || {}, _simSock);
       if (typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
       recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
@@ -17742,6 +17771,7 @@ function hv(m,dt,d){
       AP.buf = { haste: initHaste, second: initSec };
       AP.t = 0; AP.bt = 0; AP.warnT = -99;
 
+      SCR_REV = 0;
       RUNDIFF = Math.max(0, Math.min(3, c.diff != null ? (c.diff | 0) : 1));
       if (/^(hl|or|ad|tw)$/.test(routeKey) && RUNDIFF < 1) RUNDIFF = 1;
       NEXTSEG = { s: seg.s, e: seg.e };
@@ -17777,8 +17807,11 @@ function hv(m,dt,d){
       const goldGained = gold();
       const potsLeft = countItem(40010);
       const potsUsed = Math.max(0, initPots - potsLeft);
+      const reviveUsed = SCR_REV ? 1 : 0;
+      const revLeftInBag = Math.max(0, initRevive - reviveUsed);
       const skipCons = { 40010: potsLeft, 40013: countItem(40013) };
       if (initSec > 0) skipCons[secId] = countItem(secId);
+      if (revLeftInBag > 0) skipCons[40089] = Math.min(countItem(40089), revLeftInBag);
 
       const drops = [];
       for (const it of inv) {
@@ -17797,8 +17830,15 @@ function hv(m,dt,d){
       const finalExp = Math.round(PL.S().exp || 0);
       const rxpGained = Math.round(BSTAT.rxp || 0);
       const pxpGained = Math.round(BSTAT.pxp || 0);
+      const talFk = Array.isArray(TALST && TALST.fk) ? TALST.fk.slice() : [];
+      const newDolls = ownDolls.slice(_startOwnDollsLen);
+      const dollTokGained = Math.max(0, dollTok - _afterSpendDollTok);
+      const talReviveUsed = (P && P._tlRev) ? 1 : 0;
 
       over = true; running = false; AI_TAC.on = false; AI_TAC._pickNoise = 0;
+      PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
+      TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
+      try { localStorage.removeItem(ckey('l1s_tal')); } catch (_) {}
       mons = []; hidMons = []; gems = []; gitems = [];
       return {
         ok: true,
@@ -17817,6 +17857,12 @@ function hv(m,dt,d){
         bk: BSTAT.bk | 0,
         goldGained,
         potsUsed,
+        reviveUsed,
+        talReviveUsed,
+        dollUsed: _usedDollId,
+        newDolls,
+        dollTokGained,
+        talFk,
         dmg: stat ? stat.dmg : 0,
         dps: stat ? stat.dps : 0,
         hpIn: stat ? stat.hpIn : 0,
