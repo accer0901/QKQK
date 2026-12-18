@@ -2053,13 +2053,16 @@
         const doll = n.doll || null;
         const dollHtml = doll ? ('<span>魔法娃娃：<strong>' + esc(doll.nm || (doll.c + ' 隻')) + '</strong> <span class="badge">符 ×' + fmtNum(doll.tok || 0) + '</span></span>') : '';
         const revHtml = (n.rev > 0) ? ('<span>復活卷軸：<span class="badge">×' + fmtNum(n.rev) + '</span></span>') : '';
+        const upgObj = n.upg || null;
+        const upgParts = upgObj ? [['hp', '體'], ['mp', '精'], ['atk', '近'], ['spd', '遠'], ['int', '魔'], ['mag', '幸'], ['mv', '速']].filter(([k]) => (upgObj[k] || 0) > 0).map(([k, lbl]) => lbl + upgObj[k]) : [];
+        const upgHtml = upgParts.length ? ('<span>基礎能力：<span class="badge">' + esc(upgParts.join(' ')) + '</span></span>') : '';
         dlgBody.innerHTML =
           '<div class="dlg-meta">' +
           '<span>狀態：<strong>' + (n.state === 'village' ? '奇岩村擺攤' : '練功打寶中') + '</strong></span>' +
           '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
-          talHtml + dollHtml + revHtml +
+          talHtml + dollHtml + revHtml + upgHtml +
           '<div class="dlg-stats"><span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
           (n.shout || n.talk ? '<p style="margin:4px 0 10px;padding:7px 11px;border-radius:8px;background:var(--surface-2);font-size:0.88rem">💬「' + esc(n.shout || n.talk) + '」</p>' : '') +

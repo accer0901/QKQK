@@ -17698,8 +17698,13 @@ function hv(m,dt,d){
 
       resetGame(false);
       PARTY.length = 0;
-      if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
-      P.baseSpeed = 125; P.speed = 125; P.magnet = 60;
+      if (typeof upg === 'object' && upg) {
+        for (const k in upg) upg[k] = 0;
+        if (c.upg && typeof c.upg === 'object') {
+          for (const k in c.upg) if (k in upg) upg[k] = Math.max(0, Math.min(UPMAX, c.upg[k] | 0));
+        }
+      }
+      P.baseSpeed = 125 + 3 * (upg.mv || 0); P.speed = P.baseSpeed; P.magnet = 60 + 8 * (upg.mag || 0);
       inv = []; uidN = 1;
       const _simSock = {};
       for (const [sl, obj] of Object.entries(c.eq || {})) {
@@ -17727,8 +17732,8 @@ function hv(m,dt,d){
 
       PL.setLv(c.lv || 1);
       PL.S().exp = Math.max(0, Number(c.exp || 0));
-      P.baseHp = 100 + PL.hpMp().hp;
-      P.baseMp = 40 + PL.hpMp().mp;
+      P.baseHp = 100 + PL.hpMp().hp + 15 * (upg.hp || 0);
+      P.baseMp = 40 + PL.hpMp().mp + 8 * (upg.mp || 0);
       TALST = talCalcObj(c.tal && typeof c.tal === 'object' ? c.tal : { n: {}, fk: [] }, c.lv || 1);
       try { localStorage.setItem(ckey('l1s_tal'), JSON.stringify({ n: TALST.n, fk: TALST.fk, bx: TALST.bx || 0 })); } catch (_) {}
       TM = talMods();
@@ -17837,6 +17842,7 @@ function hv(m,dt,d){
 
       over = true; running = false; AI_TAC.on = false; AI_TAC._pickNoise = 0;
       PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
+      if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
       try { localStorage.removeItem(ckey('l1s_tal')); } catch (_) {}
       mons = []; hidMons = []; gems = []; gitems = [];

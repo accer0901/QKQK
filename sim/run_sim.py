@@ -1833,6 +1833,7 @@ def create_new_npc(
             "fk": [],
             "route": ["G", "S", "C", "A", "T"] if tier == "scalper" else (["C", "A", "S", "G", "T"] if tier == "whale" else ["C", "S", "A", "G", "T"]),
         },
+        "upg": {k: 0 for k in ("hp", "mp", "atk", "spd", "int", "mag", "mv")},
         "dolls": {"own": [], "tok": 0, "sel": ""},
         "combatLog": [],
         "lastEvent": f"剛加入奇岩冒險的小{CLS_ZH[cls]}",
@@ -2818,6 +2819,187 @@ def npc_prepare_revive_scroll(npc: dict[str, Any], db: GameDatabase, rng: random
     return True
 
 
+# ---- 5. 基礎能力（upg：模擬器與 LLM 權限開放，每級價格調高至 300 萬金幣） ----
+UPG_KEYS = ("hp", "mp", "atk", "spd", "int", "mag", "mv")
+UPG_ZH = {"hp": "體力", "mp": "精神", "atk": "近戰傷害", "spd": "遠距離傷害", "int": "魔法傷害", "mag": "幸運", "mv": "移動速度"}
+UPG_MAX = 20
+NPC_UPG_COST = 3_000_000
+
+
+def ensure_npc_upg(npc: dict[str, Any]) -> dict[str, int]:
+    raw = npc.get("upg") if isinstance(npc.get("upg"), dict) else {}
+    clean = {k: max(0, min(UPG_MAX, int(raw.get(k, 0) or 0))) for k in UPG_KEYS}
+    npc["upg"] = clean
+    return clean
+
+
+def npc_upgrade_base_abilities(
+    npc: dict[str, Any],
+    rng: random.Random,
+    ticker: list[str],
+    new_events: list[str],
+    upg_mood: float = 1.0,
+) -> None:
+    ai_dir = npc.get("aiDir") or {}
+    if ai_dir.get("upgAllow") is False or upg_mood <= 0.05:
+        return
+    upg = ensure_npc_upg(npc)
+    tier = npc.get("tier", "regular")
+    cls = npc.get("cls", "knight")
+    reserve = {"whale": 4_500_000, "regular": 9_000_000, "scalper": 18_000_000, "casual": 15_000_000}.get(tier, 9_000_000)
+    if npc["gold"] < reserve + NPC_UPG_COST:
+        return
+
+    base_prob = {"whale": 0.65, "regular": 0.42, "scalper": 0.25, "casual": 0.18}.get(tier, 0.30)
+    if rng.random() >= min(0.95, base_prob * max(0.2, min(1.5, upg_mood))):
+        return
+
+    if cls == "elf":
+        prio = ["spd", "hp", "mv", "mag", "mp", "atk", "int"]
+    elif cls in ("mage", "ill"):
+        prio = ["int", "mp", "hp", "mv", "mag", "spd", "atk"]
+    else:
+        prio = ["atk", "hp", "mv", "mp", "mag", "spd", "int"]
+
+    focus = str(ai_dir.get("upgFocus") or "")
+    if focus in UPG_KEYS:
+        prio = [focus] + [k for k in prio if k != focus]
+
+    buys = 2 if (tier == "whale" and npc["gold"] >= 80_000_000) else 1
+    for _ in range(buys):
+        if npc["gold"] < reserve + NPC_UPG_COST:
+            break
+        cands = [k for k in prio if upg[k] < UPG_MAX]
+        if not cands:
+            break
+        # 優先級越前權重越高，但不會完全死板只點單一項目
+        weights = [max(0.2, 3.0 - idx * 0.45) for idx in range(len(cands))]
+        pick = rng.choices(cands, weights=weights, k=1)[0]
+        npc["gold"] -= NPC_UPG_COST
+        upg[pick] += 1
+        lv_now = upg[pick]
+        new_events.append(f"花 300 萬強化基礎能力【{UPG_ZH[pick]} Lv.{lv_now}】")
+        if lv_now in (5, 10, 15, 20):
+            ticker.append(f"💪【基礎鍛鍊】「{npc['name']}」斥資 300 萬將基礎【{UPG_ZH[pick]}】練至 Lv.{lv_now}！")
+
+
+# ---- 6. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場（完全比照 game.js 規則） ----
+DICE_BETS_NPC = (10_000, 100_000, 1_000_000, 10_000_000)
+DOG_FIELD = (
+    ("疾風", 1.10, "乾燥", "潮濕"),
+    ("雷霆", 1.06, "炎熱", "雪地"),
+    ("白牙", 1.02, "雪地", "炎熱"),
+    ("銀月", 1.07, "潮濕", "乾燥"),
+    ("赤焰", 0.98, "炎熱", "潮濕"),
+    ("鐵蹄", 1.04, "乾燥", "雪地"),
+    ("黑影", 0.99, "雪地", "乾燥"),
+    ("小不點", 0.92, "潮濕", "炎熱"),
+    ("老黃", 0.95, "乾燥", None),
+    ("幸運星", 0.90, None, None),
+)
+DOG_WEATHER = (
+    ("晴天", "乾燥", 1.0, 3.0),
+    ("陰天", None, 0.0, 2.0),
+    ("小雨", "潮濕", 1.0, 2.0),
+    ("大雨", "潮濕", 1.6, 1.0),
+    ("下雪", "雪地", 1.2, 1.5),
+    ("酷熱", "炎熱", 1.2, 1.5),
+)
+
+
+def npc_gamble_dice_and_dog(
+    npc: dict[str, Any],
+    rng: random.Random,
+    ticker: list[str],
+    new_events: list[str],
+    gamble_mood: float = 1.0,
+) -> None:
+    ai_dir = npc.get("aiDir") or {}
+    pref = str(ai_dir.get("gamble", "")).lower()
+    if pref == "skip" or npc["gold"] < 250_000:
+        return
+    tier = npc.get("tier", "regular")
+    base_ch = {"casual": 0.14, "regular": 0.10, "whale": 0.12, "scalper": 0.07}.get(tier, 0.10)
+    if pref == "high":
+        base_ch = 0.45
+    elif pref == "play":
+        base_ch = 0.25
+    if rng.random() >= min(0.75, base_ch * max(0.25, min(2.2, gamble_mood))):
+        return
+
+    # 依身家挑合理賭注，絕不賭光水錢
+    max_bet = int(npc["gold"] * (0.12 if pref == "high" else 0.05))
+    cands = [b for b in DICE_BETS_NPC if b <= max_bet]
+    if not cands:
+        return
+    bet = cands[-1] if (pref == "high" and rng.random() < 0.65) else rng.choice(cands)
+    if npc["gold"] < bet + 100_000:
+        return
+
+    npc["gold"] -= bet
+    if rng.random() < 0.52:
+        # 骰子莊家（game.js：3顆骰子；大/小賠1倍、豹子通吃；單點出現幾顆賠幾倍）
+        dice = [rng.randint(1, 6) for _ in range(3)]
+        d_sum = sum(dice)
+        triple = dice[0] == dice[1] == dice[2]
+        if rng.random() < 0.80:
+            pick = rng.choice(["big", "small"])
+            win_back = (bet * 2) if (not triple and ((pick == "big") == (d_sum >= 11))) else 0
+            label = "大" if pick == "big" else "小"
+        else:
+            pick_n = rng.randint(1, 6)
+            cnt_n = sum(1 for x in dice if x == pick_n)
+            win_back = bet * (1 + cnt_n) if cnt_n > 0 else 0
+            label = f"單點{pick_n}"
+        npc["gold"] = min(TIER_GOLD_CAP[tier], npc["gold"] + win_back)
+        net = win_back - bet
+        npc["gambleNet"] = int(npc.get("gambleNet", 0)) + net
+        if abs(net) >= 2_000_000:
+            if net > 0:
+                ticker.append(f"🎲【奇岩賭坊】「{npc['name']}」擲骰押{label}（{dice[0]}+{dice[1]}+{dice[2]}）淨賺 {net:,} 金幣！")
+            else:
+                ticker.append(f"🎲【賭場風雲】「{npc['name']}」骰子押{label}失手，慘輸 {-net:,} 金幣！")
+        elif net > 0:
+            new_events.append(f"去骰子莊家押{label}贏了 {net:,} 金幣！")
+    else:
+        # 賽西賽狗場（game.js：10選5＋天氣＋狀態＋臨場狀況＋90% RTP 賠率）
+        runners = rng.sample(DOG_FIELD, 5)
+        w_names = [w for w in DOG_WEATHER]
+        wea = rng.choices(w_names, weights=[w[3] for w in w_names], k=1)[0]
+        forms = [rng.choices([1, 0, -1], weights=[0.30, 0.45, 0.25], k=1)[0] for _ in range(5)]
+        # 依基本實力估算賠率（與 game.js 同一尺度）
+        sum_b = sum(d[1] for d in runners)
+        odds = [min(20.0, max(1.3, round(0.9 / max(0.05, (d[1] / sum_b) ** 2.2 * 2.5) * 10) / 10)) for d in runners]
+        # 聰明賭客讀天氣＋狀態
+        if tier in ("whale", "regular") and rng.random() < 0.70:
+            scores = [
+                d[1] * (1.0 + (0.05 * wea[2] if wea[1] and d[2] == wea[1] else (-0.05 * wea[2] if wea[1] and d[3] == wea[1] else 0.0)) + forms[i] * 0.02)
+                for i, d in enumerate(runners)
+            ]
+            pick_idx = max(range(5), key=lambda i: scores[i] + rng.uniform(-0.04, 0.04))
+        else:
+            pick_idx = rng.randrange(5)
+
+        effs = []
+        for i, d in enumerate(runners):
+            wf = (0.05 * wea[2] if wea[1] and d[2] == wea[1] else (-0.05 * wea[2] if wea[1] and d[3] == wea[1] else 0.0))
+            ev_mul = (0.93 if rng.random() < 0.12 else 1.0) * (0.92 if rng.random() < 0.10 else 1.0) * (1.07 if rng.random() < 0.12 else 1.0)
+            effs.append(d[1] * (1.0 + wf + forms[i] * 0.02) * math.exp(0.22 * rng.gauss(0.0, 1.0)) * ev_mul)
+        win_idx = max(range(5), key=lambda i: effs[i])
+        win_back = int(bet * odds[pick_idx]) if win_idx == pick_idx else 0
+        npc["gold"] = min(TIER_GOLD_CAP[tier], npc["gold"] + win_back)
+        net = win_back - bet
+        npc["gambleNet"] = int(npc.get("gambleNet", 0)) + net
+        dog_nm = runners[pick_idx][0]
+        if abs(net) >= 2_000_000:
+            if net > 0:
+                ticker.append(f"🐕【賽西賽狗場】「{npc['name']}」看準{wea[0]}相中【{dog_nm}】({odds[pick_idx]:.1f}倍) 爆贏 {net:,} 金幣！")
+            else:
+                ticker.append(f"🐕【賽狗翻車】「{npc['name']}」重注押【{dog_nm}】落馬，賠掉 {-net:,} 金幣！")
+        elif net > 0:
+            new_events.append(f"賽狗押中「{dog_nm}」贏得 {net:,} 金幣！")
+
+
 def survival_prob(eff_power: float, req: float) -> float:
     """硬核真實通關機率曲線：實力相當約 58%，嚴重越級或戰力不足低至 0.5%"""
     ratio = eff_power / max(6.0, req)
@@ -2874,6 +3056,7 @@ def build_headless_match_cfg(
         "lv": lv,
         "exp": int(npc.get("exp", 0)),
         "stats": npc.get("stats") or {},
+        "upg": ensure_npc_upg(npc),
         "eq": npc.get("eq") or {},
         "mcards": npc.get("mcards") or {},
         "tal": {"n": tal.get("n") or {}, "fk": tal.get("fk") or []},
@@ -3462,8 +3645,15 @@ def simulate_tick(
                 maybe_upgrade_npc_card(npc, rng, boost=2.6)
         npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"]))
 
-        # --- 2. 利用 craftdb.js 提煉中間素材或打造製作裝備/餅乾 ---
-        craft_npc_items(npc, db, market, rng, ticker, new_events)
+        # --- 2. 利用 craftdb.js 提煉中間素材或打造製作裝備/餅乾（受 aiMacro.craftBias 權重調節） ---
+        ai_macro = state.get("aiMacro") or {}
+        craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro)
+
+        # --- 2b. 強化基礎能力（模擬器開放，每級 300 萬金幣） ---
+        npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)))
+
+        # --- 2c. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場 ---
+        npc_gamble_dice_and_dog(npc, rng, ticker, new_events, gamble_mood=float(ai_macro.get("gambleMood", 1.0)))
 
         # --- 3. 自動換裝＋強化消耗（裝備／卷軸黑洞）---
         ench_bonus = int((state.get("dailyEvent") or {}).get("enchantBonus", 0))
@@ -3592,11 +3782,16 @@ def craft_npc_items(
     rng: random.Random,
     ticker: list[str],
     new_events: list[str],
+    ai_macro: dict[str, Any] | None = None,
 ) -> None:
-    """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備"""
+    """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重調整）"""
     if not db.recipes:
         return
     bag = npc["bag"]
+    cb = (ai_macro or {}).get("craftBias") or {}
+    mid_mult = max(0.2, min(2.5, float(cb.get("mid", 1.0))))
+    wp_mult = max(0.2, min(2.5, float(cb.get("weapon", 1.0))))
+    arm_mult = max(0.2, min(2.5, float(cb.get("armor", 1.0))))
 
     def bag_cnt(iid: int) -> int:
         return bag.get(f"{iid}:0:", 0)
@@ -3613,10 +3808,10 @@ def craft_npc_items(
     rng.shuffle(intermediate_recipes)
     crafted_mid = 0
     for r in intermediate_recipes:
-        if crafted_mid >= 2:
+        if crafted_mid >= (3 if mid_mult > 1.35 else 2):
             break
         # 只保留一定機率提煉，讓原料與半成品同時會在市面上流動
-        if rng.random() > 0.35:
+        if rng.random() > min(0.85, 0.35 * mid_mult):
             continue
         if npc["gold"] < r["gold"] or any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
             continue
@@ -3631,6 +3826,10 @@ def craft_npc_items(
     equip_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") in ("weapon", "armor")]
     rng.shuffle(equip_recipes)
     for r in equip_recipes:
+        out_it = db.items.get(r["out"], {})
+        cat_m = wp_mult if out_it.get("kind") == "weapon" else arm_mult
+        if rng.random() > min(0.95, 0.72 * cat_m):
+            continue
         gold_need = r["gold"] + r["coin"] * 60000
         if npc["gold"] < gold_need:
             continue
@@ -3639,7 +3838,6 @@ def craft_npc_items(
         for in_id, cnt in r["inputs"]:
             bag_take(in_id, cnt)
         npc["gold"] -= min(npc["gold"], gold_need)
-        out_it = db.items.get(r["out"], {})
         if out_it.get("kind") == "weapon":
             wx_c = wx_roll_py(rng, unid=True) if rng.random() < 0.14 else (wx_roll_py(rng) if rng.random() < 0.18 else None)
             self_bag_add(npc, r["out"], 0, r["yield"], None, wx_c)
@@ -4084,8 +4282,13 @@ def restock_npc_shop(
             continue
 
         mult = rng.uniform(lo_m, hi_m)
+        ai_macro_sell = float(((state.get("aiMacro") or {}).get("sellUrgency", 1.0)))
+        shop_bias_s = str((npc.get("aiDir") or {}).get("shopBias", "")).lower()
+        bias_mul = 0.86 if shop_bias_s == "dump" else (1.12 if shop_bias_s == "hoard" else 1.0)
         if npc["tier"] in ("casual", "regular"):
-            mult *= float((state.get("dailyEvent") or {}).get("sellUrgency", 1.0))
+            mult *= float((state.get("dailyEvent") or {}).get("sellUrgency", 1.0)) * ai_macro_sell * bias_mul
+        else:
+            mult *= (0.5 + 0.5 * ai_macro_sell) * bias_mul
         aff_bonus = wx_price_mult(wx_o) if wx_o else (1.18 if aff_k else 1.0)
         unit_price = max(35, int(round(est * mult * aff_bonus / 5.0) * 5))
         # 若為鎮上 NPC 商店常駐無限販售品，價格不應高過商店原價的 94%
@@ -4127,8 +4330,13 @@ def restock_npc_shop(
                 continue
             est_mc = mcard_expected_price(db, mid, star, state)
             mult = rng.uniform(lo_m, hi_m)
+            ai_macro_sell = float(((state.get("aiMacro") or {}).get("sellUrgency", 1.0)))
+            shop_bias_s = str((npc.get("aiDir") or {}).get("shopBias", "")).lower()
+            bias_mul = 0.86 if shop_bias_s == "dump" else (1.12 if shop_bias_s == "hoard" else 1.0)
             if npc["tier"] in ("casual", "regular"):
-                mult *= float((state.get("dailyEvent") or {}).get("sellUrgency", 1.0))
+                mult *= float((state.get("dailyEvent") or {}).get("sellUrgency", 1.0)) * ai_macro_sell * bias_mul
+            else:
+                mult *= (0.5 + 0.5 * ai_macro_sell) * bias_mul
             unit_p = max(1_000, int(round(est_mc * mult / 5.0) * 5))
             arr[star - 1] = int(arr[star - 1]) - 1
             if sum(arr) <= 0:
@@ -4155,8 +4363,12 @@ def run_npc_market_clearing(
 ) -> None:
     """NPC 之間彼此在各自商店買貨（奸商掃低價貨、肝帝補衝裝捲/升級裝、預設 10% 手續費銷毀防通膨）"""
     ev = (state or {}).get("dailyEvent") or {}
+    ai_macro = (state or {}).get("aiMacro") or {}
     tax_rate = float(ev.get("taxRate", 0.10))
-    scalper_buy_max = float(ev.get("scalperBuyMax", 0.80))
+    base_scalper_max = float(ev.get("scalperBuyMax", 0.80))
+    if isinstance(ai_macro.get("scalperBuyMax"), (int, float)):
+        base_scalper_max = max(0.68, min(0.92, float(ai_macro["scalperBuyMax"])))
+    scalper_buy_max = base_scalper_max
     # 蒐集所有賣單
     all_listings: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for seller in npcs:
@@ -4388,6 +4600,32 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     if not npcs:
         return
 
+    # 彙總全服生態供需統計（交給 gemini-3.8-flash 做全服製作權重、市場調節與賭場熱度判斷）
+    shop_cnt = {"weapon": 0, "armor": 0, "mcard": 0, "scroll": 0, "etc": 0}
+    total_upg_lv = 0
+    for npc in npcs:
+        total_upg_lv += sum(ensure_npc_upg(npc).values())
+        for lst in npc.get("shop") or []:
+            if "mcard" in lst:
+                shop_cnt["mcard"] += 1
+            else:
+                it_s = db.items.get(int(lst.get("item", 0)), {})
+                kd = it_s.get("kind", "etc")
+                if kd in ("weapon", "armor"):
+                    shop_cnt[kd] += 1
+                elif it_s.get("type") == "scroll":
+                    shop_cnt["scroll"] += 1
+                else:
+                    shop_cnt["etc"] += 1
+    avg_gold = sum(int(n.get("gold", 0)) for n in npcs) // max(1, len(npcs))
+    recent_trades = len([t for t in (state.get("tradeLog") or []) if int(t.get("t", 0)) >= int(state.get("tick", 0)) - 1])
+    cur_macro = state.get("aiMacro") or {"craftBias": {"mid": 1.0, "weapon": 1.0, "armor": 1.0}, "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0}
+    macro_summary = (
+        f"全服統計：掛單[武{shop_cnt['weapon']}/防{shop_cnt['armor']}/卡{shop_cnt['mcard']}/捲{shop_cnt['scroll']}/料{shop_cnt['etc']}] "
+        f"| 近場成交={recent_trades}筆 | 人均金幣={avg_gold:,} | 全服基礎能力累計={total_upg_lv}級 "
+        f"| 現行倍率={json.dumps(cur_macro, ensure_ascii=False)}"
+    )
+
     lines: list[str] = []
     npc_by_id: dict[str, dict[str, Any]] = {}
     for npc in npcs:
@@ -4395,6 +4633,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         npc_by_id[nid] = npc
         t_sum = tal_summary(npc)
         br_str = "/".join(f"{k}{v}" for k, v in t_sum["br"].items() if v > 0) or "無"
+        upg_sum = sum(ensure_npc_upg(npc).values())
         dolls = ensure_npc_dolls(npc)
         rev_cnt = int((npc.get("bag") or {}).get("40089:0:", 0))
         clog = npc.get("combatLog") or []
@@ -4408,20 +4647,22 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         else:
             res_txt = "尚未出戰"
         lines.append(
-            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}"
+            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum})"
             f"|天賦{t_sum['used']}/{t_sum['total']}({br_str})路線{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
-            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|{res_txt}"
+            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}|{res_txt}"
         )
 
     prompt = (
-        "你是《天堂倖存者》70位NPC冒險者的幕後總監。請檢視本小時實戰戰報，輸出純JSON決定接下來需要調整動向的NPC（沒問題的不必列）：\n"
+        "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與需要調整的NPC：\n"
         "欄位規格：{\n"
         '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
+        '  "macro": {"craftBias": {"mid": 0.3~2.2, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5},\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：talRoute只用S(生存/s5復活)/A(輸出)/G(成長/g2拾荒)/T(素質)/C(職業)；常死或遠程傷高可偏S/herd_kite/降難度(-1)；召喚符少時設push/save，多時always；orders最多18人。\n"
+        "規則：某類裝在貨架過多時調降craftBias/調降sellUrgency清倉；稀缺時調高craftBias；金幣過多可調高gambleMood(賭狗骰子)/upgMood(300萬升基礎能力)；缺水錢者gamble設skip、shopBias設dump；orders最多18人，僅列有調整者。\n"
+        f"{macro_summary}\n"
         f"第{state.get('tick', 0)}小時70人戰報：\n" + "\n".join(lines)
     )
 
@@ -4446,6 +4687,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         parsed = json.loads(m.group(0) if m else txt)
         if not isinstance(parsed, dict):
             return
+
+        macro_in = parsed.get("macro")
+        if isinstance(macro_in, dict):
+            macro_out = state.setdefault("aiMacro", {"craftBias": {"mid": 1.0, "weapon": 1.0, "armor": 1.0}, "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0})
+            cb_in = macro_in.get("craftBias")
+            if isinstance(cb_in, dict):
+                cb_out = macro_out.setdefault("craftBias", {"mid": 1.0, "weapon": 1.0, "armor": 1.0})
+                for ck in ("mid", "weapon", "armor"):
+                    if isinstance(cb_in.get(ck), (int, float)):
+                        cb_out[ck] = round(max(0.2, min(2.5, float(cb_in[ck]))), 2)
+            if isinstance(macro_in.get("sellUrgency"), (int, float)):
+                macro_out["sellUrgency"] = round(max(0.82, min(1.18, float(macro_in["sellUrgency"]))), 2)
+            if isinstance(macro_in.get("scalperBuyMax"), (int, float)):
+                macro_out["scalperBuyMax"] = round(max(0.68, min(0.92, float(macro_in["scalperBuyMax"]))), 2)
+            if isinstance(macro_in.get("gambleMood"), (int, float)):
+                macro_out["gambleMood"] = round(max(0.3, min(2.0, float(macro_in["gambleMood"]))), 2)
+            if isinstance(macro_in.get("upgMood"), (int, float)):
+                macro_out["upgMood"] = round(max(0.0, min(1.5, float(macro_in["upgMood"]))), 2)
 
         applied = 0
         for od in (parsed.get("orders") or [])[:24]:
@@ -4474,6 +4733,17 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 ai_dir["mode"] = str(od["mode"])
             if isinstance(od.get("kiteDist"), (int, float)):
                 ai_dir["kiteDist"] = max(100, min(250, int(od["kiteDist"])))
+            sb = str(od.get("shopBias", "")).lower()
+            if sb in ("dump", "hoard", "normal"):
+                ai_dir["shopBias"] = sb
+            gb = str(od.get("gamble", "")).lower()
+            if gb in ("skip", "play", "high"):
+                ai_dir["gamble"] = gb
+            uf = str(od.get("upgFocus", "")).lower()
+            if uf in UPG_KEYS:
+                ai_dir["upgFocus"] = uf
+            if isinstance(od.get("upgAllow"), bool):
+                ai_dir["upgAllow"] = od["upgAllow"]
             if od.get("note"):
                 ai_dir["note"] = str(od["note"])[:24]
             applied += 1
@@ -4588,6 +4858,9 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         rev_c = int((npc.get("bag") or {}).get("40089:0:", 0))
         if rev_c > 0:
             npc_pub_row["rev"] = rev_c
+        upg_d = ensure_npc_upg(npc)
+        if sum(upg_d.values()) > 0:
+            npc_pub_row["upg"] = upg_d
         if npc.get("whaleRetire"):
             npc_pub_row["whaleRetire"] = True
         npcs_pub.append(npc_pub_row)
@@ -4616,6 +4889,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
             "totalListings": sum(len(n["shop"]) for n in npcs_pub),
         },
         "dailyEvent": state.get("dailyEvent"),
+        "aiMacro": state.get("aiMacro"),
         "marketRef": price_map,
         "npcs": npcs_pub,
         "ticker": list(reversed(state.get("ticker", [])[-10:])),
@@ -4704,6 +4978,7 @@ def main() -> None:
             ensure_npc_mcards(_npc, db, rng)
             ensure_npc_tal(_npc, rng)
             allocate_npc_talents(_npc, rng)
+            ensure_npc_upg(_npc)
             ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
