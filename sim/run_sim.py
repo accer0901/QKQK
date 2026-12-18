@@ -5017,6 +5017,28 @@ def _liquidate_useless_etc_gold(db: GameDatabase, iid: int, qty: int, market: di
     return max(5, int(base_est * 0.45)) * max(1, qty)
 
 
+def _listing_aff_mult(lst: dict[str, Any]) -> float:
+    """回傳掛單商品的詞綴／神話估值倍率，讓買方比價與流拍估價與賣方定價口徑一致。"""
+    wx = lst.get("wx")
+    if isinstance(wx, dict) and (wx.get("q") or wx.get("a")):
+        return wx_price_mult(wx)
+    return 1.18 if lst.get("aff") else 1.0
+
+
+def _wx_short_tag(wx: Any) -> str | None:
+    if not isinstance(wx, dict):
+        return None
+    if wx.get("q"):
+        return "未鑑定神話"
+    a_list = wx.get("a") or []
+    if not a_list:
+        return None
+    r = int(wx.get("r") or 1)
+    tier_lbl = "神話3階" if r >= 3 else ("神話2階" if r == 2 else "神話1階")
+    has_leech = any(k in ("leech", "drain") for k, _ in a_list)
+    return f"{tier_lbl}·吸血" if has_leech else tier_lbl
+
+
 def restock_npc_shop(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -5045,7 +5067,7 @@ def restock_npc_shop(
             if is_mc:
                 est_l = mcard_expected_price(db, int(lst["mcard"]), int(lst.get("star", 1)), state) * max(1, lst.get("n", 1))
             else:
-                est_l = calc_live_price(db, lst["item"], lst.get("ench", 0), market, state) * max(1, lst.get("n", 1))
+                est_l = int(calc_live_price(db, lst["item"], lst.get("ench", 0), market, state) * _listing_aff_mult(lst)) * max(1, lst.get("n", 1))
             if age < 60:
                 floor_r = 0.75 if npc["tier"] == "scalper" else 0.72
                 floor_p = max(50, int(est_l * floor_r))
@@ -5207,9 +5229,12 @@ def restock_npc_shop(
         if it.get("kind") == "etc" and not it.get("stack", 1):
             sell_n = 1
 
-        # 防止同一 NPC 同品項擺太多格（消耗品與+0裝備最多 1 格；高強化裝最多 2 格，避免重複戒指/白裝佔死 15 格）
-        same_cnt = sum(1 for s in shop if s.get("item") == iid and s.get("ench", 0) == ench)
-        if same_cnt >= (1 if (it.get("kind") == "etc" or ench == 0) else 2):
+        # 防止同一 NPC 同品項擺太多格（消耗品與普通+0裝備最多 1 格；高強化或帶神話詞綴裝最多 2 格）
+        same_cnt = sum(
+            1 for s in shop
+            if s.get("item") == iid and s.get("ench", 0) == ench and bool(s.get("wx")) == bool(wx_o)
+        )
+        if same_cnt >= (1 if (it.get("kind") == "etc" or (ench == 0 and not wx_o)) else 2):
             continue
 
         mult = rng.uniform(lo_m, hi_m)
@@ -5220,7 +5245,7 @@ def restock_npc_shop(
             mult *= float((state.get("dailyEvent") or {}).get("sellUrgency", 1.0)) * ai_macro_sell * bias_mul
         else:
             mult *= (0.5 + 0.5 * ai_macro_sell) * bias_mul
-        aff_bonus = wx_price_mult(wx_o) if wx_o else (1.18 if aff_k else 1.0)
+        aff_bonus = _listing_aff_mult({"wx": wx_o, "aff": aff_k})
         unit_price = max(35, int(round(est * mult * aff_bonus / 5.0) * 5))
         # 若為鎮上 NPC 商店常駐無限販售品，價格不應高過商店原價的 94%
         if iid in db.shop_anchor and it.get("kind") == "etc":
@@ -5337,7 +5362,7 @@ def run_npc_market_clearing(
                 want = False
                 if tier == "scalper" and scalper_arbitrage_ok and ratio <= scalper_buy_max and star >= 2:
                     want = True
-                elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 30_000_000):
+                elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 10_000_000):
                     eff_tol = 1.15 if tier == "scalper" else tol
                     if ratio <= eff_tol:
                         if _npc_mcard_wants_upgrade(buyer, db, mid, star):
@@ -5391,7 +5416,8 @@ def run_npc_market_clearing(
 
             iid = lst["item"]
             ench = lst.get("ench", 0)
-            est = calc_live_price(db, iid, ench, market, state or {}) * max(1, lst.get("n", 1))
+            aff_mult_l = _listing_aff_mult(lst)
+            est = max(1, int(calc_live_price(db, iid, ench, market, state or {}) * aff_mult_l)) * max(1, lst.get("n", 1))
             ratio = cost / max(1, est)
 
             want = False
@@ -5405,19 +5431,26 @@ def run_npc_market_clearing(
                 if ratio <= eff_tol:
                     if it.get("kind") in ("weapon", "armor") and db.can_equip(buyer["cls"], iid):
                         slot = "weapon" if it["kind"] == "weapon" else it.get("slot", "armor")
-                        if slot == "ring":
+                        if slot == "shield" and "weapon" in buyer["eq"] and db.items.get(buyer["eq"]["weapon"]["id"], {}).get("type") in TWO_HAND_WEAPONS:
+                            slot = ""
+                        if not slot:
+                            cur = None
+                            cur_s = 1e9
+                        elif slot == "ring":
                             r1, r2 = buyer["eq"].get("ring1"), buyer["eq"].get("ring2")
-                            s1 = db.item_power_score(buyer["cls"], r1["id"], r1.get("ench", 0)) if r1 else -1.0
-                            s2 = db.item_power_score(buyer["cls"], r2["id"], r2.get("ench", 0)) if r2 else -1.0
+                            s1 = (db.item_power_score(buyer["cls"], r1["id"], r1.get("ench", 0)) + (2.5 if r1.get("aff") else 0.0) + wx_power_bonus(r1.get("wx"))) if r1 else -1.0
+                            s2 = (db.item_power_score(buyer["cls"], r2["id"], r2.get("ench", 0)) + (2.5 if r2.get("aff") else 0.0) + wx_power_bonus(r2.get("wx"))) if r2 else -1.0
                             cur = r1 if s1 <= s2 else r2
                             cur_s = min(s1, s2)
                         else:
                             cur = buyer["eq"].get(slot)
-                            cur_s = db.item_power_score(buyer["cls"], cur["id"], cur.get("ench", 0)) if cur else -1.0
-                        cand_s = db.item_power_score(buyer["cls"], iid, ench)
+                            cur_s = (db.item_power_score(buyer["cls"], cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
+                        lst_wx = lst.get("wx")
+                        wx_b = (3.5 if (isinstance(lst_wx, dict) and lst_wx.get("q")) else wx_power_bonus(lst_wx))
+                        cand_s = db.item_power_score(buyer["cls"], iid, ench) + (2.5 if lst.get("aff") else 0.0) + wx_b
                         if cur is None and iid in (20281, 20288):
                             cand_s = max(cand_s, 3.0)
-                        if cand_s > cur_s + (0.5 if cur is None else 2.0):
+                        if slot and cand_s > cur_s + (0.5 if cur is None else 2.0):
                             want = True
                     elif (tier in ("whale", "regular") and it.get("type") in ("material", "gem", "scroll", "spellbook", "potion")) or (tier == "scalper" and it.get("type") == "scroll"):
                         p_buy = 0.55 if tier == "whale" else (0.40 if tier == "regular" else 0.35)
@@ -5433,6 +5466,7 @@ def run_npc_market_clearing(
                 self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 sold_ids.add(lst["id"])
                 seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
+                wx_tag_t = _wx_short_tag(lst.get("wx"))
                 if state is not None:
                     tick_now = int(state.get("tick", 0))
                     nm_t = db.items.get(iid, {}).get("name", f"#{iid}")
@@ -5450,6 +5484,8 @@ def run_npc_market_clearing(
                         "e": ench,
                         "n": lst.get("n", 1),
                         "aff": aff_obj.get("name") if isinstance(aff_obj, dict) else None,
+                        "wx": wx_tag_t,
+                        "affMul": round(aff_mult_l, 2) if aff_mult_l != 1.0 else None,
                         "p": cost,
                         "tax": tax_paid,
                         "r": round(ratio, 2),
@@ -5458,6 +5494,8 @@ def run_npc_market_clearing(
                 if cost >= 400_000:
                     nm = db.items.get(iid, {}).get("name", f"#{iid}")
                     disp = f"+{ench} {nm}" if ench > 0 else nm
+                    if wx_tag_t:
+                        disp = f"{disp}·{wx_tag_t}"
                     ticker.append(f"💰【市集成交】「{buyer['name']}」向「{seller['name']}」買下【{disp}】({cost:,}金)！")
                 bought_here += 1
                 if bought_here >= max_buys:
@@ -5492,7 +5530,8 @@ def update_market_prices(
             continue
         mk_t = f"{int(tr.get('id', 0))}_{int(tr.get('e', 0))}"
         q_t = max(1, int(tr.get("n", 1)))
-        trade_sum[mk_t] = trade_sum.get(mk_t, 0) + int(tr.get("p", 0))
+        aff_m = max(1.0, float(tr.get("affMul") or (1.18 if tr.get("aff") else 1.0)))
+        trade_sum[mk_t] = trade_sum.get(mk_t, 0) + int(round(int(tr.get("p", 0)) / aff_m))
         trade_qty[mk_t] = trade_qty.get(mk_t, 0) + q_t
     trade_vwap = {mk: trade_sum[mk] / trade_qty[mk] for mk in trade_sum if trade_qty[mk] > 0}
 

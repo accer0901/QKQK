@@ -2157,7 +2157,7 @@
         const tSlice = tLogs.slice((_dlgPg.trade - 1) * DLG_PAGE_SIZE, _dlgPg.trade * DLG_PAGE_SIZE);
         const tradeRows = tSlice.map(tr => {
           const isBuy = tr.bId === n.id;
-          const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (tr.aff ? ' [' + tr.aff + ']' : '');
+          const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (tr.wx ? ' [' + tr.wx + ']' : '') + (tr.aff ? ' [' + tr.aff + ']' : '');
           const otherId = isBuy ? tr.sId : tr.bId;
           const otherNm = isBuy ? tr.s : tr.b;
           return '<tr>' +
@@ -2524,7 +2524,7 @@
             '<td data-align="end" data-value="' + tr.t + '"><span class="cell-val"><strong>#' + tr.t + '</strong></span></td>' +
             '<td data-value="' + esc(tr.b) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.bId) + '" style="color:' + lawfulColor(npcLawful(tr.bId)) + '">' + esc(tr.b) + '</button> <span class="badge ' + esc(tr.bt) + '">' + esc(TIER_ZH[tr.bt] || '') + '</span></div></td>' +
             '<td data-value="' + esc(tr.s) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.sId) + '" style="color:' + lawfulColor(npcLawful(tr.sId)) + '">' + esc(tr.s) + '</button> <span class="badge ' + esc(tr.st) + '">' + esc(TIER_ZH[tr.st] || '') + '</span></div></td>' +
-            '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
+            '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.wx ? ' <span class="affix">[' + esc(tr.wx) + ']</span>' : '') + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
             '<td data-align="end" data-value="' + (tr.n || 1) + '"><span class="cell-val">' + fmtNum(tr.n || 1) + '</span></td>' +
             '<td data-align="end" data-value="' + tr.p + '"><div class="cell-val"><strong style="color:var(--accent)">' + fmtNum(tr.p) + '</strong><br><span style="color:var(--muted);font-size:0.78rem">稅 -' + fmtNum(tr.tax || 0) + '</span></div></td>' +
             '<td data-align="end" data-value="' + (tr.r || 1) + '"><span class="cell-val">' + Math.round((tr.r || 1) * 100) + '%</span></td>' +
@@ -2902,7 +2902,7 @@
           if (rawState && Array.isArray(rawState.tradeLog)) {
             for (const tr of rawState.tradeLog.slice().reverse()) {
               const row = Object.assign({}, tr, {
-                searchText: ((tr.b || '') + ' ' + (tr.s || '') + ' ' + (tr.nm || '') + ' ' + (tr.aff || '')).toLowerCase(),
+                searchText: ((tr.b || '') + ' ' + (tr.s || '') + ' ' + (tr.nm || '') + ' ' + (tr.wx || '') + ' ' + (tr.aff || '')).toLowerCase(),
               });
               ALL_TRADES.push(row);
               if (tr.bId) {
