@@ -1247,6 +1247,8 @@
           id="cCombat">0</span>)</button>
       <button type="button" role="tab" id="tab-trades" aria-selected="false">NPC交易紀錄 (近66h <span
           id="cTrades">0</span>)</button>
+      <button type="button" role="tab" id="tab-actions" aria-selected="false">總行動紀錄 (近66h <span
+          id="cActions">0</span>)</button>
       <button type="button" role="tab" id="tab-ai" aria-selected="false">🤖 AI 總監決策 (<span
           id="cAi">0</span>)</button>
     </div>
@@ -1547,6 +1549,56 @@
         </table>
       </div>
       <div class="pager" id="pgAi" aria-label="AI 總監決策分頁"></div>
+    </section>
+
+    <!-- Panel 7: Global NPC Action Logs (all 70 NPCs actLog from sim/npc_state.json) -->
+    <section role="tabpanel" id="panel-actions" aria-labelledby="tab-actions" hidden>
+      <div class="controls">
+        <input type="search" id="qActions" placeholder="搜尋冒險者名稱或行動內容（衝裝、鍛造、兌換、賭坊、能力、通關…）…" aria-label="搜尋總行動紀錄">
+        <select id="fActionCat" aria-label="篩選行動類型">
+          <option value="all">全部行動類型</option>
+          <option value="enchant">🔥 衝裝成敗</option>
+          <option value="craft">⚒️ 鍛造與兌換</option>
+          <option value="base">💪 基礎強化／成長／任務</option>
+          <option value="gamble">🎲 奇岩賭坊／賽狗</option>
+          <option value="combat">⚔️ 實戰勝敗</option>
+          <option value="card">🃏 變身卡／娃娃</option>
+        </select>
+        <select id="fActionTier" aria-label="篩選冒險者身分">
+          <option value="all">全部身分</option>
+          <option value="whale">重課肝帝</option>
+          <option value="regular">一般冒險者</option>
+          <option value="scalper">奇岩商人</option>
+          <option value="casual">新手探險家</option>
+        </select>
+        <select id="sActions" aria-label="總行動紀錄排序">
+          <option value="0:descending">排序：Tick (新→舊)</option>
+          <option value="0:ascending">排序：Tick (舊→新)</option>
+          <option value="1:ascending">排序：冒險者名稱</option>
+          <option value="2:ascending">排序：行動分類</option>
+        </select>
+        <span class="count-note" id="nActions">顯示 0 筆</span>
+      </div>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-actions">
+        <table id="tblActions"
+          style="--label-1:'Tick';--label-2:'冒險者';--label-3:'行動分類';--label-4:'行動內容';">
+          <caption id="cap-actions" class="sr-only-caption">全服 70 位冒險者最近 66 ticks 總行動紀錄</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="number" aria-sort="descending"><button type="button" commandfor="tblActions"
+                  command="--sort"><span>Tick</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="tblActions"
+                  command="--sort"><span>冒險者</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="tblActions"
+                  command="--sort"><span>行動分類</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="tblActions"
+                  command="--sort"><span>行動內容</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+            </tr>
+          </thead>
+          <tbody id="tbActions"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pgActions" aria-label="總行動紀錄分頁"></div>
     </section>
   </div>
 
@@ -1849,6 +1901,7 @@
       let ALL_MKT = [];
       let ALL_COMBAT = [];
       let ALL_TRADES = [];
+      let ALL_ACTIONS = [];
       let ALL_AI = [];
       let SUPPLY_MAP = new Map();
       let BAG_MAP = new Map();       // npcId -> { items: [...], totalQty, totalVal, searchBlob }
@@ -1937,22 +1990,24 @@
 
       // Pagination & Global Sort State per Main Table
       const sortStatus = document.getElementById('sortStatus');
-      const TABLE_SORT_SELECT = { tblShops: 'sShop', tblNpcs: 'sNpc', tblMarket: 'sMarket', tblCombat: 'sCombat', tblTrades: 'sTrades', tblAi: 'sAi' };
+      const TABLE_SORT_SELECT = { tblShops: 'sShop', tblNpcs: 'sNpc', tblMarket: 'sMarket', tblCombat: 'sCombat', tblTrades: 'sTrades', tblActions: 'sActions', tblAi: 'sAi' };
       const PAGE_STATE = {
-        shops:  { page: 1, size: 20 },
-        npcs:   { page: 1, size: 15 },
-        market: { page: 1, size: 25 },
-        combat: { page: 1, size: 20 },
-        trades: { page: 1, size: 25 },
-        ai:     { page: 1, size: 25 },
+        shops:   { page: 1, size: 20 },
+        npcs:    { page: 1, size: 15 },
+        market:  { page: 1, size: 25 },
+        combat:  { page: 1, size: 20 },
+        trades:  { page: 1, size: 25 },
+        actions: { page: 1, size: 25 },
+        ai:      { page: 1, size: 25 },
       };
       const SORT_STATE = {
-        tblShops:  { idx: 3, dir: 'descending' },
-        tblNpcs:   { idx: 2, dir: 'descending' },
-        tblMarket: { idx: 3, dir: 'descending' },
-        tblCombat: { idx: 0, dir: 'descending' },
-        tblTrades: { idx: 0, dir: 'descending' },
-        tblAi:     { idx: 0, dir: 'descending' },
+        tblShops:   { idx: 3, dir: 'descending' },
+        tblNpcs:    { idx: 2, dir: 'descending' },
+        tblMarket:  { idx: 3, dir: 'descending' },
+        tblCombat:  { idx: 0, dir: 'descending' },
+        tblTrades:  { idx: 0, dir: 'descending' },
+        tblActions: { idx: 0, dir: 'descending' },
+        tblAi:      { idx: 0, dir: 'descending' },
       };
       let TABLE_RERENDER = {};
 
@@ -2594,12 +2649,61 @@
         renderPager('pgAi', 'ai', pg, renderAiLogs);
       }
 
+      function classifyAction(msg) {
+        const s = String(msg || '');
+        if (s.includes('衝到') || s.includes('爆了')) return { cat: 'enchant', label: s.includes('爆') ? '💥 衝裝爆掉' : '🔥 衝裝成功', cls: s.includes('爆') ? 'res-wipe' : 'whale' };
+        if (s.includes('基礎能力')) return { cat: 'base', label: '💪 基礎強化', cls: 'whale' };
+        if (s.includes('每日任務') || s.includes('升上 Lv')) return { cat: 'base', label: '⭐ 成長／任務', cls: 'res-win' };
+        if (s.includes('兌換提煉') || s.includes('工匠做出')) return { cat: 'craft', label: '⚒️ 鍛造／兌換', cls: '' };
+        if (s.includes('骰子') || s.includes('賽狗')) return { cat: 'gamble', label: '🎲 賭坊／賽狗', cls: s.includes('贏') ? 'res-win' : '' };
+        if (s.includes('變身卡') || s.includes('娃娃')) return { cat: 'card', label: '🃏 變身卡／娃娃', cls: 'whale' };
+        if (s.includes('實戰通關')) return { cat: 'combat', label: '⚔️ 實戰通關', cls: 'res-win' };
+        if (s.includes('擊倒') || s.includes('挑戰')) return { cat: 'combat', label: '💀 實戰戰敗', cls: 'res-wipe' };
+        return { cat: 'base', label: '📝 冒險動態', cls: '' };
+      }
+
+      function renderActions() {
+        const q = document.getElementById('qActions').value.trim().toLowerCase();
+        const cf = document.getElementById('fActionCat').value;
+        const tf = document.getElementById('fActionTier').value;
+        const filtered = ALL_ACTIONS.filter(r => {
+          if (cf !== 'all' && r.cat !== cf) return false;
+          if (tf !== 'all' && r.tier !== tf) return false;
+          if (q && !r.searchText.includes(q)) return false;
+          return true;
+        });
+        const s = SORT_STATE.tblActions;
+        const keySpec = [
+          [r => r.t, 'number'],
+          [r => r.npcName, 'text'],
+          [r => r.catLabel, 'text'],
+          [r => r.msg, 'text'],
+        ][s.idx] || [r => r.t, 'number'];
+        const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
+        const pg = paginateSlice(sorted, 'actions');
+        document.getElementById('nActions').textContent = '符合 ' + fmtNum(pg.total) + ' 筆行動紀錄';
+        document.getElementById('tbActions').innerHTML = pg.slice.map(r => (
+          '<tr>' +
+          '<td data-align="end" data-value="' + r.t + '"><span class="cell-val"><strong>#' + r.t + '</strong></span></td>' +
+          '<td data-value="' + esc(r.npcName) + '"><div class="cell-val">' +
+          '<button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '" style="color:' + lawfulColor(npcLawful(r.npcId)) + '">' + esc(r.npcName) + '</button> ' +
+          '<span class="badge ' + esc(r.tier) + '">' + esc(TIER_ZH[r.tier] || '') + '</span> ' +
+          '<span class="badge">' + esc((CLS_ZH[r.cls] || '') + ' Lv.' + r.lv) + '</span>' +
+          '</div></td>' +
+          '<td data-value="' + esc(r.catLabel) + '"><span class="cell-val"><span class="badge ' + esc(r.catCls) + '">' + esc(r.catLabel) + '</span></span></td>' +
+          '<th scope="row" data-value="' + esc(r.msg) + '"><span class="cell-val">' + esc(r.msg) + '</span></th>' +
+          '</tr>'
+        )).join('');
+        renderPager('pgActions', 'actions', pg, renderActions);
+      }
+
       TABLE_RERENDER = {
         tblShops: renderShops,
         tblNpcs: renderNpcs,
         tblMarket: renderMarket,
         tblCombat: renderCombat,
         tblTrades: renderTrades,
+        tblActions: renderActions,
         tblAi: renderAiLogs,
       };
 
@@ -2614,6 +2718,7 @@
       for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
       for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
+      for (const id of ['qActions', 'fActionCat', 'fActionTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
       for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
 
       async function loadWorld() {
@@ -2830,6 +2935,7 @@
           ACT_MAP = new Map();
           RAW_NPC_MAP = new Map();
           ALL_COMBAT = [];
+          ALL_ACTIONS = [];
           if (rawState && Array.isArray(rawState.npcs)) {
             for (const rn of rawState.npcs) {
               RAW_NPC_MAP.set(rn.id, rn);
@@ -2840,6 +2946,22 @@
               COMBAT_MAP.set(rn.id, npcLogs);
               const actLogs = Array.isArray(rn.actLog) ? rn.actLog.slice().reverse() : [];
               ACT_MAP.set(rn.id, actLogs);
+              for (const a of actLogs) {
+                const ci = classifyAction(a.msg);
+                ALL_ACTIONS.push({
+                  t: Number(a.t || 0),
+                  npcId: rn.id,
+                  npcName: rn.name,
+                  tier: rn.tier,
+                  cls: rn.cls,
+                  lv: rn.lv,
+                  cat: ci.cat,
+                  catLabel: ci.label,
+                  catCls: ci.cls,
+                  msg: String(a.msg || ''),
+                  searchText: (rn.name + ' ' + (CLS_ZH[rn.cls] || '') + ' ' + ci.label + ' ' + (a.msg || '')).toLowerCase(),
+                });
+              }
               for (const r of npcLogs) {
                 const flNames = (r.fl || []).map(f => f.m).join(' ');
                 const drNames = (r.dr || []).map(d => d.nm).join(' ');
@@ -2896,6 +3018,7 @@
             matsEl.textContent = '🪨 全服關鍵素材庫存：' + matTxt;
           }
           ALL_COMBAT.sort((a, b) => b.t - a.t);
+          ALL_ACTIONS.sort((a, b) => b.t - a.t);
 
           TRADE_MAP = new Map();
           ALL_TRADES = [];
@@ -3080,6 +3203,7 @@
           document.getElementById('cMarket').textContent = fmtNum(ALL_MKT.length);
           document.getElementById('cCombat').textContent = fmtNum(ALL_COMBAT.length);
           document.getElementById('cTrades').textContent = fmtNum(ALL_TRADES.length);
+          document.getElementById('cActions').textContent = fmtNum(ALL_ACTIONS.length);
           document.getElementById('cAi').textContent = fmtNum(ALL_AI.length);
 
           renderShops();
@@ -3087,6 +3211,7 @@
           renderMarket();
           renderCombat();
           renderTrades();
+          renderActions();
           renderAiLogs();
         } catch (err) {
           document.getElementById('mVer').textContent = '載入失敗：' + err.message;
