@@ -2619,6 +2619,13 @@ def _normalize_diff_unlock(val: Any) -> str:
     return "none"
 
 
+_SCALPER_GOLD_FARM_LABELS = frozenset({
+    "螞蟻洞窟 1-3F",
+    "海音地監 1-2F",
+    "古魯丁地監 4-6F（含7F）",
+})
+
+
 def choose_segment_and_diff(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -2643,27 +2650,36 @@ def choose_segment_and_diff(
     target_entry = max(9, lv + tier_offset)
     max_entry = max(9, lv + (3 if tier == "whale" else 2 if tier == "regular" else 1))
 
-    # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶；解鎖高難時提高此機率讓中後期新手也能穩定進困難/惡夢
-    farm_low_prob = 0.38 if tier == "casual" else 0.35 if tier == "scalper" else 0.32 if tier == "regular" else 0.0
-    if eff_unlock == "nightmare":
-        farm_low_prob = max(farm_low_prob, 0.50 if tier != "whale" else 0.25)
-    elif eff_unlock == "hard":
-        farm_low_prob = max(farm_low_prob, 0.44 if tier != "whale" else 0.18)
-    low_cands = [g for g in db.segments if g["peakRec"] <= max(10, lv - 2) and g["entryRec"] <= max(9, lv - 4)]
-    if lv >= 14 and low_cands and rng.random() < farm_low_prob:
-        low_target = max(9, lv - rng.randint(4, 9))
-        low_cands.sort(key=lambda g: (abs(g["entryRec"] - low_target), g["peakRec"]))
-        seg = rng.choice(low_cands[: min(4, len(low_cands))])
+    # 商人金幣低於 1,000 萬時，提高機率優先刷高淨賺金幣路線（螞蟻洞窟 1-3F / 海音地監 1-2F / 古魯丁地監 4-6F含7F）
+    gold_farm_segs = (
+        [g for g in db.segments if g.get("label") in _SCALPER_GOLD_FARM_LABELS and g["entryRec"] <= lv + 2]
+        if (tier == "scalper" and int(npc.get("gold", 0)) < 10_000_000 and lv >= 16)
+        else []
+    )
+    if gold_farm_segs and rng.random() < 0.55:
+        seg = rng.choice(gold_farm_segs)
     else:
-        # 嚴格依目前等級挑選合理入口與尾王上限路線，避免低中期角色反覆排進 4 層含 7F 尾王關超時空磨
-        peak_Allowance = 8 if tier == "whale" else 5 if tier == "regular" else 4
-        cands = [g for g in db.segments if g["entryRec"] <= max_entry and g["peakRec"] <= max_entry + peak_Allowance]
-        if not cands:
-            cands = [g for g in db.segments if g["entryRec"] <= max_entry]
-        if not cands:
-            cands = [db.segments[0]]
-        cands.sort(key=lambda g: (abs(g["entryRec"] - target_entry), abs(g["peakRec"] - target_entry)))
-        seg = rng.choice(cands[: min(3, len(cands))])
+        # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶；解鎖高難時提高此機率讓中後期新手也能穩定進困難/惡夢
+        farm_low_prob = 0.38 if tier == "casual" else 0.35 if tier == "scalper" else 0.32 if tier == "regular" else 0.0
+        if eff_unlock == "nightmare":
+            farm_low_prob = max(farm_low_prob, 0.50 if tier != "whale" else 0.25)
+        elif eff_unlock == "hard":
+            farm_low_prob = max(farm_low_prob, 0.44 if tier != "whale" else 0.18)
+        low_cands = [g for g in db.segments if g["peakRec"] <= max(10, lv - 2) and g["entryRec"] <= max(9, lv - 4)]
+        if lv >= 14 and low_cands and rng.random() < farm_low_prob:
+            low_target = max(9, lv - rng.randint(4, 9))
+            low_cands.sort(key=lambda g: (abs(g["entryRec"] - low_target), g["peakRec"]))
+            seg = rng.choice(low_cands[: min(4, len(low_cands))])
+        else:
+            # 嚴格依目前等級挑選合理入口與尾王上限路線，避免低中期角色反覆排進 4 層含 7F 尾王關超時空磨
+            peak_Allowance = 8 if tier == "whale" else 5 if tier == "regular" else 4
+            cands = [g for g in db.segments if g["entryRec"] <= max_entry and g["peakRec"] <= max_entry + peak_Allowance]
+            if not cands:
+                cands = [g for g in db.segments if g["entryRec"] <= max_entry]
+            if not cands:
+                cands = [db.segments[0]]
+            cands.sort(key=lambda g: (abs(g["entryRec"] - target_entry), abs(g["peakRec"] - target_entry)))
+            seg = rng.choice(cands[: min(3, len(cands))])
 
     # 以實際路線中段層在 普通 / 困難 / 惡夢 的清怪與坦度比決定難度，確保刷高難度是挑實力能過關的低等區
     prof = npc_combat_profile(npc, db)
