@@ -1,0 +1,1 @@
+window.MAPS=window.MAPS||{};MAPS[52]=Object.assign(MAPS[52]||{},{info:{"ox":0,"oy":6144,"chunk":1024,"cols":25,"rows":13,"cells":512,"files":["2_4.webp","3_4.webp","0_5.webp","1_5.webp","2_5.webp","3_5.webp","4_5.webp","5_5.webp","0_6.webp","1_6.webp","2_6.webp","3_6.webp","4_6.webp","5_6.webp","1_7.webp","2_7.webp","3_7.webp","4_7.webp"],"dir":"../maps/map52/"}});

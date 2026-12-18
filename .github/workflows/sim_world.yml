@@ -8,6 +8,11 @@ on:
         required: false
         default: '1'
         type: string
+      reset:
+        description: '是否重置 70 位 NPC 從 Lv.1 做法 A 起步'
+        required: false
+        default: false
+        type: boolean
       source:
         description: '觸發來源（手動執行選 manual；Worker 定時排程帶 worker）'
         required: false
@@ -73,10 +78,32 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run 70-NPC world simulation (1 hour default)
+      - name: Cache Playwright browsers
+        if: steps.guard.outputs.skip != 'true'
+        id: pw_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
+
+      - name: Install Playwright and Chromium
         if: steps.guard.outputs.skip != 'true'
         run: |
-          python sim/run_sim.py --data-dir sim/data --state-file sim/npc_state.json --out world_state.json --ticks "${{ steps.guard.outputs.ticks }}"
+          python -m pip install --upgrade pip
+          pip install playwright
+          if [ "${{ steps.pw_cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
+          playwright install-deps chromium
+
+      - name: Run 70-NPC real headless combat simulation (Approach A)
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          RESET_FLAG=""
+          if [ "${{ inputs.reset }}" = "true" ]; then
+            RESET_FLAG="--reset --warmup-ticks 0"
+          fi
+          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
 
       - name: Commit and push updated world_state.json
         if: steps.guard.outputs.skip != 'true'
@@ -85,6 +112,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add world_state.json sim/npc_state.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(sim): update 70-NPC world_state.json"
+            git commit -m "chore(sim): update 70-NPC world_state.json (headless)"
             git push
           fi

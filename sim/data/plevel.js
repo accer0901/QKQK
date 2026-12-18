@@ -35,16 +35,19 @@ const PL=(function(){
 const FX={str:{melee:0.01},dex:{ranged:0.01},int:{skill:0.01},wis:{mpr:0.00025},con:{hpr:0.00025},cha:{magnet:0.03}};
   const KEYS=['str','dex','con','wis','int','cha'],NAME={str:'力量',dex:'敏捷',con:'體質',wis:'精神',int:'智力',cha:'魅力'};
   const TT=k=>{const o=window.__tmst;return o?(o[k]|0):0;};   // 天賦樹「素質」路線加的素質：效果跟升級點相同
-  let S={lv:1,exp:0,pts:0,add:{str:0,dex:0,con:0,wis:0,int:0,cha:0},hpG:0,mpG:0};
+  const LAWFUL_MIN=-32768,LAWFUL_MAX=32767;
+  const clampLawful=v=>Math.max(LAWFUL_MIN,Math.min(LAWFUL_MAX,Math.trunc(Number(v)||0)));
+  let S={lv:1,exp:0,pts:0,add:{str:0,dex:0,con:0,wis:0,int:0,cha:0},hpG:0,mpG:0,lawful:0};
   const key=()=>{let a='',n='';try{a=localStorage.getItem('l1s_acct')||'';n=localStorage.getItem('l1s_name')||'';}catch(e){}return 'l1s_pl@'+a+'@'+n;};   // 與 game.js 的 ckey 同一格式（帳號＋角色名各自一份）
   const baseCon=()=>((window.__cs&&window.__cs.con)||12)+S.add.con,baseWis=()=>((window.__cs&&window.__cs.wis)||12)+S.add.wis;
   const free=lv=>Math.max(0,(lv-FREE_FROM+1)*PTS_PER_LV);   // 2級=2點、3級=4點……（點數一律由等級算出）
   function capGain(){const c=ctype();S.hpG=Math.min(S.hpG,MAXHP[c]-BASE_HP);S.mpG=Math.min(S.mpG,MAXMP[c]-BASE_MP);}
   function load(){
     ownKey=key();let o=null;try{o=JSON.parse(localStorage.getItem(ownKey)||'null');}catch(e){}
-    S={lv:1,exp:0,pts:0,add:{str:0,dex:0,con:0,wis:0,int:0,cha:0},hpG:0,mpG:0,mig:1};let _mig=false;
+    S={lv:1,exp:0,pts:0,add:{str:0,dex:0,con:0,wis:0,int:0,cha:0},hpG:0,mpG:0,lawful:0,mig:1};let _mig=false;
     if(o&&typeof o==='object'){
       S.lv=Math.max(1,Math.min(MAXLV,o.lv|0||1));S.exp=(o.lv|0)>MAXLV?0:Math.max(0,+o.exp||0);
+      S.lawful=clampLawful(o.lawful);
       for(const k of KEYS)S.add[k]=Math.max(0,Math.min(CAP,(o.add&&o.add[k])|0));
       if(o.hpG!=null&&o.mpG!=null){S.hpG=Math.max(0,+o.hpG||0);S.mpG=Math.max(0,+o.mpG||0);}
       else{   // 舊存檔沒有成長紀錄：用期望值補上
@@ -58,7 +61,9 @@ const FX={str:{melee:0.01},dex:{ranged:0.01},int:{skill:0.01},wis:{mpr:0.00025},
     S.pts=free(S.lv)-KEYS.reduce((a,k)=>a+S.add[k],0);if(S.pts<0)S.pts=0;   // 點數一律由等級算出，不存「剩餘點數」，避免被改
   }
   let ownKey=null;   // 目前記憶體裡的等級資料是屬於哪個角色的；換角色後絕不能把舊角色的等級寫進新角色
-  function save(){try{const k=key();if(ownKey!==null&&ownKey!==k)return;localStorage.setItem(k,JSON.stringify({lv:S.lv,exp:S.exp,add:S.add,hpG:S.hpG,mpG:S.mpG,mig:S.mig|0}));}catch(e){}}
+  function save(){try{const k=key();if(ownKey!==null&&ownKey!==k)return;localStorage.setItem(k,JSON.stringify({lv:S.lv,exp:S.exp,add:S.add,hpG:S.hpG,mpG:S.mpG,lawful:clampLawful(S.lawful),mig:S.mig|0}));}catch(e){}}
+  function getLawful(){return clampLawful(S.lawful);}
+  function addLawful(delta){const before=getLawful(),after=clampLawful(before+(Math.trunc(Number(delta)||0)));S.lawful=after;save();return {before,after,delta:after-before};}
   const rec=mapId=>REC[mapId]!=null?REC[mapId]:DEFAULT_REC;
   // 加經驗並升級；回傳 {gain,lv,up,hp,mp,pts,exp,need}
   function applyExpObj(st,gain0,c,cs){
@@ -109,7 +114,7 @@ const FX={str:{melee:0.01},dex:{ranged:0.01},int:{skill:0.01},wis:{mpr:0.00025},
     while(S.lv<t)addExp(need(S.lv));
     save();dirty=false;return S;
   }
-  return {S:()=>S,load,save,setLv,resetPoints,bossWin,kill,flushSave,markReport,syncServer,hpMp,addPoint,need,rec,KEYS,NAME,CAP,MAXLV,FX,bossXp,monXp,free,
+  return {S:()=>S,load,save,setLv,resetPoints,bossWin,kill,flushSave,markReport,syncServer,hpMp,addPoint,need,rec,KEYS,NAME,CAP,MAXLV,FX,bossXp,monXp,free,getLawful,addLawful,LAWFUL_MIN,LAWFUL_MAX,
     melee:()=>1+(S.add.str+TT('str'))*FX.str.melee,ranged:()=>1+(S.add.dex+TT('dex'))*FX.dex.ranged,skill:()=>1+(S.add.int+TT('int'))*FX.int.skill,magic:()=>1+(S.add.int+TT('int'))*FX.int.skill,conHp:()=>0,wisMp:()=>0,
     hpRegenPct:()=>(S.add.con+TT('con'))*FX.con.hpr,mpRegenPct:()=>(S.add.wis+TT('wis'))*FX.wis.mpr,magnetMul:()=>1+(S.add.cha+TT('cha'))*FX.cha.magnet,
     DESC:{str:'近戰傷害 +1%',dex:'遠距離傷害 +1%',int:'技能傷害 +1%',wis:'每秒回復護盾 +0.025%（最大護盾）',con:'每秒回血 +0.025%（最大生命）',cha:'吸取寶物距離 +3%'}};
