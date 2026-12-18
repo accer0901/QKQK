@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       ticks:
-        description: '推進虛擬小時數（預設 1 小時）'
+        description: '推進虛擬小時數（預設 4 小時／每小時）'
         required: false
-        default: '1'
+        default: '4'
         type: string
       reset:
         description: '是否重置 70 位 NPC 從 Lv.1 做法 A 起步'
@@ -44,11 +44,11 @@ jobs:
           from pathlib import Path
 
           source = "${{ inputs.source }}" or "manual"
-          raw_ticks = ("${{ inputs.ticks }}" or "1").strip()
+          raw_ticks = ("${{ inputs.ticks }}" or "4").strip()
           try:
               ticks = max(1, min(240, int(raw_ticks)))
           except Exception:
-              ticks = 1
+              ticks = 4
 
           skip = False
           if source == "worker":
@@ -96,16 +96,18 @@ jobs:
           fi
           playwright install-deps chromium
 
-      - name: Run 70-NPC real headless combat simulation (Approach A)
+      - name: Run 70-NPC real headless combat simulation (Approach A + Free LLM)
         if: steps.guard.outputs.skip != 'true'
         env:
+          # 請在 Repo Secrets 設定免費版 GEMINI_API_KEY（預設綁定 Free Tier gemini-3.8-flash，每 4 tick 批次介入 1 次）
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_DIRECTOR_MODEL: gemini-3.8-flash
         run: |
           RESET_FLAG=""
           if [ "${{ inputs.reset }}" = "true" ]; then
             RESET_FLAG="--reset --warmup-ticks 0"
           fi
-          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
+          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every 4 --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
 
       - name: Commit and push updated world_state.json
         if: steps.guard.outputs.skip != 'true'

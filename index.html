@@ -745,6 +745,10 @@
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
     }
 
+    dialog#npcDlg:modal {
+      overscroll-behavior: contain;
+    }
+
     dialog#npcDlg[open] {
       display: flex;
       flex-direction: column;
@@ -754,6 +758,36 @@
     dialog#npcDlg::backdrop {
       background: rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dlg-section-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      margin-block: 8px 12px;
+      font-size: 0.85rem;
+      display: grid;
+      gap: 6px;
+    }
+
+    .npc-sub-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-block-start: 4px;
+    }
+
+    .npc-talk-line {
+      margin-block-start: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-inline-size: 300px;
     }
 
     .dlg-hdr {
@@ -1097,7 +1131,7 @@
           <span>版本：<strong id="mVer">載入中…</strong></span>
           <span>虛擬時數：<strong id="mTick">-</strong></span>
           <span>最後更新：<strong id="mTime">-</strong></span>
-          <span>排程：每小時推進 2 虛擬小時</span>
+          <span>排程：每小時推進 4 虛擬小時（做法 A 無頭實戰 ＋ 每小時 1 次 Free LLM 總監）</span>
         </div>
       </div>
       <div class="actions">
@@ -1150,11 +1184,20 @@
       <div class="event-badges" id="evBadges"></div>
     </section>
 
+    <section id="aiMacroBox" class="event-banner" hidden aria-live="polite" style="border-inline-start-color: var(--link);">
+      <div class="event-banner-top">
+        <span class="event-title" style="color:var(--link)">🤖 AI 總監全服宏觀調控 (gemini-3.8-flash)</span>
+        <span class="event-meta" id="aiMacroMeta">-</span>
+      </div>
+      <div class="event-badges" id="aiMacroBadges"></div>
+      <div class="event-meta" id="aiMacroPurge"></div>
+    </section>
+
     <details class="ticker-box" open>
       <summary>四大 NPC 生態角色介紹（70 人 · 7 職業各 10 位 · 點分頁或名字可看裝備與背包）</summary>
       <div class="tier-intro-grid" id="tierIntroGrid">
         <article class="tier-card" data-tier="whale">
-          <div class="tier-card-hdr"><span class="badge whale">重課肝帝 · 7 人</span><span>35~50 場/天</span></div>
+          <div class="tier-card-hdr"><span class="badge whale">重課肝帝 · 7 人</span><span>18~30 場/天（7 職各 1）</span></div>
           <p>起始資金 <strong>0 金幣</strong>，白手起家一路走完完整路線；戰力與操作係數高，會越級挑戰<strong>困難／惡夢</strong>路線及安塔瑞斯、法利昂（中途翻車即止），且會砸百萬開曼孟裝箱。
           </p>
           <p><strong>擺攤與收購</strong>：架上最多 <strong>11 格</strong>、偏微高價（1.00~1.10×）；向你收購最闊氣——本職升級裝
@@ -1163,7 +1206,7 @@
           <div class="tier-live" data-live="whale">統計中…</div>
         </article>
         <article class="tier-card" data-tier="regular">
-          <div class="tier-card-hdr"><span class="badge regular">一般冒險者 · 33 人</span><span>12~25 場/天</span></div>
+          <div class="tier-card-hdr"><span class="badge regular">一般冒險者 · 33 人</span><span>8~16 場/天</span></div>
           <p>起始資金 <strong>0 金幣</strong>，主要打<strong>普通／困難</strong>適中路線（依等級與裝備決定通關與否），會自留強化捲並以公道價販售多餘戰利品。</p>
           <p><strong>擺攤與收購</strong>：架上最多 <strong>9 格</strong>、平價（0.95~1.05×）；向你收購自用升級裝 <strong>44.5%</strong>、材料/寶石/捲/法書
             <strong>41%</strong>、藥水箭矢 <strong>39%</strong>、不合穿折價轉手收 <strong>33%</strong>。
@@ -1171,7 +1214,7 @@
           <div class="tier-live" data-live="regular">統計中…</div>
         </article>
         <article class="tier-card" data-tier="scalper">
-          <div class="tier-card-hdr"><span class="badge scalper">奇岩商人 · 10 人</span><span>10~17 場/天</span></div>
+          <div class="tier-card-hdr"><span class="badge scalper">奇岩商人 · 10 人</span><span>6~14 場/天</span></div>
           <p>起始資金 <strong>0 金幣</strong>（現金天花板 <strong>2 億</strong>），前期先打普通路線存本錢，之後積極掃低價貨（≤0.80×）屯貨加價轉賣累積財富。</p>
           <p><strong>擺攤與收購</strong>：貨架最多 <strong>15 格</strong>、轉賣定價（<strong>1.04~1.16×</strong>）；幾乎全品項通收（珍品高裝
             <strong>39%</strong>、裝/捲/材 <strong>37%</strong>、一般雜貨 <strong>34%</strong>）。
@@ -1179,7 +1222,7 @@
           <div class="tier-live" data-live="scalper">統計中…</div>
         </article>
         <article class="tier-card" data-tier="casual">
-          <div class="tier-card-hdr"><span class="badge">新手探險家 · 20 人</span><span>8~15 場/天</span></div>
+          <div class="tier-card-hdr"><span class="badge">新手探險家 · 20 人</span><span>4~10 場/天</span></div>
           <p>起始資金 <strong>0 金幣</strong>，主要刷<strong>簡單／普通</strong>較安全路線，打到好東西常為了湊水錢而低於市價急售；Lv.50 滿級後退坑交棒給新人。</p>
           <p><strong>擺攤與收購</strong>：架上最多 <strong>8 格</strong>、便宜拋售（0.65~0.85×）；手頭現金較少，在預算上限內可收急穿裝
             <strong>36%</strong>、消耗/材/捲 <strong>32.5%</strong>、雜裝 <strong>30%</strong>。
@@ -1218,6 +1261,7 @@
           <option value="armor">防具</option>
           <option value="material">材料與寶石</option>
           <option value="scroll">捲軸與魔法書</option>
+          <option value="mcard">怪物變身卡</option>
           <option value="consumable">藥水／箭／其他</option>
         </select>
         <select id="sShop" aria-label="個人商店排序方式">
@@ -1474,6 +1518,8 @@
   <script src="sim/data/items2.js"></script>
   <script src="sim/data/items3.js"></script>
   <script src="sim/data/craftdb.js"></script>
+  <script src="sim/data/dolls.js"></script>
+  <script src="sim/data/data.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1765,6 +1811,22 @@
       let CARD_MAP = new Map();      // npcId -> { tier, zh, name }
       let COMBAT_MAP = new Map();    // npcId -> combatLog[] (newest first)
       let TRADE_MAP = new Map();     // npcId -> tradeLog[] involving this NPC (newest first)
+      let RAW_NPC_MAP = new Map();   // npcId -> full npc entry from sim/npc_state.json
+      let MKT_SCALE_MAP = {};        // itemId -> AI price scale
+      let PURGED_SHOP_MAP = {};      // itemId -> maxEnch
+
+      const MON_NAME_MAP = {};
+      if (typeof DATA !== 'undefined' && DATA && Array.isArray(DATA.monsters)) {
+        for (const m of DATA.monsters) MON_NAME_MAP[Number(m.id)] = m.name || ('怪物#' + m.id);
+      }
+      const DOLL_DEF_MAP = {};
+      if (typeof DOLLS !== 'undefined' && Array.isArray(DOLLS)) {
+        for (const d of DOLLS) DOLL_DEF_MAP[String(d.id)] = d;
+      }
+      function mcardDisp(mid, star) {
+        const nm = MON_NAME_MAP[Number(mid)] || ('怪物卡 #' + mid);
+        return nm + ' ' + '★'.repeat(Math.max(1, Math.min(3, Number(star) || 1)));
+      }
 
       function esc(s) {
         return String(s == null ? '' : s)
@@ -1991,6 +2053,10 @@
         }).join('');
 
         const shopRows = (n.shop || []).map(s => {
+          if (s.mcard != null) {
+            const nm = mcardDisp(s.mcard, s.star);
+            return '<tr><td><span class="item-cell"><span aria-hidden="true">🃏</span><span>' + esc(nm) + '</span></span></td><td data-align="end">' + fmtNum(s.n) + '</td><td data-align="end"><strong>' + fmtNum(s.price) + ' 金</strong></td></tr>';
+          }
           const d = itemDef(s.item);
           const nm = (s.ench > 0 ? '+' + s.ench + ' ' : '') + ((d && d.name) || '#' + s.item);
           return '<tr><td><span class="item-cell">' + iconHtml(s.item) + '<span>' + esc(nm) + affixSpanHtml(s.aff, s.wx) + '</span></span></td><td data-align="end">' + fmtNum(s.n) + '</td><td data-align="end"><strong>' + fmtNum(s.price) + ' 金</strong></td></tr>';
@@ -2047,27 +2113,65 @@
         }).join('');
 
         const st = n.stats || {};
+        const rawNpc = RAW_NPC_MAP.get(n.id) || null;
         const tal = n.tal || null;
+        const rawTal = rawNpc && rawNpc.tal ? rawNpc.tal : null;
+        const talRouteTxt = rawTal && Array.isArray(rawTal.route) ? rawTal.route.join('→') : '';
+        const talFkCnt = rawTal && Array.isArray(rawTal.fk) ? rawTal.fk.length : 0;
         const talBrTxt = tal && tal.br ? Object.entries(tal.br).filter(([, v]) => v > 0).map(([k, v]) => k + v).join(' / ') : '';
-        const talHtml = tal ? ('<span>天賦點：<strong>' + fmtNum(tal.u || 0) + '/' + fmtNum(tal.t || 0) + '</strong>' + (talBrTxt ? (' <span class="badge">' + esc(talBrTxt) + '</span>') : '') + (tal.note ? (' <span class="badge" title="AI 總監調整">' + esc(tal.note) + '</span>') : '') + '</span>') : '';
+        const talHtml = tal ? ('<span>天賦點：<strong>' + fmtNum(tal.u || 0) + '/' + fmtNum(tal.t || 0) + '</strong>' + (talBrTxt ? (' <span class="badge">' + esc(talBrTxt) + '</span>') : '') + (talRouteTxt ? (' <span class="badge">' + esc(talRouteTxt) + '</span>') : '') + (talFkCnt ? (' <span class="badge">首殺王 ' + talFkCnt + '</span>') : '') + '</span>') : '';
         const doll = n.doll || null;
+        const rawDolls = rawNpc && rawNpc.dolls ? rawNpc.dolls : null;
+        const allDollNames = (rawDolls && Array.isArray(rawDolls.own) ? rawDolls.own : []).map(did => (DOLL_DEF_MAP[String(did)] && DOLL_DEF_MAP[String(did)].name) || ('#' + did));
         const dollHtml = doll ? ('<span>魔法娃娃：<strong>' + esc(doll.nm || (doll.c + ' 隻')) + '</strong> <span class="badge">符 ×' + fmtNum(doll.tok || 0) + '</span></span>') : '';
         const revHtml = (n.rev > 0) ? ('<span>復活卷軸：<span class="badge">×' + fmtNum(n.rev) + '</span></span>') : '';
         const upgObj = n.upg || null;
-        const upgParts = upgObj ? [['hp', '體'], ['mp', '精'], ['atk', '近'], ['spd', '遠'], ['int', '魔'], ['mag', '幸'], ['mv', '速']].filter(([k]) => (upgObj[k] || 0) > 0).map(([k, lbl]) => lbl + upgObj[k]) : [];
-        const upgHtml = upgParts.length ? ('<span>基礎能力：<span class="badge">' + esc(upgParts.join(' ')) + '</span></span>') : '';
+        const upgParts = upgObj ? [['hp', '體力'], ['mp', '精神'], ['atk', '近傷'], ['spd', '遠傷'], ['int', '魔傷'], ['mag', '幸運'], ['mv', '移速']].filter(([k]) => (upgObj[k] || 0) > 0).map(([k, lbl]) => lbl + 'Lv.' + upgObj[k]) : [];
+        const upgHtml = upgParts.length ? ('<span>基礎能力：<span class="badge">' + esc(upgParts.join(' · ')) + '</span></span>') : '';
         const coinHtml = (n.coin > 0) ? ('<span>倖存幣：<span class="badge">×' + fmtNum(n.coin) + '</span></span>') : '';
         const dqHtml = (n.dqDone != null) ? ('<span>每日任務：<span class="badge">' + fmtNum(n.dqDone) + '/4</span></span>') : '';
-        const aiTitleHtml = n.aiTitle ? ('<span>稱號：<span class="badge whale">' + esc(n.aiTitle) + '</span></span>') : '';
+        const aiTitleHtml = n.aiTitle ? ('<span>AI稱號：<span class="badge whale">' + esc(n.aiTitle) + '</span></span>') : '';
+        const wrHtml = n.whaleRetire ? '<span><span class="badge scalper">★元老保護</span></span>' : '';
+
+        const aiDir = rawNpc && rawNpc.aiDir ? rawNpc.aiDir : null;
+        const MODE_ZH = { herd_kite: '聚怪風箏', orbit_kite: '繞圈風箏', chase: '貼臉追擊' };
+        const SHOP_ZH = { dump: '降價清倉', hoard: '惜售高掛', normal: '平價常態' };
+        const GAMBLE_ZH = { skip: '暫停賭博', play: '適度小玩', high: '積極豪賭' };
+        const DOLL_ZH = { push: '打王才開', always: '全程召喚', save: '節省召喚符' };
+        const UPG_ZH = { hp: '體力', mp: '精神', atk: '近戰傷害', spd: '遠距離', int: '魔法傷害', mag: '幸運', mv: '移動速度' };
+        const aiDirChips = [];
+        if (aiDir) {
+          if (aiDir.mode) aiDirChips.push('<span class="badge">走位：' + esc(MODE_ZH[aiDir.mode] || aiDir.mode) + (aiDir.kiteDist ? (' ' + aiDir.kiteDist + 'px') : '') + '</span>');
+          if (aiDir.useDoll) aiDirChips.push('<span class="badge">娃娃：' + esc(DOLL_ZH[aiDir.useDoll] || aiDir.useDoll) + '</span>');
+          if (aiDir.diffBias) aiDirChips.push('<span class="badge">難度：' + (aiDir.diffBias > 0 ? '越級挑戰(+1)' : '保守降階(-1)') + '</span>');
+          if (aiDir.shopBias) aiDirChips.push('<span class="badge">擺攤：' + esc(SHOP_ZH[aiDir.shopBias] || aiDir.shopBias) + '</span>');
+          if (aiDir.gamble) aiDirChips.push('<span class="badge">賭坊：' + esc(GAMBLE_ZH[aiDir.gamble] || aiDir.gamble) + '</span>');
+          if (aiDir.upgFocus) aiDirChips.push('<span class="badge">鍛鍊：' + esc(UPG_ZH[aiDir.upgFocus] || aiDir.upgFocus) + (aiDir.upgAllow === false ? '(停練)' : '') + '</span>');
+          if (aiDir.note) aiDirChips.push('<span class="badge whale">總監備註：' + esc(aiDir.note) + '</span>');
+        }
+        const msockObj = n.msock || null;
+        const msockList = msockObj ? Object.entries(msockObj).map(([sl, cards]) => (SLOT_ZH[sl] || sl) + '：' + (cards || []).map(c => mcardDisp(c.m, c.s)).join('、')) : [];
+        const dqList = rawNpc && rawNpc.dq && Array.isArray(rawNpc.dq.list) ? rawNpc.dq.list : [];
+        const dqDetail = dqList.map(q => '<span class="badge ' + (q.got ? 'res-win' : '') + '">' + esc(q.k || '任務') + ' ' + fmtNum(q.cur || 0) + '/' + fmtNum(q.need || 0) + (q.got ? ' ✓' : '') + '</span>').join('');
+        const extraDetailHtml = (aiDirChips.length || allDollNames.length || msockList.length || dqDetail)
+          ? ('<div class="dlg-section-card">' +
+             (aiDirChips.length ? ('<div><strong>🤖 AI 總監調控指令：</strong><div class="npc-sub-badges">' + aiDirChips.join('') + '</div></div>') : '') +
+             (allDollNames.length ? ('<div><strong>🧸 持有娃娃 (' + allDollNames.length + ')：</strong>' + esc(allDollNames.join('、')) + '</div>') : '') +
+             (msockList.length ? ('<div><strong>🃏 裝備插卡：</strong>' + esc(msockList.join(' ｜ ')) + '</div>') : '') +
+             (dqDetail ? ('<div><strong>📜 今日每日任務：</strong><div class="npc-sub-badges">' + dqDetail + '</div></div>') : '') +
+             '</div>')
+          : '';
+
         dlgBody.innerHTML =
           '<div class="dlg-meta">' +
           '<span>狀態：<strong>' + (n.state === 'village' ? '奇岩村擺攤' : '練功打寶中') + '</strong></span>' +
           '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
-          talHtml + dollHtml + revHtml + upgHtml + coinHtml + dqHtml + aiTitleHtml +
+          wrHtml + aiTitleHtml + talHtml + dollHtml + revHtml + upgHtml + coinHtml + dqHtml +
           '<div class="dlg-stats"><span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
+          extraDetailHtml +
           (n.shout || n.talk ? '<p style="margin:4px 0 10px;padding:7px 11px;border-radius:8px;background:var(--surface-2);font-size:0.88rem">💬「' + esc(n.shout || n.talk) + '」</p>' : '') +
           '<div class="tablist dlg-tabs" role="tablist" aria-label="冒險者細項分頁">' +
           '<button type="button" role="tab" data-dtab="gear" aria-selected="' + (_dlgTab === 'gear') + '">裝備與商店 (' + (n.eq || []).length + '/' + (n.shop || []).length + ')</button>' +
@@ -2153,11 +2257,11 @@
         document.getElementById('nShop').textContent = '符合 ' + fmtNum(pg.total) + ' / ' + fmtNum(ALL_SHOPS.length) + ' 筆';
         document.getElementById('tbShops').innerHTML = pg.slice.map(r =>
           '<tr>' +
-          '<th scope="row" data-value="' + esc(r.name) + '"><span class="item-cell">' + iconHtml(r.item) + '<span>' + esc(r.name) + affixSpanHtml(r.aff, r.wx) + '</span></span></th>' +
+          '<th scope="row" data-value="' + esc(r.name) + '"><span class="item-cell">' + (r.isMcard ? '<span aria-hidden="true">🃏</span>' : iconHtml(r.item)) + '<span>' + esc(r.name) + affixSpanHtml(r.aff, r.wx) + '</span></span></th>' +
           '<td><span class="cell-val"><span class="badge">' + esc(r.catLabel) + '</span></span></td>' +
           '<td data-align="end" data-value="' + r.n + '"><span class="cell-val">' + fmtNum(r.n) + '</span></td>' +
           '<td data-align="end" data-value="' + r.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(r.price) + '</strong></span></td>' +
-          '<td data-align="end" data-value="' + r.refTotal + '"><span class="cell-val">' + fmtNum(r.refTotal) + '</span></td>' +
+          '<td data-align="end" data-value="' + r.refTotal + '"><span class="cell-val">' + (r.refTotal ? fmtNum(r.refTotal) : '<span style="color:var(--muted)">-</span>') + '</span></td>' +
           '<td data-value="' + esc(r.sellerName) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(r.sellerId) + '" style="color:' + lawfulColor(npcLawful(r.sellerId)) + '">' + esc(r.sellerName) + '</button> <span class="badge ' + esc(r.tier) + '">' + esc(TIER_ZH[r.tier] || '') + '</span></div></td>' +
           '</tr>'
         ).join('');
@@ -2203,17 +2307,27 @@
           const card = CARD_MAP.get(n.id);
           const cardTag = card ? ('<span class="badge card-' + esc(card.tier) + '">' + esc(card.zh) + '</span>') : '';
           const titleTag = n.aiTitle ? ('<span class="badge whale">' + esc(n.aiTitle) + '</span>') : '';
+          const wrTag = n.whaleRetire ? '<span class="badge scalper" title="不吃年齡/Lv35-45退坑">★元老</span>' : '';
           const lfVal = Number(n.lawful) || 0;
           const lfCol = lawfulColor(lfVal);
           const lfTxt = (lfVal >= 0 ? '+' : '') + fmtNum(lfVal);
+          const upgSum = n.upg ? Object.values(n.upg).reduce((a, b) => a + Number(b || 0), 0) : 0;
+          const buildBadges = [];
+          if (n.tal && n.tal.u > 0) buildBadges.push('<span class="badge">天賦 ' + n.tal.u + '/' + n.tal.t + '</span>');
+          if (n.doll && (n.doll.nm || n.doll.c)) buildBadges.push('<span class="badge">🧸' + esc(n.doll.nm || (n.doll.c + '隻')) + '</span>');
+          if (upgSum > 0) buildBadges.push('<span class="badge">基礎+' + upgSum + '</span>');
+          if (n.coin > 0) buildBadges.push('<span class="badge">幣×' + fmtNum(n.coin) + '</span>');
+          if (n.rev > 0) buildBadges.push('<span class="badge">復×' + n.rev + '</span>');
+          if (n.dqDone) buildBadges.push('<span class="badge">任' + n.dqDone + '/4</span>');
+          const msgPreview = n.shout || n.talk || '';
           return '<tr>' +
-            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '" style="color:' + lfCol + '">' + esc(n.name) + '</button>' + titleTag + cardTag + '<span class="badge" style="color:' + lfCol + '" title="' + esc(lawfulDesc(lfVal)) + '">正義 ' + lfTxt + '</span></div></th>' +
+            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '" style="color:' + lfCol + '">' + esc(n.name) + '</button>' + wrTag + titleTag + cardTag + '<span class="badge" style="color:' + lfCol + '" title="' + esc(lawfulDesc(lfVal)) + '">正義 ' + lfTxt + '</span></div>' + (msgPreview ? ('<div class="npc-talk-line" title="' + esc(msgPreview) + '">💬 ' + esc(msgPreview) + '</div>') : '') + '</th>' +
             '<td data-value="' + esc(CLS_ZH[n.cls] || n.cls) + '"><div class="cell-val">' + esc(CLS_ZH[n.cls] || n.cls) + ' <span aria-label="' + (n.sex ? '女' : '男') + '" style="color:' + (n.sex ? '#f472b6' : '#60a5fa') + ';font-weight:700">' + (n.sex ? '♀' : '♂') + '</span> <span class="badge ' + esc(n.tier) + '">' + esc(TIER_ZH[n.tier] || n.tier) + '</span></div></td>' +
             '<td data-align="end" data-value="' + n.lv + '"><span class="cell-val"><strong>Lv.' + n.lv + '</strong></span></td>' +
             '<td data-align="end" data-value="' + n.gold + '"><span class="cell-val">' + fmtNum(n.gold) + '</span></td>' +
             '<td data-align="end" data-value="' + shopCnt + '"><span class="cell-val">' + shopCnt + ' 件</span></td>' +
             '<td data-align="end" data-value="' + bagTypes + '"><span class="cell-val">' + (bagInfo ? (bagTypes + ' 種') : '-') + '</span></td>' +
-            '<td><div class="cell-val"><span class="badge ' + (n.state === 'village' ? 'village' : '') + '">' + (n.state === 'village' ? '村莊' : '練功') + '</span> ' + esc(wTxt) + '</div></td>' +
+            '<td><div class="cell-val"><span class="badge ' + (n.state === 'village' ? 'village' : '') + '">' + (n.state === 'village' ? '村莊' : '練功') + '</span> ' + esc(wTxt) + (buildBadges.length ? ('<div class="npc-sub-badges">' + buildBadges.join('') + '</div>') : '') + '</div></td>' +
             '</tr>';
         }).join('');
         renderPager('pgNpcs', 'npcs', pg, renderNpcs);
@@ -2237,16 +2351,20 @@
         const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
         const pg = paginateSlice(sorted, 'market');
         document.getElementById('nMkt').textContent = '符合 ' + fmtNum(pg.total) + ' / ' + fmtNum(ALL_MKT.length) + ' 項';
-        document.getElementById('tbMarket').innerHTML = pg.slice.map(m =>
-          '<tr>' +
-          '<th scope="row" data-value="' + esc(m.disp) + '"><span class="item-cell">' + iconHtml(m.id) + '<span>' + esc(m.disp) + '</span></span></th>' +
-          '<td data-value="' + esc(m.key) + '"><div class="cell-val"><code>' + m.id + '</code>' + (m.ench > 0 ? ' <span class="badge">+' + m.ench + '</span>' : '') + '</div></td>' +
-          '<td><span class="cell-val"><span class="badge">' + esc(m.catLabel) + '</span></span></td>' +
-          '<td data-align="end" data-value="' + m.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(m.price) + '</strong></span></td>' +
-          '<td data-align="end" data-value="' + m.supply + '"><span class="cell-val">' + (m.supply > 0 ? '<strong style="color:var(--ok)">' + m.supply + ' 件</strong>' : '<span style="color:var(--muted)">0</span>') + '</span></td>' +
-          '<td data-align="end" data-value="' + m.bagSupply + '"><span class="cell-val">' + (m.bagSupply > 0 ? fmtNum(m.bagSupply) + ' 個' : '<span style="color:var(--muted)">0</span>') + '</span></td>' +
-          '</tr>'
-        ).join('');
+        document.getElementById('tbMarket').innerHTML = pg.slice.map(m => {
+          const sc = Number(MKT_SCALE_MAP[String(m.id)] || 1);
+          const scTag = (m.ench === 0 && Math.abs(sc - 1) >= 0.05) ? (' <span class="ev-pill ' + (sc > 1 ? 'up' : 'down') + '" title="AI總監基準校準">AI ×' + sc.toFixed(2) + '</span>') : '';
+          const isPurged = (String(m.id) in PURGED_SHOP_MAP) && m.ench <= Number(PURGED_SHOP_MAP[String(m.id)] || 0);
+          const pgTag = isPurged ? ' <span class="ev-pill down">已清場停產</span>' : '';
+          return '<tr>' +
+            '<th scope="row" data-value="' + esc(m.disp) + '"><span class="item-cell">' + iconHtml(m.id) + '<span>' + esc(m.disp) + scTag + pgTag + '</span></span></th>' +
+            '<td data-value="' + esc(m.key) + '"><div class="cell-val"><code>' + m.id + '</code>' + (m.ench > 0 ? ' <span class="badge">+' + m.ench + '</span>' : '') + '</div></td>' +
+            '<td><span class="cell-val"><span class="badge">' + esc(m.catLabel) + '</span></span></td>' +
+            '<td data-align="end" data-value="' + m.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(m.price) + '</strong></span></td>' +
+            '<td data-align="end" data-value="' + m.supply + '"><span class="cell-val">' + (m.supply > 0 ? '<strong style="color:var(--ok)">' + m.supply + ' 件</strong>' : '<span style="color:var(--muted)">0</span>') + '</span></td>' +
+            '<td data-align="end" data-value="' + m.bagSupply + '"><span class="cell-val">' + (m.bagSupply > 0 ? fmtNum(m.bagSupply) + ' 個' : '<span style="color:var(--muted)">0</span>') + '</span></td>' +
+            '</tr>';
+        }).join('');
         renderPager('pgMarket', 'market', pg, renderMarket);
       }
 
@@ -2263,10 +2381,16 @@
         }
         if (r.mode === 'headless') {
           const chips = ['<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">實戰 ' + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>'];
-          const topSk = Array.isArray(r.topSk) && r.topSk[0] ? r.topSk[0] : null;
-          if (topSk) chips.push('<span class="fl-chip ok">主力 ' + esc(topSk.name || topSk[0] || '') + ' ' + (topSk.pct != null ? topSk.pct + '%' : '') + '</span>');
-          const hb = Array.isArray(r.hurtBy) && r.hurtBy[0] ? r.hurtBy[0] : null;
-          if (hb && verbose) chips.push('<span class="fl-chip fail">傷源 ' + esc(hb.name || hb[0] || '') + ' ' + (hb.pct != null ? hb.pct + '%' : '') + '</span>');
+          const skList = Array.isArray(r.topSk) ? r.topSk.slice(0, verbose ? 3 : 2) : [];
+          for (const sk of skList) {
+            if (!sk) continue;
+            chips.push('<span class="fl-chip ok">' + esc(sk.name || sk[0] || '') + ' ' + (sk.pct != null ? sk.pct + '%' : '') + '</span>');
+          }
+          const hbList = Array.isArray(r.hurtBy) ? r.hurtBy.slice(0, verbose ? 2 : 1) : [];
+          for (const hb of hbList) {
+            if (!hb) continue;
+            chips.push('<span class="fl-chip fail">傷源 ' + esc(hb.name || hb[0] || '') + ' ' + (hb.pct != null ? hb.pct + '%' : '') + '</span>');
+          }
           if (r.doll) chips.push('<span class="fl-chip ok">🧸 ' + esc(r.doll) + '</span>');
           if (r.rev) chips.push('<span class="fl-chip ok">✨ 觸發復活卷</span>');
           return chips.join('');
@@ -2435,6 +2559,34 @@
             evBox.hidden = true;
           }
 
+          // AI Macro Director box
+          const macroBox = document.getElementById('aiMacroBox');
+          const macro = WORLD.aiMacro || (rawState && rawState.aiMacro) || null;
+          MKT_SCALE_MAP = (rawState && rawState.marketBaseScale) || {};
+          PURGED_SHOP_MAP = (rawState && rawState.purgedShopIds) || {};
+          const scaleKeys = Object.keys(MKT_SCALE_MAP);
+          const purgeKeys = Object.keys(PURGED_SHOP_MAP);
+          if (macro || scaleKeys.length || purgeKeys.length) {
+            macroBox.hidden = false;
+            const cb = (macro && macro.craftBias) || {};
+            const mpills = [
+              ['精煉素材', cb.mid], ['打造武器', cb.weapon], ['打造防具', cb.armor],
+              ['拋售急迫', macro && macro.sellUrgency], ['商人掃貨線', macro && macro.scalperBuyMax],
+              ['賭坊熱度', macro && macro.gambleMood], ['基礎鍛鍊', macro && macro.upgMood],
+              ['衝裝意願', macro && macro.enchantMood], ['開箱意願', macro && macro.boxMood],
+            ].filter(([, v]) => v != null).map(([lbl, v]) => {
+              const num = Number(v);
+              const cls = lbl === '商人掃貨線' ? (num >= 0.82 ? 'up' : num <= 0.76 ? 'down' : '') : (num >= 1.1 ? 'up' : num <= 0.85 ? 'down' : '');
+              return '<span class="ev-pill ' + cls + '">' + lbl + ' ×' + num.toFixed(2) + '</span>';
+            });
+            document.getElementById('aiMacroBadges').innerHTML = mpills.join('');
+            document.getElementById('aiMacroMeta').textContent = '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
+            const purgeNames = purgeKeys.map(iid => dispName(Number(iid), 0, null) + '(≤+' + PURGED_SHOP_MAP[iid] + ')');
+            document.getElementById('aiMacroPurge').textContent = purgeNames.length ? ('🧹 總監清場停產：' + purgeNames.join('、')) : '目前無清場停產商品';
+          } else {
+            macroBox.hidden = true;
+          }
+
           // Ticker & live 4-tier stats
           document.getElementById('tickerList').innerHTML = (WORLD.ticker || []).map(t => '<li>' + esc(t) + '</li>').join('') || '<li style="color:var(--muted)">開服初期尚無重大快報，隨定時推進會持續產生！</li>';
           for (const tk of ['whale', 'regular', 'scalper', 'casual']) {
@@ -2454,6 +2606,26 @@
           const mref = WORLD.marketRef || {};
           for (const n of npcs) {
             for (const s of (n.shop || [])) {
+              if (s.mcard != null) {
+                const nm = mcardDisp(s.mcard, s.star);
+                ALL_SHOPS.push({
+                  isMcard: true,
+                  item: 0,
+                  name: nm,
+                  aff: null,
+                  wx: null,
+                  catKey: 'mcard',
+                  catLabel: '怪物卡',
+                  n: s.n || 1,
+                  price: s.price || 0,
+                  refTotal: 0,
+                  sellerId: n.id,
+                  sellerName: n.name,
+                  tier: n.tier,
+                  searchText: (nm + ' ' + n.name + ' 怪物卡').toLowerCase(),
+                });
+                continue;
+              }
               const d = itemDef(s.item);
               const c = catOf(d);
               const mk = s.item + '_' + (s.ench || 0);
@@ -2462,6 +2634,7 @@
               const refUnit = mref[mk] || mref[String(s.item)] || 0;
               const nm = dispName(s.item, s.ench || 0, null);
               ALL_SHOPS.push({
+                isMcard: false,
                 item: s.item,
                 name: nm,
                 aff: s.aff || null,
@@ -2485,9 +2658,11 @@
           BAG_SUPPLY = new Map();
           CARD_MAP = new Map();
           COMBAT_MAP = new Map();
+          RAW_NPC_MAP = new Map();
           ALL_COMBAT = [];
           if (rawState && Array.isArray(rawState.npcs)) {
             for (const rn of rawState.npcs) {
+              RAW_NPC_MAP.set(rn.id, rn);
               if (rn.card) CARD_MAP.set(rn.id, rn.card);
               const cTier = (rn.card && rn.card.tier) || 'white';
               const cZh = (rn.card && rn.card.zh) || '白卡';

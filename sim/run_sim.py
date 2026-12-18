@@ -5366,8 +5366,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if len(ticker) > 40:
                 state["ticker"] = ticker[-40:]
 
+        tier_lbl = "Free/CI" if os.environ.get("GITHUB_ACTIONS") else "Key"
         print(
-            f"[AI 總監 @tick={tick_now}] {director_model} (Paid Key:...{api_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
+            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}:...{api_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
