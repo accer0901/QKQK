@@ -9746,6 +9746,7 @@ function hv(m,dt,d){
   }   // 離開歷史模式：把最近 30 行放回去
   function chatHistKeep() { clearTimeout(_chHT); _chHT = setTimeout(() => chatHist(false), 10000); }
   function addChat(text, cls) {
+    if (HEADLESS_SIM) return;
     if (cls === 'ann') { const as = document.getElementById('annStrip'); if (as) { as.textContent = text; clearTimeout(as._t); as._t = setTimeout(() => { if (!SRV() && typeof updateOfflineAnnStrip === 'function') updateOfflineAnnStrip(); else as.textContent = ''; }, 30000); } }
     const c = $id('chat'), d = document.createElement('div'); d.className = cls || 'loot'; d.textContent = text;
     CHATLOG.push([text, cls || 'loot']); if (CHATLOG.length > 300) CHATLOG.shift();
@@ -11248,7 +11249,7 @@ function hv(m,dt,d){
 
   let MAPNAME = '說話之島';
   let ONLINE_CNT = null; try { if (window.CLOUD) CLOUD.onCnt = c => { ONLINE_CNT = { v: c.v | 0, b: c.b | 0 }; }; } catch (e) { }   // 伺服器每分鐘輪詢順便回報的在線人數（不另外發請求）
-  function showPlace(t, sub, cls) { const e = $id('place'); e.className = ''; void e.offsetWidth; e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.className = 'show' + (cls ? ' ' + cls : ''); }
+  function showPlace(t, sub, cls) { if (HEADLESS_SIM) return; const e = $id('place'); e.className = ''; void e.offsetWidth; e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.className = 'show' + (cls ? ' ' + cls : ''); }
   function cellPos() { if (!P || !HAVE_MAP) return null; const u = (P.x - MOX - 24) / 24, v = (P.y - MOY - 12) / 12; return [Math.round((u - v) / 2), Math.round((u + v) / 2)]; }
   function changeMap(name, sub) { MAPNAME = name; showPlace(name, sub || ''); addChat('移動到：' + name, 'sys'); }
   /* 【V412】首領台詞（每隻首領專屬 20 句以上）：登場、血量 75%／50%／25%／10%、玩家快死、挑釁、玩家陣亡、遺言。 */

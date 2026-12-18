@@ -9,8 +9,8 @@
    - items.js / items2.js / items3.js / itemuse.js (ITEMS / GEARCATS / ITEMUSE / STARTW)
    - game.js (STAGES / ENCH / enchRate / SHOPSELL / BUYP / VNPC 商店價格)
 2. 固定維護 70 位模擬 NPC（7 職業各 10 位），依真實生態比例分 4 類：
-   - whale (5): 重課肝帝 35~50 場/天
-   - regular (35): 一般冒險者 12~25 場/天
+   - whale (7): 重課肝帝 35~50 場/天（7 職業固定各 1 位）
+   - regular (33): 一般冒險者 12~25 場/天
    - casual (20): 新手探險家 8~15 場/天（急售便宜貨 0.65~0.85×）
    - scalper (10): 奇岩商人 12~25 場/天（低掃 <=0.80×、加價轉賣 1.04~1.16×，金幣上限 2 億）
 3. 具備完整防通膨與資源回收機制：
@@ -47,7 +47,7 @@ CLS_ZH = {
     "dk": "龍騎士",
     "ill": "幻術師",
 }
-TIER_COUNTS = {"whale": 5, "regular": 35, "casual": 20, "scalper": 10}
+TIER_COUNTS = {"whale": 7, "regular": 33, "casual": 20, "scalper": 10}
 WHALE_RETIRE_QUOTAS = {"scalper": 2, "regular": 4, "casual": 3}
 TIER_ZH = {
     "whale": "重課肝帝",
@@ -171,6 +171,8 @@ ENCH_MIN = 0.12
 ENCH_HARD = [0.20, 0.10, 0.05, 0.03, 0.01]
 ENCH_HARD_W = [0.20, 0.05]
 ENCH_MAX = 9
+LAWFUL_MIN = -32768
+LAWFUL_MAX = 32767
 
 SCROLL_ARMOR_NORMAL = 40074
 SCROLL_WEAPON_NORMAL = 40087
@@ -329,26 +331,98 @@ def bag_key_parse(key: str) -> tuple[int, int, str, dict[str, Any] | None]:
         return iid, ench, "", None
     return iid, ench, tag, None
 
-SCALPER_NAMES = [
-    "奇岩大盤商", "老張收武捲", "阿明雜貨鋪", "祝福捲大亨", "專賣過安定",
-    "物價風向球", "低買高賣王", "小本生意仔", "紅水批發站", "奇岩擺攤王",
-    "誠信交易所", "老K百貨鋪", "貨源充足", "便宜沒好貨", "撿漏達人",
+# 奇岩商人（scalper）依性別區分老闆 / 闆娘 / 中性攤位（0=男, 1=女）
+SCALPER_NAMES_BY_SEX: dict[int, list[str]] = {
+    0: [
+        "奇岩大盤商", "老張收武捲", "阿明雜貨鋪", "老K百貨鋪", "阿伯擺地攤",
+        "阿強急售屋", "黑心包租公", "祝捲大亨哥", "奇岩盤子哥", "阿財批發部",
+    ],
+    1: [
+        "奇岩小闆娘", "闆娘不二價", "阿珠雜貨店", "美美代購鋪", "紅水批發姐",
+        "小資百貨姐", "省錢小闆娘", "珠寶盒闆娘", "歐尼醬收捲", "薇薇安商行",
+    ],
+}
+SCALPER_NAMES_NEUTRAL = [
+    "專賣過安定", "物價風向球", "低買高賣王", "奇岩擺攤王", "誠信交易所",
+    "貨源充足", "便宜沒好貨", "撿漏達人", "刷卡不手軟", "全服最低價",
+    "急售湊結婚基金", "現貨不用等", "不二價謝謝", "盤子回收站", "今天不打折",
 ]
+SCALPER_NAMES = SCALPER_NAMES_BY_SEX[0] + SCALPER_NAMES_BY_SEX[1] + SCALPER_NAMES_NEUTRAL
+
+# 重課肝帝（whale）依職業 × 性別專屬霸氣稱號＋台服天堂傳奇名人（0=男, 1=女）
+WHALE_NAMES_BY_CLS_SEX: dict[tuple[str, int], list[str]] = {
+    ("royal", 0): ["亞丁霸主", "皇城之巔", "志鴻", "欺善怕惡", "傲慢之塔我開的", "朕不給的你不能搶", "獨斷天下"],
+    ("royal", 1): ["亞丁女帝", "緋紅女皇", "薔薇聖姬", "神聖女皇", "古魯丁女帝"],
+    ("knight", 0): ["地球心", "波賽頓", "肉王", "傲慢劍聖", "神魔皆斬", "一刀入魂", "不服來龍之谷", "全服第一坦"],
+    ("knight", 1): ["娜希雅", "聖盾女武神", "雪嵐女戰神", "不倒騎士姬", "銀鎧戰姬", "白銀女劍聖"],
+    ("elf", 0): ["丁特", "絕影神射", "貫日箭尊", "蒼穹風行者", "準到你發寒", "一箭破長空"],
+    ("elf", 1): ["月影女神", "霜翼女武神", "星辰箭姬", "森之女帝", "星河璀璨"],
+    ("mage", 0): ["滅世大魔導", "究極流星雨", "深淵禁咒師", "決戰黑帝斯", "逆天弑神"],
+    ("mage", 1): ["之韻", "冰雪女皇", "星詠大魔導", "天罰聖女", "絕對零度姬", "奧林匹斯聖女"],
+    ("darkelf", 0): ["殺手夏雪宜", "亡魂渡眾生", "修羅暗影殺", "無形奪命刃", "暗影狂刀", "夜神無痕", "地獄破壞神"],
+    ("darkelf", 1): ["夜煞魅影", "血櫻暗姬", "幽冥女帝", "紫蝶絕殺", "暗夜女皇"],
+    ("dk", 0): ["小雨天", "狂暴輝仔", "龍皇屠滅者", "煉獄龍騎皇", "焚天龍尊", "霸王龍血脈", "屠龍戰神"],
+    ("dk", 1): ["龍炎女帝", "緋龍戰姬", "赤龍女武神", "蒼龍女騎士", "滅龍女皇"],
+    ("ill", 0): ["時空主宰者", "混沌幻術皇", "虛空支配者", "深淵行者", "破滅幻術尊"],
+    ("ill", 1): ["夢境女皇", "星穹幻姬", "月華幻術師", "琉璃迷夢姬", "鏡花女帝"],
+}
+
+# 一般／新手依職業 × 性別風格與天堂職業梗 ID（0=男, 1=女）
+CLS_SEX_NAMES: dict[tuple[str, int], list[str]] = {
+    ("royal", 0): ["肯特領主", "亞丁盟主", "紫禁之巔", "奇岩城主", "見習王子", "血盟工具人", "收稅小王子", "血洗古魯丹", "專砍白目", "公會財務長"],
+    ("royal", 1): ["亞丁小公主", "肯特女爵", "血盟小秘書", "王城大小姐", "甜心盟主妹", "奇岩女城主", "白馬在哪裡", "晚安大小姐", "古魯丁小姊姊", "傲塔小公主"],
+    ("knight", 0): ["鐵血巴拉", "星塵騎士", "全村的肉盾", "水喝最兇的", "一夫當關", "打我啊笨蛋", "鐵拳無敵", "劍意凌風", "夜行孤狼", "重裝大叔"],
+    ("knight", 1): ["銀月女騎士", "重裝美少女", "持盾小姊姊", "粉紅女坦克", "白銀女劍士", "防禦點滿妹", "拿盾的萌妹", "不敗女劍客", "銀鎧小甜心", "血騎美眉"],
+    ("elf", 0): ["風之精靈", "森野追風", "孤鷹射手", "綠林旅人", "WindElf", "三重矢歪了", "專門打帶跑", "一箭一個小朋友", "御風聽海", "說話島農夫"],
+    ("elf", 1): ["艾爾莎弓手", "精靈餅乾控", "微風輕語", "月光精靈妹", "捕風少女", "微風輕輕吹", "風鈴草", "月光下的小鹿", "花漾精靈妹", "香香女精靈"],
+    ("mage", 0): ["魔力溢位", "冰錐亂飛", "巴風特之眼", "烈焰風暴", "亞丁大魔導", "抱歉沒點補", "補血靠緣分", "補血要排隊", "深夜按摩師", "魔結晶收藏"],
+    ("mage", 1): ["星辰賢者", "Qn的小徒弟", "水魔法甜心", "火焰小魔女", "呆萌小法師", "甜心小補師", "純白萬能藥", "抹茶拿鐵", "糖霜布丁", "魔力不夠用"],
+    ("darkelf", 0): ["暗影雙刃", "幽冥利爪", "倫德雙刀控", "暗殺小隊長", "黑夜疾風", "殘月孤星", "墨白", "專業撿骨師", "尾刀大魔王", "暴走黑妖男"],
+    ("darkelf", 1): ["黑暗魅影", "影子舞者", "冷豔小刺客", "暗夜貓女郎", "水蛇腰本人", "紫月小黑妖", "背後刺一下", "黑夜小貓咪", "夜影小魔女", "紫霧雙刀妹"],
+    ("dk", 0): ["熾炎龍騎", "深紅屠龍者", "龍之血脈", "荒野流浪者", "拿巨斧的哥", "龍谷礦工", "歐吉恐懼症", "阿龍打寶去", "暴走龍騎士", "屠龍大叔"],
+    ("dk", 1): ["赤焰龍女", "緋紅龍姬", "龍紋女戰士", "小龍女本尊", "暴力龍妹紙", "龍窟小姊姊", "龍騎美眉", "屠龍美少女", "龍魂小仙女", "炎龍甜心"],
+    ("ill", 0): ["幻夢立方", "奇古獸研究員", "精神爆擊哥", "幻覺工程師", "北極星的眼淚", "鏡像分身術", "念力發電哥", "魔法劍少年", "海音魔導男", "幻影魔導師"],
+    ("ill", 1): ["幻夢小精靈", "星月幻術娘", "夢遊小仙子", "心靈小魔女", "雲端上的貓", "桃子汽水", "軟綿綿小熊", "琉璃幻術妹", "發光奇古妹", "泡泡幻夢姬"],
+}
+
+# 天堂經典幽默惡搞／台服迷因／懷舊 ID（0=男, 1=女）
+MEME_NAMES_BY_SEX: dict[int, list[str]] = {
+    0: [
+        "你噴我撿", "怪很強你先躺", "打我你會噴", "地上都我的", "一刀入寶",
+        "掛機中請勿擾", "被白布蓋著的人", "一滴血跟你拼了", "不要打臉拜託", "貧僧法號亂來",
+        "全伺服器最窮", "怪很強我先走", "三重金城武", "苗栗小五郎", "溫州大餛飩",
+        "大盜韓不住", "悲傷滷肉飯", "差一元買多多", "免費和牛吃到飽", "黑心豆漿",
+        "陳地瓜", "卍寂寞卍", "乂煞氣a狂風乂", "oO幻影X狂妄Oo", "一歲就愛玩",
+        "三歲抬頭", "八歲嘛ㄟ賽",
+        "大叔打電動", "Ken仔", "阿龍上班偷玩", "社畜下班掛機", "房貸還沒繳完",
+        "工程師修肝中", "今晚吃泡麵", "微課變重課", "保底必定歪", "再衝一次就睡",
+        "老婆不給課", "凌晨三點奇岩", "阿伯騎山豬", "台南無糖綠", "全村的希望",
+        "夜市撈金魚王", "非洲酋長本尊", "歐洲機票過期", "單身手速最快", "吉娃娃戰神",
+        "老闆在後面看", "外送還沒來", "早餐大冰奶", "雙北通勤族", "別打我會哭",
+        "我真的沒開外掛", "台積電員工證", "無課也想飛", "肝帝不睡覺", "只打不強化",
+        "爆裝哭哭喔", "今天會掉寶", "加班掛機中", "半夜不睡覺", "裝備衝爆王",
+        "紅水喝不完", "菜鳥求帶飛", "螞蟻窩常客", "試煉之路", "老玩家的浪漫",
+        "奇岩守門員", "海音漁夫", "不死鳥", "Antares", "Koma77", "LinTaiwan",
+        "小資男上班中", "剛領年終全衝了", "不要再問幾等了", "月底吃土中",
+    ],
+    1: [
+        "Momo茶", "水蛇腰", "珍珠微糖少冰", "奶茶喝不完", "姊姊不給追",
+        "可愛即是正義", "小仙女掛機中", "閨蜜帶我飛", "網美不打怪", "貓奴打寶中",
+        "草莓生乳捲", "粉紅小惡魔", "可鹽可甜妹紙", "傲嬌小公主", "老公幫我刷",
+        "追劇順便掛機", "美甲剛做好", "下午茶沒吃飽", "不課金的公主", "小資女要變強",
+        "宵夜鹽酥雞", "手搖飲控本人", "全糖去冰謝謝", "加班還要追劇", "貓咪踩到鍵盤",
+        "今天也是小仙女", "路過撿個寶", "歐皇小姊姊", "爆裝想喝珍奶", "我只是路過補血",
+        "別搶我的怪啦", "乖乖掛機不吵", "奇岩逛街女孩", "台北微涼好睡", "週末不想出門",
+        "刷副本等外送", "只買可愛外觀", "非洲小公主", "剛睡醒就掉寶", "奇岩最美風景",
+        "不掉寶不睡覺", "掛機喝珍奶", "我真的沒搶怪", "先讓我撿個祝武", "白水背不動了",
+    ],
+}
 
 NPC_NAME_POOL = [
-    # 王族/騎士風
-    "紫禁之巔", "亞丁盟主", "肯特領主", "傲慢戰神", "血染征途", "蒼穹劍聖", "鐵血巴拉", "奇岩城主", "星塵騎士", "銀月破曉",
-    # 妖精/遊俠風
-    "風之精靈", "森野追風", "月影神射", "艾爾莎弓手", "WindElf", "綠林旅人", "精靈餅乾控", "霜翼箭雨", "微風輕語", "孤鷹射手",
-    # 法師/幻術風
-    "冰錐亂飛", "魔力溢位", "亞丁大魔導", "巴風特之眼", "烈焰風暴", "Qn的小徒弟", "星辰賢者", "幻夢立方", "魔結晶收藏", "深淵詠唱者",
-    # 黑妖/龍騎風
-    "暗影雙刃", "幽冥利爪", "龍之血脈", "暗殺小隊長", "黑暗魅影", "熾炎龍騎", "黑夜疾風", "深紅屠龍者", "影子舞者", "倫德雙刀控",
-    # 真實台服生態 ID
-    "無課也想飛", "阿龍打寶去", "Momo茶", "水蛇腰", "肝帝不睡覺", "只打不強化", "爆裝哭哭喔", "今天會掉寶", "加班掛機中",
-    "Ken仔", "專業撿骨師", "說話島農夫", "Antares", "Koma77", "LinTaiwan", "BaphoHunter", "GiranBoss",
-    "半夜不睡覺", "小資玩家", "裝備衝爆王", "紅水喝不完", "歐吉恐懼症", "菜鳥求帶飛", "地監探險王", "純白萬能藥",
-    "風木守衛", "海音漁夫", "龍谷礦工", "螞蟻窩常客", "試煉之路", "老玩家的浪漫", "奇岩守門員", "不死鳥", "暴走精靈", "大叔打電動",
+    *[nm for lst in WHALE_NAMES_BY_CLS_SEX.values() for nm in lst],
+    *[nm for lst in CLS_SEX_NAMES.values() for nm in lst],
+    *MEME_NAMES_BY_SEX[0],
+    *MEME_NAMES_BY_SEX[1],
 ]
 
 
@@ -439,6 +513,7 @@ class GameDatabase:
         self.stage_mobs: set[int] = set()
         self.recipes: list[dict[str, Any]] = []
         self.recipes_by_out: dict[int, list[dict[str, Any]]] = {}
+        self.recipe_inputs: set[int] = set()
         self.item_fx: dict[int, dict[str, float]] = {}
         self.no_drop: set[int] = set(NO_DROP)
         self.no_sell: set[int] = set(NO_SELL)
@@ -578,6 +653,7 @@ class GameDatabase:
                 }
                 self.recipes.append(rec)
                 self.recipes_by_out.setdefault(oid, []).append(rec)
+        self.recipe_inputs = {in_id for r in self.recipes for in_id, _ in r["inputs"]}
 
         # 與 game.js 保持一致：精靈餅乾/勇敢藥水標記為藥水類
         if 40068 in self.items:
@@ -1774,17 +1850,44 @@ def npc_base_hp_mp(cls: str, lv: int, cs: dict[str, int]) -> tuple[int, int]:
     return max(0, hp_g), max(0, mp_g)
 
 
-def pick_unused_name(used: set[str], rng: random.Random, tier: str = "regular") -> str:
-    pool = SCALPER_NAMES if tier == "scalper" else NPC_NAME_POOL
-    avail = [n for n in pool if n not in used]
-    if not avail:
-        avail = [n for n in NPC_NAME_POOL if n not in used]
-    if avail:
-        nm = rng.choice(avail)
+def pick_unused_name(
+    used: set[str], rng: random.Random, tier: str = "regular", cls: str = "knight", sex: int = 0
+) -> str:
+    """依階層（商人／肝帝／一般）、職業與性別（0=男, 1=女）挑選未重複的角色 ID"""
+    sx = 1 if sex else 0
+    if tier == "scalper":
+        cands = [n for n in (SCALPER_NAMES_BY_SEX.get(sx, []) + SCALPER_NAMES_NEUTRAL) if n not in used]
+        if not cands:
+            cands = [n for n in MEME_NAMES_BY_SEX.get(sx, []) if n not in used]
+    elif tier == "whale":
+        cands = [n for n in WHALE_NAMES_BY_CLS_SEX.get((cls, sx), []) if n not in used]
+        if not cands:
+            cands = [n for (_c, s_k), lst in WHALE_NAMES_BY_CLS_SEX.items() if s_k == sx for n in lst if n not in used]
+        if not cands:
+            cands = [n for n in CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+    else:
+        cls_avail = [n for n in CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+        meme_avail = [n for n in MEME_NAMES_BY_SEX.get(sx, []) if n not in used]
+        if cls_avail and meme_avail:
+            cands = cls_avail if rng.random() < 0.45 else meme_avail
+        else:
+            cands = cls_avail or meme_avail
+        if not cands:
+            cands = [n for n in MEME_NAMES_BY_SEX.get(sx, []) + CLS_SEX_NAMES.get((cls, sx), []) if n not in used]
+    if not cands:
+        cands = [n for n in NPC_NAME_POOL if n not in used]
+    if cands:
+        nm = rng.choice(cands)
         used.add(nm)
         return nm
+    base_pool = (
+        WHALE_NAMES_BY_CLS_SEX.get((cls, sx))
+        or CLS_SEX_NAMES.get((cls, sx))
+        or MEME_NAMES_BY_SEX.get(sx)
+        or NPC_NAME_POOL
+    )
     for i in range(1, 999):
-        cand = f"{rng.choice(pool)}{i}"
+        cand = f"{rng.choice(base_pool)}{i}"
         if cand not in used:
             used.add(cand)
             return cand
@@ -1799,8 +1902,15 @@ def create_new_npc(
     db: GameDatabase,
     rng: random.Random,
     whale_retire: bool = False,
+    fixed_name: str | None = None,
+    fixed_sex: int | None = None,
 ) -> dict[str, Any]:
-    name = pick_unused_name(used_names, rng, tier)
+    sex = fixed_sex if fixed_sex in (0, 1) else rng.randint(0, 1)
+    if fixed_name:
+        name = str(fixed_name)
+        used_names.add(name)
+    else:
+        name = pick_unused_name(used_names, rng, tier, cls=cls, sex=sex)
     base_st = dict(CLASS_BASE_STATS[cls])
     for k in base_st:
         base_st[k] = max(7, min(20, base_st[k] + rng.choice([-1, 0, 0, 1])))
@@ -1813,11 +1923,12 @@ def create_new_npc(
         "id": npc_id,
         "name": name,
         "cls": cls,
-        "sex": rng.randint(0, 1),
+        "sex": sex,
         "tier": tier,
         "lv": 1,
         "exp": 0,
         "gold": gold,
+        "lawful": 0,
         "kills": 0,
         "runs": 0,
         "ageTicks": 0,
@@ -2254,19 +2365,21 @@ def ensure_npc_mcards(npc: dict[str, Any], db: GameDatabase, rng: random.Random)
 
 
 def make_npc_roster(db: GameDatabase, rng: random.Random) -> list[dict[str, Any]]:
-    # 7 職業各 10 位，總計 70 位；同時把 15/30/15/10 均勻打散至各職業
-    tier_deck: list[str] = []
+    # 7 職業各 10 位，總計 70 位；重課肝帝 (7 位) 保障每職業固定 1 位，其餘 63 席由一般/新手/商人均勻打散
+    other_tiers: list[str] = []
     for t, c in TIER_COUNTS.items():
-        tier_deck.extend([t] * c)
-    rng.shuffle(tier_deck)
+        if t != "whale":
+            other_tiers.extend([t] * c)
+    rng.shuffle(other_tiers)
 
     used_names: set[str] = set()
     npcs: list[dict[str, Any]] = []
     idx = 1
     elite_left = dict(WHALE_RETIRE_QUOTAS)
     for ci, cls in enumerate(CLASSES):
-        for j in range(10):
-            tier = tier_deck[ci * 10 + j]
+        cls_tiers = ["whale", *other_tiers[ci * 9 : (ci + 1) * 9]]
+        rng.shuffle(cls_tiers)
+        for tier in cls_tiers:
             wr = False
             if elite_left.get(tier, 0) > 0:
                 wr = True
@@ -3219,6 +3332,161 @@ def build_headless_match_cfg(
     }
 
 
+def _apply_headless_run_result(
+    npc: dict[str, Any],
+    hres: dict[str, Any],
+    mcfg: dict[str, Any],
+    seg: dict[str, Any],
+    diff: dict[str, Any],
+    doll_id: str,
+    prof: dict[str, float],
+    db: GameDatabase,
+    rng: random.Random,
+    ticker: list[str],
+    new_events: list[str],
+    clog: list[dict[str, Any]],
+    tick_id: int,
+    retire_lv: int,
+) -> dict[str, float]:
+    """套用單場 headless 實戰結算至 NPC 狀態並回傳更新後的戰鬥體質。"""
+    tier = npc["tier"]
+    cls = npc["cls"]
+    if not hres.get("ok"):
+        print(f"[WARN] headless 戰局失敗({npc['name']} / {seg['label']}): {hres.get('error')}", file=sys.stderr)
+        return prof
+
+    wiped = hres.get("why") != "win"
+    if wiped:
+        stop_reason = "超時(未擊殺首領)" if hres.get("why") == "timeout" else (hres.get("lastHit") or "戰敗")
+    else:
+        stop_reason = None
+    run_kills_acc = int(hres.get("kills", 0))
+    npc["kills"] = npc.get("kills", 0) + run_kills_acc
+    run_exp_acc = int(hres.get("pxp", 0))
+
+    prev_lv = int(npc["lv"])
+    new_lv = max(prev_lv, min(retire_lv, int(hres.get("permLv", prev_lv))))
+    npc["lv"] = new_lv
+    npc["exp"] = 0 if new_lv >= retire_lv else int(hres.get("permExp", npc.get("exp", 0)))
+    if new_lv > prev_lv:
+        new_events.append(f"實戰升上 Lv.{new_lv}！")
+    if prev_lv < retire_lv <= new_lv:
+        ticker.append(f"🎉【滿級賀電】{CLS_ZH[cls]}「{npc['name']}」在{seg['label']}達成 Lv.{retire_lv}！")
+
+    # 同步天賦首領首殺與升級天賦點數
+    tal_obj = ensure_npc_tal(npc, rng)
+    for _mid in hres.get("talFk") or []:
+        _mi = int(_mid)
+        if _mi not in tal_obj["fk"]:
+            tal_obj["fk"].append(_mi)
+    allocate_npc_talents(npc, rng)
+
+    # 同步魔法娃娃掉落與召喚符消耗/取得
+    doll_obj = ensure_npc_dolls(npc)
+    if hres.get("dollUsed"):
+        doll_obj["tok"] = max(0, doll_obj["tok"] - 1)
+    tok_gain = max(0, int(hres.get("dollTokGained", 0)))
+    if tok_gain > 0:
+        doll_obj["tok"] += tok_gain
+    for _did in hres.get("newDolls") or []:
+        _ds = str(_did)
+        if _ds not in doll_obj["own"]:
+            doll_obj["own"].append(_ds)
+            _dnm = (db.dolls.get(_ds) or {}).get("name") or f"魔法娃娃#{_ds}"
+            new_events.append(f"打王掉落【{_dnm}】！")
+            ticker.append(f"🧸【實戰娃娃】「{npc['name']}」擊敗首領獲得【{_dnm}】！")
+
+    # 消耗已觸發的復活卷軸 (40089)
+    rev_used = int(hres.get("reviveUsed", 0))
+    if rev_used > 0:
+        rev_k = "40089:0:"
+        if npc.get("bag", {}).get(rev_k, 0) > 0:
+            npc["bag"][rev_k] -= 1
+            if npc["bag"][rev_k] <= 0:
+                del npc["bag"][rev_k]
+
+    pot_p = db.shop_anchor.get(40010, 120)
+    haste_p = db.shop_anchor.get(40013, 1000) if mcfg["useHaste"] else 0
+    sec_p = db.shop_anchor.get(40014, 5000) if mcfg["useSecond"] else 0
+    pot_cost = int(hres.get("potsUsed", 0)) * pot_p + haste_p + sec_p
+    run_gold_acc = int(hres.get("goldGained", 0)) - pot_cost
+    npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
+    cur_lf = int(npc.get("lawful", 0))
+    if not wiped:
+        npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
+    elif cur_lf < 0:
+        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 150 + (run_kills_acc // 10)))
+    else:
+        npc["lawful"] = max(LAWFUL_MIN, cur_lf - 200)
+
+    run_drops: dict[tuple[int, int], int] = {}
+    for dr_it in hres.get("drops") or []:
+        iid_l = int(dr_it.get("id", 0))
+        e_l = int(dr_it.get("ench", 0))
+        q_l = max(1, int(dr_it.get("n", 1)))
+        wx_l = dr_it.get("wx") if isinstance(dr_it.get("wx"), dict) else None
+        if iid_l not in db.items:
+            continue
+        self_bag_add(npc, iid_l, e_l, q_l, None, wx_l)
+        run_drops[(iid_l, e_l)] = run_drops.get((iid_l, e_l), 0) + q_l
+        it_d = db.items[iid_l]
+        if it_d.get("lg"):
+            new_events.append(f"實戰獲得傳奇武器【{it_d['name']}】！")
+            ticker.append(f"🔥【實戰傳奇】「{npc['name']}」在{diff['name']}{seg['label']}喜獲【{it_d['name']}】！")
+        elif db.market_base.get(iid_l, 0) >= 250_000:
+            ticker.append(f"💎【實戰掉寶】「{npc['name']}」在{diff['name']}{seg['label']}打到【{it_d['name']}】！")
+
+    first_pool = seg["stages"][0]["pool"] if seg.get("stages") else []
+    first_rec = seg["stages"][0]["recLv"] if seg.get("stages") else 9
+    roll_npc_mcard_drops(npc, db, rng, first_pool, run_kills_acc, rec_lv=first_rec)
+
+    dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
+    dq_progress(npc, "el", int(hres.get("ek", 0)), tick_id, db, rng, new_events)
+    dq_progress(npc, "b", int(hres.get("bk", 0)), tick_id, db, rng, new_events)
+    dq_progress(npc, "g", max(0, int(hres.get("goldGained", 0))), tick_id, db, rng, new_events)
+
+    sorted_drops = sorted(
+        run_drops.items(),
+        key=lambda kv: db.market_base.get(kv[0][0], 0) * kv[1],
+        reverse=True,
+    )[:12]
+    clog.append({
+        "t": tick_id,
+        "lv": npc["lv"],
+        "mode": "headless",
+        "seg": seg["label"],
+        "diff": diff["name"],
+        "card": npc["card"]["zh"],
+        "aoe": round(prof["aoe_cap"], 2),
+        "sec": int(hres.get("sec", 0)),
+        "dps": int(hres.get("dps", 0)),
+        "dodge": int(hres.get("dodge", 0)),
+        "topSk": hres.get("topSk") or [],
+        "hurtBy": hres.get("hurtBy") or [],
+        "doll": (db.dolls.get(doll_id) or {}).get("name", "") if hres.get("dollUsed") else "",
+        "rev": bool(rev_used),
+        "win": not wiped,
+        "stop": stop_reason,
+        "k": run_kills_acc,
+        "exp": run_exp_acc,
+        "g": run_gold_acc,
+        "dr": [
+            {"id": iid_r, "nm": db.items.get(iid_r, {}).get("name", f"#{iid_r}"), "e": e_r, "n": q_r}
+            for (iid_r, e_r), q_r in sorted_drops
+        ],
+    })
+    if wiped and (diff["idx"] >= 2 or first_rec >= 25):
+        new_events.append(f"挑戰{diff['name']}【{seg['label']}】遭{stop_reason}擊倒")
+    elif not wiped and (hres.get("bk", 0) > 0):
+        new_events.append(f"實戰通關{diff['name']}「{seg['label']}」（秒傷 {hres.get('dps', 0):,}）")
+    old_ct = npc["card"]["tier"]
+    maybe_upgrade_npc_card(npc, rng, boost=(1.45 if not wiped else 0.65))
+    if npc["card"]["tier"] != old_ct:
+        prof = npc_combat_profile(npc, db)
+        new_events.append(f"抽到新變身卡【{npc['card']['zh']}·{npc['card']['name']}】！")
+    return prof
+
+
 def simulate_tick(
     state: dict[str, Any],
     db: GameDatabase,
@@ -3226,6 +3494,7 @@ def simulate_tick(
     args: argparse.Namespace,
     allow_live_event: bool = False,
     combat_engine: Any = None,
+    allow_retire: bool = True,
 ) -> dict[str, Any]:
     state["tick"] = state.get("tick", 0) + 1
     tick_id = state["tick"]
@@ -3253,6 +3522,9 @@ def simulate_tick(
     next_listing_seq = state.setdefault("nextSeq", 1000)
 
     retire_lv = max(10, min(50, int(getattr(args, "retire_lv", 50))))
+    force_hard_ev = bool((state.get("dailyEvent") or {}).get("forceHard", False))
+
+    npc_ctxs: list[dict[str, Any]] = []
     for npc in npcs:
         # 清理若從舊資料集升級時已移除的道具編號，確保改版不相容不崩潰
         for sl in list(npc.get("eq", {}).keys()):
@@ -3267,7 +3539,6 @@ def simulate_tick(
         if n_runs == 0 and (npc["ageTicks"] % 8 == 0 or (combat_engine is not None and npc.get("runs", 0) == 0)):
             n_runs = 1
 
-        # 記錄最近發生的精彩事蹟（每「場」= 從起點走完一條完整 SEGMENTS 流程關卡，中途輸了就結束該場）
         new_events: list[str] = []
         if not isinstance(npc.get("card"), dict) or npc["card"].get("tier") not in CARD_TIERS:
             npc["card"] = init_npc_card(tier, npc["lv"], rng)
@@ -3278,144 +3549,60 @@ def simulate_tick(
         mc_exp_mul = 1.0 + npc_mcard_bonuses(npc, db).get("exppct", 0.0) / 100.0
         clog: list[dict[str, Any]] = npc.setdefault("combatLog", [])
         prof = npc_combat_profile(npc, db)
-        force_hard_ev = bool((state.get("dailyEvent") or {}).get("forceHard", False))
-        for _ in range(n_runs):
-            npc["runs"] = npc.get("runs", 0) + 1
-            seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
-            # 本場局內抽卡／走位操作手氣
-            run_luck = rng.uniform(0.76, 1.32)
+        npc_ctxs.append({
+            "npc": npc,
+            "tier": tier,
+            "cls": cls,
+            "n_runs": n_runs,
+            "new_events": new_events,
+            "mc_exp_mul": mc_exp_mul,
+            "clog": clog,
+            "prof": prof,
+        })
 
-            if combat_engine is not None:
+    if combat_engine is not None:
+        max_waves = max((ctx["n_runs"] for ctx in npc_ctxs), default=0)
+        for wave_i in range(max_waves):
+            wave_jobs: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, dict[str, Any]]] = []
+            for ctx in npc_ctxs:
+                if wave_i >= ctx["n_runs"]:
+                    continue
+                npc = ctx["npc"]
+                npc["runs"] = npc.get("runs", 0) + 1
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
                 mcfg = build_headless_match_cfg(npc, seg, diff, rng, doll_id=doll_id, carry_revive=carry_rev)
-                hres = combat_engine.run_match(mcfg)
-                if not hres.get("ok"):
-                    print(f"[WARN] headless 戰局失敗({npc['name']} / {seg['label']}): {hres.get('error')}", file=sys.stderr)
-                    continue
-                wiped = hres.get("why") != "win"
-                if wiped:
-                    stop_reason = "超時(未擊殺首領)" if hres.get("why") == "timeout" else (hres.get("lastHit") or "戰敗")
-                else:
-                    stop_reason = None
-                run_kills_acc = int(hres.get("kills", 0))
-                npc["kills"] = npc.get("kills", 0) + run_kills_acc
-                run_exp_acc = int(hres.get("pxp", 0))
-
-                prev_lv = int(npc["lv"])
-                new_lv = max(prev_lv, min(retire_lv, int(hres.get("permLv", prev_lv))))
-                npc["lv"] = new_lv
-                npc["exp"] = 0 if new_lv >= retire_lv else int(hres.get("permExp", npc.get("exp", 0)))
-                if new_lv > prev_lv:
-                    new_events.append(f"實戰升上 Lv.{new_lv}！")
-                if prev_lv < retire_lv <= new_lv:
-                    ticker.append(f"🎉【滿級賀電】{CLS_ZH[cls]}「{npc['name']}」在{seg['label']}達成 Lv.{retire_lv}！")
-
-                # 同步天賦首領首殺與升級天賦點數
-                tal_obj = ensure_npc_tal(npc, rng)
-                for _mid in hres.get("talFk") or []:
-                    _mi = int(_mid)
-                    if _mi not in tal_obj["fk"]:
-                        tal_obj["fk"].append(_mi)
-                allocate_npc_talents(npc, rng)
-
-                # 同步魔法娃娃掉落與召喚符消耗/取得
-                doll_obj = ensure_npc_dolls(npc)
-                if hres.get("dollUsed"):
-                    doll_obj["tok"] = max(0, doll_obj["tok"] - 1)
-                tok_gain = max(0, int(hres.get("dollTokGained", 0)))
-                if tok_gain > 0:
-                    doll_obj["tok"] += tok_gain
-                for _did in hres.get("newDolls") or []:
-                    _ds = str(_did)
-                    if _ds not in doll_obj["own"]:
-                        doll_obj["own"].append(_ds)
-                        _dnm = (db.dolls.get(_ds) or {}).get("name") or f"魔法娃娃#{_ds}"
-                        new_events.append(f"打王掉落【{_dnm}】！")
-                        ticker.append(f"🧸【實戰娃娃】「{npc['name']}」擊敗首領獲得【{_dnm}】！")
-
-                # 消耗已觸發的復活卷軸 (40089)
-                rev_used = int(hres.get("reviveUsed", 0))
-                if rev_used > 0:
-                    rev_k = "40089:0:"
-                    if npc.get("bag", {}).get(rev_k, 0) > 0:
-                        npc["bag"][rev_k] -= 1
-                        if npc["bag"][rev_k] <= 0:
-                            del npc["bag"][rev_k]
-
-                pot_p = db.shop_anchor.get(40010, 120)
-                haste_p = db.shop_anchor.get(40013, 1000) if mcfg["useHaste"] else 0
-                sec_p = db.shop_anchor.get(40014, 5000) if mcfg["useSecond"] else 0
-                pot_cost = int(hres.get("potsUsed", 0)) * pot_p + haste_p + sec_p
-                run_gold_acc = int(hres.get("goldGained", 0)) - pot_cost
-                npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
-
-                run_drops: dict[tuple[int, int], int] = {}
-                for dr_it in hres.get("drops") or []:
-                    iid_l = int(dr_it.get("id", 0))
-                    e_l = int(dr_it.get("ench", 0))
-                    q_l = max(1, int(dr_it.get("n", 1)))
-                    wx_l = dr_it.get("wx") if isinstance(dr_it.get("wx"), dict) else None
-                    if iid_l not in db.items:
-                        continue
-                    self_bag_add(npc, iid_l, e_l, q_l, None, wx_l)
-                    run_drops[(iid_l, e_l)] = run_drops.get((iid_l, e_l), 0) + q_l
-                    it_d = db.items[iid_l]
-                    if it_d.get("lg"):
-                        new_events.append(f"實戰獲得傳奇武器【{it_d['name']}】！")
-                        ticker.append(f"🔥【實戰傳奇】「{npc['name']}」在{diff['name']}{seg['label']}喜獲【{it_d['name']}】！")
-                    elif db.market_base.get(iid_l, 0) >= 250_000:
-                        ticker.append(f"💎【實戰掉寶】「{npc['name']}」在{diff['name']}{seg['label']}打到【{it_d['name']}】！")
-
-                first_pool = seg["stages"][0]["pool"] if seg.get("stages") else []
-                first_rec = seg["stages"][0]["recLv"] if seg.get("stages") else 9
-                roll_npc_mcard_drops(npc, db, rng, first_pool, run_kills_acc, rec_lv=first_rec)
-
-                dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
-                dq_progress(npc, "el", int(hres.get("ek", 0)), tick_id, db, rng, new_events)
-                dq_progress(npc, "b", int(hres.get("bk", 0)), tick_id, db, rng, new_events)
-                dq_progress(npc, "g", max(0, int(hres.get("goldGained", 0))), tick_id, db, rng, new_events)
-
-                sorted_drops = sorted(
-                    run_drops.items(),
-                    key=lambda kv: db.market_base.get(kv[0][0], 0) * kv[1],
-                    reverse=True,
-                )[:12]
-                clog.append({
-                    "t": tick_id,
-                    "lv": npc["lv"],
-                    "mode": "headless",
-                    "seg": seg["label"],
-                    "diff": diff["name"],
-                    "card": npc["card"]["zh"],
-                    "aoe": round(prof["aoe_cap"], 2),
-                    "sec": int(hres.get("sec", 0)),
-                    "dps": int(hres.get("dps", 0)),
-                    "dodge": int(hres.get("dodge", 0)),
-                    "topSk": hres.get("topSk") or [],
-                    "hurtBy": hres.get("hurtBy") or [],
-                    "doll": (db.dolls.get(doll_id) or {}).get("name", "") if hres.get("dollUsed") else "",
-                    "rev": bool(rev_used),
-                    "win": not wiped,
-                    "stop": stop_reason,
-                    "k": run_kills_acc,
-                    "exp": run_exp_acc,
-                    "g": run_gold_acc,
-                    "dr": [
-                        {"id": iid_r, "nm": db.items.get(iid_r, {}).get("name", f"#{iid_r}"), "e": e_r, "n": q_r}
-                        for (iid_r, e_r), q_r in sorted_drops
-                    ],
-                })
-                if wiped and (diff["idx"] >= 2 or first_rec >= 25):
-                    new_events.append(f"挑戰{diff['name']}【{seg['label']}】遭{stop_reason}擊倒")
-                elif not wiped and (hres.get("bk", 0) > 0):
-                    new_events.append(f"實戰通關{diff['name']}「{seg['label']}」（秒傷 {hres.get('dps', 0):,}）")
-                old_ct = npc["card"]["tier"]
-                maybe_upgrade_npc_card(npc, rng, boost=(1.45 if not wiped else 0.65))
-                if npc["card"]["tier"] != old_ct:
-                    prof = npc_combat_profile(npc, db)
-                    new_events.append(f"抽到新變身卡【{npc['card']['zh']}·{npc['card']['name']}】！")
+                wave_jobs.append((ctx, seg, diff, doll_id, mcfg))
+            if not wave_jobs:
                 continue
+            mcfgs = [j[4] for j in wave_jobs]
+            if hasattr(combat_engine, "run_batch"):
+                hres_list = combat_engine.run_batch(mcfgs)
+            else:
+                hres_list = [combat_engine.run_match(c) for c in mcfgs]
+            for (ctx, seg, diff, doll_id, mcfg), hres in zip(wave_jobs, hres_list):
+                ctx["prof"] = _apply_headless_run_result(
+                    ctx["npc"], hres, mcfg, seg, diff, doll_id, ctx["prof"],
+                    db, rng, ticker, ctx["new_events"], ctx["clog"], tick_id, retire_lv,
+                )
+
+    for ctx in npc_ctxs:
+        npc = ctx["npc"]
+        tier = ctx["tier"]
+        cls = ctx["cls"]
+        n_runs = ctx["n_runs"]
+        new_events = ctx["new_events"]
+        mc_exp_mul = ctx["mc_exp_mul"]
+        clog = ctx["clog"]
+        prof = ctx["prof"]
+        if combat_engine is None:
+            for _ in range(n_runs):
+                npc["runs"] = npc.get("runs", 0) + 1
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
+                run_luck = rng.uniform(0.76, 1.32)
+                if False:
+                    pass
 
             floors = seg["stages"]
             if tier == "whale":
@@ -3696,6 +3883,13 @@ def simulate_tick(
                         break
 
             npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
+            cur_lf = int(npc.get("lawful", 0))
+            if not wiped:
+                npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
+            elif cur_lf < 0:
+                npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 150 + (run_kills_acc // 10)))
+            else:
+                npc["lawful"] = max(LAWFUL_MIN, cur_lf - 200)
             dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
             dq_progress(npc, "g", max(0, run_gold_acc), tick_id, db, rng, new_events)
             boss_wins_run = sum(1 for _fl in run_floors if _fl.get("bok"))
@@ -3841,7 +4035,7 @@ def simulate_tick(
                     retire_prob = max(retire_prob, 0.01)
             if npc.get("ageTicks", 0) > 1000:
                 retire_prob = max(retire_prob, 0.012)
-        if retire_prob > 0 and rng.random() < retire_prob:
+        if allow_retire and retire_prob > 0 and rng.random() < retire_prob:
             retired_total += 1
             old_name = npc["name"]
             old_cls = npc["cls"]
@@ -3953,8 +4147,11 @@ def craft_npc_items(
             if bag[k] <= 0:
                 del bag[k]
 
-    # 先有機率把基礎素材提煉成線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（留一部份原料給玩家買）
-    intermediate_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] != 40378]
+    # 先有機率把基礎素材提煉成線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（跳過無配方用途的魔笛等雜物）
+    intermediate_recipes = [
+        r for r in db.recipes
+        if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] != 40378 and not _is_useless_etc_item(db, r["out"])
+    ]
     rng.shuffle(intermediate_recipes)
     crafted_mid = 0
     for r in intermediate_recipes:
@@ -4261,6 +4458,23 @@ def scalper_gamble_resell_gear(
         ticker.append(f"💥【加工成灰】「{npc['name']}」將庫存 {it['name']} 衝 +{cur_e+1} 失敗蒸發……")
 
 
+def _is_useless_etc_item(db: GameDatabase, iid: int) -> bool:
+    """判斷是否為無配方、無實戰／消耗用途的雜物、食物、箭矢或純賣錢道具（禁止上架、直接變現）。"""
+    if iid in (GOLD_ID, 49500, SCROLL_GOLD_COIN, 84072, 40070):
+        return False
+    it = db.items.get(iid)
+    if not it or it.get("kind") != "etc":
+        return False
+    if it.get("type") in ("potion", "scroll", "spellbook", "gem", "chest", "coin", "bar", "petitem"):
+        return False
+    return iid not in db.recipe_inputs
+
+
+def _liquidate_useless_etc_gold(db: GameDatabase, iid: int, qty: int, market: dict[str, int]) -> int:
+    base_est = calc_expected_price(db, iid, 0, market)
+    return max(5, int(base_est * 0.45)) * max(1, qty)
+
+
 def restock_npc_shop(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -4277,6 +4491,10 @@ def restock_npc_shop(
     # 3) 重掛滿 60 ticks 仍沒賣掉 → 估值 >= 500 萬保留回背包，其餘直接賣遊戲商店回收
     kept: list[dict[str, Any]] = []
     for lst in shop:
+        if "mcard" not in lst and _is_useless_etc_item(db, int(lst.get("item", 0))):
+            cash = _liquidate_useless_etc_gold(db, int(lst["item"]), int(lst.get("n", 1)), market)
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + cash)
+            continue
         age = tick_id - lst.get("tick", tick_id)
         if age >= 48:
             is_mc = "mcard" in lst
@@ -4417,11 +4635,11 @@ def restock_npc_shop(
             del bag[key]
             continue
 
-        # 過低價值生活雜物（< 300 金，如食物/煙火/燈）直接丟遊戲商店換成水錢
+        # 無用途雜物／食物／箭矢／過低價值道具直接丟遊戲商店換水錢，禁止佔用個人商店格位
         base_est = calc_expected_price(db, iid, ench, market)
         est = calc_live_price(db, iid, ench, market, state)
-        if base_est < 300 and it.get("kind") == "etc" and it.get("type") not in ("material", "gem", "scroll", "spellbook", "arrow"):
-            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(15, base_est // 2) * cnt)
+        if _is_useless_etc_item(db, iid) or (base_est < 300 and it.get("kind") == "etc" and it.get("type") not in ("material", "gem", "scroll", "spellbook", "arrow")):
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _liquidate_useless_etc_gold(db, iid, cnt, market))
             del bag[key]
             continue
 
@@ -4802,9 +5020,30 @@ def update_market_prices(
 GEMINI_FREE_MODEL = "gemini-3.8-flash"
 
 
+def _resolve_gemini_api_key() -> str:
+    env_k = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if env_k:
+        return env_k
+    sim_dir = Path(__file__).resolve().parent
+    for env_path in (sim_dir / ".env", sim_dir.parent / "ai_player" / ".env"):
+        if not env_path.exists():
+            continue
+        try:
+            for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                if k.strip() == "GEMINI_API_KEY" and v.strip():
+                    return v.strip().strip('"').strip("'")
+        except Exception:
+            continue
+    return ""
+
+
 def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Random) -> None:
-    """每小時 1 次 70-NPC 戰後批次總監：僅綁定 Free tier gemini-3.8-flash，失敗立即無痛退回 0-Token 預設規則。"""
-    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    """70-NPC 戰後批次總監：綁定 gemini-3.8-flash，失敗立即無痛退回 0-Token 預設規則。"""
+    api_key = _resolve_gemini_api_key()
     if not api_key:
         print("[AI 總監] 未設定 GEMINI_API_KEY，使用 0-Token 預設規則。")
         return
@@ -4945,27 +5184,40 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
     )
 
+    director_model = (os.environ.get("GEMINI_DIRECTOR_MODEL") or GEMINI_FREE_MODEL).strip()
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_FREE_MODEL}:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={api_key}"
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": 0.4,
-                "maxOutputTokens": 2048,
+                "temperature": 0.35,
+                "maxOutputTokens": 8192,
                 "responseMimeType": "application/json",
+                "thinkingConfig": {"thinkingLevel": "low"},
             },
         }
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data: dict[str, Any] = {}
+        parsed: Any = None
+        last_err: Exception | None = None
+        for _attempt in range(2):
+            try:
+                req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req, timeout=35) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                m = re.search(r"\{.*\}", txt, re.S)
+                parsed = json.loads(m.group(0) if m else txt)
+                if isinstance(parsed, dict):
+                    break
+            except Exception as exc_try:
+                last_err = exc_try
+                parsed = None
+        if not isinstance(parsed, dict):
+            fr = ((data.get("candidates") or [{}])[0]).get("finishReason", "?") if isinstance(data, dict) else "?"
+            raise RuntimeError(f"finishReason={fr}; {last_err}")
 
         um = data.get("usageMetadata") or {}
-        txt = data["candidates"][0]["content"]["parts"][0]["text"]
-        m = re.search(r"\{.*\}", txt, re.S)
-        parsed = json.loads(m.group(0) if m else txt)
-        if not isinstance(parsed, dict):
-            return
 
         macro_in = parsed.get("macro")
         if isinstance(macro_in, dict):
@@ -5115,11 +5367,11 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 state["ticker"] = ticker[-40:]
 
         print(
-            f"[AI 總監] {GEMINI_FREE_MODEL} (Free Tier) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
+            f"[AI 總監 @tick={tick_now}] {director_model} (Paid Key:...{api_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
-        print(f"[AI 總監] {GEMINI_FREE_MODEL} 呼叫略過，退回 0-Token 預設規則 ({e})")
+        print(f"[AI 總監 @tick={tick_now}] {director_model} 呼叫略過，退回 0-Token 預設規則 ({e})")
 
 
 def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = False) -> dict[str, Any]:
@@ -5189,6 +5441,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
             "hpG": hp_g,
             "mpG": mp_g,
             "gold": npc["gold"],
+            "lawful": int(npc.get("lawful", 0)),
             "stats": npc["stats"],
             "eq": eq_list,
             "weapon": {"id": w_eq["id"], "n": 1, "ench": w_eq.get("ench", 0), "eq": "weapon"},
@@ -5274,8 +5527,12 @@ def main() -> None:
     parser.add_argument("--warmup-ticks", type=int, default=1000, help="重置時的暖機虛擬小時數（設 0 則 70 人全員自 tick=0 Lv.1 起步）")
     parser.add_argument("--seed", type=int, default=None, help="固定亂數種子方便測試重現")
     parser.add_argument("--retire-lv", type=int, default=50, help="滿級退坑門檻等級 (預設 50)")
+    parser.add_argument("--keep-roster", action="store_true", help="搭配 --reset 使用：保留原 70 位角色名稱與職業，全員歸零 Lv.1")
     parser.add_argument("--offline", action="store_true", help="停用外部氣象/股市連線，純以內建亂數演算")
-    parser.add_argument("--ai", action="store_true", help="有設定 API KEY 時啟用單次 Batch AI 新聞潤飾")
+    parser.add_argument("--ai", action="store_true", help="有設定 API KEY 時啟用批次 AI 總監 (gemini-3.8-flash)")
+    parser.add_argument("--llm-every", type=int, default=10, help="啟用 --ai 時每隔幾個 tick 介入 1 次 LLM 總監（預設 10；<=0 代表僅結束時 1 次）")
+    parser.add_argument("--llm-ticks", type=str, default="", help="啟用 --ai 時指定要介入的步數/tick 清單（如 8,9,10；有設則覆蓋 --llm-every）")
+    parser.add_argument("--workers", type=int, default=0, help="headless 並行瀏覽器數量（預設 0=自動依 CPU 核心數）")
     parser.add_argument(
         "--combat-mode",
         choices=["headless", "formula"],
@@ -5308,7 +5565,27 @@ def main() -> None:
     is_fresh = args.reset or not state_file.exists()
     if is_fresh:
         print(f"[初始化] 從 {args.data_dir} 載入 {len(db.items)} 件道具、{len(db.monsters)} 隻怪物、{len(db.stages)} 張地圖")
-        all_rosters = make_npc_roster(db, rng)
+        if args.keep_roster and state_file.exists():
+            prev_state = json.loads(state_file.read_text(encoding="utf-8"))
+            used_keep: set[str] = set()
+            all_rosters = [
+                create_new_npc(
+                    pn["id"],
+                    pn["cls"],
+                    pn["tier"],
+                    used_keep,
+                    db,
+                    rng,
+                    whale_retire=bool(pn.get("whaleRetire")),
+                    fixed_name=pn.get("name"),
+                    fixed_sex=pn.get("sex"),
+                )
+                for pn in prev_state.get("npcs", [])
+            ]
+            ensure_whale_retire_elites(all_rosters)
+            print(f"[保留名單] 沿用原 {len(all_rosters)} 位角色名稱與職業重開服")
+        else:
+            all_rosters = make_npc_roster(db, rng)
         rng.shuffle(all_rosters)
         warmup_ticks = max(0, int(args.warmup_ticks))
         cohorts = [all_rosters[0:22], all_rosters[22:42], all_rosters[42:58], all_rosters[58:70]]
@@ -5337,7 +5614,7 @@ def main() -> None:
                 elif t == c3_t:
                     state["npcs"].extend(cohorts[3])
                 allow_live = (not args.offline) and (t >= max(0, warmup_ticks - 24))
-                simulate_tick(state, db, rng, args, allow_live_event=allow_live)
+                simulate_tick(state, db, rng, args, allow_live_event=allow_live, allow_retire=not args.keep_roster)
     else:
         state = json.loads(state_file.read_text(encoding="utf-8"))
         for _npc in state.get("npcs", []):
@@ -5348,6 +5625,20 @@ def main() -> None:
             ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
+
+    llm_tick_set: set[int] = set()
+    for _tok in str(getattr(args, "llm_ticks", "") or "").split(","):
+        _tok = _tok.strip()
+        if _tok.isdigit() and int(_tok) > 0:
+            llm_tick_set.add(int(_tok))
+
+    def _should_run_llm(step_idx: int) -> bool:
+        if not args.ai:
+            return False
+        step_num = step_idx + 1
+        if llm_tick_set:
+            return step_num in llm_tick_set or int(state.get("tick", 0)) in llm_tick_set
+        return args.llm_every > 0 and step_num % args.llm_every == 0
 
     run_ticks = int(round(args.days * 24)) if args.days > 0 else max(0, args.ticks)
     if not is_fresh or args.days > 0 or args.warmup_ticks == 0:
@@ -5360,26 +5651,40 @@ def main() -> None:
             c_dir = next((p for p in cand_dirs if (p / "index.html").exists()), None)
             if c_dir is None:
                 raise FileNotFoundError(f"headless 模式找不到含 index.html 的前端目錄（已搜尋：{cand_dirs}）")
-            from headless_combat import HeadlessCombatEngine
+            from headless_combat import HeadlessCombatPool
 
-            print(f"[模式] 做法 A：真實 game.js 無頭物理實戰（來源：{c_dir}）")
-            engine_ctx = HeadlessCombatEngine(c_dir)
+            engine_ctx = HeadlessCombatPool(c_dir, workers=args.workers)
+            print(f"[模式] 做法 A：真實 game.js 無頭物理實戰（來源：{c_dir}，並行瀏覽器={engine_ctx.workers}）")
         elif run_ticks > 0:
             print("[模式] 傳統數學公式模擬 (formula)")
 
         if engine_ctx is not None:
             with engine_ctx as combat_engine:
                 for step_i in range(run_ticks):
+                    t_tick0 = dt.datetime.now()
                     is_today_window = (not args.offline) and (run_ticks <= 24 or step_i >= run_ticks - 24)
-                    simulate_tick(state, db, rng, args, allow_live_event=is_today_window, combat_engine=combat_engine)
+                    simulate_tick(state, db, rng, args, allow_live_event=is_today_window, combat_engine=combat_engine, allow_retire=not args.keep_roster)
+                    tick_sec = (dt.datetime.now() - t_tick0).total_seconds()
+                    print(f"[進度] tick {step_i + 1}/{run_ticks} (世界 tick={state['tick']}) | {tick_sec:.1f}s", flush=True)
+                    if _should_run_llm(step_i):
+                        run_gemini_director(state, db, rng)
+                    if (step_i + 1) % 10 == 0 and step_i + 1 < run_ticks:
+                        state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+                        _ckpt_w = build_public_world(state, db, use_ai=args.ai)
+                        _ckpt_j = json.dumps(_ckpt_w, ensure_ascii=False, separators=(",", ":"))
+                        for _op in args.out:
+                            _op.parent.mkdir(parents=True, exist_ok=True)
+                            _op.write_text(_ckpt_j, encoding="utf-8")
         else:
             for step_i in range(run_ticks):
                 # 只在當次模擬的最後 24 tick（即「今天」）抓取真實台北天氣與台美股，歷史大量預演不洗 API
                 is_today_window = (not args.offline) and (run_ticks <= 24 or step_i >= run_ticks - 24)
-                simulate_tick(state, db, rng, args, allow_live_event=is_today_window)
+                simulate_tick(state, db, rng, args, allow_live_event=is_today_window, allow_retire=not args.keep_roster)
+                if _should_run_llm(step_i):
+                    run_gemini_director(state, db, rng)
         if run_ticks == 0 and (not args.offline) and state.get("dailyEvent"):
             refresh_daily_event_signals(state)
-        if args.ai and run_ticks > 0:
+        if args.ai and run_ticks > 0 and not llm_tick_set and (args.llm_every <= 0 or run_ticks < args.llm_every):
             run_gemini_director(state, db, rng)
 
     state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
