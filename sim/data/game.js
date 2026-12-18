@@ -17958,7 +17958,9 @@ function hv(m,dt,d){
       SCR_REV = 0;
       RUNDIFF = Math.max(0, Math.min(3, c.diff != null ? (c.diff | 0) : 1));
       if (/^(hl|or|ad|tw)$/.test(routeKey) && RUNDIFF < 1) RUNDIFF = 1;
-      NEXTSEG = { s: seg.s, e: seg.e };
+      RUNROUTE = routeKey;
+      RUNSEGE = seg.e;
+      NEXTSEG = null;
       aiResetMetrics();
       enterStage0(seg.s);
       BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
@@ -18022,7 +18024,7 @@ function hv(m,dt,d){
       const dollTokGained = Math.max(0, dollTok - _afterSpendDollTok);
       const talReviveUsed = (P && P._tlRev) ? 1 : 0;
 
-      over = true; running = false; AI_TAC.on = false; AI_TAC._pickNoise = 0;
+      over = true; running = false; RUNSEGE = -1; NEXTSEG = null; AI_TAC.on = false; AI_TAC._pickNoise = 0;
       PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
       if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();

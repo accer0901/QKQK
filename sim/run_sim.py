@@ -3258,12 +3258,12 @@ def survival_prob(eff_power: float, req: float) -> float:
 def _npc_build_sig(npc: dict[str, Any], diff_idx: int, doll_id: str, carry_revive: bool) -> str:
     eq = npc.get("eq") or {}
     wpn = eq.get("weapon") or {}
-    eq_sum = sum(int(v.get("ench") or 0) for v in eq.values())
-    upg_sum = sum(ensure_npc_upg(npc).values()) // 2
-    tal_used = tal_summary(npc)["used"] // 3
+    eq_sum = sum(int(v.get("ench") or 0) for v in eq.values()) // 3
+    upg_sum = sum(ensure_npc_upg(npc).values()) // 4
+    tal_used = tal_summary(npc)["used"] // 5
     card_t = (npc.get("card") or {}).get("tier", "white")
     return (
-        f"{int(npc.get('lv', 1)) // 3}|{wpn.get('id', 0)}+{wpn.get('ench', 0)}"
+        f"{int(npc.get('lv', 1)) // 5}|{wpn.get('id', 0)}+{int(wpn.get('ench', 0)) // 2}"
         f"|{len(eq)}:{eq_sum}|{card_t}|{upg_sum}|{tal_used}|{1 if doll_id else 0}|{diff_idx}|{1 if carry_revive else 0}"
     )
 
@@ -3684,7 +3684,7 @@ def simulate_tick(
     force_hard_ev = bool((state.get("dailyEvent") or {}).get("forceHard", False))
 
     npc_ctxs: list[dict[str, Any]] = []
-    for npc in npcs:
+    for idx_npc, npc in enumerate(npcs):
         # 清理若從舊資料集升級時已移除的道具編號，確保改版不相容不崩潰
         for sl in list(npc.get("eq", {}).keys()):
             if npc["eq"][sl].get("id") not in db.items:
@@ -3695,7 +3695,7 @@ def simulate_tick(
         r_min, r_max = (TIER_HEADLESS_RUNS_PER_DAY if combat_engine is not None else TIER_RUNS_PER_DAY)[tier]
         expected_runs = rng.uniform(r_min, r_max) / 24.0
         n_runs = int(expected_runs) + (1 if rng.random() < (expected_runs % 1.0) else 0)
-        if n_runs == 0 and (npc["ageTicks"] % 8 == 0 or (combat_engine is not None and npc.get("runs", 0) == 0)):
+        if n_runs == 0 and ((npc["ageTicks"] + idx_npc) % 8 == 0 or (combat_engine is not None and npc.get("runs", 0) == 0)):
             n_runs = 1
 
         new_events: list[str] = []

@@ -145,7 +145,7 @@ class HeadlessCombatEngine:
 
 
 class HeadlessCombatPool:
-    """Single-browser multi-context async Playwright pool for low-overhead parallel combat."""
+    """Multi-browser async Playwright pool so each worker gets an isolated Chromium Renderer/V8 OS process."""
 
     def __init__(self, client_dir: Path, workers: int = 0, timeout_ms: int = 120_000) -> None:
         self.client_dir = client_dir.resolve()
@@ -171,7 +171,20 @@ class HeadlessCombatPool:
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
         self.close()
 
-    async def _create_worker_page(self, browser: Browser) -> tuple[BrowserContext, Page]:
+    async def _create_worker_browser(self, pw: Any) -> tuple[Browser, BrowserContext, Page]:
+        browser = await pw.chromium.launch(
+            headless=True,
+            args=[
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-dev-shm-usage",
+                "--disable-gpu",
+                "--mute-audio",
+                "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding",
+                "--disable-backgrounding-occluded-windows",
+            ],
+        )
         ctx = await browser.new_context(viewport={"width": 1280, "height": 720})
         page = await ctx.new_page()
         page.set_default_timeout(self.timeout_ms)
@@ -197,27 +210,18 @@ class HeadlessCombatPool:
             "() => window.__HEADLESS_READY__ === true && window.__AI_BRIDGE__ && typeof window.__AI_BRIDGE__.runHeadlessMatch === 'function'",
             timeout=60_000,
         )
-        return ctx, page
+        return browser, ctx, page
 
     async def _runner_main(self) -> None:
         pw = None
-        browser: Browser | None = None
+        browsers: list[Browser] = []
         contexts: list[BrowserContext] = []
         pages: list[Page] = []
         try:
             pw = await async_playwright().start()
-            browser = await pw.chromium.launch(
-                headless=True,
-                args=[
-                    "--no-sandbox",
-                    "--disable-setuid-sandbox",
-                    "--disable-dev-shm-usage",
-                    "--disable-gpu",
-                    "--mute-audio",
-                ],
-            )
-            created = await asyncio.gather(*(self._create_worker_page(browser) for _ in range(self.workers)))
-            for ctx, pg in created:
+            created = await asyncio.gather(*(self._create_worker_browser(pw) for _ in range(self.workers)))
+            for br, ctx, pg in created:
+                browsers.append(br)
                 contexts.append(ctx)
                 pages.append(pg)
             self._pages = pages
@@ -235,9 +239,9 @@ class HeadlessCombatPool:
                 await ctx.close()
             except Exception:
                 pass
-        if browser:
+        for br in browsers:
             try:
-                await browser.close()
+                await br.close()
             except Exception:
                 pass
         if pw:
