@@ -2586,17 +2586,54 @@ def eval_boss_combat(
     return survival_prob(boss_eff, base_req)
 
 
+_DIFF_UNLOCK_RANK = {"lock": -1, "none": 0, "hard": 1, "nightmare": 2}
+
+
+def _normalize_diff_unlock(val: Any) -> str:
+    if val is True:
+        return "nightmare"
+    if val is False or val is None:
+        return "none"
+    s = str(val).strip().lower()
+    if s in ("nightmare", "nm", "3", "惡夢", "all"):
+        return "nightmare"
+    if s in ("hard", "2", "困難"):
+        return "hard"
+    if s in ("lock", "locked", "鎖定"):
+        return "lock"
+    return "none"
+
+
 def choose_segment_and_diff(
-    npc: dict[str, Any], db: GameDatabase, rng: random.Random, force_hard: bool = False
+    npc: dict[str, Any],
+    db: GameDatabase,
+    rng: random.Random,
+    force_hard: bool = False,
+    ai_macro: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     lv = npc["lv"]
     tier = npc["tier"]
+    ai_dir = npc.get("aiDir") or {}
+    npc_ul = _normalize_diff_unlock(ai_dir.get("diffUnlock"))
+    tier_ul_raw = _normalize_diff_unlock(((ai_macro or {}).get("tierDiffUnlock") or {}).get(tier))
+    tier_ul = tier_ul_raw if lv >= 14 else "none"
+    if npc_ul == "lock":
+        eff_unlock = "none"
+    elif _DIFF_UNLOCK_RANK.get(npc_ul, 0) >= _DIFF_UNLOCK_RANK.get(tier_ul, 0):
+        eff_unlock = npc_ul if npc_ul != "none" else tier_ul
+    else:
+        eff_unlock = tier_ul
+
     tier_offset = 3 if tier == "whale" else 1 if tier == "regular" else -1 if tier == "casual" else 0
     target_entry = max(9, lv + tier_offset)
     max_entry = max(9, lv + (3 if tier == "whale" else 2 if tier == "regular" else 1))
 
-    # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶
+    # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶；解鎖高難時提高此機率讓中後期新手也能穩定進困難/惡夢
     farm_low_prob = 0.38 if tier == "casual" else 0.35 if tier == "scalper" else 0.32 if tier == "regular" else 0.0
+    if eff_unlock == "nightmare":
+        farm_low_prob = max(farm_low_prob, 0.50 if tier != "whale" else 0.25)
+    elif eff_unlock == "hard":
+        farm_low_prob = max(farm_low_prob, 0.44 if tier != "whale" else 0.18)
     low_cands = [g for g in db.segments if g["peakRec"] <= max(10, lv - 2) and g["entryRec"] <= max(9, lv - 4)]
     if lv >= 14 and low_cands and rng.random() < farm_low_prob:
         low_target = max(9, lv - rng.randint(4, 9))
@@ -2667,13 +2704,33 @@ def choose_segment_and_diff(
         else:
             weights = [0.12, 0.58, 0.28, 0.02]
 
-    if force_hard and tier in ("whale", "regular") and rel >= 0.85:
+    if eff_unlock == "hard" and len(weights) == 4:
+        nm_w = max(weights[3], 0.09 if rel_nm >= 0.70 else 0.0)
+        hi_sum = weights[2] + weights[3]
+        if hi_sum < 0.42:
+            weights = [min(weights[0], 0.16), min(weights[1], 0.38), max(weights[2], 0.38), nm_w]
+    elif eff_unlock == "nightmare" and len(weights) == 4:
+        if rel_hard >= 0.80:
+            ul_floor = [0.03, 0.15, 0.42, 0.40]
+        else:
+            ul_floor = [0.06, 0.22, 0.40, 0.32]
+        if weights[2] + weights[3] < 0.60:
+            weights = [min(weights[0], ul_floor[0]), min(weights[1], ul_floor[1]), max(weights[2], ul_floor[2]), max(weights[3], ul_floor[3])]
+
+    if force_hard and (tier in ("whale", "regular") or eff_unlock != "none") and rel >= 0.85:
         weights = [0.0, 0.25 * weights[0], weights[1] * 0.6 + weights[2], weights[3] + weights[1] * 0.4 + weights[0] * 0.75]
 
-    ai_bias = int((npc.get("aiDir") or {}).get("diffBias", 0))
+    ai_bias = int(ai_dir.get("diffBias", 0))
     if ai_bias != 0 and len(db.diffs) == 4:
         if ai_bias < 0:
             weights = [weights[0] + weights[1] * 0.5, weights[1] * 0.5 + weights[2] * 0.4, weights[2] * 0.6 + weights[3] * 0.3, weights[3] * 0.7]
+        elif ai_bias >= 2:
+            weights = [
+                weights[0] * 0.15,
+                weights[1] * 0.35 + weights[0] * 0.10,
+                weights[0] * 0.40 + weights[1] * 0.40 + weights[2] * 0.75,
+                weights[0] * 0.35 + weights[1] * 0.25 + weights[2] * 0.25 + weights[3],
+            ]
         else:
             weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.6, weights[1] * 0.4 + weights[2] * 0.7 + weights[3] * 0.2, weights[2] * 0.3 + weights[3] * 0.8]
     diff = rng.choices(db.diffs, weights=weights, k=1)[0]
@@ -3825,7 +3882,7 @@ def simulate_tick(
                     continue
                 npc = ctx["npc"]
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"))
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
                 c_key, c_sig, c_pwr, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, db, rng)
@@ -3876,7 +3933,7 @@ def simulate_tick(
         if combat_engine is None:
             for _ in range(n_runs):
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"))
                 run_luck = rng.uniform(0.76, 1.32)
                 if False:
                     pass
@@ -5517,6 +5574,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "matExchangeBias": {},
         "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0,
         "enchantMood": 1.0, "boxMood": 1.0,
+        "tierDiffUnlock": {"whale": "none", "regular": "none", "casual": "none", "scalper": "none"},
     }
     macro_summary = (
         f"全服統計：掛單[武{shop_cnt['weapon']}/防{shop_cnt['armor']}/卡{shop_cnt['mcard']}/捲{shop_cnt['scroll']}/料{shop_cnt['etc']}] "
@@ -5641,25 +5699,28 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             res_txt = f"{last_c.get('seg', '')}[{last_c.get('diff', '')}] {'勝' if last_c.get('win') else '敗:' + str(last_c.get('stop', ''))} dps={last_c.get('dps', 0)}{hb_txt}"
         else:
             res_txt = "尚未出戰"
+        ad_npc = npc.get("aiDir") or {}
+        du_val = _normalize_diff_unlock(ad_npc.get("diffUnlock"))
+        du_tag = f"/難解:{'惡夢' if du_val == 'nightmare' else '困難'}" if du_val in ("hard", "nightmare") else ("/難解:鎖" if du_val == "lock" else "")
         lines.append(
             f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
             f"|天賦{t_sum['used']}/{t_sum['total']}({br_str})路線{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
-            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}|{res_txt}"
+            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{du_tag}|{res_txt}"
         )
 
     prompt = (
         "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與需要調整的NPC：\n"
         "欄位規格：{\n"
         '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
-        '  "macro": {"craftBias": {"mid": 0.3~3.5, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "midBatchMax": 2~60, "matExchangeBias": {"40494": 0.2~4.0}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
+        '  "macro": {"craftBias": {"mid": 0.3~3.5, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "midBatchMax": 2~60, "matExchangeBias": {"40494": 0.2~4.0}, "tierDiffUnlock": {"casual": "none|hard|nightmare", "scalper": "none|hard|nightmare", "regular": "none|hard|nightmare", "whale": "none|hard|nightmare"}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
         '  "priceAdjust": [{"id": 170, "scale": 0.25~3.5, "reason": "8字內原因"}],\n'
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇且非製作原料的weapon/armor，嚴禁停產etc或製作材料如皮革/寶石)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；四大性格(whale/regular/casual/scalper)預設對中後期仍有限制難度，若各性格(特別是casual新手/scalper商人/regular一般)進入中後期(≥Lv14)且戰力充足、一直打普通刷不到進階裝或勝率極高時，可用macro.tierDiffUnlock整批解鎖(如{\"casual\":\"hard\",\"scalper\":\"nightmare\"})，或於orders個別設定diffUnlock:\"hard\"|\"nightmare\"與diffBias:1|2，讓中後期新手也能刷困難或惡夢地圖；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇且非製作原料的weapon/armor，嚴禁停產etc或製作材料如皮革/寶石)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -5766,6 +5827,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 macro_out["enchantMood"] = round(max(0.3, min(1.8, float(macro_in["enchantMood"]))), 2)
             if isinstance(macro_in.get("boxMood"), (int, float)):
                 macro_out["boxMood"] = round(max(0.3, min(1.8, float(macro_in["boxMood"]))), 2)
+            tdu_in = macro_in.get("tierDiffUnlock")
+            if isinstance(tdu_in, dict):
+                tdu_out = macro_out.setdefault("tierDiffUnlock", {"whale": "none", "regular": "none", "casual": "none", "scalper": "none"})
+                tier_zh = {"whale": "課長", "regular": "一般玩家", "casual": "休閒新手", "scalper": "奇岩商人"}
+                unlocked_msgs: list[str] = []
+                for tk in ("whale", "regular", "casual", "scalper"):
+                    if tk in tdu_in:
+                        nv = _normalize_diff_unlock(tdu_in.get(tk))
+                        if nv == "lock":
+                            nv = "none"
+                        old_v = _normalize_diff_unlock(tdu_out.get(tk))
+                        tdu_out[tk] = nv
+                        if nv in ("hard", "nightmare") and _DIFF_UNLOCK_RANK.get(nv, 0) > _DIFF_UNLOCK_RANK.get(old_v, 0):
+                            unlocked_msgs.append(f"{tier_zh[tk]}→{'惡夢' if nv == 'nightmare' else '困難'}")
+                if unlocked_msgs:
+                    state.setdefault("ticker", []).append(
+                        f"🔓【難度解鎖】AI 總監放寬中後期性格刷圖限制：{'、'.join(unlocked_msgs)}！"
+                    )
 
         # 校準物價基準倍率 (打破 0.60x~1.45x 死鎖)
         adj_cnt = 0
@@ -5908,9 +5987,16 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if ud in ("always", "push", "save"):
                 ai_dir["useDoll"] = ud
                 act_parts.append(f"娃娃:{ud}")
-            if od.get("diffBias") in (-1, 0, 1):
+            if od.get("diffBias") in (-1, 0, 1, 2):
                 ai_dir["diffBias"] = int(od["diffBias"])
                 act_parts.append(f"難度{ai_dir['diffBias']:+d}")
+            if "diffUnlock" in od:
+                du_n = _normalize_diff_unlock(od.get("diffUnlock"))
+                ai_dir["diffUnlock"] = du_n
+                if du_n in ("hard", "nightmare"):
+                    act_parts.append(f"解鎖{'惡夢' if du_n == 'nightmare' else '困難'}")
+                elif du_n == "lock":
+                    act_parts.append("維持性格難度")
             if od.get("mode") in ("herd_kite", "orbit_kite", "chase"):
                 ai_dir["mode"] = str(od["mode"])
                 kd_val = f"/{max(100, min(250, int(od['kiteDist'])))}" if isinstance(od.get("kiteDist"), (int, float)) else ""

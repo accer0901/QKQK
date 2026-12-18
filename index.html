@@ -2731,6 +2731,14 @@
               const nmM = dispName(Number(midStr), 0, null);
               mpills.push('<span class="ev-pill ' + (mw > 1 ? 'up' : 'down') + '">' + esc(nmM) + '兌換 ×' + mw.toFixed(2) + '</span>');
             }
+            const tdu = (macro && macro.tierDiffUnlock) || {};
+            const tduLbl = { whale: '課長', regular: '一般', casual: '新手', scalper: '商人' };
+            for (const tk of ['casual', 'scalper', 'regular', 'whale']) {
+              const uv = String(tdu[tk] || 'none');
+              if (uv === 'hard' || uv === 'nightmare') {
+                mpills.push('<span class="ev-pill up">🔓' + tduLbl[tk] + '解鎖:' + (uv === 'nightmare' ? '惡夢' : '困難') + '</span>');
+              }
+            }
             document.getElementById('aiMacroBadges').innerHTML = mpills.join('');
             const dirPart = (aiDir && aiDir.applied != null) ? ('調整 ' + aiDir.applied + ' 人 · ') : '';
             document.getElementById('aiMacroMeta').textContent = dirPart + '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
@@ -3051,6 +3059,8 @@
               if (ad.mode) acts.push('走位:' + (AI_MODE_ZH[ad.mode] || ad.mode) + (ad.kiteDist ? ' ' + ad.kiteDist : ''));
               if (ad.useDoll) acts.push('娃娃:' + (AI_DOLL_ZH[ad.useDoll] || ad.useDoll));
               if (ad.diffBias) acts.push('難度' + (ad.diffBias > 0 ? '+' : '') + ad.diffBias);
+              if (ad.diffUnlock === 'hard' || ad.diffUnlock === 'nightmare') acts.push('解鎖' + (ad.diffUnlock === 'nightmare' ? '惡夢' : '困難'));
+              else if (ad.diffUnlock === 'lock') acts.push('維持性格難度');
               if (ad.shopBias) acts.push('商店:' + (AI_SHOP_ZH[ad.shopBias] || ad.shopBias));
               if (ad.gamble) acts.push('賭骰:' + (AI_GAMBLE_ZH[ad.gamble] || ad.gamble));
               if (ad.upgFocus) acts.push('鍛鍊:' + (AI_UPG_ZH[ad.upgFocus] || ad.upgFocus));
