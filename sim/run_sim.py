@@ -5286,6 +5286,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
         # 校準物價基準倍率 (打破 0.60x~1.45x 死鎖)
         adj_cnt = 0
+        adj_logs: list[dict[str, Any]] = []
         base_scales = state.setdefault("marketBaseScale", {})
         for pa in (parsed.get("priceAdjust") or [])[:12]:
             if not isinstance(pa, dict):
@@ -5303,11 +5304,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 target_p = max(20, int(round((db.market_base[iid_p] * sc_p) / 5.0) * 5))
                 market_now[mk0] = max(20, int(round((market_now[mk0] * 0.5 + target_p * 0.5) / 5.0) * 5))
             adj_cnt += 1
+            adj_logs.append({
+                "id": iid_p,
+                "name": db.items[iid_p].get("name", f"#{iid_p}"),
+                "scale": sc_p,
+                "reason": str(pa.get("reason") or "")[:28],
+            })
 
         # 解除禁上架商品
         purged_map = state.setdefault("purgedShopIds", {})
+        unpurge_logs: list[dict[str, Any]] = []
         for up_id in (parsed.get("unpurgeIds") or []):
-            purged_map.pop(str(up_id), None)
+            if str(up_id) in purged_map:
+                purged_map.pop(str(up_id), None)
+                try:
+                    uid_i = int(up_id)
+                except Exception:
+                    uid_i = 0
+                unpurge_logs.append({"id": uid_i, "name": (db.items.get(uid_i) or {}).get("name", f"#{up_id}")})
 
         # AI 總監下架刪除後期過剩基礎商品（嚴禁刪除傳奇武器/捲軸/倖存幣/復活卷/神話詞綴/+4以上高強化品）
         protected_ids = {
@@ -5316,6 +5330,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             40737, 41244, 49099, 49500,
         }
         purged_cnt = 0
+        purge_logs: list[dict[str, Any]] = []
         for pg in (parsed.get("purgeItems") or [])[:6]:
             if not isinstance(pg, dict):
                 continue
@@ -5345,12 +5360,20 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     if bi == iid_del and be <= max_e and not bwx:
                         del bag_l[bk]
             purged_cnt += 1
+            purge_logs.append({
+                "id": iid_del,
+                "name": it_del.get("name", f"#{iid_del}"),
+                "maxEnch": max_e,
+                "removed": removed_listings,
+                "reason": str(pg.get("reason") or "")[:28],
+            })
             if removed_listings > 0:
                 state.setdefault("ticker", []).append(
                     f"🧹【總監清場】「{it_del['name']}」(≤+{max_e}) 市場嚴重過剩，已下架清理 {removed_listings} 件並暫停製作！"
                 )
 
         applied = 0
+        order_logs: list[dict[str, Any]] = []
         for od in (parsed.get("orders") or [])[:24]:
             if not isinstance(od, dict):
                 continue
@@ -5358,6 +5381,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if not npc:
                 continue
             ai_dir = npc.setdefault("aiDir", {})
+            act_parts: list[str] = []
             tr = od.get("talRoute")
             if isinstance(tr, list):
                 valid_br = [b for b in dict.fromkeys(str(x).upper() for x in tr) if b in ("S", "A", "G", "T", "C")]
@@ -5367,47 +5391,88 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                         if b not in valid_br:
                             valid_br.append(b)
                     tal["route"] = valid_br
+                    reset_done = False
                     if od.get("talReset") is True:
                         used_pts = tal_summary(npc)["used"]
                         if used_pts > 0 and spend_gold_and_coins(npc, 0, used_pts, db):
                             tal["n"] = {}
+                            reset_done = True
                             state.setdefault("ticker", []).append(
                                 f"🔄【天賦洗點】「{npc['name']}」花費 {used_pts} 枚倖存幣重塑路線，改走 {''.join(valid_br[:2])} 流！"
                             )
                     allocate_npc_talents(npc, rng)
+                    act_parts.append(f"路線{''.join(valid_br[:3])}" + ("(洗點)" if reset_done else ""))
             if od.get("title"):
                 ai_dir["title"] = str(od["title"]).strip()[:10]
+                act_parts.append(f"封號:{ai_dir['title']}")
             ud = str(od.get("useDoll", "")).lower()
             if ud in ("always", "push", "save"):
                 ai_dir["useDoll"] = ud
+                act_parts.append(f"娃娃:{ud}")
             if od.get("diffBias") in (-1, 0, 1):
                 ai_dir["diffBias"] = int(od["diffBias"])
+                act_parts.append(f"難度{ai_dir['diffBias']:+d}")
             if od.get("mode") in ("herd_kite", "orbit_kite", "chase"):
                 ai_dir["mode"] = str(od["mode"])
+                kd_val = f"/{max(100, min(250, int(od['kiteDist'])))}" if isinstance(od.get("kiteDist"), (int, float)) else ""
+                act_parts.append(f"走位:{ai_dir['mode']}{kd_val}")
             if isinstance(od.get("kiteDist"), (int, float)):
                 ai_dir["kiteDist"] = max(100, min(250, int(od["kiteDist"])))
             sb = str(od.get("shopBias", "")).lower()
             if sb in ("dump", "hoard", "normal"):
                 ai_dir["shopBias"] = sb
+                act_parts.append(f"商店:{sb}")
             gb = str(od.get("gamble", "")).lower()
             if gb in ("skip", "play", "high"):
                 ai_dir["gamble"] = gb
+                act_parts.append(f"賭骰:{gb}")
             uf = str(od.get("upgFocus", "")).lower()
             if uf in UPG_KEYS:
                 ai_dir["upgFocus"] = uf
+                act_parts.append(f"鍛鍊:{uf}")
             if isinstance(od.get("upgAllow"), bool):
                 ai_dir["upgAllow"] = od["upgAllow"]
+                if not od["upgAllow"]:
+                    act_parts.append("暫停鍛鍊")
             if od.get("note"):
                 ai_dir["note"] = str(od["note"])[:24]
             applied += 1
+            order_logs.append({
+                "id": str(npc["id"]),
+                "name": npc.get("name", ""),
+                "cls": npc.get("cls", ""),
+                "tier": npc.get("tier", ""),
+                "lv": int(npc.get("lv", 1)),
+                "acts": act_parts,
+                "note": str(od.get("note") or "")[:36],
+            })
 
         news = parsed.get("news")
+        news_list: list[str] = []
         if isinstance(news, list):
             ticker = state.setdefault("ticker", [])
-            for line in reversed([str(x).strip() for x in news[:2] if str(x).strip()]):
+            news_list = [str(x).strip() for x in news[:2] if str(x).strip()]
+            for line in reversed(news_list):
                 ticker.append(f"🗞️【奇岩日報】{line}")
             if len(ticker) > 40:
                 state["ticker"] = ticker[-40:]
+
+        ai_hist = state.setdefault("aiHistory", [])
+        ai_hist.append({
+            "t": tick_now,
+            "model": director_model,
+            "tier": used_tier,
+            "inTok": um.get("promptTokenCount"),
+            "outTok": um.get("candidatesTokenCount"),
+            "macro": state.get("aiMacro"),
+            "news": news_list,
+            "priceAdj": adj_logs,
+            "purged": purge_logs,
+            "unpurged": unpurge_logs,
+            "orders": order_logs,
+        })
+        if len(ai_hist) > 24:
+            state["aiHistory"] = ai_hist[-24:]
 
         state["lastAi"] = {
             "tick": tick_now,
@@ -5426,6 +5491,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
+        ai_hist = state.setdefault("aiHistory", [])
+        ai_hist.append({"t": tick_now, "model": director_model, "tier": "fallback_0tok", "error": str(e)[:160], "orders": [], "priceAdj": [], "purged": []})
+        if len(ai_hist) > 24:
+            state["aiHistory"] = ai_hist[-24:]
         state["lastAi"] = {"tick": tick_now, "model": director_model, "tier": "fallback_0tok", "error": str(e)[:160]}
         print(f"[AI 總監 @tick={tick_now}] {director_model} 呼叫略過，退回 0-Token 預設規則 ({e})")
 
@@ -5567,6 +5636,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "dailyEvent": state.get("dailyEvent"),
         "aiMacro": state.get("aiMacro"),
         "aiDirector": state.get("lastAi"),
+        "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
         "npcs": npcs_pub,
         "ticker": list(reversed(state.get("ticker", [])[-10:])),

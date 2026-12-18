@@ -1246,6 +1246,8 @@
           id="cCombat">0</span>)</button>
       <button type="button" role="tab" id="tab-trades" aria-selected="false">NPC交易紀錄 (近66h <span
           id="cTrades">0</span>)</button>
+      <button type="button" role="tab" id="tab-ai" aria-selected="false">🤖 AI 總監決策 (<span
+          id="cAi">0</span>)</button>
     </div>
 
     <div id="sortStatus" class="sr-status" role="status"></div>
@@ -1503,6 +1505,47 @@
         </table>
       </div>
       <div class="pager" id="pgTrades" aria-label="NPC交易紀錄分頁"></div>
+    </section>
+
+    <!-- Panel 6: AI Director Decisions & Actions -->
+    <section role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
+      <div class="controls">
+        <input type="search" id="qAi" placeholder="搜尋冒險者、物品、判斷依據或執行動作…" aria-label="搜尋 AI 總監決策">
+        <select id="fAiType" aria-label="篩選 AI 決策類型">
+          <option value="all">全部決策動作</option>
+          <option value="order">👤 角色調度指令</option>
+          <option value="price">💹 物價基準校準</option>
+          <option value="purge">🧹 清場停產／解禁</option>
+          <option value="macro">🌐 全服宏觀與日報</option>
+        </select>
+        <select id="sAi" aria-label="AI 決策排序">
+          <option value="0:descending">排序：Tick (新→舊)</option>
+          <option value="0:ascending">排序：Tick (舊→新)</option>
+          <option value="1:ascending">排序：決策類型</option>
+          <option value="2:ascending">排序：目標對象</option>
+        </select>
+        <span class="count-note" id="nAi">顯示 0 筆</span>
+      </div>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-ai">
+        <table id="tblAi"
+          style="--label-1:'Tick / 模型';--label-2:'決策類型';--label-3:'目標對象';--label-4:'執行動作';--label-5:'AI 判斷依據';">
+          <caption id="cap-ai" class="sr-only-caption">AI 總監歷次判斷依據與執行動作明細</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="number" aria-sort="descending"><button type="button" commandfor="tblAi"
+                  command="--sort"><span>Tick / 模型</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="tblAi"
+                  command="--sort"><span>決策類型</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="tblAi"
+                  command="--sort"><span>目標對象</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="text"><span>執行動作</span></th>
+              <th scope="col" data-type="text"><span>AI 判斷依據</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbAi"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pgAi" aria-label="AI 總監決策分頁"></div>
     </section>
   </div>
 
@@ -1805,6 +1848,7 @@
       let ALL_MKT = [];
       let ALL_COMBAT = [];
       let ALL_TRADES = [];
+      let ALL_AI = [];
       let SUPPLY_MAP = new Map();
       let BAG_MAP = new Map();       // npcId -> { items: [...], totalQty, totalVal, searchBlob }
       let BAG_SUPPLY = new Map();    // "id_ench" -> totalQty across all 70 NPCs
@@ -1890,13 +1934,14 @@
 
       // Pagination & Global Sort State per Main Table
       const sortStatus = document.getElementById('sortStatus');
-      const TABLE_SORT_SELECT = { tblShops: 'sShop', tblNpcs: 'sNpc', tblMarket: 'sMarket', tblCombat: 'sCombat', tblTrades: 'sTrades' };
+      const TABLE_SORT_SELECT = { tblShops: 'sShop', tblNpcs: 'sNpc', tblMarket: 'sMarket', tblCombat: 'sCombat', tblTrades: 'sTrades', tblAi: 'sAi' };
       const PAGE_STATE = {
         shops:  { page: 1, size: 20 },
         npcs:   { page: 1, size: 15 },
         market: { page: 1, size: 25 },
         combat: { page: 1, size: 20 },
         trades: { page: 1, size: 25 },
+        ai:     { page: 1, size: 25 },
       };
       const SORT_STATE = {
         tblShops:  { idx: 3, dir: 'descending' },
@@ -1904,6 +1949,7 @@
         tblMarket: { idx: 3, dir: 'descending' },
         tblCombat: { idx: 0, dir: 'descending' },
         tblTrades: { idx: 0, dir: 'descending' },
+        tblAi:     { idx: 0, dir: 'descending' },
       };
       let TABLE_RERENDER = {};
 
@@ -2469,12 +2515,74 @@
         renderPager('pgTrades', 'trades', pg, renderTrades);
       }
 
+      const AI_MODE_ZH = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊' };
+      const AI_SHOP_ZH = { dump: '急售清倉', hoard: '惜售屯貨', normal: '正常擺攤' };
+      const AI_GAMBLE_ZH = { skip: '跳過賭坊', play: '小試手氣', high: '豪賭骰子' };
+      const AI_DOLL_ZH = { always: '必帶娃娃', push: '衝圖攜帶', save: '省符保留' };
+      const AI_UPG_ZH = { hp: '體力', mp: '精神', atk: '近戰', spd: '遠距', int: '魔攻', mag: '幸運', mv: '移速' };
+      function formatAiActChip(raw) {
+        const s = String(raw || '');
+        if (s.startsWith('走位:')) { const p = s.slice(3).split('/'); return '走位:' + (AI_MODE_ZH[p[0]] || p[0]) + (p[1] ? ' ' + p[1] : ''); }
+        if (s.startsWith('商店:')) return '商店:' + (AI_SHOP_ZH[s.slice(3)] || s.slice(3));
+        if (s.startsWith('賭骰:')) return '賭骰:' + (AI_GAMBLE_ZH[s.slice(3)] || s.slice(3));
+        if (s.startsWith('娃娃:')) return '娃娃:' + (AI_DOLL_ZH[s.slice(3)] || s.slice(3));
+        if (s.startsWith('鍛鍊:')) return '鍛鍊:' + (AI_UPG_ZH[s.slice(3)] || s.slice(3));
+        return s;
+      }
+      function renderAiLogs() {
+        const q = document.getElementById('qAi').value.trim().toLowerCase();
+        const tf = document.getElementById('fAiType').value;
+        const filtered = ALL_AI.filter(r => {
+          if (tf !== 'all' && r.type !== tf) return false;
+          if (q && !r.searchText.includes(q)) return false;
+          return true;
+        });
+        const s = SORT_STATE.tblAi;
+        const keySpec = [
+          [r => r.t, 'number'],
+          [r => r.typeLabel, 'text'],
+          [r => r.targetName, 'text'],
+          [r => r.actsText, 'text'],
+          [r => r.reason, 'text'],
+        ][s.idx] || [r => r.t, 'number'];
+        const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
+        const pg = paginateSlice(sorted, 'ai');
+        const cntBy = { order: 0, price: 0, purge: 0, macro: 0 };
+        for (const r of filtered) cntBy[r.type] = (cntBy[r.type] || 0) + 1;
+        document.getElementById('nAi').textContent =
+          '符合 ' + fmtNum(pg.total) + ' 筆（角色指令 ' + cntBy.order + ' · 物價校準 ' + cntBy.price + ' · 清場 ' + cntBy.purge + ' · 宏觀 ' + cntBy.macro + '）';
+        document.getElementById('tbAi').innerHTML = pg.slice.map(r => {
+          const tierPill = r.tier === 'free' ? '<span class="badge">🟢 Free</span>'
+            : r.tier === 'paid' ? '<span class="badge whale">💳 Paid備援</span>'
+            : r.tier === 'fallback_0tok' ? '<span class="badge">⚙️ 0-Token</span>' : '';
+          let tgtHtml = '';
+          if (r.npcId) {
+            tgtHtml = '<button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '" style="color:' + lawfulColor(npcLawful(r.npcId)) + '">' + esc(r.targetName) + '</button>' +
+              ' <span class="badge ' + esc(r.npcTier || '') + '">' + esc((CLS_ZH[r.npcCls] || '') + (r.npcLv ? ' Lv.' + r.npcLv : '')) + '</span>';
+          } else if (r.itemId) {
+            tgtHtml = '<span class="item-cell">' + iconHtml(r.itemId) + '<span>' + esc(r.targetName) + '</span></span>';
+          } else {
+            tgtHtml = '<strong>' + esc(r.targetName) + '</strong>';
+          }
+          const actsHtml = (r.acts || []).map(a => '<span class="badge">' + esc(a) + '</span>').join(' ') || esc(r.actsText || '-');
+          return '<tr>' +
+            '<td data-align="end" data-value="' + r.t + '"><div class="cell-val"><strong>#' + r.t + '</strong><br>' + tierPill + (r.tokTxt ? ' <span style="color:var(--muted);font-size:0.76rem">' + esc(r.tokTxt) + '</span>' : '') + '</div></td>' +
+            '<td data-value="' + esc(r.typeLabel) + '"><span class="cell-val"><span class="badge ' + (r.type === 'purge' ? 'res-wipe' : r.type === 'price' ? 'whale' : '') + '">' + esc(r.typeLabel) + '</span></span></td>' +
+            '<th scope="row" data-value="' + esc(r.targetName) + '"><div class="cell-val">' + tgtHtml + '</div></th>' +
+            '<td><div class="cell-val" style="display:flex;flex-wrap:wrap;gap:4px">' + actsHtml + '</div></td>' +
+            '<td style="font-size:0.86rem"><span class="cell-val">' + esc(r.reason || '-') + '</span></td>' +
+            '</tr>';
+        }).join('');
+        renderPager('pgAi', 'ai', pg, renderAiLogs);
+      }
+
       TABLE_RERENDER = {
         tblShops: renderShops,
         tblNpcs: renderNpcs,
         tblMarket: renderMarket,
         tblCombat: renderCombat,
         tblTrades: renderTrades,
+        tblAi: renderAiLogs,
       };
 
       // Click delegation for NPC buttons
@@ -2488,6 +2596,7 @@
       for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
       for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
+      for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
 
       async function loadWorld() {
         const btn = document.getElementById('btnReload');
@@ -2774,18 +2883,141 @@
           }
           ALL_MKT.sort((a, b) => b.price - a.price);
 
+          // Build AI Director Decision & Action Logs (prefer WORLD.aiLog / rawState.aiHistory, fallback to current snapshot)
+          ALL_AI = [];
+          const aiHistSrc = (Array.isArray(WORLD.aiLog) && WORLD.aiLog.length)
+            ? WORLD.aiLog
+            : ((rawState && Array.isArray(rawState.aiHistory) && rawState.aiHistory.length) ? rawState.aiHistory : null);
+          if (aiHistSrc) {
+            for (const batch of aiHistSrc.slice().reverse()) {
+              const t = Number(batch.t || WORLD.tick || 0);
+              const tier = batch.tier || '';
+              const tokTxt = (batch.inTok != null && batch.outTok != null) ? (fmtNum(batch.inTok) + '→' + fmtNum(batch.outTok) + ' tok') : '';
+              if (batch.macro || (Array.isArray(batch.news) && batch.news.length) || batch.error) {
+                const mc = batch.macro || {};
+                const cb = mc.craftBias || {};
+                const mActs = [];
+                if (cb.mid != null) mActs.push('精煉×' + Number(cb.mid).toFixed(2));
+                if (cb.weapon != null) mActs.push('武器×' + Number(cb.weapon).toFixed(2));
+                if (cb.armor != null) mActs.push('防具×' + Number(cb.armor).toFixed(2));
+                if (mc.sellUrgency != null) mActs.push('拋售×' + Number(mc.sellUrgency).toFixed(2));
+                if (mc.scalperBuyMax != null) mActs.push('掃貨×' + Number(mc.scalperBuyMax).toFixed(2));
+                if (mc.gambleMood != null) mActs.push('賭坊×' + Number(mc.gambleMood).toFixed(2));
+                if (mc.upgMood != null) mActs.push('鍛鍊×' + Number(mc.upgMood).toFixed(2));
+                const rsn = batch.error ? ('備援降級：' + batch.error) : ((batch.news || []).join(' ｜ ') || '全服宏觀供需調控');
+                ALL_AI.push({
+                  t, tier, tokTxt, type: 'macro', typeLabel: '🌐 全服宏觀',
+                  targetName: batch.model || '全服經濟與日報', acts: mActs, actsText: mActs.join(' '), reason: rsn,
+                  searchText: ('全服宏觀 ' + mActs.join(' ') + ' ' + rsn).toLowerCase(),
+                });
+              }
+              for (const pg of (batch.purged || [])) {
+                const nm = pg.name || dispName(Number(pg.id || 0), 0, null);
+                const acts = ['≤+' + (pg.maxEnch | 0) + ' 禁上架停產', '清理 ' + fmtNum(pg.removed || 0) + ' 件'];
+                ALL_AI.push({
+                  t, tier, tokTxt, type: 'purge', typeLabel: '🧹 清場停產',
+                  itemId: Number(pg.id || 0), targetName: nm, acts, actsText: acts.join(' '), reason: pg.reason || '市場過剩清理',
+                  searchText: ('清場停產 ' + nm + ' ' + acts.join(' ') + ' ' + (pg.reason || '')).toLowerCase(),
+                });
+              }
+              for (const up of (batch.unpurged || [])) {
+                const nm = up.name || dispName(Number(up.id || 0), 0, null);
+                ALL_AI.push({
+                  t, tier, tokTxt, type: 'purge', typeLabel: '✅ 解除停產',
+                  itemId: Number(up.id || 0), targetName: nm, acts: ['恢復製作與上架'], actsText: '恢復製作與上架', reason: '市場供需回穩',
+                  searchText: ('解除停產 ' + nm).toLowerCase(),
+                });
+              }
+              for (const pa of (batch.priceAdj || [])) {
+                const nm = pa.name || dispName(Number(pa.id || 0), 0, null);
+                const acts = ['基準倍率 ×' + Number(pa.scale || 1).toFixed(2)];
+                ALL_AI.push({
+                  t, tier, tokTxt, type: 'price', typeLabel: '💹 物價校準',
+                  itemId: Number(pa.id || 0), targetName: nm, acts, actsText: acts.join(' '), reason: pa.reason || '依實際成交均價校準',
+                  searchText: ('物價校準 ' + nm + ' ' + acts.join(' ') + ' ' + (pa.reason || '')).toLowerCase(),
+                });
+              }
+              for (const od of (batch.orders || [])) {
+                const acts = (od.acts || []).map(formatAiActChip);
+                ALL_AI.push({
+                  t, tier, tokTxt, type: 'order', typeLabel: '👤 角色調度',
+                  npcId: od.id, npcCls: od.cls, npcTier: od.tier, npcLv: od.lv,
+                  targetName: od.name || od.id, acts, actsText: acts.join(' '), reason: od.note || '-',
+                  searchText: ('角色調度 ' + (od.name || '') + ' ' + (CLS_ZH[od.cls] || '') + ' ' + acts.join(' ') + ' ' + (od.note || '')).toLowerCase(),
+                });
+              }
+            }
+          } else {
+            const snapTick = Number((aiDir && aiDir.tick) || WORLD.tick || 0);
+            const snapTier = (aiDir && aiDir.tier) || '';
+            if (macro) {
+              const cb = macro.craftBias || {};
+              const mActs = [
+                cb.mid != null ? ('精煉×' + Number(cb.mid).toFixed(2)) : '',
+                cb.weapon != null ? ('武器×' + Number(cb.weapon).toFixed(2)) : '',
+                cb.armor != null ? ('防具×' + Number(cb.armor).toFixed(2)) : '',
+                macro.gambleMood != null ? ('賭坊×' + Number(macro.gambleMood).toFixed(2)) : '',
+                macro.upgMood != null ? ('鍛鍊×' + Number(macro.upgMood).toFixed(2)) : '',
+              ].filter(Boolean);
+              ALL_AI.push({
+                t: snapTick, tier: snapTier, type: 'macro', typeLabel: '🌐 全服宏觀',
+                targetName: '全服經濟權重 (目前快照)', acts: mActs, actsText: mActs.join(' '), reason: '最近一次 AI 總監設定之宏觀權重',
+                searchText: ('全服宏觀 ' + mActs.join(' ')).toLowerCase(),
+              });
+            }
+            for (const [iid, sc] of Object.entries(MKT_SCALE_MAP)) {
+              const nm = dispName(Number(iid), 0, null);
+              ALL_AI.push({
+                t: snapTick, tier: snapTier, type: 'price', typeLabel: '💹 物價校準',
+                itemId: Number(iid), targetName: nm, acts: ['基準倍率 ×' + Number(sc).toFixed(2)], actsText: '基準倍率 ×' + Number(sc).toFixed(2),
+                reason: '目前生效中之 AI 物價基準校準',
+                searchText: ('物價校準 ' + nm).toLowerCase(),
+              });
+            }
+            for (const [iid, mx] of Object.entries(PURGED_SHOP_MAP)) {
+              const nm = dispName(Number(iid), 0, null);
+              ALL_AI.push({
+                t: snapTick, tier: snapTier, type: 'purge', typeLabel: '🧹 清場停產',
+                itemId: Number(iid), targetName: nm, acts: ['≤+' + mx + ' 禁上架停產'], actsText: '≤+' + mx + ' 禁上架停產',
+                reason: '目前生效中之清場停產商品',
+                searchText: ('清場停產 ' + nm).toLowerCase(),
+              });
+            }
+            for (const [nid, rn] of RAW_NPC_MAP.entries()) {
+              const ad = rn.aiDir;
+              if (!ad || !Object.keys(ad).length) continue;
+              const acts = [];
+              if (ad.title) acts.push('封號:' + ad.title);
+              if (ad.mode) acts.push('走位:' + (AI_MODE_ZH[ad.mode] || ad.mode) + (ad.kiteDist ? ' ' + ad.kiteDist : ''));
+              if (ad.useDoll) acts.push('娃娃:' + (AI_DOLL_ZH[ad.useDoll] || ad.useDoll));
+              if (ad.diffBias) acts.push('難度' + (ad.diffBias > 0 ? '+' : '') + ad.diffBias);
+              if (ad.shopBias) acts.push('商店:' + (AI_SHOP_ZH[ad.shopBias] || ad.shopBias));
+              if (ad.gamble) acts.push('賭骰:' + (AI_GAMBLE_ZH[ad.gamble] || ad.gamble));
+              if (ad.upgFocus) acts.push('鍛鍊:' + (AI_UPG_ZH[ad.upgFocus] || ad.upgFocus));
+              if (ad.upgAllow === false) acts.push('暫停鍛鍊');
+              ALL_AI.push({
+                t: snapTick, tier: snapTier, type: 'order', typeLabel: '👤 角色調度',
+                npcId: nid, npcCls: rn.cls, npcTier: rn.tier, npcLv: rn.lv,
+                targetName: rn.name, acts, actsText: acts.join(' '), reason: ad.note || 'AI 總監個別調度快照',
+                searchText: ('角色調度 ' + rn.name + ' ' + acts.join(' ') + ' ' + (ad.note || '')).toLowerCase(),
+              });
+            }
+          }
+
           document.getElementById('kMarket').textContent = fmtNum(ALL_MKT.length) + ' 項';
           document.getElementById('cShops').textContent = fmtNum(ALL_SHOPS.length);
           document.getElementById('cNpcs').textContent = fmtNum(npcs.length);
           document.getElementById('cMarket').textContent = fmtNum(ALL_MKT.length);
           document.getElementById('cCombat').textContent = fmtNum(ALL_COMBAT.length);
           document.getElementById('cTrades').textContent = fmtNum(ALL_TRADES.length);
+          document.getElementById('cAi').textContent = fmtNum(ALL_AI.length);
 
           renderShops();
           renderNpcs();
           renderMarket();
           renderCombat();
           renderTrades();
+          renderAiLogs();
         } catch (err) {
           document.getElementById('mVer').textContent = '載入失敗：' + err.message;
         } finally {
