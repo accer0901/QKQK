@@ -3936,6 +3936,13 @@ def simulate_tick(
                     db, rng, ticker, ctx["new_events"], ctx["clog"], tick_id, retire_lv,
                 )
 
+    shop_supply_map: dict[int, int] = {}
+    for _sn in npcs:
+        for _sl in _sn.get("shop") or []:
+            if "mcard" not in _sl:
+                _si = int(_sl.get("item", 0))
+                shop_supply_map[_si] = shop_supply_map.get(_si, 0) + int(_sl.get("n", 1))
+
     for ctx in npc_ctxs:
         npc = ctx["npc"]
         tier = ctx["tier"]
@@ -4339,7 +4346,7 @@ def simulate_tick(
 
         # --- 2. 利用 craftdb.js 提煉中間素材或打造製作裝備/餅乾（消耗真實 49100 倖存幣，受 aiMacro.craftBias 調節） ---
         purged_ids = state.get("purgedShopIds") or {}
-        craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id, purged_ids=purged_ids)
+        craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id, purged_ids=purged_ids, shop_supply=shop_supply_map)
 
         # --- 2b. 強化基礎能力（模擬器開放，每級 300 萬金幣） ---
         npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)))
@@ -4602,6 +4609,18 @@ def _expire_purged_shop_ids(
 
 EXCHANGE_MAT_IDS = (40494, 40520, 40502, 40505, 40503, 40504, 40508, 40495, 40497, 40509, 40521)
 EXCHANGE_MAT_SET = frozenset(EXCHANGE_MAT_IDS)
+# 指定高價值實戰製作裝：僅在全服貨架不足 2 件時給予缺貨優先權與保底機率（達 2 件即停止加成、避免狂造）
+PRIORITY_SCARCE_EQUIP_IDS = frozenset({
+    20187,   # 力量手套
+    20138,   # 精靈金屬盔甲
+    20033,   # 艾爾穆的祝福
+    330005,  # 抗魔法脛甲
+    20125,   # 鏈甲
+    330000,  # 鋼鐵脛甲
+    20137,   # 精靈鏈甲
+    13,      # 死亡之指
+    126,     # 瑪那魔杖
+})
 
 
 def craft_npc_items(
@@ -4614,6 +4633,7 @@ def craft_npc_items(
     ai_macro: dict[str, Any] | None = None,
     tick_id: int = 0,
     purged_ids: dict[str, int] | None = None,
+    shop_supply: dict[int, int] | None = None,
 ) -> None:
     """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重、材料批次上限與個別材料權重調整）"""
     if not db.recipes:
@@ -4684,15 +4704,30 @@ def craft_npc_items(
             out_m_nm = db.items.get(r["out"], {}).get("name", r["outName"])
             new_events.append(f"兌換提煉 {out_m_nm} ×{r['yield'] * batches}")
 
-    # 再檢視是否能合成高價值製作裝 (如力量手套 / 細劍 / 精靈防具 / 法丘 等)
+    # 再檢視是否能合成高價值製作裝（指定核心剛需裝於全服架上 <2 件時優先考量，滿 2 件即恢復正常機率避免狂造）
     equip_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") in ("weapon", "armor")]
     rng.shuffle(equip_recipes)
+    if shop_supply is not None:
+        def _equip_pri(r: dict[str, Any]) -> int:
+            oid = int(r["out"])
+            if oid in PRIORITY_SCARCE_EQUIP_IDS:
+                sn = shop_supply.get(oid, 0)
+                if sn == 0:
+                    return 0
+                if sn == 1:
+                    return 1
+            return 2
+        equip_recipes.sort(key=_equip_pri)
     for r in equip_recipes:
-        if purged_ids and str(r["out"]) in purged_ids:
+        oid = int(r["out"])
+        if purged_ids and str(oid) in purged_ids:
             continue
-        out_it = db.items.get(r["out"], {})
+        out_it = db.items.get(oid, {})
         cat_m = wp_mult if out_it.get("kind") == "weapon" else arm_mult
-        if rng.random() > min(0.95, 0.72 * cat_m):
+        sup_n = shop_supply.get(oid, 99) if shop_supply is not None else 99
+        is_scarce_pri = oid in PRIORITY_SCARCE_EQUIP_IDS and sup_n < 2
+        eff_cat_m = max(cat_m, 1.05 if sup_n == 0 else 0.75) if is_scarce_pri else cat_m
+        if rng.random() > min(0.95, 0.72 * eff_cat_m):
             continue
         if any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
             continue
@@ -4715,6 +4750,8 @@ def craft_npc_items(
         else:
             aff = rng.choice(AFFIX_POOL) if (out_it.get("kind") == "armor" and rng.random() < 0.14) else None
             self_bag_add(npc, r["out"], 0, r["yield"], aff)
+        if shop_supply is not None:
+            shop_supply[oid] = shop_supply.get(oid, 0) + max(1, int(r.get("yield", 1)))
         out_name = db.items.get(r["out"], {}).get("name", r["outName"])
         if calc_expected_price(db, r["out"], 0, market) >= 350_000:
             ticker.append(f"⚒️【巧手鍛造】「{npc['name']}」湊齊材料打造出【{out_name}】！")
