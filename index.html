@@ -2056,13 +2056,16 @@
         const upgObj = n.upg || null;
         const upgParts = upgObj ? [['hp', '體'], ['mp', '精'], ['atk', '近'], ['spd', '遠'], ['int', '魔'], ['mag', '幸'], ['mv', '速']].filter(([k]) => (upgObj[k] || 0) > 0).map(([k, lbl]) => lbl + upgObj[k]) : [];
         const upgHtml = upgParts.length ? ('<span>基礎能力：<span class="badge">' + esc(upgParts.join(' ')) + '</span></span>') : '';
+        const coinHtml = (n.coin > 0) ? ('<span>倖存幣：<span class="badge">×' + fmtNum(n.coin) + '</span></span>') : '';
+        const dqHtml = (n.dqDone != null) ? ('<span>每日任務：<span class="badge">' + fmtNum(n.dqDone) + '/4</span></span>') : '';
+        const aiTitleHtml = n.aiTitle ? ('<span>稱號：<span class="badge whale">' + esc(n.aiTitle) + '</span></span>') : '';
         dlgBody.innerHTML =
           '<div class="dlg-meta">' +
           '<span>狀態：<strong>' + (n.state === 'village' ? '奇岩村擺攤' : '練功打寶中') + '</strong></span>' +
           '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
-          talHtml + dollHtml + revHtml + upgHtml +
+          talHtml + dollHtml + revHtml + upgHtml + coinHtml + dqHtml + aiTitleHtml +
           '<div class="dlg-stats"><span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
           (n.shout || n.talk ? '<p style="margin:4px 0 10px;padding:7px 11px;border-radius:8px;background:var(--surface-2);font-size:0.88rem">💬「' + esc(n.shout || n.talk) + '」</p>' : '') +
@@ -2199,11 +2202,12 @@
           const bagTypes = bagInfo ? bagInfo.items.length : 0;
           const card = CARD_MAP.get(n.id);
           const cardTag = card ? ('<span class="badge card-' + esc(card.tier) + '">' + esc(card.zh) + '</span>') : '';
+          const titleTag = n.aiTitle ? ('<span class="badge whale">' + esc(n.aiTitle) + '</span>') : '';
           const lfVal = Number(n.lawful) || 0;
           const lfCol = lawfulColor(lfVal);
           const lfTxt = (lfVal >= 0 ? '+' : '') + fmtNum(lfVal);
           return '<tr>' +
-            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '" style="color:' + lfCol + '">' + esc(n.name) + '</button>' + cardTag + '<span class="badge" style="color:' + lfCol + '" title="' + esc(lawfulDesc(lfVal)) + '">正義 ' + lfTxt + '</span></div></th>' +
+            '<th scope="row" data-value="' + esc(n.name) + '"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(n.id) + '" style="color:' + lfCol + '">' + esc(n.name) + '</button>' + titleTag + cardTag + '<span class="badge" style="color:' + lfCol + '" title="' + esc(lawfulDesc(lfVal)) + '">正義 ' + lfTxt + '</span></div></th>' +
             '<td data-value="' + esc(CLS_ZH[n.cls] || n.cls) + '"><div class="cell-val">' + esc(CLS_ZH[n.cls] || n.cls) + ' <span aria-label="' + (n.sex ? '女' : '男') + '" style="color:' + (n.sex ? '#f472b6' : '#60a5fa') + ';font-weight:700">' + (n.sex ? '♀' : '♂') + '</span> <span class="badge ' + esc(n.tier) + '">' + esc(TIER_ZH[n.tier] || n.tier) + '</span></div></td>' +
             '<td data-align="end" data-value="' + n.lv + '"><span class="cell-val"><strong>Lv.' + n.lv + '</strong></span></td>' +
             '<td data-align="end" data-value="' + n.gold + '"><span class="cell-val">' + fmtNum(n.gold) + '</span></td>' +
