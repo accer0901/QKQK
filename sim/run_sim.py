@@ -3255,6 +3255,133 @@ def survival_prob(eff_power: float, req: float) -> float:
     return max(0.005, min(0.97, 1.0 / (1.0 + math.exp(-z))))
 
 
+def _npc_build_sig(npc: dict[str, Any], diff_idx: int, doll_id: str, carry_revive: bool) -> str:
+    eq = npc.get("eq") or {}
+    wpn = eq.get("weapon") or {}
+    eq_sum = sum(int(v.get("ench") or 0) for v in eq.values())
+    upg_sum = sum(ensure_npc_upg(npc).values()) // 2
+    tal_used = tal_summary(npc)["used"] // 3
+    card_t = (npc.get("card") or {}).get("tier", "white")
+    return (
+        f"{int(npc.get('lv', 1)) // 3}|{wpn.get('id', 0)}+{wpn.get('ench', 0)}"
+        f"|{len(eq)}:{eq_sum}|{card_t}|{upg_sum}|{tal_used}|{1 if doll_id else 0}|{diff_idx}|{1 if carry_revive else 0}"
+    )
+
+
+def _can_reuse_headless_cache(
+    npc: dict[str, Any],
+    seg: dict[str, Any],
+    diff: dict[str, Any],
+    doll_id: str,
+    carry_revive: bool,
+    rng: random.Random,
+) -> tuple[str, str, dict[str, Any] | None]:
+    c_key = f"{seg['label']}|{int(diff['idx'])}"
+    sig = _npc_build_sig(npc, int(diff["idx"]), doll_id, carry_revive)
+    ent = (npc.get("simCache") or {}).get(c_key)
+    if not isinstance(ent, dict) or ent.get("sig") != sig:
+        return c_key, sig, None
+    tpl = ent.get("tpl")
+    if not isinstance(tpl, dict) or tpl.get("why") != "win":
+        return c_key, sig, None
+    min_streak = 2 if npc.get("tier") == "whale" else 1
+    if int(ent.get("streak", 0)) < min_streak:
+        return c_key, sig, None
+    recheck_p = 0.35 if npc.get("tier") == "whale" else 0.20
+    if rng.random() < recheck_p:
+        return c_key, sig, None
+    return c_key, sig, tpl
+
+
+def _replay_headless_from_cache(
+    npc: dict[str, Any],
+    tpl: dict[str, Any],
+    seg: dict[str, Any],
+    diff: dict[str, Any],
+    doll_id: str,
+    db: GameDatabase,
+    rng: random.Random,
+    retire_lv: int,
+) -> dict[str, Any]:
+    """依據該 NPC 自己最近在同圖同難度實戰通關的紀錄複用數值，省略重複的瀏覽器演算。"""
+    luck = rng.uniform(0.90, 1.10)
+    kills = max(1, int(tpl.get("kills", 120) * luck))
+    ek = max(0, int(tpl.get("ek", 0) * luck))
+    bk = max(1, int(tpl.get("bk", 1)))
+    pxp = max(0, int(tpl.get("pxp", 0) * luck))
+    gold_g = max(0, int(tpl.get("goldGained", 0) * luck))
+    pots_u = max(0, int(round(tpl.get("potsUsed", 0) * rng.uniform(0.85, 1.15))))
+
+    lv_n = int(npc.get("lv", 1))
+    exp_n = int(npc.get("exp", 0)) + pxp
+    while lv_n < retire_lv and lv_n < len(db.expt):
+        need = db.expt[lv_n] - db.expt[lv_n - 1]
+        if need <= 0 or exp_n < need:
+            break
+        exp_n -= need
+        lv_n += 1
+    if lv_n >= retire_lv:
+        exp_n = 0
+
+    drops: list[dict[str, Any]] = []
+    floors = seg.get("stages") or []
+    floor_scale = 0.62 if len(floors) >= 3 else 0.78 if len(floors) == 2 else 1.0
+    for st in floors:
+        pool = st.get("pool") or []
+        if st.get("nopool") or not pool:
+            continue
+        drop_rolls = max(3, min(14, int((6 + lv_n // 4) * floor_scale)))
+        for _ in range(drop_rolls):
+            mon = db.monsters_by_id.get(rng.choice(pool))
+            if not mon:
+                continue
+            for dr in mon.get("drops", []):
+                iid = int(dr["item"])
+                if iid == GOLD_ID or iid in db.no_drop or iid not in db.items:
+                    continue
+                it = db.items[iid]
+                if it.get("lg"):
+                    continue
+                drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
+                ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
+                if rng.random() < min(0.26, ch * 2.2):
+                    ench = 1 if it.get("kind") in ("weapon", "armor") and rng.random() < 0.08 else 0
+                    wx_o = None
+                    if it.get("kind") == "weapon":
+                        xr = rng.random()
+                        if xr < 0.14:
+                            wx_o = wx_roll_py(rng, unid=True)
+                        elif st.get("recLv", 1) >= 15 and xr < 0.30:
+                            wx_o = wx_roll_py(rng)
+                    qty = 1 if it.get("kind") in ("weapon", "armor") else rng.randint(int(dr.get("min", 1)), int(dr.get("max", 1)))
+                    drops.append({"id": iid, "ench": ench, "n": max(1, qty), "wx": wx_o})
+
+    return {
+        "ok": True,
+        "cached": True,
+        "why": "win",
+        "sec": max(1, int(tpl.get("sec", 300) * rng.uniform(0.95, 1.05))),
+        "dps": max(1, int(tpl.get("dps", 50) * luck)),
+        "dodge": max(0, int(tpl.get("dodge", 0) * luck)),
+        "kills": kills,
+        "ek": ek,
+        "bk": bk,
+        "pxp": pxp,
+        "permLv": lv_n,
+        "permExp": exp_n,
+        "goldGained": gold_g,
+        "potsUsed": pots_u,
+        "reviveUsed": 0,
+        "dollUsed": doll_id if (doll_id and int((npc.get("dolls") or {}).get("tok", 0)) > 0) else "",
+        "dollTokGained": 0,
+        "newDolls": [],
+        "talFk": [],
+        "drops": drops,
+        "topSk": tpl.get("topSk") or [],
+        "hurtBy": tpl.get("hurtBy") or [],
+    }
+
+
 def build_headless_match_cfg(
     npc: dict[str, Any],
     seg: dict[str, Any],
@@ -3453,7 +3580,7 @@ def _apply_headless_run_result(
     clog.append({
         "t": tick_id,
         "lv": npc["lv"],
-        "mode": "headless",
+        "mode": "cached" if hres.get("cached") else "headless",
         "seg": seg["label"],
         "diff": diff["name"],
         "card": npc["card"]["zh"],
@@ -3479,6 +3606,38 @@ def _apply_headless_run_result(
         new_events.append(f"挑戰{diff['name']}【{seg['label']}】遭{stop_reason}擊倒")
     elif not wiped and (hres.get("bk", 0) > 0):
         new_events.append(f"實戰通關{diff['name']}「{seg['label']}」（秒傷 {hres.get('dps', 0):,}）")
+    if not hres.get("cached") and mcfg.get("_cacheKey"):
+        c_key = str(mcfg["_cacheKey"])
+        c_sig = str(mcfg.get("_cacheSig") or "")
+        sim_cache = npc.setdefault("simCache", {})
+        if not wiped and rev_used == 0 and c_sig:
+            prev_ent = sim_cache.get(c_key) if isinstance(sim_cache.get(c_key), dict) else {}
+            prev_streak = int(prev_ent.get("streak", 0)) if prev_ent.get("sig") == c_sig else 0
+            sim_cache[c_key] = {
+                "sig": c_sig,
+                "streak": prev_streak + 1,
+                "t": tick_id,
+                "tpl": {
+                    "why": "win",
+                    "sec": int(hres.get("sec", 0)),
+                    "dps": int(hres.get("dps", 0)),
+                    "dodge": int(hres.get("dodge", 0)),
+                    "kills": run_kills_acc,
+                    "ek": int(hres.get("ek", 0)),
+                    "bk": int(hres.get("bk", 0)),
+                    "pxp": run_exp_acc,
+                    "goldGained": max(0, int(hres.get("goldGained", 0))),
+                    "potsUsed": int(hres.get("potsUsed", 0)),
+                    "topSk": hres.get("topSk") or [],
+                    "hurtBy": hres.get("hurtBy") or [],
+                },
+            }
+            if len(sim_cache) > 6:
+                oldest_k = min(sim_cache.keys(), key=lambda k: int((sim_cache[k] or {}).get("t", 0)))
+                sim_cache.pop(oldest_k, None)
+        else:
+            sim_cache.pop(c_key, None)
+
     old_ct = npc["card"]["tier"]
     maybe_upgrade_npc_card(npc, rng, boost=(1.45 if not wiped else 0.65))
     if npc["card"]["tier"] != old_ct:
@@ -3563,7 +3722,8 @@ def simulate_tick(
     if combat_engine is not None:
         max_waves = max((ctx["n_runs"] for ctx in npc_ctxs), default=0)
         for wave_i in range(max_waves):
-            wave_jobs: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, dict[str, Any]]] = []
+            real_jobs: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, dict[str, Any]]] = []
+            cached_jobs: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, dict[str, Any], dict[str, Any]]] = []
             for ctx in npc_ctxs:
                 if wave_i >= ctx["n_runs"]:
                     continue
@@ -3572,18 +3732,38 @@ def simulate_tick(
                 seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
+                c_key, c_sig, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, rng)
                 mcfg = build_headless_match_cfg(npc, seg, diff, rng, doll_id=doll_id, carry_revive=carry_rev)
-                wave_jobs.append((ctx, seg, diff, doll_id, mcfg))
-            if not wave_jobs:
-                continue
-            mcfgs = [j[4] for j in wave_jobs]
-            if hasattr(combat_engine, "run_batch"):
-                hres_list = combat_engine.run_batch(mcfgs)
-            else:
-                hres_list = [combat_engine.run_match(c) for c in mcfgs]
-            for (ctx, seg, diff, doll_id, mcfg), hres in zip(wave_jobs, hres_list):
+                mcfg["_cacheKey"] = c_key
+                mcfg["_cacheSig"] = c_sig
+                if cached_tpl is not None:
+                    hres_c = _replay_headless_from_cache(npc, cached_tpl, seg, diff, doll_id, db, rng, retire_lv)
+                    cached_jobs.append((ctx, seg, diff, doll_id, mcfg, hres_c))
+                else:
+                    real_jobs.append((ctx, seg, diff, doll_id, mcfg))
+            # 長圖/高難優先排入並行佇列，避免最後才拖著單條長局空等
+            real_jobs.sort(
+                key=lambda j: (
+                    len(j[1].get("stages") or []),
+                    int(j[2].get("idx", 0)),
+                    max((int(s.get("recLv", 0)) for s in (j[1].get("stages") or [])), default=0),
+                ),
+                reverse=True,
+            )
+            if real_jobs:
+                mcfgs = [j[4] for j in real_jobs]
+                if hasattr(combat_engine, "run_batch"):
+                    hres_list = combat_engine.run_batch(mcfgs)
+                else:
+                    hres_list = [combat_engine.run_match(c) for c in mcfgs]
+                for (ctx, seg, diff, doll_id, mcfg), hres in zip(real_jobs, hres_list):
+                    ctx["prof"] = _apply_headless_run_result(
+                        ctx["npc"], hres, mcfg, seg, diff, doll_id, ctx["prof"],
+                        db, rng, ticker, ctx["new_events"], ctx["clog"], tick_id, retire_lv,
+                    )
+            for ctx, seg, diff, doll_id, mcfg, hres_c in cached_jobs:
                 ctx["prof"] = _apply_headless_run_result(
-                    ctx["npc"], hres, mcfg, seg, diff, doll_id, ctx["prof"],
+                    ctx["npc"], hres_c, mcfg, seg, diff, doll_id, ctx["prof"],
                     db, rng, ticker, ctx["new_events"], ctx["clog"], tick_id, retire_lv,
                 )
 

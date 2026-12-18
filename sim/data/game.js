@@ -2601,7 +2601,7 @@
   const CKSND = { 2234: 835, 2949: 1501, 2951: 1510, 2950: 1511, 1663: 608, 5902: 4129 };   // 5902＝紫色地獄火（list.spr：taros count attack two effect 的音效 4129）   // 1663＝劍氣命中（list.spr：holy sword dmg 的音效 608）   // 原版 list.spr 的特效音效
   const GQ = () => { const g = (window.OPT && OPT.gfx) | 0; return g < 0 ? 0 : g > 2 ? 2 : g; }, GQ_CAP = [1, 0.75, 0.45], GQ_FX = [9999, 36, 10], GQ_POP = [9999, 24, 6], GQ_DEAD = [700, 350, 60];   // 畫質三檔：高／中／低（怪物上限、同時特效數、飄字數、屍體停留）
   const CKSNDV = { 1663: [0.3, 320] };   // 劍氣命中音效：音量壓低、間隔拉長，不要蓋過怪物的聲音
-  function ckSnd(id) { const v = CKSNDV[id]; SND.play(CKSND[id], v ? v[0] : 0.7, v ? v[1] : 200); }
+  function ckSnd(id) { if (HEADLESS_SIM) return; const v = CKSNDV[id]; SND.play(CKSND[id], v ? v[0] : 0.7, v ? v[1] : 200); }
   let _fxNS = 0;
   function fxBodyX(id, x, y) {
     if (_fxNS || !(id >= 98002 && id < 98200) || (id >= 98011 && id <= 98014) || village || !P) return x;
@@ -2611,8 +2611,8 @@
     } catch (_) { }
     return x;
   }
-  function spawnFx(id, x, y, follow, dir, fd, sc) { x = fxBodyX(id, x, y); if (OPT.allOff) { try { if (CKSND[id] && fxFile(id, dir) != null) ckSnd(id); } catch (_) { } return; } if (fxs.length > GQ_FX[GQ()]) return; const fl = fxFile(id, dir); if (fl != null && CKSND[id]) ckSnd(id); if (fl != null) fxs.push({ id, x, y, t: 0, follow: !!follow, file: fl, fd: fd || 0.08, sc: sc || 1 }); }
-  function hitFx(id, x, y, a, b, c, d) { if (OPT.fxMode >= 1) { if (CKSND[id] && fxFile(id, b) != null) ckSnd(id); return; } spawnFx(id, x, y, a, b, c, d); }   // 打在怪物身上的特效：玩家可在選項關掉（飛行物、自身與地面技能照常顯示，音效保留）
+  function spawnFx(id, x, y, follow, dir, fd, sc) { if (HEADLESS_SIM) return; x = fxBodyX(id, x, y); if (OPT.allOff) { try { if (CKSND[id] && fxFile(id, dir) != null) ckSnd(id); } catch (_) { } return; } if (fxs.length > GQ_FX[GQ()]) return; const fl = fxFile(id, dir); if (fl != null && CKSND[id]) ckSnd(id); if (fl != null) fxs.push({ id, x, y, t: 0, follow: !!follow, file: fl, fd: fd || 0.08, sc: sc || 1 }); }
+  function hitFx(id, x, y, a, b, c, d) { if (HEADLESS_SIM) return; if (OPT.fxMode >= 1) { if (CKSND[id] && fxFile(id, b) != null) ckSnd(id); return; } spawnFx(id, x, y, a, b, c, d); }   // 打在怪物身上的特效：玩家可在選項關掉（飛行物、自身與地面技能照常顯示，音效保留）
   function drawFxStrip(id, f, x, y, add, file, sc) {
     file = file || '0'; const m = FXMETA[id] && FXMETA[id][file]; if (!m) return; const im = fxImg(id, file); if (!im.complete || !im.naturalWidth) return;
     const fr = Math.min(f, m.frames - 1);
@@ -5307,7 +5307,7 @@ function hv(m,dt,d){
       if (ARCS.length < 24) ARCS.push({ pts, t: 0, life: 0.06 * (pts.length - 2) + 0.4 });
     }
   }
-  function updateArcs(dt) { for (let i = ARCS.length - 1; i >= 0; i--) { ARCS[i].t += dt; if (ARCS[i].t >= ARCS[i].life) ARCS.splice(i, 1); } }
+  function updateArcs(dt) { if (HEADLESS_SIM) { ARCS.length = 0; return; } for (let i = ARCS.length - 1; i >= 0; i--) { ARCS[i].t += dt; if (ARCS[i].t >= ARCS[i].life) ARCS.splice(i, 1); } }
   function drawArcs() {   // 用原版「極道落雷」那張閃電圖（11736，6 格）當電弧：每一段（玩家→怪、怪→怪）把閃電圖轉向、拉長貼上去，一段一段跳出去
     if (!ARCS.length) return;
     const im = fxImg(11736, '0'), ok = im.complete && im.naturalWidth > 0, CW = 163, CH = 436, AX = 123, AY = 14, BL = 410, SD = 0.055;   // CW×CH＝每格大小；AX,AY＝閃電頂端在格內的位置；BL＝閃電頂到底的長度
@@ -14665,6 +14665,7 @@ function hv(m,dt,d){
     });
   }
   function updateBursts(dt) {
+    if (HEADLESS_SIM) { BURSTS.length = 0; return; }
     if (!BURSTS.length) return;
     for (const b of BURSTS) {
       b.t += dt; if (b.t < 0) continue;
@@ -16626,7 +16627,7 @@ function hv(m,dt,d){
     document.getElementById('loading').classList.add('hidden');
     if (HEADLESS_SIM) {
       if (typeof OPT !== 'undefined') { OPT.allOff = true; OPT.sfxOn = false; OPT.musOn = false; }
-      if (typeof SND !== 'undefined') { SND.play = () => {}; SND.music = () => {}; SND.plr = () => {}; SND.mon = () => {}; }
+      if (typeof SND !== 'undefined') { SND.play = () => {}; SND.music = () => {}; SND.plr = () => {}; SND.mon = () => {}; SND.spell = () => {}; }
       if (window.__lgShow) window.__lgShow();
       window.__HEADLESS_READY__ = true;
       return;
@@ -17970,13 +17971,16 @@ function hv(m,dt,d){
       const maxSteps = Math.ceil(maxSec / dt);
       let steps = 0;
       while (!over && !_stageClearedWait && steps < maxSteps) {
-        if (transT > 1.8 && !atRunEnd(stageIdx)) {
+        if (transT > 0 && !atRunEnd(stageIdx)) {
           for (const g of gitems) if (!g.dead && !g.heal && g.n > 0) { g.hold = 0; if (pickGround(g)) g.dead = true; }
           for (const g of gems) if (!g.dead) { g.dead = true; giveXp(g.v); }
-          transT = 0.05;
+          transT = 0.01;
         }
         if (paused && !village && running && !over) paused = false;
         update(dt);
+        if (fxs.length) fxs.length = 0;
+        if (pops.length) pops.length = 0;
+        if (lootLog.length) lootLog.length = 0;
         steps++;
       }
 
