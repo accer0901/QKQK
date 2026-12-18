@@ -1917,7 +1917,7 @@ def maybe_upgrade_npc_card(npc: dict[str, Any], rng: random.Random, boost: float
 
 def _mcard_unsock_gold(star: int, db: GameDatabase) -> int:
     g, coin = db.mcard_unsock.get(star, (100_000, 5))
-    coin_price = db.shop_anchor.get(49100, 10_000)
+    coin_price = db.shop_anchor.get(49100, 1_000_000)
     return g + coin * coin_price
 
 
@@ -2147,7 +2147,7 @@ def process_npc_mcards(
                 break
             _, slot, idx_c, old_mid, old_star = worst_pos
             g_fee, c_fee = db.mcard_unsock.get(old_star, (100_000, 5))
-            tot_est = g_fee + c_fee * db.shop_anchor.get(49100, 10_000)
+            tot_est = g_fee + c_fee * db.shop_anchor.get(49100, 1_000_000)
             if npc["gold"] < tot_est or not spend_gold_and_coins(npc, g_fee, c_fee, db):
                 break
             avail.pop(0)
@@ -2822,14 +2822,14 @@ def npc_prepare_revive_scroll(npc: dict[str, Any], db: GameDatabase, rng: random
 
 # ---- 4b. 倖存者金幣 (49100) 真實產銷消耗 ＋ 每日任務系統 (對應 game.js DQ_POOL) ----
 def spend_gold_and_coins(npc: dict[str, Any], gold_need: int, coin_need: int, db: GameDatabase) -> bool:
-    """優先消耗背包內的倖存者金幣 (49100)，不足才向雜貨商以 10,000 金幣/枚補購。"""
+    """優先消耗背包內的倖存者金幣 (49100)，不足才向雜貨商以 1,000,000 金幣/枚補購。"""
     gold_need = max(0, int(gold_need))
     coin_need = max(0, int(coin_need))
     bag = npc.setdefault("bag", {})
     ckey = f"{SCROLL_GOLD_COIN}:0:"
     have_c = max(0, int(bag.get(ckey, 0)))
     short_c = max(0, coin_need - have_c)
-    coin_price = db.shop_anchor.get(SCROLL_GOLD_COIN, 10_000)
+    coin_price = db.shop_anchor.get(SCROLL_GOLD_COIN, 1_000_000)
     total_g = gold_need + short_c * coin_price
     if int(npc.get("gold", 0)) < total_g:
         return False
@@ -2953,11 +2953,15 @@ def npc_open_chests(
         dq_progress(npc, "ch", opened, tick_id, db, rng, new_events)
 
 
-# ---- 5. 基礎能力（upg：模擬器與 LLM 權限開放，每級價格調高至 300 萬金幣） ----
+# ---- 5. 基礎能力（upg：與 game.js 同步為 300,000 × 1.45^lv 遞增公式） ----
 UPG_KEYS = ("hp", "mp", "atk", "spd", "int", "mag", "mv")
 UPG_ZH = {"hp": "體力", "mp": "精神", "atk": "近戰傷害", "spd": "遠距離傷害", "int": "魔法傷害", "mag": "幸運", "mv": "移動速度"}
 UPG_MAX = 20
-NPC_UPG_COST = 3_000_000
+UPG_BASE_COST = 300_000
+
+
+def npc_upg_cost(lv: int) -> int:
+    return int(round(UPG_BASE_COST * (1.45 ** max(0, int(lv)))))
 
 
 def ensure_npc_upg(npc: dict[str, Any]) -> dict[str, int]:
@@ -2980,11 +2984,9 @@ def npc_upgrade_base_abilities(
     upg = ensure_npc_upg(npc)
     tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
-    reserve = {"whale": 4_500_000, "regular": 9_000_000, "scalper": 18_000_000, "casual": 15_000_000}.get(tier, 9_000_000)
-    if npc["gold"] < reserve + NPC_UPG_COST:
-        return
+    reserve = {"whale": 1_500_000, "regular": 1_000_000, "scalper": 3_000_000, "casual": 1_500_000}.get(tier, 1_000_000)
 
-    base_prob = {"whale": 0.65, "regular": 0.42, "scalper": 0.25, "casual": 0.18}.get(tier, 0.30)
+    base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
     if rng.random() >= min(0.95, base_prob * max(0.2, min(1.5, upg_mood))):
         return
 
@@ -2999,22 +3001,21 @@ def npc_upgrade_base_abilities(
     if focus in UPG_KEYS:
         prio = [focus] + [k for k in prio if k != focus]
 
-    buys = 2 if (tier == "whale" and npc["gold"] >= 80_000_000) else 1
+    buys = 2 if (tier == "whale" and npc["gold"] >= 30_000_000) else 1
     for _ in range(buys):
-        if npc["gold"] < reserve + NPC_UPG_COST:
-            break
-        cands = [k for k in prio if upg[k] < UPG_MAX]
+        cands = [k for k in prio if upg[k] < UPG_MAX and npc["gold"] >= reserve + npc_upg_cost(upg[k])]
         if not cands:
             break
         # 優先級越前權重越高，但不會完全死板只點單一項目
         weights = [max(0.2, 3.0 - idx * 0.45) for idx in range(len(cands))]
         pick = rng.choices(cands, weights=weights, k=1)[0]
-        npc["gold"] -= NPC_UPG_COST
+        cost_now = npc_upg_cost(upg[pick])
+        npc["gold"] -= cost_now
         upg[pick] += 1
         lv_now = upg[pick]
-        new_events.append(f"花 300 萬強化基礎能力【{UPG_ZH[pick]} Lv.{lv_now}】")
+        new_events.append(f"花 {cost_now:,} 強化基礎能力【{UPG_ZH[pick]} Lv.{lv_now}】")
         if lv_now in (5, 10, 15, 20):
-            ticker.append(f"💪【基礎鍛鍊】「{npc['name']}」斥資 300 萬將基礎【{UPG_ZH[pick]}】練至 Lv.{lv_now}！")
+            ticker.append(f"💪【基礎鍛鍊】「{npc['name']}」斥資 {cost_now:,} 金幣將基礎【{UPG_ZH[pick]}】練至 Lv.{lv_now}！")
 
 
 # ---- 6. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場（完全比照 game.js 規則） ----
@@ -3979,6 +3980,14 @@ def craft_npc_items(
             continue
         if any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
             continue
+        # 若背包倖存幣不足需向雜貨商補買 (100萬/枚)，僅在成品市值划算時才花現金硬買補缺口
+        have_coin = bag_cnt(SCROLL_GOLD_COIN)
+        short_coin = max(0, int(r.get("coin", 0)) - have_coin)
+        if short_coin > 0:
+            c_p = db.shop_anchor.get(SCROLL_GOLD_COIN, 1_000_000)
+            exp_val = calc_expected_price(db, r["out"], 0, market) * max(1, int(r.get("yield", 1)))
+            if exp_val < int(r["gold"]) + short_coin * c_p * 1.1:
+                continue
         if not spend_gold_and_coins(npc, r["gold"], r["coin"], db):
             continue
         for in_id, cnt in r["inputs"]:
