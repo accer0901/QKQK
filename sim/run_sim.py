@@ -5117,8 +5117,8 @@ def restock_npc_shop(
                 dc = bag.get(dk, 0)
                 if dc <= 0:
                     continue
-                di, de, _, di_wx = bag_key_parse(dk)
-                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg") and not di_wx and not _is_lifesteal_gear(db, di, di_wx):
+                di, de, _, _ = bag_key_parse(dk)
+                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg"):
                     d_est = calc_expected_price(db, di, de, market)
                     if d_est < 350_000:
                         npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(20, int(d_est * 0.45)) * dc)
@@ -5143,7 +5143,7 @@ def restock_npc_shop(
         if not g_it or g_it.get("kind") not in ("weapon", "armor"):
             continue
         total_bag_gear += g_cnt
-        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg") or _is_lifesteal_gear(db, gi, g_wx):
+        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg"):
             continue
         g_est = int(calc_expected_price(db, gi, ge, market) * wx_price_mult(g_wx))
         if g_est >= HIGH_VALUE_KEEP:
