@@ -1860,6 +1860,7 @@
       let RAW_NPC_MAP = new Map();   // npcId -> full npc entry from sim/npc_state.json
       let MKT_SCALE_MAP = {};        // itemId -> AI price scale
       let PURGED_SHOP_MAP = {};      // itemId -> maxEnch
+      let PURGED_UNTIL_MAP = {};     // itemId -> expireTick
 
       const MON_NAME_MAP = {};
       if (typeof DATA !== 'undefined' && DATA && Array.isArray(DATA.monsters)) {
@@ -2692,6 +2693,7 @@
           const aiDir = WORLD.aiDirector || (rawState && rawState.lastAi) || null;
           MKT_SCALE_MAP = (rawState && rawState.marketBaseScale) || {};
           PURGED_SHOP_MAP = (rawState && rawState.purgedShopIds) || {};
+          PURGED_UNTIL_MAP = (rawState && rawState.purgedShopUntil) || {};
           const scaleKeys = Object.keys(MKT_SCALE_MAP);
           const purgeKeys = Object.keys(PURGED_SHOP_MAP);
           if (macro || aiDir || scaleKeys.length || purgeKeys.length) {
@@ -2732,7 +2734,12 @@
             document.getElementById('aiMacroBadges').innerHTML = mpills.join('');
             const dirPart = (aiDir && aiDir.applied != null) ? ('調整 ' + aiDir.applied + ' 人 · ') : '';
             document.getElementById('aiMacroMeta').textContent = dirPart + '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
-            const purgeNames = purgeKeys.map(iid => dispName(Number(iid), 0, null) + '(≤+' + PURGED_SHOP_MAP[iid] + ')');
+            const curTickNow = Number(WORLD.tick || 0);
+            const purgeNames = purgeKeys.map(iid => {
+              const ut = Number(PURGED_UNTIL_MAP[iid]);
+              const rem = Number.isFinite(ut) ? ('·餘' + Math.max(0, ut - curTickNow) + 't') : '';
+              return dispName(Number(iid), 0, null) + '(≤+' + PURGED_SHOP_MAP[iid] + rem + ')';
+            });
             document.getElementById('aiMacroPurge').textContent = purgeNames.length ? ('🧹 總監清場停產：' + purgeNames.join('、')) : '目前無清場停產商品';
           } else {
             macroBox.hidden = true;
@@ -3027,10 +3034,12 @@
             }
             for (const [iid, mx] of Object.entries(PURGED_SHOP_MAP)) {
               const nm = dispName(Number(iid), 0, null);
+              const ut = Number(PURGED_UNTIL_MAP[iid]);
+              const remTxt = Number.isFinite(ut) ? (' · 餘' + Math.max(0, ut - Number(WORLD.tick || 0)) + 't到期') : '';
               ALL_AI.push({
                 t: snapTick, tier: snapTier, type: 'purge', typeLabel: '🧹 清場停產',
-                itemId: Number(iid), targetName: nm, acts: ['≤+' + mx + ' 禁上架停產'], actsText: '≤+' + mx + ' 禁上架停產',
-                reason: '目前生效中之清場停產商品',
+                itemId: Number(iid), targetName: nm, acts: ['≤+' + mx + ' 禁上架停產' + remTxt], actsText: '≤+' + mx + ' 禁上架停產' + remTxt,
+                reason: '目前生效中之清場停產商品（期滿 12 tick 自動解除）',
                 searchText: ('清場停產 ' + nm).toLowerCase(),
               });
             }
