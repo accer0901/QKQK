@@ -2202,6 +2202,7 @@
           if (aiDir.shopBias) aiDirChips.push('<span class="badge">擺攤：' + esc(SHOP_ZH[aiDir.shopBias] || aiDir.shopBias) + '</span>');
           if (aiDir.gamble) aiDirChips.push('<span class="badge">賭坊：' + esc(GAMBLE_ZH[aiDir.gamble] || aiDir.gamble) + '</span>');
           if (aiDir.upgFocus) aiDirChips.push('<span class="badge">鍛鍊：' + esc(UPG_ZH[aiDir.upgFocus] || aiDir.upgFocus) + (aiDir.upgAllow === false ? '(停練)' : '') + '</span>');
+          if (aiDir.upgUnlockOff) aiDirChips.push('<span class="badge whale">已解鎖次要／跨職屬性</span>');
           if (aiDir.note) aiDirChips.push('<span class="badge whale">總監備註：' + esc(aiDir.note) + '</span>');
         }
         const msockObj = n.msock || null;

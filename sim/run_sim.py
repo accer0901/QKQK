@@ -3076,6 +3076,76 @@ UPG_MAX = 20
 UPG_BASE_COST = 300_000
 
 
+def _upg_class_spec(cls: str) -> dict[str, Any]:
+    """依職業回傳本職基礎能力規格：important=核心必滿、core=預設可點清單、off_dmg=完全無效跨界傷害、locked=預設禁止（核心點滿後 LLM 可解除）"""
+    if cls == "elf":
+        return {
+            "main": "spd",
+            "important": ("spd", "hp", "mv"),
+            "core": ("spd", "hp", "mv", "mag"),
+            "off_dmg": ("atk", "int"),
+            "locked": ("mp", "atk", "int"),
+        }
+    if cls in ("mage", "ill"):
+        return {
+            "main": "int",
+            "important": ("int", "mp", "hp", "mv"),
+            "core": ("int", "mp", "hp", "mv", "mag"),
+            "off_dmg": ("atk", "spd"),
+            "locked": ("atk", "spd"),
+        }
+    return {
+        "main": "atk",
+        "important": ("atk", "hp", "mv"),
+        "core": ("atk", "hp", "mv", "mag"),
+        "off_dmg": ("spd", "int"),
+        "locked": ("mp", "spd", "int"),
+    }
+
+
+def npc_upg_core_ready(npc: dict[str, Any]) -> bool:
+    upg = npc.get("upg") if isinstance(npc.get("upg"), dict) else {}
+    spec = _upg_class_spec(npc.get("cls", "knight"))
+    return all(int(upg.get(k, 0) or 0) >= UPG_MAX for k in spec["important"])
+
+
+def sanitize_npc_upg_focus(npc: dict[str, Any]) -> None:
+    """檢查既有 upg 與 aiDir.upgFocus：把過往誤點的無效跨職傷害移回本職主傷，並清理誤掛的非核心 upgFocus。"""
+    cls = npc.get("cls", "knight")
+    spec = _upg_class_spec(cls)
+    upg = ensure_npc_upg(npc)
+    ai_dir = npc.get("aiDir")
+    core_ready = all(upg[k] >= UPG_MAX for k in spec["important"])
+    unlocked = bool(isinstance(ai_dir, dict) and ai_dir.get("upgUnlockOff") and core_ready)
+    if isinstance(ai_dir, dict) and not core_ready and ai_dir.get("upgUnlockOff"):
+        ai_dir["upgUnlockOff"] = False
+
+    if not unlocked:
+        # 遷移過往因 Prompt 未說明而誤點到完全無效跨職傷害的等級（如龍騎點遠距/魔攻、妖精點近戰）
+        wasted = 0
+        for ok in spec["off_dmg"]:
+            if upg[ok] > 0:
+                wasted += upg[ok]
+                upg[ok] = 0
+        if wasted > 0:
+            main_k = spec["main"]
+            room = max(0, UPG_MAX - upg[main_k])
+            give_m = min(wasted, room)
+            upg[main_k] += give_m
+            wasted -= give_m
+            if wasted > 0:
+                hp_room = max(0, UPG_MAX - upg["hp"])
+                upg["hp"] += min(wasted, hp_room)
+
+    if isinstance(ai_dir, dict):
+        uf = str(ai_dir.get("upgFocus") or "")
+        if uf and uf in UPG_KEYS:
+            if not unlocked and uf in spec["locked"]:
+                ai_dir["upgFocus"] = spec["main"]
+            elif cls in ("mage", "ill") and uf == "mag" and upg.get("int", 0) < UPG_MAX:
+                ai_dir["upgFocus"] = "int"
+
+
 def npc_upg_cost(lv: int) -> int:
     return int(round(UPG_BASE_COST * (1.45 ** max(0, int(lv)))))
 
@@ -3098,23 +3168,22 @@ def npc_upgrade_base_abilities(
     if ai_dir.get("upgAllow") is False or upg_mood <= 0.05:
         return
     upg = ensure_npc_upg(npc)
+    sanitize_npc_upg_focus(npc)
     tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
+    spec = _upg_class_spec(cls)
     reserve = {"whale": 1_500_000, "regular": 1_000_000, "scalper": 3_000_000, "casual": 1_500_000}.get(tier, 1_000_000)
 
     base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
     if rng.random() >= min(0.95, base_prob * max(0.2, min(1.5, upg_mood))):
         return
 
-    if cls == "elf":
-        prio = ["spd", "hp", "mv", "mag", "mp", "atk", "int"]
-    elif cls in ("mage", "ill"):
-        prio = ["int", "mp", "hp", "mv", "mag", "spd", "atk"]
-    else:
-        prio = ["atk", "hp", "mv", "mp", "mag", "spd", "int"]
+    prio = list(spec["core"])
+    if ai_dir.get("upgUnlockOff") and all(upg[k] >= UPG_MAX for k in spec["important"]):
+        prio.extend(spec["locked"])
 
     focus = str(ai_dir.get("upgFocus") or "")
-    if focus in UPG_KEYS:
+    if focus in prio:
         prio = [focus] + [k for k in prio if k != focus]
 
     buys = 2 if (tier == "whale" and npc["gold"] >= 30_000_000) else 1
@@ -5427,6 +5496,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         t_sum = tal_summary(npc)
         br_str = "/".join(f"{k}{v}" for k, v in t_sum["br"].items() if v > 0) or "無"
         upg_sum = sum(ensure_npc_upg(npc).values())
+        upg_flag = ""
+        if npc_upg_core_ready(npc):
+            upg_flag = "/已解鎖" if (npc.get("aiDir") or {}).get("upgUnlockOff") else "/核心滿可解鎖"
         dolls = ensure_npc_dolls(npc)
         bag_now = npc.get("bag") or {}
         rev_cnt = int(bag_now.get("40089:0:", 0))
@@ -5444,7 +5516,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         else:
             res_txt = "尚未出戰"
         lines.append(
-            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}/幣{coin_cnt}/任{dq_done}/4)"
+            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
             f"|天賦{t_sum['used']}/{t_sum['total']}({br_str})路線{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
             f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}|{res_txt}"
         )
@@ -5458,10 +5530,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -5711,8 +5783,21 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if gb in ("skip", "play", "high"):
                 ai_dir["gamble"] = gb
                 act_parts.append(f"賭骰:{gb}")
+            spec_u = _upg_class_spec(npc.get("cls", "knight"))
+            core_ok = npc_upg_core_ready(npc)
+            if isinstance(od.get("upgUnlockOff"), bool):
+                if od["upgUnlockOff"] and core_ok:
+                    ai_dir["upgUnlockOff"] = True
+                    act_parts.append("解禁次要屬性")
+                elif not od["upgUnlockOff"]:
+                    ai_dir["upgUnlockOff"] = False
             uf = str(od.get("upgFocus", "")).lower()
             if uf in UPG_KEYS:
+                unlocked_u = bool(ai_dir.get("upgUnlockOff") and core_ok)
+                if not unlocked_u and uf in spec_u["locked"]:
+                    uf = spec_u["main"]
+                elif npc.get("cls") in ("mage", "ill") and uf == "mag" and int((npc.get("upg") or {}).get("int", 0)) < UPG_MAX:
+                    uf = "int"
                 ai_dir["upgFocus"] = uf
                 act_parts.append(f"鍛鍊:{uf}")
             if isinstance(od.get("upgAllow"), bool):
@@ -6039,6 +6124,7 @@ def main() -> None:
             ensure_npc_tal(_npc, rng)
             allocate_npc_talents(_npc, rng)
             ensure_npc_upg(_npc)
+            sanitize_npc_upg_focus(_npc)
             ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))

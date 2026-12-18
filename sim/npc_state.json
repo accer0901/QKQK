@@ -437,9 +437,9 @@
       "upg": {
         "hp": 4,
         "mp": 4,
-        "atk": 4,
+        "atk": 5,
         "spd": 0,
-        "int": 1,
+        "int": 0,
         "mag": 3,
         "mv": 2
       },
@@ -7621,9 +7621,9 @@
       "upg": {
         "hp": 4,
         "mp": 4,
-        "atk": 1,
+        "atk": 0,
         "spd": 0,
-        "int": 3,
+        "int": 4,
         "mag": 1,
         "mv": 5
       },
@@ -10083,7 +10083,7 @@
         "kiteDist": 160,
         "shopBias": "hoard",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "金幣溢出升基礎"
       },
@@ -10836,9 +10836,9 @@
       "upg": {
         "hp": 2,
         "mp": 2,
-        "atk": 2,
-        "spd": 1,
-        "int": 1,
+        "atk": 4,
+        "spd": 0,
+        "int": 0,
         "mag": 2,
         "mv": 2
       },
@@ -13697,8 +13697,8 @@
         "hp": 5,
         "mp": 2,
         "atk": 0,
-        "spd": 1,
-        "int": 3,
+        "spd": 0,
+        "int": 4,
         "mag": 1,
         "mv": 2
       },
@@ -15983,7 +15983,7 @@
         "kiteDist": 240,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "mag",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "女王靈光箭秒殺洗S"
       },
@@ -16271,8 +16271,8 @@
       "upg": {
         "hp": 0,
         "mp": 0,
-        "atk": 2,
-        "spd": 1,
+        "atk": 3,
+        "spd": 0,
         "int": 0,
         "mag": 0,
         "mv": 1
@@ -28804,9 +28804,9 @@
       "upg": {
         "hp": 3,
         "mp": 1,
-        "atk": 2,
-        "spd": 1,
-        "int": 3,
+        "atk": 0,
+        "spd": 0,
+        "int": 6,
         "mag": 3,
         "mv": 0
       },
@@ -31108,8 +31108,8 @@
       "upg": {
         "hp": 0,
         "mp": 1,
-        "atk": 0,
-        "spd": 2,
+        "atk": 2,
+        "spd": 0,
         "int": 0,
         "mag": 0,
         "mv": 0
@@ -33724,7 +33724,7 @@
         "kiteDist": 180,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "spd",
+        "upgFocus": "atk",
         "upgAllow": true,
         "note": "被女王瞬秒改S流"
       },
@@ -34032,9 +34032,9 @@
       "upg": {
         "hp": 1,
         "mp": 0,
-        "atk": 1,
-        "spd": 1,
-        "int": 3,
+        "atk": 0,
+        "spd": 0,
+        "int": 5,
         "mag": 2,
         "mv": 1
       },
@@ -37168,7 +37168,7 @@
         "kiteDist": 130,
         "shopBias": "normal",
         "gamble": "play",
-        "upgFocus": "atk",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "綠洲超時重組S衝極限"
       },
@@ -40127,8 +40127,8 @@
       "upg": {
         "hp": 6,
         "mp": 3,
-        "atk": 2,
-        "spd": 5,
+        "atk": 0,
+        "spd": 7,
         "int": 0,
         "mag": 1,
         "mv": 5
@@ -43556,7 +43556,7 @@
         "kiteDist": 210,
         "shopBias": "hoard",
         "gamble": "high",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "洗點強化單體輸出"
       },
@@ -44120,8 +44120,8 @@
       "upg": {
         "hp": 0,
         "mp": 0,
-        "atk": 2,
-        "spd": 1,
+        "atk": 3,
+        "spd": 0,
         "int": 0,
         "mag": 0,
         "mv": 2
@@ -49565,8 +49565,8 @@
       "upg": {
         "hp": 0,
         "mp": 0,
-        "atk": 1,
-        "spd": 1,
+        "atk": 0,
+        "spd": 2,
         "int": 0,
         "mag": 1,
         "mv": 0
@@ -51809,7 +51809,7 @@
         "kiteDist": 200,
         "shopBias": "hoard",
         "gamble": "play",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "遠古超時換區避難"
       },
@@ -59062,8 +59062,8 @@
       "upg": {
         "hp": 3,
         "mp": 0,
-        "atk": 3,
-        "spd": 2,
+        "atk": 5,
+        "spd": 0,
         "int": 0,
         "mag": 2,
         "mv": 3
@@ -61881,8 +61881,8 @@
         "hp": 0,
         "mp": 0,
         "atk": 0,
-        "spd": 1,
-        "int": 2,
+        "spd": 0,
+        "int": 3,
         "mag": 0,
         "mv": 0
       },
@@ -66696,9 +66696,9 @@
       "upg": {
         "hp": 3,
         "mp": 0,
-        "atk": 3,
+        "atk": 4,
         "spd": 0,
-        "int": 1,
+        "int": 0,
         "mag": 0,
         "mv": 1
       },
@@ -72399,9 +72399,9 @@
       "upg": {
         "hp": 2,
         "mp": 2,
-        "atk": 3,
-        "spd": 3,
-        "int": 2,
+        "atk": 8,
+        "spd": 0,
+        "int": 0,
         "mag": 3,
         "mv": 1
       },
@@ -76644,8 +76644,8 @@
         "hp": 2,
         "mp": 5,
         "atk": 0,
-        "spd": 2,
-        "int": 7,
+        "spd": 0,
+        "int": 9,
         "mag": 1,
         "mv": 1
       },
@@ -79033,7 +79033,7 @@
         "kiteDist": 190,
         "shopBias": "normal",
         "gamble": "play",
-        "upgFocus": "mag",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "海音超時降低難度"
       },
@@ -79636,9 +79636,9 @@
       "upg": {
         "hp": 1,
         "mp": 4,
-        "atk": 2,
-        "spd": 2,
-        "int": 3,
+        "atk": 0,
+        "spd": 0,
+        "int": 7,
         "mag": 2,
         "mv": 3
       },
@@ -81921,7 +81921,7 @@
         "kiteDist": 230,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "mag",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "降難度避惡夢"
       },
@@ -89123,8 +89123,8 @@
         "hp": 1,
         "mp": 2,
         "atk": 0,
-        "spd": 2,
-        "int": 2,
+        "spd": 0,
+        "int": 4,
         "mag": 1,
         "mv": 1
       },
@@ -91396,9 +91396,9 @@
       "upg": {
         "hp": 1,
         "mp": 4,
-        "atk": 4,
-        "spd": 2,
-        "int": 6,
+        "atk": 0,
+        "spd": 0,
+        "int": 12,
         "mag": 2,
         "mv": 1
       },
@@ -94765,7 +94765,7 @@
         "kiteDist": 170,
         "shopBias": "hoard",
         "gamble": "play",
-        "upgFocus": "mag",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "巨王龜超時降難度"
       },
@@ -97384,9 +97384,9 @@
       "upg": {
         "hp": 0,
         "mp": 1,
-        "atk": 1,
-        "spd": 1,
-        "int": 1,
+        "atk": 3,
+        "spd": 0,
+        "int": 0,
         "mag": 0,
         "mv": 1
       },
@@ -99486,9 +99486,9 @@
       "upg": {
         "hp": 4,
         "mp": 3,
-        "atk": 2,
-        "spd": 3,
-        "int": 1,
+        "atk": 6,
+        "spd": 0,
+        "int": 0,
         "mag": 2,
         "mv": 2
       },
@@ -105539,8 +105539,8 @@
       "upg": {
         "hp": 1,
         "mp": 2,
-        "atk": 1,
-        "spd": 1,
+        "atk": 2,
+        "spd": 0,
         "int": 0,
         "mag": 1,
         "mv": 1
@@ -108691,9 +108691,9 @@
       "upg": {
         "hp": 1,
         "mp": 1,
-        "atk": 0,
-        "spd": 1,
-        "int": 1,
+        "atk": 2,
+        "spd": 0,
+        "int": 0,
         "mag": 1,
         "mv": 0
       },
@@ -118230,9 +118230,9 @@
       "upg": {
         "hp": 3,
         "mp": 2,
-        "atk": 2,
-        "spd": 1,
-        "int": 5,
+        "atk": 0,
+        "spd": 0,
+        "int": 8,
         "mag": 7,
         "mv": 1
       },
@@ -121688,7 +121688,7 @@
         "kiteDist": 240,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "spd",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "傲塔風箏減速"
       },
@@ -128251,8 +128251,8 @@
       "upg": {
         "hp": 2,
         "mp": 1,
-        "atk": 2,
-        "spd": 3,
+        "atk": 0,
+        "spd": 5,
         "int": 0,
         "mag": 1,
         "mv": 2
@@ -130951,8 +130951,8 @@
       "upg": {
         "hp": 1,
         "mp": 2,
-        "atk": 1,
-        "spd": 1,
+        "atk": 2,
+        "spd": 0,
         "int": 0,
         "mag": 1,
         "mv": 1
@@ -133811,8 +133811,8 @@
       "upg": {
         "hp": 3,
         "mp": 1,
-        "atk": 3,
-        "spd": 1,
+        "atk": 4,
+        "spd": 0,
         "int": 0,
         "mag": 0,
         "mv": 0
@@ -138915,7 +138915,7 @@
         "kiteDist": 210,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "出清垃圾狂搶米塊"
       },
@@ -139573,8 +139573,8 @@
       "upg": {
         "hp": 2,
         "mp": 0,
-        "atk": 1,
-        "spd": 1,
+        "atk": 2,
+        "spd": 0,
         "int": 0,
         "mag": 1,
         "mv": 1
@@ -149810,7 +149810,7 @@
         "kiteDist": 120,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "spd",
+        "upgFocus": "atk",
         "upgAllow": true,
         "note": "千萬資金清滯銷裝"
       },
@@ -150517,9 +150517,9 @@
       "upg": {
         "hp": 1,
         "mp": 1,
-        "atk": 1,
+        "atk": 2,
         "spd": 0,
-        "int": 1,
+        "int": 0,
         "mag": 1,
         "mv": 2
       },
@@ -153271,8 +153271,8 @@
       "upg": {
         "hp": 2,
         "mp": 2,
-        "atk": 3,
-        "spd": 2,
+        "atk": 0,
+        "spd": 5,
         "int": 0,
         "mag": 0,
         "mv": 2
@@ -155195,7 +155195,7 @@
         "kiteDist": 220,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "提傷害避免超時"
       },
@@ -158938,9 +158938,9 @@
       "upg": {
         "hp": 2,
         "mp": 0,
-        "atk": 4,
-        "spd": 1,
-        "int": 1,
+        "atk": 6,
+        "spd": 0,
+        "int": 0,
         "mag": 0,
         "mv": 3
       },
@@ -162702,8 +162702,8 @@
         "hp": 2,
         "mp": 0,
         "atk": 0,
-        "spd": 0,
-        "int": 1,
+        "spd": 1,
+        "int": 0,
         "mag": 0,
         "mv": 0
       },
@@ -164335,7 +164335,7 @@
         "kiteDist": 240,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "DPS低迷重組S流"
       },
@@ -164963,8 +164963,8 @@
       "upg": {
         "hp": 1,
         "mp": 1,
-        "atk": 3,
-        "spd": 3,
+        "atk": 6,
+        "spd": 0,
         "int": 0,
         "mag": 1,
         "mv": 1
@@ -167680,8 +167680,8 @@
         "hp": 2,
         "mp": 1,
         "atk": 0,
-        "spd": 1,
-        "int": 3,
+        "spd": 0,
+        "int": 4,
         "mag": 1,
         "mv": 1
       },
@@ -175140,8 +175140,8 @@
       "upg": {
         "hp": 2,
         "mp": 0,
-        "atk": 2,
-        "spd": 0,
+        "atk": 0,
+        "spd": 2,
         "int": 0,
         "mag": 0,
         "mv": 0
@@ -176494,7 +176494,7 @@
         "kiteDist": 220,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "spd",
         "upgAllow": true,
         "note": "低等暴斃重置救命"
       },
@@ -179196,7 +179196,7 @@
         "kiteDist": 140,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "mag",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "超時換S流衝傷害"
       },
@@ -179439,8 +179439,8 @@
       "upg": {
         "hp": 3,
         "mp": 2,
-        "atk": 5,
-        "spd": 1,
+        "atk": 6,
+        "spd": 0,
         "int": 0,
         "mag": 1,
         "mv": 1
@@ -187122,7 +187122,7 @@
         "kiteDist": 180,
         "shopBias": "dump",
         "gamble": "skip",
-        "upgFocus": "atk",
+        "upgFocus": "int",
         "upgAllow": true,
         "note": "翻車洗點降難度"
       },
@@ -187192,7 +187192,7 @@
       "etc": 0.9645
     },
     "stockMult": 1.155,
-    "weatherLabel": "🌤️ 台北晴陰 (20.4°C)",
+    "weatherLabel": "🌤️ 台北晴陰 (19.8°C)",
     "weatherMults": {},
     "mults": {
       "weapon": 1.114,
@@ -187204,7 +187204,7 @@
       "potion": 1.114,
       "etc": 1.114
     },
-    "source": "台股 38,437.38 (+0.44% · 12/18) · 美股 7,196.60 (+3.19% · 12/17) (大盤輔 +15.5%) ｜ 🌤️ 台北晴陰 (20.4°C)",
+    "source": "台股 38,437.38 (+0.44% · 12/18) · 美股 7,196.60 (+3.19% · 12/17) (大盤輔 +15.5%) ｜ 🌤️ 台北晴陰 (19.8°C)",
     "twIndex": 38437.38,
     "usIndex": 7196.6
   },
