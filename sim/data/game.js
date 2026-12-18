@@ -17749,7 +17749,7 @@ function hv(m,dt,d){
       BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
-      sessionLoot = {}; LOOTID = {}; gitems = []; gems = [];
+      sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
 
       const dt = 0.05;
       const maxSec = Math.max(300, Number(c.maxSec || (seg.e - seg.s + 1) * 440));

@@ -67,10 +67,14 @@ class HeadlessCombatEngine:
         self._thread.start()
 
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(headless=True)
+        self._browser = self._pw.chromium.launch(
+            headless=True,
+            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+        )
         ctx = self._browser.new_context(viewport={"width": 1280, "height": 720})
         page = ctx.new_page()
         page.set_default_timeout(self.timeout_ms)
+        page.on("pageerror", lambda err: print(f"[PAGEERROR] {err}", flush=True))
 
         def _route_handler(route: Route) -> None:
             url = route.request.url
