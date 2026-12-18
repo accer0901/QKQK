@@ -4321,6 +4321,10 @@ def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
     return True
 
 
+EXCHANGE_MAT_IDS = (40494, 40520, 40502, 40505, 40503, 40504, 40508, 40495, 40497, 40509, 40521)
+EXCHANGE_MAT_SET = frozenset(EXCHANGE_MAT_IDS)
+
+
 def craft_npc_items(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -4332,14 +4336,22 @@ def craft_npc_items(
     tick_id: int = 0,
     purged_ids: dict[str, int] | None = None,
 ) -> None:
-    """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重調整）"""
+    """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重、材料批次上限與個別材料權重調整）"""
     if not db.recipes:
         return
     bag = npc["bag"]
     cb = (ai_macro or {}).get("craftBias") or {}
-    mid_mult = max(0.2, min(2.5, float(cb.get("mid", 1.0))))
+    mid_mult = max(0.2, min(3.5, float(cb.get("mid", 1.0))))
     wp_mult = max(0.2, min(2.5, float(cb.get("weapon", 1.0))))
     arm_mult = max(0.2, min(2.5, float(cb.get("armor", 1.0))))
+    mid_batch_max = max(1, min(60, int((ai_macro or {}).get("midBatchMax", 12))))
+    mat_bias = (ai_macro or {}).get("matExchangeBias") or {}
+
+    def _mat_w(oid: int) -> float:
+        try:
+            return max(0.2, min(4.0, float(mat_bias.get(str(oid), mat_bias.get(oid, 1.0)))))
+        except Exception:
+            return 1.0
 
     def bag_cnt(iid: int) -> int:
         return bag.get(f"{iid}:0:", 0)
@@ -4351,26 +4363,43 @@ def craft_npc_items(
             if bag[k] <= 0:
                 del bag[k]
 
-    # 先有機率把基礎素材提煉成線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（跳過無配方用途的魔笛等雜物）
+    # 先有機率把基礎素材批次提煉成純粹的米索莉塊/線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（跳過無配方用途的魔笛等雜物）
     intermediate_recipes = [
         r for r in db.recipes
         if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] != 40378 and not _is_useless_etc_item(db, r["out"])
     ]
-    rng.shuffle(intermediate_recipes)
+    # 高權重材料（如 AI 總監調高 40494 純粹的米索莉塊）優先提煉，避免先被下游配方消耗
+    intermediate_recipes.sort(key=lambda r: _mat_w(r["out"]) + rng.random() * 0.6, reverse=True)
+    max_kinds = 4 if (mid_mult > 1.35 or mid_batch_max >= 20 or any(_mat_w(k) >= 1.8 for k in EXCHANGE_MAT_IDS)) else 3
     crafted_mid = 0
     for r in intermediate_recipes:
-        if crafted_mid >= (3 if mid_mult > 1.35 else 2):
+        if crafted_mid >= max_kinds:
             break
+        mw = _mat_w(r["out"])
+        eff_w = mid_mult * mw
         # 只保留一定機率提煉，讓原料與半成品同時會在市面上流動
-        if rng.random() > min(0.85, 0.35 * mid_mult):
+        if rng.random() > min(0.96, 0.35 * eff_w):
             continue
-        if npc["gold"] < r["gold"] or any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
+        if (r["gold"] > 0 and npc["gold"] < r["gold"]) or any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
             continue
-        for in_id, cnt in r["inputs"]:
-            bag_take(in_id, cnt)
+        max_make = min(bag_cnt(in_id) // max(1, cnt) for in_id, cnt in r["inputs"])
         if r["gold"] > 0:
-            npc["gold"] -= r["gold"]
-        self_bag_add(npc, r["out"], 0, r["yield"], None)
+            max_make = min(max_make, npc["gold"] // r["gold"])
+        if max_make <= 0:
+            continue
+        if r["out"] in EXCHANGE_MAT_SET:
+            # 純素材提煉支援批次兌換（單次最多 mid_batch_max 份），若只有單一原料則保留少量避免完全換空
+            keep = min(3, max(0, max_make // 5)) if len(r["inputs"]) == 1 and eff_w < 2.2 else 0
+            avail = max(1, max_make - keep)
+            want = max(1, int(round(avail * min(0.88, 0.35 * eff_w))))
+            batches = min(avail, mid_batch_max, want)
+        else:
+            batches = 1
+        for in_id, cnt in r["inputs"]:
+            bag_take(in_id, cnt * batches)
+        if r["gold"] > 0:
+            npc["gold"] -= r["gold"] * batches
+        self_bag_add(npc, r["out"], 0, r["yield"] * batches, None)
         crafted_mid += 1
 
     # 再檢視是否能合成高價值製作裝 (如力量手套 / 細劍 / 精靈防具 / 法丘 等)
@@ -5295,6 +5324,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     recent_trades = len([t for t in (state.get("tradeLog") or []) if int(t.get("t", 0)) >= int(state.get("tick", 0)) - 1])
     cur_macro = state.get("aiMacro") or {
         "craftBias": {"mid": 1.0, "weapon": 1.0, "armor": 1.0},
+        "midBatchMax": 12,
+        "matExchangeBias": {},
         "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0,
         "enchantMood": 1.0, "boxMood": 1.0,
     }
@@ -5352,9 +5383,31 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         return f"{iid}:{nm}({kd[0]}/架{sup_by_iid.get(iid,0)}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
 
     purged_now = state.get("purgedShopIds") or {}
+    # 彙總關鍵 11 項素材兌換配方供需（僅傳這 11 項素材與原料總量，不傳全部 112 張裝備配方省 Token）
+    bag_by_iid: dict[int, int] = {}
+    for npc_b in npcs:
+        for bk, q_b in (npc_b.get("bag") or {}).items():
+            bi_b, _, _, _ = bag_key_parse(bk)
+            if bi_b in EXCHANGE_MAT_SET or bi_b in db.recipe_inputs:
+                bag_by_iid[bi_b] = bag_by_iid.get(bi_b, 0) + int(q_b)
+    mat_bias_now = cur_macro.get("matExchangeBias") or {}
+    ex_lines: list[str] = []
+    for mid_out in EXCHANGE_MAT_IDS:
+        recs_m = db.recipes_by_out.get(mid_out) or []
+        if not recs_m:
+            continue
+        rm = recs_m[0]
+        onm = (db.items.get(mid_out) or {}).get("name", f"#{mid_out}")
+        in_txt = "+".join(
+            f"{cnt}×{iid_in}:{(db.items.get(iid_in) or {}).get('name', iid_in)}(背{bag_by_iid.get(iid_in, 0)}/架{sup_by_iid.get(iid_in, 0)})"
+            for iid_in, cnt in rm["inputs"]
+        )
+        mw_cur = float(mat_bias_now.get(str(mid_out), 1.0))
+        ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_by_iid.get(mid_out, 0)},w={mw_cur:.1f})<-[{in_txt}]")
     market_diag = (
         "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
-        "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") +
+        "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") + "\n"
+        f"素材兌換供需(現行midBatchMax={int(cur_macro.get('midBatchMax', 12))}): " + " | ".join(ex_lines) +
         (f"\n已清場禁上架ID: {json.dumps(purged_now)}" if purged_now else "")
     )
 
@@ -5392,7 +5445,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與需要調整的NPC：\n"
         "欄位規格：{\n"
         '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
-        '  "macro": {"craftBias": {"mid": 0.3~2.2, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
+        '  "macro": {"craftBias": {"mid": 0.3~3.5, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "midBatchMax": 2~60, "matExchangeBias": {"40494": 0.2~4.0}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
         '  "priceAdjust": [{"id": 170, "scale": 0.25~3.5, "reason": "8字內原因"}],\n'
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
@@ -5400,7 +5453,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1, "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(非傳奇/非神話)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產；常卡死可talReset:true改走S流；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -5475,13 +5528,26 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
         macro_in = parsed.get("macro")
         if isinstance(macro_in, dict):
-            macro_out = state.setdefault("aiMacro", {"craftBias": {"mid": 1.0, "weapon": 1.0, "armor": 1.0}, "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0})
+            macro_out = state.setdefault("aiMacro", {"craftBias": {"mid": 1.0, "weapon": 1.0, "armor": 1.0}, "midBatchMax": 12, "matExchangeBias": {}, "sellUrgency": 1.0, "scalperBuyMax": 0.80, "gambleMood": 1.0, "upgMood": 1.0})
             cb_in = macro_in.get("craftBias")
             if isinstance(cb_in, dict):
                 cb_out = macro_out.setdefault("craftBias", {"mid": 1.0, "weapon": 1.0, "armor": 1.0})
                 for ck in ("mid", "weapon", "armor"):
                     if isinstance(cb_in.get(ck), (int, float)):
-                        cb_out[ck] = round(max(0.2, min(2.5, float(cb_in[ck]))), 2)
+                        hi_cb = 3.5 if ck == "mid" else 2.5
+                        cb_out[ck] = round(max(0.2, min(hi_cb, float(cb_in[ck]))), 2)
+            if isinstance(macro_in.get("midBatchMax"), (int, float)):
+                macro_out["midBatchMax"] = max(2, min(60, int(round(float(macro_in["midBatchMax"])))))
+            mat_ex_in = macro_in.get("matExchangeBias") or parsed.get("matExchangeBias")
+            if isinstance(mat_ex_in, dict):
+                mb_out = macro_out.setdefault("matExchangeBias", {})
+                for mk_id, mv_w in mat_ex_in.items():
+                    try:
+                        iid_m = int(mk_id)
+                        if iid_m in EXCHANGE_MAT_SET and isinstance(mv_w, (int, float)):
+                            mb_out[str(iid_m)] = round(max(0.2, min(4.0, float(mv_w))), 2)
+                    except Exception:
+                        continue
             if isinstance(macro_in.get("sellUrgency"), (int, float)):
                 macro_out["sellUrgency"] = round(max(0.82, min(1.18, float(macro_in["sellUrgency"]))), 2)
             if isinstance(macro_in.get("scalperBuyMax"), (int, float)):
