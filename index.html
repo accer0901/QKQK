@@ -1131,7 +1131,7 @@
           <span>版本：<strong id="mVer">載入中…</strong></span>
           <span>虛擬時數：<strong id="mTick">-</strong></span>
           <span>最後更新：<strong id="mTime">-</strong></span>
-          <span>排程：每小時推進 4 虛擬小時（做法 A 無頭實戰 ＋ 每小時 1 次 Free LLM 總監）</span>
+          <span>排程：每小時推進 <strong id="mSchedTicks">4</strong> 虛擬小時（做法 A 無頭實戰 ＋ Free→Paid 備援 LLM 總監）</span>
         </div>
       </div>
       <div class="actions">
@@ -1186,7 +1186,7 @@
 
     <section id="aiMacroBox" class="event-banner" hidden aria-live="polite" style="border-inline-start-color: var(--link);">
       <div class="event-banner-top">
-        <span class="event-title" style="color:var(--link)">🤖 AI 總監全服宏觀調控 (gemini-3.8-flash)</span>
+        <span class="event-title" style="color:var(--link)">🤖 AI 總監全服宏觀調控 <span id="aiMacroModel" style="font-weight:500;font-size:0.85em">(gemini-3.8-flash)</span></span>
         <span class="event-meta" id="aiMacroMeta">-</span>
       </div>
       <div class="event-badges" id="aiMacroBadges"></div>
@@ -2511,6 +2511,7 @@
           document.getElementById('mVer').textContent = WORLD.version || '-';
           document.getElementById('mTick').textContent = fmtNum(WORLD.tick) + ' 小時';
           document.getElementById('mTime').textContent = WORLD.updatedAt ? new Date(WORLD.updatedAt).toLocaleString('zh-Hant') : '-';
+          document.getElementById('mSchedTicks').textContent = fmtNum(WORLD.ticksPerHour || 4);
 
           const npcs = WORLD.npcs || [];
           const st = WORLD.stats || {};
@@ -2562,12 +2563,24 @@
           // AI Macro Director box
           const macroBox = document.getElementById('aiMacroBox');
           const macro = WORLD.aiMacro || (rawState && rawState.aiMacro) || null;
+          const aiDir = WORLD.aiDirector || (rawState && rawState.lastAi) || null;
           MKT_SCALE_MAP = (rawState && rawState.marketBaseScale) || {};
           PURGED_SHOP_MAP = (rawState && rawState.purgedShopIds) || {};
           const scaleKeys = Object.keys(MKT_SCALE_MAP);
           const purgeKeys = Object.keys(PURGED_SHOP_MAP);
-          if (macro || scaleKeys.length || purgeKeys.length) {
+          if (macro || aiDir || scaleKeys.length || purgeKeys.length) {
             macroBox.hidden = false;
+            const mdlEl = document.getElementById('aiMacroModel');
+            if (mdlEl) {
+              const mdlName = (aiDir && aiDir.model) || 'gemini-3.8-flash';
+              const tierTxt = aiDir ? (
+                aiDir.tier === 'free' ? '🟢 Free 免費' :
+                aiDir.tier === 'paid' ? '💳 Paid 備援' :
+                aiDir.tier === 'fallback_0tok' ? '⚙️ 0-Token 備援' :
+                aiDir.tier === 'none' ? '未設金鑰' : ''
+              ) : '';
+              mdlEl.textContent = '(' + mdlName + (tierTxt ? ' · ' + tierTxt : '') + (aiDir && aiDir.tick ? ' @#' + aiDir.tick : '') + ')';
+            }
             const cb = (macro && macro.craftBias) || {};
             const mpills = [
               ['精煉素材', cb.mid], ['打造武器', cb.weapon], ['打造防具', cb.armor],
@@ -2580,7 +2593,8 @@
               return '<span class="ev-pill ' + cls + '">' + lbl + ' ×' + num.toFixed(2) + '</span>';
             });
             document.getElementById('aiMacroBadges').innerHTML = mpills.join('');
-            document.getElementById('aiMacroMeta').textContent = '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
+            const dirPart = (aiDir && aiDir.applied != null) ? ('調整 ' + aiDir.applied + ' 人 · ') : '';
+            document.getElementById('aiMacroMeta').textContent = dirPart + '物價校準 ' + scaleKeys.length + ' 項 · 清場停產 ' + purgeKeys.length + ' 項';
             const purgeNames = purgeKeys.map(iid => dispName(Number(iid), 0, null) + '(≤+' + PURGED_SHOP_MAP[iid] + ')');
             document.getElementById('aiMacroPurge').textContent = purgeNames.length ? ('🧹 總監清場停產：' + purgeNames.join('、')) : '目前無清場停產商品';
           } else {

@@ -96,18 +96,25 @@ jobs:
           fi
           playwright install-deps chromium
 
-      - name: Run 70-NPC real headless combat simulation (Approach A + Free LLM)
+      - name: Run 70-NPC real headless combat simulation (Approach A + Free→Paid LLM)
         if: steps.guard.outputs.skip != 'true'
         env:
-          # 請在 Repo Secrets 設定免費版 GEMINI_API_KEY（預設綁定 Free Tier gemini-3.8-flash，每 4 tick 批次介入 1 次）
+          # 優先使用免費版 GEMINI_API_KEY；若限流/失效自動改用付費備援 GEMINI_API_KEY_PAID
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_PAID: ${{ secrets.GEMINI_API_KEY_PAID }}
           GEMINI_DIRECTOR_MODEL: gemini-3.8-flash
         run: |
           RESET_FLAG=""
           if [ "${{ inputs.reset }}" = "true" ]; then
             RESET_FLAG="--reset --warmup-ticks 0"
           fi
-          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every 4 --ticks "${{ steps.guard.outputs.ticks }}" $RESET_FLAG
+          TPH_FLAG=""
+          LLM_EVERY="4"
+          if [ "${{ inputs.source }}" = "worker" ]; then
+            TPH_FLAG="--ticks-per-hour ${{ steps.guard.outputs.ticks }}"
+            LLM_EVERY="${{ steps.guard.outputs.ticks }}"
+          fi
+          python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every "$LLM_EVERY" --ticks "${{ steps.guard.outputs.ticks }}" $TPH_FLAG $RESET_FLAG
 
       - name: Commit and push updated world_state.json
         if: steps.guard.outputs.skip != 'true'

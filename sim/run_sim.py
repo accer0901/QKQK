@@ -5020,32 +5020,50 @@ def update_market_prices(
 GEMINI_FREE_MODEL = "gemini-3.8-flash"
 
 
-def _resolve_gemini_api_key() -> str:
-    env_k = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    if env_k:
-        return env_k
-    sim_dir = Path(__file__).resolve().parent
-    for env_path in (sim_dir / ".env", sim_dir.parent / "ai_player" / ".env"):
-        if not env_path.exists():
-            continue
-        try:
-            for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-                line = raw_line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                k, v = line.split("=", 1)
-                if k.strip() == "GEMINI_API_KEY" and v.strip():
-                    return v.strip().strip('"').strip("'")
-        except Exception:
-            continue
+def _read_dotenv_value(env_path: Path, key_name: str) -> str:
+    if not env_path.exists():
+        return ""
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if k.strip() == key_name and v.strip():
+                return v.strip().strip('"').strip("'")
+    except Exception:
+        return ""
     return ""
 
 
+def _resolve_gemini_api_keys() -> list[tuple[str, str]]:
+    """依序回傳 [(tier, key)]：優先 Free Tier (GEMINI_API_KEY)，失效再改用 Paid 備援 (GEMINI_API_KEY_PAID / ai_player/.env)。"""
+    sim_dir = Path(__file__).resolve().parent
+    raw_cands = [
+        ("free", (os.environ.get("GEMINI_API_KEY") or "").strip()),
+        ("free", _read_dotenv_value(sim_dir / ".env", "GEMINI_API_KEY")),
+        ("paid", (os.environ.get("GEMINI_API_KEY_PAID") or "").strip()),
+        ("paid", _read_dotenv_value(sim_dir / ".env", "GEMINI_API_KEY_PAID")),
+        ("paid", _read_dotenv_value(sim_dir.parent / "ai_player" / ".env", "GEMINI_API_KEY_PAID")),
+        ("paid", _read_dotenv_value(sim_dir.parent / "ai_player" / ".env", "GEMINI_API_KEY")),
+    ]
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for tier, val in raw_cands:
+        if val and val not in seen:
+            seen.add(val)
+            out.append((tier, val))
+    return out
+
+
 def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Random) -> None:
-    """70-NPC 戰後批次總監：綁定 gemini-3.8-flash，失敗立即無痛退回 0-Token 預設規則。"""
-    api_key = _resolve_gemini_api_key()
-    if not api_key:
-        print("[AI 總監] 未設定 GEMINI_API_KEY，使用 0-Token 預設規則。")
+    """70-NPC 戰後批次總監：優先 Free Tier (gemini-3.8-flash)，失效自動改用 Paid Key 備援，全失敗才退回 0-Token 預設規則。"""
+    tick_now = int(state.get("tick", 0))
+    director_model = (os.environ.get("GEMINI_DIRECTOR_MODEL") or GEMINI_FREE_MODEL).strip()
+    key_cands = _resolve_gemini_api_keys()
+    if not key_cands:
+        state["lastAi"] = {"tick": tick_now, "model": director_model, "tier": "none", "error": "no_key"}
+        print("[AI 總監] 未設定 GEMINI_API_KEY / GEMINI_API_KEY_PAID，使用 0-Token 預設規則。")
         return
 
     npcs: list[dict[str, Any]] = state.get("npcs") or []
@@ -5184,9 +5202,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
     )
 
-    director_model = (os.environ.get("GEMINI_DIRECTOR_MODEL") or GEMINI_FREE_MODEL).strip()
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={api_key}"
+        import urllib.error
+
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
@@ -5200,19 +5218,44 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         data: dict[str, Any] = {}
         parsed: Any = None
         last_err: Exception | None = None
-        for _attempt in range(2):
-            try:
-                req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=35) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                txt = data["candidates"][0]["content"]["parts"][0]["text"]
-                m = re.search(r"\{.*\}", txt, re.S)
-                parsed = json.loads(m.group(0) if m else txt)
-                if isinstance(parsed, dict):
-                    break
-            except Exception as exc_try:
-                last_err = exc_try
-                parsed = None
+        used_tier = key_cands[0][0]
+        used_key = key_cands[0][1]
+
+        for k_idx, (cand_tier, cand_key) in enumerate(key_cands):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent?key={cand_key}"
+            last_err = None
+            for _attempt in range(2):
+                try:
+                    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+                    with urllib.request.urlopen(req, timeout=35) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                    m = re.search(r"\{.*\}", txt, re.S)
+                    parsed = json.loads(m.group(0) if m else txt)
+                    if isinstance(parsed, dict):
+                        used_tier = cand_tier
+                        used_key = cand_key
+                        break
+                except urllib.error.HTTPError as exc_http:
+                    err_body = ""
+                    try:
+                        err_body = exc_http.read().decode("utf-8", errors="ignore")[:180]
+                    except Exception:
+                        pass
+                    last_err = RuntimeError(f"HTTP {exc_http.code}: {err_body}")
+                    parsed = None
+                    # 429 限流 / 403 權限 / 400 金鑰錯誤時直接改用下一把備援 Key
+                    if exc_http.code in (400, 401, 403, 404, 429) and k_idx + 1 < len(key_cands):
+                        break
+                except Exception as exc_try:
+                    last_err = exc_try
+                    parsed = None
+            if isinstance(parsed, dict):
+                break
+            if k_idx + 1 < len(key_cands):
+                nxt_tier = key_cands[k_idx + 1][0]
+                print(f"[AI 總監 @tick={tick_now}] {cand_tier} Key (...{cand_key[-4:]}) 失效 ({last_err})，自動改用 {nxt_tier} Key 備援！")
+
         if not isinstance(parsed, dict):
             fr = ((data.get("candidates") or [{}])[0]).get("finishReason", "?") if isinstance(data, dict) else "?"
             raise RuntimeError(f"finishReason={fr}; {last_err}")
@@ -5366,12 +5409,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             if len(ticker) > 40:
                 state["ticker"] = ticker[-40:]
 
-        tier_lbl = "Free/CI" if os.environ.get("GITHUB_ACTIONS") else "Key"
+        state["lastAi"] = {
+            "tick": tick_now,
+            "model": director_model,
+            "tier": used_tier,
+            "keyTail": used_key[-4:],
+            "applied": applied,
+            "priceAdj": adj_cnt,
+            "purged": purged_cnt,
+            "inTok": um.get("promptTokenCount"),
+            "outTok": um.get("candidatesTokenCount"),
+        }
+        tier_lbl = "Free" if used_tier == "free" else "Paid備援"
         print(
-            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}:...{api_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
+            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}:...{used_key[-4:]}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
+        state["lastAi"] = {"tick": tick_now, "model": director_model, "tier": "fallback_0tok", "error": str(e)[:160]}
         print(f"[AI 總監 @tick={tick_now}] {director_model} 呼叫略過，退回 0-Token 預設規則 ({e})")
 
 
@@ -5498,6 +5553,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
     world = {
         "version": f"sim_{state['tick']:05d}",
         "tick": state["tick"],
+        "ticksPerHour": int(state.get("ticksPerHour") or 4),
         "updatedAt": now_iso,
         "stats": {
             "totalNpcs": len(npcs_pub),
@@ -5510,6 +5566,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         },
         "dailyEvent": state.get("dailyEvent"),
         "aiMacro": state.get("aiMacro"),
+        "aiDirector": state.get("lastAi"),
         "marketRef": price_map,
         "npcs": npcs_pub,
         "ticker": list(reversed(state.get("ticker", [])[-10:])),
@@ -5533,6 +5590,7 @@ def main() -> None:
     parser.add_argument("--ai", action="store_true", help="有設定 API KEY 時啟用批次 AI 總監 (gemini-3.8-flash)")
     parser.add_argument("--llm-every", type=int, default=10, help="啟用 --ai 時每隔幾個 tick 介入 1 次 LLM 總監（預設 10；<=0 代表僅結束時 1 次）")
     parser.add_argument("--llm-ticks", type=str, default="", help="啟用 --ai 時指定要介入的步數/tick 清單（如 8,9,10；有設則覆蓋 --llm-every）")
+    parser.add_argument("--ticks-per-hour", type=int, default=0, help="記錄外部排程每小時推進的虛擬小時數給前端顯示（>0 時更新 state['ticksPerHour']）")
     parser.add_argument("--workers", type=int, default=0, help="headless 並行瀏覽器數量（預設 0=自動依 CPU 核心數）")
     parser.add_argument(
         "--combat-mode",
@@ -5642,6 +5700,10 @@ def main() -> None:
         return args.llm_every > 0 and step_num % args.llm_every == 0
 
     run_ticks = int(round(args.days * 24)) if args.days > 0 else max(0, args.ticks)
+    if getattr(args, "ticks_per_hour", 0) > 0:
+        state["ticksPerHour"] = max(1, int(args.ticks_per_hour))
+    else:
+        state.setdefault("ticksPerHour", 4)
     if not is_fresh or args.days > 0 or args.warmup_ticks == 0:
         engine_ctx = None
         if run_ticks > 0 and args.combat_mode == "headless":
