@@ -1155,7 +1155,7 @@
     }
   }
   let DSRC = '', DREC = {}, DRT0 = 0;
-  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
+  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
   function bstatHp(T, b4) { if (T === P && !village && P.hp > b4) BSTAT.hpH += P.hp - b4; }
   function bstatMp(T, b4) { if (T === P && !village && P.mp > b4) BSTAT.mpH += P.mp - b4; }
   function bstatHurt(ab, dHp) {
@@ -1168,20 +1168,21 @@
     rec[0] += tot;
     rec[1] += 1;
   }
+  const DREC_EXTRA = {
+    _atk: '普通攻擊', _form: '變身技能', _doll: '魔法娃娃', _lg: '傳奇效果', _rc: '奇岩賭卡',
+    _sum: '王族傭兵', _lt: '神話詞綴', m_blood: '嗜血術', m_holy: '神聖護盾',
+    x_bolt: '閃電箭矢', x_boom: '爆炸箭矢', x_ice: '冰凍箭矢',
+    x_sf: '召喚：火之精靈', x_sa: '召喚：風之精靈', x_sw: '召喚：水之精靈', x_se: '召喚：土之精靈',
+    bolt: '閃電箭矢', boom: '爆炸箭矢', ice: '冰凍箭矢',
+  };
   function drecName(k) {
-    if (k === '_atk') return '普通攻擊';
-    if (k === '_form') return '變身技能';
-    if (k === '_doll') return '魔法娃娃';
-    if (k === '_lg') return '傳奇效果';
-    if (k === '_rc') return '奇岩賭卡';
-    if (k === '_sum') return '王族傭兵';
-    if (k === 'm_blood') return '嗜血術';
-    if (k === 'm_holy') return '神聖護盾';
+    if (DREC_EXTRA[k]) return DREC_EXTRA[k];
     if (/^m(\d+)$/.test(k)) { const id = +RegExp.$1; if (typeof MAGIC !== 'undefined' && MAGIC[id]) return MAGIC[id].name; }
     if (/^p(\d+)$/.test(k)) { const id = +RegExp.$1, u = typeof PASS !== 'undefined' && PASS.find(x => x.id === id); if (u) return u.name; }
     for (const r of (typeof ROYAL_UP !== 'undefined' ? ROYAL_UP : [])) if (r.key === k) return r.name;
     for (const arr of Object.values(typeof CK_UP !== 'undefined' ? CK_UP : {})) { const u = arr.find(x => x.key === k); if (u) return u.name; }
-    for (const c of (typeof skxCards === 'function' ? skxCards(P) : [])) if (c.key === k) return c.name;
+    const skxL = (typeof window !== 'undefined' && window.__SKX && window.__SKX.cards) || (typeof skxCards === 'function' ? skxCards(P) : []);
+    for (const c of skxL) if (c.key === k) return c.name;
     return k;
   }
   function buildRunRecord(why) {
@@ -1206,7 +1207,7 @@
       name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
       map: ST.name || '',
       diff: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
-      sec: Math.max(0, Math.round(time || 0)),
+      sec: Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0)),
       lv: level | 0,
       kills: kills | 0,
       ek: BSTAT.ek | 0,
@@ -1264,7 +1265,7 @@
   }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
-    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
+    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
     try { talRefresh(); } catch (e) { } DPSW.b.length = 0; DPSW.t0 = 0; P3 = false; lastHit = null; _src = "";
     hideClearWin();
@@ -1743,7 +1744,63 @@
   }
   const PARTY_HP_MUL = [1, 1.6, 2.2, 2.8], PARTY_DMG_MUL = [1, 1.1, 1.25, 1.4];
   function partyMonScale() { const n = (!SRV() && !village) ? Math.min(PARTY_MAX_ALLY, PARTY.length) : 0; return { n, hp: PARTY_HP_MUL[n] || 1, dmg: PARTY_DMG_MUL[n] || 1 }; }
-  function clrTalk() { if (P) P.talkNpc = null; if (P && P.talkAlt) { P.talkAlt.pauseMenu = false; P.talkAlt = null; } }
+  function clrTalk() { if (P) { P.talkNpc = null; P._vp = null; P._vpKey = ''; } if (P && P.talkAlt) { P.talkAlt.pauseMenu = false; P.talkAlt = null; } }
+  function vilFindPath(sx, sy, tx, ty, stopPx) {
+    try {
+      const x0 = VPLAZA[0] - 1, x1 = VPLAZA[1] + 1, y0 = VPLAZA[2] - 1, y1 = VPLAZA[3] + 1;
+      const Wg = x1 - x0 + 1, Hg = y1 - y0 + 1;
+      const [scx, scy] = xyCell(sx, sy);
+      const swx = scx + VILL.minx, swy = scy + VILL.miny;
+      const [tcx, tcy] = xyCell(tx, ty);
+      const twx = tcx + VILL.minx, twy = tcy + VILL.miny;
+      const okG = new Uint8Array(Wg * Hg), dist = new Int16Array(Wg * Hg).fill(-1), prev = new Int16Array(Wg * Hg).fill(-1);
+      for (let gx = 0; gx < Wg; gx++) {
+        for (let gy = 0; gy < Hg; gy++) {
+          const p = cellToXY(x0 + gx - VILL.minx, y0 + gy - VILL.miny);
+          if (walkable(p.x, p.y)) okG[gx * Hg + gy] = 1;
+        }
+      }
+      let si = Math.max(0, Math.min(Wg - 1, swx - x0)), sj = Math.max(0, Math.min(Hg - 1, swy - y0));
+      if (!okG[si * Hg + sj]) {
+        let best = -1, bd = 1e9;
+        for (let gx = 0; gx < Wg; gx++) for (let gy = 0; gy < Hg; gy++) if (okG[gx * Hg + gy]) {
+          const d = (gx - si) ** 2 + (gy - sj) ** 2; if (d < bd) { bd = d; best = gx * Hg + gy; }
+        }
+        if (best < 0) return [];
+        si = (best / Hg) | 0; sj = best % Hg;
+      }
+      const ti = Math.max(0, Math.min(Wg - 1, twx - x0)), tj = Math.max(0, Math.min(Hg - 1, twy - y0));
+      const sIdx = si * Hg + sj, q = [sIdx];
+      dist[sIdx] = 0;
+      let goalIdx = -1, bestGoal = sIdx, bestGoalD = 1e18;
+      const stopR2 = Math.max(24, stopPx || 24) ** 2;
+      for (let h = 0; h < q.length; h++) {
+        const cur = q[h], cx = (cur / Hg) | 0, cy = cur % Hg;
+        const cp = cellToXY(x0 + cx - VILL.minx, y0 + cy - VILL.miny);
+        const d2 = (cp.x - tx) ** 2 + (cp.y - ty) ** 2;
+        if (d2 < bestGoalD) { bestGoalD = d2; bestGoal = cur; }
+        if ((cx === ti && cy === tj) || d2 <= stopR2) { goalIdx = cur; break; }
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          if (!a && !b) continue;
+          const nx = cx + a, ny = cy + b;
+          if (nx < 0 || ny < 0 || nx >= Wg || ny >= Hg) continue;
+          const ni = nx * Hg + ny;
+          if (!okG[ni] || dist[ni] >= 0) continue;
+          if (a && b && (!okG[(cx + a) * Hg + cy] || !okG[cx * Hg + (cy + b)])) continue;
+          dist[ni] = dist[cur] + 1; prev[ni] = cur; q.push(ni);
+        }
+      }
+      const end = goalIdx >= 0 ? goalIdx : bestGoal;
+      if (end < 0 || end === sIdx) return [];
+      const path = [];
+      for (let c = end; c >= 0 && c !== sIdx; c = prev[c]) {
+        const cx = (c / Hg) | 0, cy = c % Hg;
+        path.push(cellToXY(x0 + cx - VILL.minx, y0 + cy - VILL.miny));
+      }
+      path.reverse();
+      return path;
+    } catch (_) { return []; }
+  }
   function aliveActors() {
     if (!P) return [];
     const r = (P.hp > 0 && !P._vilDown) ? [P] : [];
@@ -3470,12 +3527,19 @@
     trackPV(dt); orFogTick(dt); rzTick(dt); if (typeof adTick === 'function') adTick(dt); if (typeof twTick === 'function') twTick(dt); rcTick(dt); ltTick(dt);
     for (const z of zones) {
       z.t += dt;
-      if (z.t < z.tele) continue;
+      if (z.t < z.tele) {
+        if (!village && P && !over && !z._thP && (z.k === 'bolt' || z.k === 'slam' || z.k === 'quake')) {
+          const rx = (z.r || 50) + 18, ry = Math.max(16, rx * 0.5);
+          if (Math.hypot((P.x - z.x) / rx, (P.y - z.y) / ry) <= 1.0) z._thP = 1;
+        }
+        continue;
+      }
       if (!z.fired) {
         z.fired = true;
         if (z.k === 'fire') fireFill(z); else if (z.k === 'quake') rockFill(z); else if (z.k === 'gas') { if (z.fx) spawnFx(z.fx, z.x + 5, z.y - 25); } else if (z.k === 'bolt') { if (z.snd) SND.play(z.snd, 0.8, 100); else SND.spell(34); spawnFx(z.fx, z.x, z.y + 6); if (z.fx2) spawnFx(z.fx2, z.x, z.y + 6); } else spawnFx(z.fx, z.x, z.y);
         if (z.k !== 'bolt' && z.k !== 'gas') SND.play((z.k === 'quake' || z.k === 'slam') ? 128 : 129, 0.8, 150);
         if (z.k === 'quake' || z.k === 'bolt' || z.k === 'slam') {
+          if (!village && P && !over && z._thP && !inZ(z, P.x, P.y)) BSTAT.dodge++;
           for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; const _fs = 1 - ((T && T.st && T.st.fsRes) || 0); hitActor(T, (z.k === 'bolt' ? T.maxhp * (z.bp || BOLT_PCT) : z.pct ? T.maxhp * z.pct : z.dmg) * _fs, 1, z.tru); }
         }
       }   // 極道落雷：每條打玩家最大血量的 12%，不吃無敵時間（疊在一起各算各的）
@@ -4270,6 +4334,7 @@ function hv(m,dt,d){
     if (over || village) return;
     settleFailLawful();
     if (typeof clearRunSnap === 'function') clearRunSnap();
+    if (typeof aiFreezeLastRun === 'function') aiFreezeLastRun('home_cp');
     if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord('home_cp'));
     const _rwSnap = (typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap('home_cp') : null;
     gitems = [];
@@ -5302,6 +5367,10 @@ function hv(m,dt,d){
   }
   function update(dt) {
     time += dt;
+    if (!village && running && !paused && !over && !(transT > 0) && !_stageClearedWait) {
+      BSTAT.fightT = (BSTAT.fightT || 0) + dt;
+      if (typeof AI_MET === 'object' && AI_MET) AI_MET.runT = (AI_MET.runT || 0) + dt;
+    }
     if (P.openPick && !village && running && !paused) { const lv = document.getElementById('lvl'); if (!lv || lv.classList.contains('hidden')) { P.openPick = 0; mageStartPick(); } }   // 【V050】法師戰局開場三選一
     const __OBOX = (!village) && OBX.has(AMAP()), __MWK = (!village) && MWALK.has(AMAP());
     if (__OBOX && !__MWK) { for (const m of mons) { if (m.dead) { m.inv = false; m._invHp = null; continue; } m.inv = !walkable(m.x, m.y) || !!m.flyS; m._invHp = m.inv ? m.hp : null; } }
@@ -5337,18 +5406,50 @@ function hv(m,dt,d){
       if (village && npcOpen) { mx = 0; my = 0; P.dest = null; clrTalk(); }   // 村莊對話中：畫面照常跑，只是人物原地站著
       if (mx || my) { P.dest = null; clrTalk(); }
       else if (MOUSE.held && !uiBlock() && !paused) { const w = mouseWorld(); P.dest = { x: w.x, y: w.y }; clrTalk(); }
-      if (!mx && !my && P.dest) {   // 滑鼠點擊移動（按住不放會一直往游標走）
+      if (!mx && !my && P.dest) {   // 滑鼠點擊移動（按住不放會一直往游標走；村莊遇到噴水池等障礙自動走 BFS 繞行）
         let tx = P.dest.x, ty = P.dest.y, stopR = 8;
         if (P.talkNpc) { const p = npcXY(P.talkNpc); tx = p.x; ty = p.y; stopR = 95; }
         else if (P.talkAlt) { tx = P.talkAlt.x; ty = P.talkAlt.y; stopR = 95; }
         const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy);
-        if (d <= stopR) { P.dest = null; const n = P.talkNpc, alt = P.talkAlt; P.talkNpc = null; P.talkAlt = null; if (village && !npcOpen) { if (n) talkTo(n); else if (alt) openFixedNpcDialog(alt); } }
+        if (d <= stopR) { P.dest = null; P._vp = null; P._vpKey = ''; const n = P.talkNpc, alt = P.talkAlt; P.talkNpc = null; P.talkAlt = null; if (village && !npcOpen) { if (n) talkTo(n); else if (alt) openFixedNpcDialog(alt); } }
         else {
-          mx = dx / d; my = dy / d / 0.8; const l = Math.hypot(mx, my); mx /= l; my /= l;
+          let wtx = tx, wty = ty, wd = d;
+          if (village && curMapId === 4100 && !MOUSE.held) {
+            const pk = Math.round(tx) + ',' + Math.round(ty);
+            if (P._vpKey !== pk) {
+              P._vpKey = pk; P._vp = null;
+              let blocked = false;
+              const steps = Math.max(2, Math.ceil(d / 20));
+              for (let i = 1; i < steps; i++) {
+                const sx = P.x + dx * (i / steps), sy = P.y + dy * (i / steps);
+                if (!walkable(sx, sy)) { blocked = true; break; }
+              }
+              if (blocked) P._vp = vilFindPath(P.x, P.y, tx, ty, (P.talkNpc || P.talkAlt) ? 80 : 16);
+            }
+            while (P._vp && P._vp.length) {
+              const wp = P._vp[0];
+              if (Math.hypot(wp.x - P.x, wp.y - P.y) <= 16) { P._vp.shift(); P._bt = 0; P._stk = 0; }
+              else { wtx = wp.x; wty = wp.y; wd = Math.hypot(wtx - P.x, wty - P.y); break; }
+            }
+          }
+          const wdx = wtx - P.x, wdy = wty - P.y; wd = Math.hypot(wdx, wdy) || 1;
+          mx = wdx / wd; my = wdy / wd / 0.8; const l = Math.hypot(mx, my); mx /= l; my /= l;
           const ox = P.x, oy = P.y; { const cs = (P.frzT > 0 || deFlying()) ? 0 : (P.curseT > 0 ? 0.4 : 1); tryMove(P, mx * P.speed * rcSpd() * cs * dt, my * P.speed * rcSpd() * cs * dt * 0.8); }
-          if (Math.hypot(P.x - ox, P.y - oy) < 0.05) { P._stk = (P._stk || 0) + dt; if (P._stk > 0.3 && !MOUSE.held) { P.dest = null; clrTalk(); } } else P._stk = 0;
+          if (Math.hypot(P.x - ox, P.y - oy) < 0.05) { P._stk = (P._stk || 0) + dt; if (P._stk > 0.35 && !MOUSE.held) { P.dest = null; clrTalk(); } } else P._stk = 0;
           // 沿著牆邊滑動（有在動但離目標越來越遠／不再靠近）也算卡住：0.7 秒沒有更靠近就放棄；走向 NPC 時已經在附近就直接對話
-          if (P.dest) { if (P._dref !== P.dest) { P._dref = P.dest; P._bd = d; P._bt = 0; } else if (d < P._bd - 1.5) { P._bd = d; P._bt = 0; } else { P._bt += dt; if (P._bt > 0.7 && !MOUSE.held) { const n = P.talkNpc, alt = P.talkAlt; P.dest = null; P.talkNpc = null; P.talkAlt = null; P._dref = null; if (village && !npcOpen && d < 220) { if (n) talkTo(n); else if (alt) openFixedNpcDialog(alt); } else if (alt) alt.pauseMenu = false; } } }
+          if (P.dest) {
+            const hasVp = !!(P._vp && P._vp.length);
+            const md = hasVp ? wd : d;
+            if (P._dref !== P.dest) { P._dref = P.dest; P._bd = md; P._bt = 0; }
+            else if (md < P._bd - 1.5) { P._bd = md; P._bt = 0; }
+            else {
+              P._bt += dt;
+              if (P._bt > (hasVp ? 1.1 : 0.7) && !MOUSE.held) {
+                const n = P.talkNpc, alt = P.talkAlt; P.dest = null; clrTalk(); P._dref = null;
+                if (village && !npcOpen && d < 220) { if (n) talkTo(n); else if (alt) openFixedNpcDialog(alt); } else if (alt) alt.pauseMenu = false;
+              }
+            }
+          }
           P.dir = dirFromVec(mx, my); mx = my = 0; P.moving = true;
         }
       }
@@ -5386,7 +5487,7 @@ function hv(m,dt,d){
         const dx = m.x - a.x, dy = (m.y - 18) - a.y;
         if (dx * dx + dy * dy < (m.boss ? 42 * 42 : (a.hr || 22) * (a.hr || 22))) {
           if (m.inv) { if (!m._imT || time - m._imT > 0.6) { m._imT = time; pop(m.x, m.y - 40, '免疫', '#9fcaff', 0.5); } continue; }
-          a.hit.add(m); if (a.sure) hitFx(5826, m.x, m.y); if (rk(175, own) > 0) { m.burn = 4; m.burnD = burnDps(rk(175, own), own); m._burnOwn = own; } let dm = shotRollActor(own, m, a.de ? deMul(a, m, own) : a.mul, a.sure, false); if (dm <= 0) { if (OPT.miss && own === P) pop(m.x, m.y - 40, 'Miss', '#bbbbbb', 0.6); continue; } if (m.frzT > 0 && m.frzB) dm *= 1 + m.frzB; m.hp -= dm; dsr(dm, a.sk || (a.lgSp ? '_lg' : '_atk'), own); m.hurtT = 0.12; ckLeech(dm, own); if (a.de) deHit(a, m, dm, own); { const sp = actWm(own).splash || 0; if (sp) { let popN = 0; for (const o of mons) { if (o === m || o.dead || o.inv || Math.hypot(o.x - m.x, o.y - m.y) > sp) continue; const sdm = dm * 0.5; o.hp -= sdm; dsr(sdm, '_atk', own); o.hurtT = 0.12; if (OPT.dmg && popN < 4 && (o._spPopAt || 0) + 0.16 <= time) { o._spPopAt = time; popN++; pop(o.x, o.y - 44, String(Math.round(sdm)), '#ffd27a', 0.52); } if (o.hp <= 0) { o._lastOwn = own; killMon(o); } } if (OPT.fxMode !== 2 && BURSTS.length < 48 && (m._spFxAt || 0) + 0.14 <= time) { m._spFxAt = time; BURSTS.push({ k: 'sp', x: m.x, y: m.y - 14, t: 0, dur: 0.24, r: sp, c: '255,190,90' }); } } } if (a.mul > 1.5) pop(m.x, m.y - 44, String(Math.round(dm)), '#ff3b30', 0.8); else if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(dm)), a.kw ? '#ffb347' : '#ff3b30', 0.6); if (a.kw) { spawnFx(1663, m.x, m.y - 20); kwHitActor(own, m); }
+          a.hit.add(m); if (a.sure) hitFx(5826, m.x, m.y); if (rk(175, own) > 0) { m.burn = 4; m.burnD = burnDps(rk(175, own), own); m._burnOwn = own; } let dm = shotRollActor(own, m, a.de ? deMul(a, m, own) : a.mul, a.sure, false); if (dm <= 0) { if (OPT.miss && own === P) pop(m.x, m.y - 40, 'Miss', '#bbbbbb', 0.6); continue; } if (m.frzT > 0 && m.frzB) dm *= 1 + m.frzB; m.hp -= dm; dsr(dm, a.lgSp ? '_lg' : '_atk', own); m.hurtT = 0.12; ckLeech(dm, own); if (a.de) deHit(a, m, dm, own); { const sp = actWm(own).splash || 0; if (sp) { let popN = 0; for (const o of mons) { if (o === m || o.dead || o.inv || Math.hypot(o.x - m.x, o.y - m.y) > sp) continue; const sdm = dm * 0.5; o.hp -= sdm; dsr(sdm, '_atk', own); o.hurtT = 0.12; if (OPT.dmg && popN < 4 && (o._spPopAt || 0) + 0.16 <= time) { o._spPopAt = time; popN++; pop(o.x, o.y - 44, String(Math.round(sdm)), '#ffd27a', 0.52); } if (o.hp <= 0) { o._lastOwn = own; killMon(o); } } if (OPT.fxMode !== 2 && BURSTS.length < 48 && (m._spFxAt || 0) + 0.14 <= time) { m._spFxAt = time; BURSTS.push({ k: 'sp', x: m.x, y: m.y - 14, t: 0, dur: 0.24, r: sp, c: '255,190,90' }); } } } if (a.mul > 1.5) pop(m.x, m.y - 44, String(Math.round(dm)), '#ff3b30', 0.8); else if (OPT.dmg) pop(m.x, m.y - 44, String(Math.round(dm)), a.kw ? '#ffb347' : '#ff3b30', 0.6); if (a.kw) { spawnFx(1663, m.x, m.y - 20); kwHitActor(own, m); }
           if (SKX && !a.kw && !a.melee && actCk(own) === 'elf') skxHit(a, m, dm);
           if (!a.kw && !a.melee && !a.lgSp && !a.lgSd && actCk(own) === 'elf' && rk(132, own) > 0) {
             const _k = lgV('lgSplit', own);
@@ -5517,8 +5618,14 @@ function hv(m,dt,d){
       if (e.wait > 0) { e.wait -= dt; if (e.wait <= 0) { if (e.m && !e.m.dead) { const tg = raidAimTarget(e.m), a = Math.atan2((tg.y - 20) - (e.m.y - 24), tg.x - e.m.x); e.x = e.m.x; e.y = e.m.y - 24; e.vx = Math.cos(a) * e.spd; e.vy = Math.sin(a) * e.spd; } else e.life = 0; } continue; }
       if (e.home && e.age < (e.homeT || 0.8)) { const sp = Math.hypot(e.vx, e.vy) || 1, cur = Math.atan2(e.vy, e.vx), tg = Math.atan2((P.y - 20) - e.y, P.x - e.x); let df = tg - cur; while (df > Math.PI) df -= 6.2832; while (df < -Math.PI) df += 6.2832; const mx = e.home * dt, a = cur + Math.max(-mx, Math.min(mx, df)); e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp; }
       e.x += e.vx * dt; e.y += e.vy * dt; e.age += dt; e.life -= dt;
+      if (!village && P && !over && !e._dDone) {
+        const dp = Math.hypot(e.x - P.x, e.y - (P.y - 22));
+        if (dp <= (e.hr || 18) + 46) e._thP = 1;
+        else if (e._thP && !e._hitP && dp > 110) { e._dDone = 1; BSTAT.dodge++; }
+      }
       for (const T of damageActors()) {
         if (Math.hypot(e.x - T.x, e.y - (T.y - 22)) < (e.hr || 18)) {
+          if (T === P) e._hitP = 1;
           _src = e.nm || _src; _att = e.m || null; hitActor(T, e.bs ? T.maxhp * BOSS_PROJ_PCT : e.dmg, 1); _att = null;
           if (e.slow && !e.bs) { T.curseT = Math.max(T.curseT || 0, 0.5); pop(T.x, T.y - 80, '緩速術', '#c9a8ff', 0.8); }
           if (e.drain && e.m && !e.m.dead) e.m.hp = Math.min(e.m.maxhp, e.m.hp + e.m.maxhp * 0.04);
@@ -5529,6 +5636,9 @@ function hv(m,dt,d){
           e.life = 0; break;
         }
       }
+    }
+    for (const e of eprojs) {
+      if (e.life <= 0 && !village && P && !over && e._thP && !e._hitP && !e._dDone) { e._dDone = 1; BSTAT.dodge++; }
     }
     eprojs = eprojs.filter(e => e.life > 0);
     for (const m of mons) { if (!__MWK && !m.dead && !walkable(m.x, m.y)) { let ok = false; for (let r = 8; r <= 800 && !ok; r += (r < 160 ? 8 : 32))for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8, qx = m.x + Math.cos(t) * r, qy = m.y + Math.sin(t) * r * 0.5; if (walkable(qx, qy)) { m.x = qx; m.y = qy; ok = true; break; } } } }   // 保險：已經在範圍外的怪拉回來
@@ -7440,6 +7550,7 @@ function hv(m,dt,d){
   function endGame(win, home, quit) {
     hideClearWin(); if (over) return; if (!win) settleFailLawful(); try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
     const _rwWhy = home ? 'home' : win ? 'win' : quit ? 'quit' : 'dead';
+    if (!village && typeof aiFreezeLastRun === 'function') aiFreezeLastRun(_rwWhy);
     if (!village && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord(_rwWhy));
     const _rwSnap = (!SRV() && typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap(_rwWhy) : null;
     {// 結算畫面的怪物肖像（天堂R）：通關＝本關首領；陣亡＝致命一擊的怪物；有肖像才顯示
@@ -11148,7 +11259,7 @@ function hv(m,dt,d){
     }
     setTxt('goldT', String(gold())); setTxt('acT', String(P.st.ac)); setTxt('mrT', Math.round(dpsShow()).toLocaleString());
     setTxt('lvT', 'Lv' + PL.S().lv); setTxt('killT', '殺' + kills);
-    setTxt('timeT', village ? '村莊' : (curEndless() && typeof EVZ !== 'undefined') ? '剩 ' + hms(Math.max(0, EVZ.len - stageT)) : (typeof TW !== 'undefined' && TW && twST()) ? twHud() : bossSpawned ? '首領' : fmt(time));
+    setTxt('timeT', village ? '村莊' : (curEndless() && typeof EVZ !== 'undefined') ? '剩 ' + hms(Math.max(0, EVZ.len - stageT)) : (typeof TW !== 'undefined' && TW && twST()) ? twHud() : bossSpawned ? ('首領 ' + fmt(time)) : fmt(time));
     updateQS(); PTU(); updateSkillBars(); updateBuffIcons(0.017); updateBuffIcons(0.017); updatePartyHud();
     const now = performance.now();
     if (invDirty || now - winT > 400) {
@@ -11214,10 +11325,18 @@ function hv(m,dt,d){
   function loop(now) {
     if (DUEL) { try { duelFrame(now); } catch (e) { console.warn(e); } last = now; requestAnimationFrame(loop); return; }   // 雙人決鬥：另一套畫面
     if (LOWGFX && window.OPT && OPT.gfx === 2 && last && now - last < 30) { requestAnimationFrame(loop); return; }
-    const _w0 = performance.now();   // 手機低畫質：最多每秒跑 30 次（螢幕 60／120Hz 時隔幾幀才畫一次），CPU／GPU／發熱都省一半；遊戲速度用時間算，不受影響
-    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    const _w0 = performance.now();   // 手機低畫質：最多每秒跑 30 次；視窗變大掉幀時用最多 3 步子步進追回時間，維持 1:1 推進速度而不影響碰撞精度
+    const rawDt = Math.max(0, (now - last) / 1000 || 0); last = now;
+    let rem = rawDt > 0.5 ? 0.05 : Math.min(0.15, rawDt);
     try {
-      if (running && !paused && (!uiBlock() || (village && npcOpen))) update(dt);
+      if (running && !paused && (!uiBlock() || (village && npcOpen))) {
+        while (rem > 1e-6) {
+          const step = Math.min(0.05, rem);
+          update(step);
+          rem -= step;
+          if (!running || paused || (uiBlock() && !(village && npcOpen))) break;
+        }
+      }
       if (P) { draw(now); mmDraw(); } else if (MM.wrap) MM.wrap.style.display = 'none';
     } catch (e) {
       console.error('[loop]', e);
@@ -15124,6 +15243,7 @@ function hv(m,dt,d){
     if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv();
     try { for (const n of VNPC) { const f = npcFrame(n, npcXY(n)); if (f) needImg(n.gfx, f.file); } } catch (e) { }
     $id('chat').innerHTML = ''; invDirty = true; closeAll(); $id('ui').classList.remove('hidden'); addChat('歡迎來到奇岩村。', 'sys'); changeMap('奇岩村', '安全的村莊'); $id('bossbar').style.display = 'none'; hideLayers();
+    if (typeof aiResetMetrics === 'function') aiResetMetrics();
     if (!ONLINE) setTimeout(checkResumePrompt, 120);
   }
   // ---------- 魔法娃娃（資料：dolls.js，能力照資料庫 etcitem_doll_power） ----------
@@ -15577,6 +15697,10 @@ function hv(m,dt,d){
     P.hlPick = (route === 'hl') ? 2 : 0;
     repositionPartyNearP();
     $id('bossbar').style.display = 'none'; hideLayers();
+    if (typeof aiResetMetrics === 'function') {
+      aiResetMetrics();
+      if (typeof AI_TAC === 'object' && AI_TAC._btnThought) { AI_TAC.thought = ''; AI_TAC._btnThought = false; }
+    }
   }
   // ---- GM 總管控制台（單機版一律有；線上版只有 GM 白名單帳號才會出現）：復古大彈窗＋分頁＋戰鬥自動暫停＋手機支援 ----
   (function () {
@@ -16948,12 +17072,14 @@ function hv(m,dt,d){
   };
   const AI_MET = {
     t0: 0,
+    runT: 0,
     k0: 0,
     gold0: 0,
     pot0: 0,
     deaths: 0,
     lastEndSeen: false,
     pickedLog: {},
+    lastRun: null,
   };
   function aiScoreCard(u) {
     let sc = scoreCardAuto(u, P);
@@ -16982,11 +17108,58 @@ function hv(m,dt,d){
   }
   function aiResetMetrics() {
     AI_MET.t0 = performance.now();
+    AI_MET.runT = 0;
     AI_MET.k0 = kills | 0;
-    AI_MET.gold0 = gold() | 0;
-    AI_MET.pot0 = aiCountPots();
+    AI_MET.gold0 = (typeof gold === 'function' ? gold() : 0) | 0;
+    AI_MET.pot0 = (typeof inv !== 'undefined' && Array.isArray(inv)) ? aiCountPots() : 0;
     AI_MET.lastEndSeen = false;
     AI_MET.pickedLog = {};
+  }
+  function aiCalcRates() {
+    if (!AI_MET.t0 && typeof P !== 'undefined' && P) aiResetMetrics();
+    const gNow = (typeof gold === 'function' ? gold() : 0) | 0;
+    const kNow = kills | 0;
+    if (!village && !over) {
+      const dtSec = AI_MET.runT > 0.5 ? AI_MET.runT : Math.max(1, AI_MET.t0 > 0 ? (performance.now() - AI_MET.t0) / 1000 : 1);
+      const dk = Math.max(0, kNow - AI_MET.k0);
+      const dg = gNow - AI_MET.gold0;
+      const effSec = Math.max(3, dtSec);
+      return {
+        dtSec: Math.round(dtSec),
+        killsDelta: dk,
+        goldDelta: dg,
+        km: dk <= 0 ? 0 : +(dk / effSec * 60).toFixed(1),
+        gm: dg === 0 ? 0 : Math.round(dg / effSec * 60),
+      };
+    }
+    if (AI_MET.lastRun) {
+      return {
+        dtSec: AI_MET.lastRun.fightSec,
+        killsDelta: AI_MET.lastRun.kills,
+        goldDelta: AI_MET.lastRun.goldDelta,
+        km: AI_MET.lastRun.km,
+        gm: AI_MET.lastRun.gm,
+        fromLast: true,
+      };
+    }
+    const vSec = Math.max(1, AI_MET.t0 > 0 ? (performance.now() - AI_MET.t0) / 1000 : 1);
+    return { dtSec: Math.round(vSec), killsDelta: 0, goldDelta: 0, km: 0, gm: 0 };
+  }
+  function aiFreezeLastRun(why) {
+    if (village) return;
+    const dtSec = Math.max(1, AI_MET.runT > 0.5 ? AI_MET.runT : ((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 1));
+    const dk = Math.max(0, (kills | 0) - AI_MET.k0);
+    const dg = ((typeof gold === 'function' ? gold() : 0) | 0) - AI_MET.gold0;
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    AI_MET.lastRun = {
+      why: why || 'end',
+      map: stObj.name || '',
+      fightSec: Math.round(dtSec),
+      kills: dk,
+      goldDelta: dg,
+      km: +(dk / dtSec * 60).toFixed(1),
+      gm: Math.round(dg / dtSec * 60),
+    };
   }
   function aiPickNearestLoot(maxR) {
     let best = null, bestScore = 1e18;
@@ -17330,7 +17503,7 @@ function hv(m,dt,d){
         : village ? 'village'
         : 'stage';
 
-      const dtSec = Math.max(1, (performance.now() - (AI_MET.t0 || performance.now())) / 1000);
+      const _rt = aiCalcRates();
       const potNow = aiCountPots();
       const chatEl = document.getElementById('chat');
       const chatLines = chatEl ? Array.from(chatEl.children).slice(-6).map(el => el.textContent.trim()).filter(Boolean) : [];
@@ -17389,11 +17562,11 @@ function hv(m,dt,d){
           runDiff: RUNDIFF,
         } : null,
         metrics: {
-          elapsedSec: Math.round(dtSec),
-          killsDelta: (kills | 0) - AI_MET.k0,
-          killsPerMin: +(((kills | 0) - AI_MET.k0) / dtSec * 60).toFixed(1),
-          goldDelta: (gold() | 0) - AI_MET.gold0,
-          goldPerMin: +(((gold() | 0) - AI_MET.gold0) / dtSec * 60).toFixed(1),
+          elapsedSec: _rt.dtSec,
+          killsDelta: _rt.killsDelta,
+          killsPerMin: _rt.km,
+          goldDelta: _rt.goldDelta,
+          goldPerMin: _rt.gm,
           potsUsedEstimate: Math.max(0, AI_MET.pot0 - potNow),
           deaths: AI_MET.deaths,
         },
@@ -17459,7 +17632,7 @@ function hv(m,dt,d){
         AP.buf.haste = 1; AP.buf.second = 1;
         apSave(); apDraw();
       }
-      if (opts.thought != null) AI_TAC.thought = String(opts.thought).slice(0, 140);
+      if (opts.thought != null) { AI_TAC.thought = String(opts.thought).slice(0, 140); AI_TAC._btnThought = false; }
       const apSrc = (opts.autoPick && typeof opts.autoPick === 'object') ? opts.autoPick : opts;
       if (apSrc.on != null && apSrc !== opts) AI_TAC.autoPick.on = !!apSrc.on;
       if (opts.autoPickOn != null) AI_TAC.autoPick.on = !!opts.autoPickOn;
@@ -17471,6 +17644,7 @@ function hv(m,dt,d){
     },
     setThought(txt) {
       AI_TAC.thought = String(txt || '').slice(0, 140);
+      AI_TAC._btnThought = false;
       if (typeof window.__aiHudRefresh === 'function') window.__aiHudRefresh();
     },
     pickLevelUp(idx) {
@@ -17593,11 +17767,14 @@ function hv(m,dt,d){
       if (!village) return { ok: false, error: 'not_in_village' };
       const o = opts || {};
       let opened = 0, sold = 0, soldGold = 0, boughtPots = 0;
+      const openedBy = [];
       if (o.openChests !== false) {
         for (const it of inv.slice()) {
           if (it && CHEST_NAME[it.id] && it.n > 0) {
-            opened += it.n | 0;
-            openChestN(it.id, it.n | 0);
+            const q = it.n | 0;
+            opened += q;
+            openedBy.push((ITEMS[it.id] ? ITEMS[it.id].name : '寶箱') + '×' + q);
+            openChestN(it.id, q);
           }
         }
       }
@@ -17630,7 +17807,7 @@ function hv(m,dt,d){
           boughtPots = q;
         }
       }
-      return { ok: true, openedChests: opened, soldGear: sold, soldGold, boughtHealPots: boughtPots };
+      return { ok: true, openedChests: opened, openedDetail: openedBy.join('、'), soldGear: sold, soldGold, boughtHealPots: boughtPots };
     },
     resetMetrics() {
       aiResetMetrics();
@@ -17783,7 +17960,7 @@ function hv(m,dt,d){
       NEXTSEG = { s: seg.s, e: seg.e };
       aiResetMetrics();
       enterStage0(seg.s);
-      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, hurtBy: {} };
+      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
@@ -17964,18 +18141,22 @@ function hv(m,dt,d){
         AI_TAC.autoPick.on = true;
         AI_TAC.autoPick.focusTags = pre.tags.slice();
         AI_TAC.thought = '切換流派：' + pre.lbl + (pre.tags.length ? ' (' + pre.tags.join('/') + ')' : '');
+        AI_TAC._btnThought = true;
         refresh();
       };
     });
     $id('aiBtnHousekeep').onclick = () => {
-      if (!village) { AI_TAC.thought = '需在奇岩村使用「開箱賣裝補水」'; refresh(); return; }
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「開箱賣裝補水」'; AI_TAC._btnThought = true; refresh(); return; }
       const r = window.__AI_BRIDGE__.autoHousekeeping({ openChests: true, sellJunk: true, minHealPots: 35 });
-      AI_TAC.thought = '整裝完成：開箱' + r.openedChests + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
+      const oTxt = r.openedDetail ? (r.openedChests + '(' + r.openedDetail + ')') : r.openedChests;
+      AI_TAC.thought = '整裝完成：開箱' + oTxt + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
+      AI_TAC._btnThought = true;
       refresh();
     };
     $id('aiBtnBestGear').onclick = () => {
       const r = aiAutoEquipBest();
       AI_TAC.thought = r.count ? ('換裝：' + r.equipped.join('、')) : '身上已是目前最佳裝備';
+      AI_TAC._btnThought = true;
       refresh();
     };
     function refresh() {
@@ -17995,26 +18176,44 @@ function hv(m,dt,d){
         const pre = BUILD_PRESETS.find(x => x.id === b.dataset.b);
         b.classList.toggle('on', !!(AI_TAC.autoPick.on && pre && pre.tags.join(',') === curTags));
       });
-      const dt = Math.max(1, (performance.now() - (AI_MET.t0 || performance.now())) / 1000);
-      const km = (((kills | 0) - AI_MET.k0) / dt * 60).toFixed(1);
-      const gm = (((gold() | 0) - AI_MET.gold0) / dt * 60).toFixed(0);
+      const _rt = aiCalcRates();
       const st = $id('aiHudStat');
-      if (st) st.textContent = (village ? '奇岩村' : (STAGES[stageIdx] ? STAGES[stageIdx].name : '戰局')) + ' | 擊殺/分 ' + km + ' | 金/分 ' + gm;
+      if (st) {
+        if (village) {
+          st.textContent = '奇岩村' + (_rt.fromLast ? (' | 上局 殺/分 ' + _rt.km + ' · 金/分 ' + _rt.gm) : (' | 身上金幣 ' + (typeof gold === 'function' ? gold() : 0).toLocaleString()));
+        } else {
+          st.textContent = (STAGES[stageIdx] ? STAGES[stageIdx].name : '戰局') + ' ' + fmt(time) + ' | 擊殺/分 ' + _rt.km + ' | 金/分 ' + _rt.gm;
+        }
+      }
       const rp = $id('aiHudReport');
       if (rp) {
-        const rawStat = !village ? buildRunRecord('live') : aiReadLastRunStat();
+        const rawStat = (!village && !over) ? buildRunRecord('live') : aiReadLastRunStat();
         const r = aiCompactRunStat(rawStat);
         if (r) {
           const skTxt = r.topSk.slice(0, 2).map(x => x.name + x.pct + '%').join(' ');
           const hbTxt = r.hurtBy[0] ? (r.hurtBy[0].name + r.hurtBy[0].pct + '%') : '無傷';
-          const hdr = !village ? '戰中戰報' : ('上局[' + ({ win: '通關', dead: '陣亡', home: '回村', home_cp: '回村' }[r.why] || '結算') + '] ' + r.map);
+          const hdr = (!village && !over) ? '戰中戰報' : ('上局[' + ({ win: '通關', dead: '陣亡', home: '回村', home_cp: '回村' }[r.why] || '結算') + '] ' + r.map);
           rp.textContent = hdr + ' | 秒傷' + r.dps + '/s 閃' + r.dodge + '\n主力:' + (skTxt || '無') + ' | 傷源:' + hbTxt;
         } else {
           rp.textContent = '尚無戰報摘要';
         }
       }
       const th = $id('aiHudThought');
-      if (th) th.textContent = AI_TAC.thought || '待命中';
+      if (th) {
+        let statusTxt = AI_TAC.thought;
+        if (!statusTxt) {
+          const mLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調' }[AI_TAC.mode] || AI_TAC.mode;
+          if (over) statusTxt = '戰局結束，等待結算';
+          else if (village) statusTxt = AI_TAC.on ? '奇岩村整備中（已預開自動戰鬥）' : '奇岩村整備中（待出發）';
+          else if (_stageClearedWait) statusTxt = '已擊敗最終首領（可結算回村）';
+          else if (paused && pendingLv > 0) statusTxt = '升級三選一（等待選卡）';
+          else if (paused) statusTxt = '戰局暫停中';
+          else if (boss && !boss.dead) statusTxt = (AI_TAC.on ? ('自動[' + mLbl + ']') : '手動戰鬥') + ' · 首領戰：' + (boss.def ? boss.def.name : '');
+          else if (transT > 0) statusTxt = '已清圖（' + Math.ceil(transT) + 's 後前進下層）';
+          else statusTxt = AI_TAC.on ? ('自動[' + mLbl + '] · 打怪推進中') : '手動戰鬥中';
+        }
+        th.textContent = statusTxt;
+      }
     }
     window.__aiHudRefresh = refresh;
     setInterval(refresh, 1000);
