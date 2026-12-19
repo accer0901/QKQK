@@ -25,16 +25,58 @@
   let _battleLoot = [];
   let _lootSeq = 0;
   let _runHistory = [];
-  try {
-    const hraw = JSON.parse(localStorage.getItem(STORAGE_HIST_KEY) || '[]');
-    if (Array.isArray(hraw)) _runHistory = hraw.slice(0, MAX_RUN_HIST);
-  } catch (e) {}
+  let _loadedHistKey = null;
+
+  function curCharInfo() {
+    let acct = '', name = '';
+    try {
+      acct = window.__l1sAcct || sessionStorage.getItem('l1s_tab_acct') || localStorage.getItem('l1s_acct') || '';
+    } catch (e) { acct = window.__l1sAcct || ''; }
+    try {
+      name = window.__l1sName || sessionStorage.getItem('l1s_tab_name') || localStorage.getItem('l1s_name') || '';
+    } catch (e) { name = window.__l1sName || ''; }
+    return { acct: String(acct || ''), name: String(name || '') };
+  }
+
+  function getHistStorageKey() {
+    const c = curCharInfo();
+    return (c.acct || c.name) ? (STORAGE_HIST_KEY + '@' + c.acct + '@' + c.name) : STORAGE_HIST_KEY;
+  }
+
+  function ensureHistLoaded(force) {
+    const key = getHistStorageKey();
+    if (!force && _loadedHistKey === key) return;
+    _loadedHistKey = key;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw != null) {
+        const parsed = JSON.parse(raw || '[]');
+        _runHistory = Array.isArray(parsed) ? parsed.slice(0, MAX_RUN_HIST) : [];
+        return;
+      }
+      if (key !== STORAGE_HIST_KEY) {
+        const c = curCharInfo();
+        const legacy = JSON.parse(localStorage.getItem(STORAGE_HIST_KEY) || '[]');
+        if (Array.isArray(legacy) && legacy.length && c.name) {
+          _runHistory = legacy.filter(r => r && r.name === c.name && (!r.acct || r.acct === c.acct)).slice(0, MAX_RUN_HIST);
+          if (_runHistory.length) saveRunHistory();
+          return;
+        }
+      }
+    } catch (e) {}
+    _runHistory = [];
+  }
 
   function saveRunHistory() {
     try {
-      localStorage.setItem(STORAGE_HIST_KEY, JSON.stringify(_runHistory.slice(0, MAX_RUN_HIST)));
+      const key = getHistStorageKey();
+      _loadedHistKey = key;
+      localStorage.setItem(key, JSON.stringify(_runHistory.slice(0, MAX_RUN_HIST)));
     } catch (e) {}
   }
+
+  ensureHistLoaded(true);
+  window.__l1sReloadBlacklistHist = () => ensureHistLoaded(true);
 
   function iconSrc(id) {
     const k = (typeof window.__l1sIcf === 'function') ? window.__l1sIcf(id) : id;
@@ -174,9 +216,13 @@
 
   window.__l1sRecordRunHistory = function (stat) {
     if (!stat || typeof stat !== 'object') return;
+    ensureHistLoaded(false);
+    const c = curCharInfo();
     const rec = Object.assign({
-      id: 'rh_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+      id: 'rh_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      acct: stat.acct || c.acct || ''
     }, stat);
+    if (!rec.name && c.name) rec.name = c.name;
     _runHistory.unshift(rec);
     if (_runHistory.length > MAX_RUN_HIST) _runHistory.length = MAX_RUN_HIST;
     saveRunHistory();
@@ -2409,7 +2455,8 @@
     const sec = Math.max(1, Number(rec.sec || 0));
     const dps = Math.round(Number(rec.dmg || 0) / sec);
     const clsName = HIST_CLS[rec.cls] || rec.cls || '';
-    const charTxt = (rec.name ? escHtml(rec.name) + ' · ' : '') + escHtml(clsName) + ' Lv.' + (rec.lv | 0);
+    const acctTxt = rec.acct ? escHtml(rec.acct) + ' · ' : '';
+    const charTxt = acctTxt + (rec.name ? escHtml(rec.name) + ' · ' : '') + escHtml(clsName) + ' Lv.' + (rec.lv | 0);
     const totalDmgIn = Number(rec.hpIn || 0) + Number(rec.mpIn || 0);
     const topSk = Array.isArray(rec.topSk) ? rec.topSk : [];
     const hurtBy = Array.isArray(rec.hurtBy) ? rec.hurtBy : [];
@@ -2541,10 +2588,11 @@
   }
 
   function renderTabHistory(force) {
+    ensureHistLoaded(false);
     updatePauseHeader();
     const liveRec = (typeof window.__l1sGetLiveStat === 'function') ? window.__l1sGetLiveStat() : null;
     const topH = (liveRec && Array.isArray(liveRec.hurtBy) && liveRec.hurtBy[0]) ? `${liveRec.hurtBy[0][0]}:${liveRec.hurtBy[0][1]}` : '';
-    const sig = (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${topH}` : '0')
+    const sig = (_loadedHistKey || '') + '|' + (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${topH}` : '0')
       + '|' + _runHistory.map(r => `${r.id}:${r.at}`).join(',');
     if (!force && sig === histLastSig) return;
     histLastSig = sig;
@@ -2586,10 +2634,11 @@
     const clrBtn = contentEl.querySelector('#l1s_sb_hist_clr');
     if (clrBtn && _runHistory.length) {
       clrBtn.onclick = () => {
+        ensureHistLoaded(false);
         _runHistory = [];
         saveRunHistory();
         renderTabHistory(true);
-        showToast('🧹 已清空近 5 場戰鬥紀錄');
+        showToast('🧹 已清空本角色近 5 場戰鬥紀錄');
       };
     }
   }

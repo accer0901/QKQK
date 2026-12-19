@@ -1209,12 +1209,12 @@
       const hasDoll = Boolean((typeof dollSel === 'string' && dollSel) || (typeof P !== 'undefined' && P && P.doll));
       if (!hasDoll) {
         if (typeof ownDolls !== 'undefined' && Array.isArray(ownDolls) && ownDolls.length) tips.push('已有魔法娃娃但未裝備出戰');
-        else if (permLv >= 10) tips.push('尚未裝備魔法娃娃');
+        else if (permLv >= 10) tips.push('尚未擁有魔法娃娃（王有機會掉娃娃袋）');
       }
       if (typeof eqOf === 'function') {
         const w = eqOf('weapon');
         if (!w) tips.push('未裝備武器');
-        else if ((w.ench | 0) <= 0) tips.push('武器強化 +0，建議強化到安全值');
+        else if ((w.ench | 0) <= 0) tips.push('武器強化 +0，建議買武卷強化到安全值');
         let emptySlots = 0;
         for (const sl of ['helm', 'armor', 'cloak', 'boots', 'glove', 'amulet', 'belt']) {
           if (!eqOf(sl)) emptySlots++;
@@ -1276,6 +1276,7 @@
     const recOut = {
       why: why || 'end',
       at: Date.now(),
+      acct: typeof curTabAcct === 'function' ? curTabAcct() : '',
       cls: window.__ck || 'elf',
       name: curTabName(),
       map: ST.name || '',
@@ -18438,8 +18439,16 @@ function hv(m,dt,d){
   }
   function aiReadLastRunStat() {
     try {
-      const raw = JSON.parse(localStorage.getItem('l1s_sb_run_hist') || '[]');
+      const k = typeof ckey === 'function' ? ckey('l1s_sb_run_hist') : 'l1s_sb_run_hist';
+      const raw = JSON.parse(localStorage.getItem(k) || 'null');
       if (Array.isArray(raw) && raw.length && raw[0] && typeof raw[0] === 'object') return raw[0];
+      const acct = typeof curTabAcct === 'function' ? curTabAcct() : '';
+      const name = typeof curTabName === 'function' ? curTabName() : '';
+      const legacy = JSON.parse(localStorage.getItem('l1s_sb_run_hist') || '[]');
+      if (Array.isArray(legacy) && name) {
+        const match = legacy.find(r => r && r.name === name && (!r.acct || r.acct === acct));
+        if (match) return match;
+      }
     } catch (_) {}
     return null;
   }
