@@ -19134,12 +19134,17 @@ function hv(m,dt,d){
         soldDetails.push(ITEMS[id].name + '×' + got);
       };
 
-      // 1. 無用消耗品／傳送卷軸／黑色血痕／非本職二段加速
-      const junkIds = [40100, 40524, 40017, 40025, 40057, 40070, 40088];
-      for (const sid of [40014, 40016, 40068]) {
-        if (sid !== mySecId) junkIds.push(sid);
+      // 1. 無用消耗品／所有地圖與傳送卷軸／黑色血痕／非本職二段加速
+      const junkSet = new Set([40100, 40124, 40524, 40017, 40025, 40057, 40070, 40088]);
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl) continue;
+        const d = idef(it);
+        if (d && d.use === 'tpmap') junkSet.add(it.id);
       }
-      for (const jid of junkIds) sellExcess(jid, 0);
+      for (const sid of [40014, 40016, 40068]) {
+        if (sid !== mySecId) junkSet.add(sid);
+      }
+      for (const jid of junkSet) sellExcess(jid, 0);
 
       // 2. 回家卷與護盾／本職二段加速上限保留
       sellExcess(40079, o.keepHome != null ? o.keepHome : 3);
@@ -19921,7 +19926,12 @@ function hv(m,dt,d){
         return c;
       };
       let cleanExcess = 0;
-      for (const jid of [40100, 40524, 40017, 40025, 40057, 40070, 40088]) cleanExcess += cntUnl(jid);
+      for (const jid of [40100, 40124, 40524, 40017, 40025, 40057, 40070, 40088]) cleanExcess += cntUnl(jid);
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl) continue;
+        const d = idef(it);
+        if (d && d.use === 'tpmap') cleanExcess += (it.n | 0);
+      }
       for (const sid of [40014, 40016, 40068]) if (sid !== mySecPotId) cleanExcess += cntUnl(sid);
       cleanExcess += Math.max(0, cntUnl(40079) - 3);
       if (mySecPotId > 0) cleanExcess += Math.max(0, cntUnl(mySecPotId) - 99);
@@ -19947,7 +19957,7 @@ function hv(m,dt,d){
           '#aiPotSel': '直接設定自動喝水血量百分比（50%~90%）',
           '#aiBtnHousekeep': '一鍵開寶箱、自動穿最佳裝、賣+0廢裝與補紅水至35瓶',
           '#aiBtnBestGear': '自動穿戴身上評分最佳裝備',
-          '#aiBtnCleanBag': '一鍵清理背包：先穿最佳裝，將過多藥水(大水優先留198)/他職二段/傳送卷(40100)/黑色血痕(40524)/+0白裝賣給系統商店並整理堆疊',
+          '#aiBtnCleanBag': '一鍵清理背包：先穿最佳裝，將過多藥水(大水優先留198)/他職二段/所有地圖與傳送卷(70xxx/40100/40124)/黑色血痕(40524)/+0白裝賣給系統商店並整理堆疊',
           '#aiBtnSafeEnchant': '以一般武防卷安全強化穿戴裝備至安定值（100%不爆裝）',
           '#aiBtnOpenEnw': '開啟裝備強化視窗 #enw（手動／祝福卷過安定衝裝）',
           '#aiBtnAllSimShops': '瀏覽在場70NPC與AI玩家個人商店並購買',
