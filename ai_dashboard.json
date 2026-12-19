@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-19T08:05:12.232151+00:00",
+  "updatedAt": "2026-12-19T08:36:13.775245+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -497,7 +497,7 @@
       "cls": "knight",
       "clsLabel": "騎士",
       "permLevel": 25,
-      "permExp": 79428,
+      "permExp": 94862,
       "gold": 11010558,
       "stats": {
         "str": 20,
@@ -1003,8 +1003,8 @@
       },
       "talentUsed": 33,
       "dollsCount": 3,
-      "mcardsCount": 35,
-      "updatedAt": "2026-12-19T08:00:55.339+00:00"
+      "mcardsCount": 36,
+      "updatedAt": "2026-12-19T08:17:46.748+00:00"
     },
     {
       "slotId": "AI-03",
@@ -1012,8 +1012,8 @@
       "cls": "royal",
       "clsLabel": "王族",
       "permLevel": 25,
-      "permExp": 17608,
-      "gold": 3489648,
+      "permExp": 85634,
+      "gold": 4776733,
       "stats": {
         "str": 18,
         "dex": 10,
@@ -1063,7 +1063,7 @@
           }
         }
       ],
-      "invCount": 85,
+      "invCount": 121,
       "bagPreview": [
         {
           "id": 40405,
@@ -1072,7 +1072,7 @@
         },
         {
           "id": 40496,
-          "n": 606,
+          "n": 812,
           "ench": 0
         },
         {
@@ -1087,7 +1087,7 @@
         },
         {
           "id": 40015,
-          "n": 75,
+          "n": 98,
           "ench": 0
         },
         {
@@ -1107,7 +1107,7 @@
         },
         {
           "id": 40016,
-          "n": 82,
+          "n": 84,
           "ench": 0
         },
         {
@@ -1117,7 +1117,7 @@
         },
         {
           "id": 40494,
-          "n": 6,
+          "n": 8,
           "ench": 0
         },
         {
@@ -1132,12 +1132,12 @@
         },
         {
           "id": 40045,
-          "n": 75,
+          "n": 99,
           "ench": 0
         },
         {
           "id": 40049,
-          "n": 65,
+          "n": 75,
           "ench": 0
         },
         {
@@ -1147,7 +1147,7 @@
         },
         {
           "id": 40053,
-          "n": 12,
+          "n": 18,
           "ench": 0
         },
         {
@@ -1229,7 +1229,7 @@
         },
         {
           "id": 40017,
-          "n": 61,
+          "n": 78,
           "ench": 0
         },
         {
@@ -1244,12 +1244,12 @@
         },
         {
           "id": 40087,
-          "n": 15,
+          "n": 18,
           "ench": 0
         },
         {
           "id": 40074,
-          "n": 11,
+          "n": 12,
           "ench": 0
         },
         {
@@ -1311,22 +1311,22 @@
         },
         {
           "id": 40524,
-          "n": 34,
+          "n": 44,
           "ench": 0
         },
         {
           "id": 40044,
-          "n": 23,
+          "n": 26,
           "ench": 0
         },
         {
           "id": 40025,
-          "n": 8,
+          "n": 9,
           "ench": 0
         },
         {
           "id": 70025,
-          "n": 4,
+          "n": 5,
           "ench": 0
         },
         {
@@ -1336,22 +1336,22 @@
         },
         {
           "id": 70026,
-          "n": 4,
+          "n": 5,
           "ench": 0
         },
         {
           "id": 40318,
-          "n": 57,
+          "n": 76,
           "ench": 0
         },
         {
           "id": 70027,
-          "n": 3,
+          "n": 4,
           "ench": 0
         },
         {
           "id": 70028,
-          "n": 2,
+          "n": 3,
           "ench": 0
         },
         {
@@ -1437,27 +1437,27 @@
         },
         {
           "id": 40013,
-          "n": 96,
+          "n": 99,
           "ench": 0
         },
         {
           "id": 40089,
-          "n": 59,
+          "n": 99,
           "ench": 0
         },
         {
           "id": 40012,
-          "n": 66,
+          "n": 99,
           "ench": 0
         },
         {
           "id": 40068,
-          "n": 48,
+          "n": 69,
           "ench": 0
         },
         {
           "id": 40010,
-          "n": 53,
+          "n": 80,
           "ench": 0
         },
         {
@@ -1485,17 +1485,17 @@
         },
         {
           "id": 40018,
-          "n": 24,
+          "n": 67,
           "ench": 0
         },
         {
           "id": 40014,
-          "n": 18,
+          "n": 75,
           "ench": 0
         },
         {
           "id": 40011,
-          "n": 4,
+          "n": 48,
           "ench": 0
         },
         {
@@ -1506,6 +1506,16 @@
             "q": 1,
             "f": 33600
           }
+        },
+        {
+          "id": 20213,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 20110,
+          "n": 1,
+          "ench": 0
         }
       ],
       "upgrades": {
@@ -1519,8 +1529,8 @@
       },
       "talentUsed": 30,
       "dollsCount": 3,
-      "mcardsCount": 26,
-      "updatedAt": "2026-12-19T08:02:43.423+00:00"
+      "mcardsCount": 27,
+      "updatedAt": "2026-12-19T08:35:41.416+00:00"
     },
     {
       "slotId": "AI-04",
@@ -1849,7 +1859,7 @@
       "talentUsed": 27,
       "dollsCount": 1,
       "mcardsCount": 24,
-      "updatedAt": "2026-12-19T08:04:38.071+00:00"
+      "updatedAt": "2026-12-19T08:07:34.642+00:00"
     },
     {
       "slotId": "AI-05",
@@ -2072,6 +2082,268 @@
     }
   ],
   "runs": [
+    {
+      "id": 66,
+      "slotId": "AI-03",
+      "charName": "慕斯君主",
+      "cls": "royal",
+      "clsLabel": "王族",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "困難",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1514,
+      "battleLv": 100,
+      "permLvBefore": 25,
+      "permLvAfter": 25,
+      "kills": 18239,
+      "eliteKills": 1494,
+      "bossKills": 4,
+      "goldGain": 1287085,
+      "dpsAvg": 9499,
+      "dodge": 290,
+      "hpIn": 1453,
+      "shieldIn": 3349,
+      "hpHealed": 1698,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "聖堂武士",
+          6213011
+        ],
+        [
+          "軍團擴編",
+          3071546
+        ],
+        [
+          "藍色鯊魚",
+          2061752
+        ],
+        [
+          "皇家護衛",
+          941705
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          1137,
+          58
+        ],
+        [
+          "瘟疫",
+          953,
+          171
+        ],
+        [
+          "地獄犬",
+          601,
+          12
+        ],
+        [
+          "食人妖精",
+          306,
+          3
+        ],
+        [
+          "狼人",
+          239,
+          7
+        ],
+        [
+          "食人妖精王",
+          204,
+          3
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "藍色鯊魚",
+          "count": 2
+        },
+        {
+          "name": "火箭",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 9
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "激勵士氣",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "聖堂武士",
+          "count": 3
+        },
+        {
+          "name": "光箭",
+          "count": 5
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "震擊強化",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "精準指揮",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 7
+        },
+        {
+          "name": "軍團擴編",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "皇家護衛",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "極光雷電",
+          "count": 4
+        },
+        {
+          "name": "施法速度",
+          "count": 3
+        },
+        {
+          "name": "戰場統御",
+          "count": 5
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 5
+        },
+        {
+          "name": "皇家號令",
+          "count": 3
+        },
+        {
+          "name": "風刃",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 2,
+        "彎刀": 1,
+        "戰斧": 1,
+        "金幣": 1287085,
+        "鋼盔": 3,
+        "鑽石": 3,
+        "長靴": 1,
+        "大盾牌": 4,
+        "短統靴": 2,
+        "紅寶石": 24,
+        "勇敢藥水": 63,
+        "失明藥水": 1,
+        "復活卷軸": 42,
+        "慎重藥水": 2,
+        "普通寶箱": 133,
+        "稀有寶箱": 4,
+        "精靈餅乾": 21,
+        "解毒藥水": 17,
+        "護盾藥水": 23,
+        "銀釘皮甲": 1,
+        "首領寶箱": 4,
+        "魔法寶石": 19,
+        "黑色血痕": 10,
+        "品質紅寶石": 10,
+        "巫術魔法杖": 3,
+        "抗魔法斗篷": 9,
+        "抗魔法鏈甲": 2,
+        "中型治癒藥水": 44,
+        "大型治癒藥水": 44,
+        "小型治癒藥水": 27,
+        "自我加速藥水": 95,
+        "高品質紅寶石": 6,
+        "粗糙的米索莉塊": 206,
+        "純粹的米索莉塊": 2,
+        "對武器施法的卷軸": 3,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 43
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 375,
+          "fightSec": 15,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 746,
+          "fightSec": 11,
+          "spawnSec": 735
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1130,
+          "fightSec": 24,
+          "spawnSec": 1106
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1514,
+          "fightSec": 24,
+          "spawnSec": 1490
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T08:35:39.730784+00:00"
+    },
     {
       "id": 65,
       "slotId": "AI-04",
@@ -2298,6 +2570,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T08:00:25.242777+00:00"
     },
     {
@@ -2544,6 +2825,15 @@
           "spawnSec": 1455
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T08:00:00.137101+00:00"
     },
     {
@@ -2761,6 +3051,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:58:45.940276+00:00"
     },
     {
@@ -2999,6 +3298,15 @@
           "spawnSec": 734
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:58:39.713865+00:00"
     },
     {
@@ -3255,6 +3563,15 @@
           "spawnSec": 1467
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:37:38.828774+00:00"
     },
     {
@@ -3485,6 +3802,15 @@
           "spawnSec": 769
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:37:32.607909+00:00"
     },
     {
@@ -3731,6 +4057,15 @@
           "spawnSec": 1099
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:37:26.283465+00:00"
     },
     {
@@ -3976,6 +4311,15 @@
           "spawnSec": 1514
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:15:55.660542+00:00"
     },
     {
@@ -4239,6 +4583,15 @@
           "spawnSec": 1827
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:09:28.076357+00:00"
     },
     {
@@ -4469,6 +4822,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:08:22.605875+00:00"
     },
     {
@@ -4723,6 +5085,15 @@
           "spawnSec": 1463
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T07:04:47.434893+00:00"
     },
     {
@@ -4782,6 +5153,15 @@
         "金幣": 90
       },
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:57:44.72257+00:00"
     },
     {
@@ -5034,6 +5414,15 @@
           "spawnSec": 1475
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:51:30.521713+00:00"
     },
     {
@@ -5277,6 +5666,15 @@
           "spawnSec": 1488
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:32:24.953167+00:00"
     },
     {
@@ -5515,6 +5913,15 @@
           "spawnSec": 1461
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:24:40.497424+00:00"
     },
     {
@@ -5567,6 +5974,15 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:09:58.896704+00:00"
     },
     {
@@ -5814,6 +6230,15 @@
           "spawnSec": 1214
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:03:26.221052+00:00"
     },
     {
@@ -5972,6 +6397,15 @@
         "粗糙的米索莉塊": 6
       },
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T06:02:58.843654+00:00"
     },
     {
@@ -6044,6 +6478,15 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:58:13.815887+00:00"
     },
     {
@@ -6291,6 +6734,15 @@
           "spawnSec": 1484
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:56:24.94774+00:00"
     },
     {
@@ -6531,6 +6983,15 @@
           "spawnSec": 1738
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:56:17.088172+00:00"
     },
     {
@@ -6780,6 +7241,15 @@
           "spawnSec": 1501
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:50:38.463935+00:00"
     },
     {
@@ -6932,6 +7402,15 @@
         "品質綠寶石": 1
       },
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:19:28.576355+00:00"
     },
     {
@@ -7162,6 +7641,15 @@
           "spawnSec": 1559
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:12:07.105589+00:00"
     },
     {
@@ -7404,6 +7892,15 @@
           "spawnSec": 1469
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:10:00.455563+00:00"
     },
     {
@@ -7503,6 +8000,15 @@
         "金幣": 382
       },
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:09:35.586843+00:00"
     },
     {
@@ -7725,6 +8231,15 @@
           "spawnSec": 1178
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:09:15.227595+00:00"
     },
     {
@@ -7978,6 +8493,15 @@
           "spawnSec": 1902
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T05:02:47.909734+00:00"
     },
     {
@@ -8140,6 +8664,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:37:28.478211+00:00"
     },
     {
@@ -8358,6 +8891,15 @@
           "spawnSec": 1275
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:33:41.277233+00:00"
     },
     {
@@ -8583,6 +9125,15 @@
           "spawnSec": 1137
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:33:34.571971+00:00"
     },
     {
@@ -8753,6 +9304,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:25:20.352791+00:00"
     },
     {
@@ -8913,6 +9473,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:12:09.404526+00:00"
     },
     {
@@ -9143,6 +9712,15 @@
           "spawnSec": 1092
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:07:45.472854+00:00"
     },
     {
@@ -9359,6 +9937,15 @@
           "spawnSec": 1117
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T04:05:39.021257+00:00"
     },
     {
@@ -9563,6 +10150,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:56:31.17676+00:00"
     },
     {
@@ -9732,6 +10328,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:54:36.550625+00:00"
     },
     {
@@ -9835,6 +10440,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:44:27.201865+00:00"
     },
     {
@@ -9892,6 +10506,15 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:43:31.795012+00:00"
     },
     {
@@ -10085,6 +10708,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:31:23.150229+00:00"
     },
     {
@@ -10328,6 +10960,15 @@
           "spawnSec": 1605
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T03:30:12.821835+00:00"
     },
     {
@@ -10546,6 +11187,15 @@
           "spawnSec": 1749
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T02:58:58.742228+00:00"
     },
     {
@@ -10795,6 +11445,15 @@
           "spawnSec": 1835
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T02:16:44.280024+00:00"
     },
     {
@@ -11040,6 +11699,15 @@
           "spawnSec": 1671
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T01:35:19.724477+00:00"
     },
     {
@@ -11259,6 +11927,15 @@
           "spawnSec": 1451
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-19T00:55:38.809555+00:00"
     },
     {
@@ -11507,6 +12184,15 @@
           "spawnSec": 1933
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T23:45:35.421125+00:00"
     },
     {
@@ -11699,6 +12385,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T23:00:16.011337+00:00"
     },
     {
@@ -11949,6 +12644,15 @@
           "spawnSec": 1905
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T22:40:07.743637+00:00"
     },
     {
@@ -12191,6 +12895,15 @@
           "spawnSec": 1601
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T21:56:53.926265+00:00"
     },
     {
@@ -12426,6 +13139,15 @@
           "spawnSec": 1535
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T21:22:01.448752+00:00"
     },
     {
@@ -12653,6 +13375,15 @@
           "spawnSec": 1491
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T20:49:34.422798+00:00"
     },
     {
@@ -12861,6 +13592,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T20:19:50.023994+00:00"
     },
     {
@@ -13054,6 +13794,15 @@
           "spawnSec": 1208
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T20:16:56.845785+00:00"
     },
     {
@@ -13256,6 +14005,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:55:37.438698+00:00"
     },
     {
@@ -13468,6 +14226,15 @@
           "spawnSec": 1366
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:47:53.991674+00:00"
     },
     {
@@ -13540,6 +14307,15 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:30:41.35137+00:00"
     },
     {
@@ -13771,6 +14547,15 @@
           "spawnSec": 1157
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:27:20.193776+00:00"
     },
     {
@@ -13943,6 +14728,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:14:59.764293+00:00"
     },
     {
@@ -14107,6 +14901,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T19:01:53.185813+00:00"
     },
     {
@@ -14179,6 +14982,15 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:57:46.271989+00:00"
     },
     {
@@ -14375,6 +15187,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:52:29.754666+00:00"
     },
     {
@@ -14528,6 +15349,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:51:10.083026+00:00"
     },
     {
@@ -14687,6 +15517,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:39:41.65001+00:00"
     },
     {
@@ -14873,6 +15712,15 @@
           "spawnSec": 360
         }
       ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:39:27.970524+00:00"
     },
     {
@@ -15033,6 +15881,15 @@
         "純粹的米索莉塊": 3
       },
       "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "autoPotPct": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "buildSnapshot": null,
       "createdAt": "2026-12-18T18:25:26.815654+00:00"
     }
   ],
@@ -15045,12 +15902,15 @@
       "status": "pending",
       "npcId": "npc_18",
       "npcName": "銀月女騎士",
+      "npcTier": null,
       "itemId": 104,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 204230,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 16800,
@@ -15068,12 +15928,15 @@
       "status": "pending",
       "npcId": "npc_54",
       "npcName": "Momo茶",
+      "npcTier": null,
       "itemId": 344,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 312970,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 33600,
@@ -15091,12 +15954,15 @@
       "status": "pending",
       "npcId": "npc_50",
       "npcName": "貨源充足",
+      "npcTier": null,
       "itemId": 27,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 4030,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15114,12 +15980,15 @@
       "status": "pending",
       "npcId": "npc_02",
       "npcName": "奇岩女城主",
+      "npcTier": null,
       "itemId": 27,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 3595,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15137,12 +16006,15 @@
       "status": "pending",
       "npcId": "npc_32",
       "npcName": "純白萬能藥",
+      "npcTier": null,
       "itemId": 40011,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 1310,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15157,12 +16029,15 @@
       "status": "pending",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 20056,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 31195,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15177,12 +16052,15 @@
       "status": "pending",
       "npcId": "npc_49",
       "npcName": "三歲抬頭",
+      "npcTier": null,
       "itemId": 20043,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 19770,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15197,12 +16075,15 @@
       "status": "pending",
       "npcId": "npc_35",
       "npcName": "水魔法甜心",
+      "npcTier": null,
       "itemId": 20147,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 28605,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15217,12 +16098,15 @@
       "status": "pending",
       "npcId": "npc_23",
       "npcName": "週末不想出門",
+      "npcTier": null,
       "itemId": 20213,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 13870,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15237,12 +16121,15 @@
       "status": "pending",
       "npcId": "npc_31",
       "npcName": "粉紅小惡魔",
+      "npcTier": null,
       "itemId": 20122,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 28995,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15257,12 +16144,15 @@
       "status": "pending",
       "npcId": "npc_60",
       "npcName": "龍皇屠滅者",
+      "npcTier": null,
       "itemId": 136,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 7220,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15280,12 +16170,15 @@
       "status": "pending",
       "npcId": "npc_17",
       "npcName": "爆裝想喝珍奶",
+      "npcTier": null,
       "itemId": 16,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 255,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 30600,
@@ -15303,12 +16196,15 @@
       "status": "pending",
       "npcId": "npc_63",
       "npcName": "虛空支配者",
+      "npcTier": null,
       "itemId": 137,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 19910,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15326,12 +16222,15 @@
       "status": "pending",
       "npcId": "npc_04",
       "npcName": "肯特女爵",
+      "npcTier": null,
       "itemId": 40100,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 100,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15346,12 +16245,15 @@
       "status": "pending",
       "npcId": "npc_38",
       "npcName": "星辰賢者",
+      "npcTier": null,
       "itemId": 148,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 70030,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": null,
@@ -15366,12 +16268,15 @@
       "status": "applied",
       "npcId": "npc_61",
       "npcName": "奇岩盤子哥",
+      "npcTier": null,
       "itemId": 139,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 170757,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "a": [
@@ -15416,12 +16321,15 @@
       "status": "applied",
       "npcId": "npc_54",
       "npcName": "Momo茶",
+      "npcTier": null,
       "itemId": 190,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 292625,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15439,12 +16347,15 @@
       "status": "applied",
       "npcId": "npc_42",
       "npcName": "小資百貨姐",
+      "npcTier": null,
       "itemId": 355,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 405730,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 33600,
@@ -15462,12 +16373,15 @@
       "status": "applied",
       "npcId": "npc_06",
       "npcName": "收稅小王子",
+      "npcTier": null,
       "itemId": 86,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 190,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 30000,
@@ -15485,12 +16399,15 @@
       "status": "applied",
       "npcId": "npc_40",
       "npcName": "掛機中請勿擾",
+      "npcTier": null,
       "itemId": 40405,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 790,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15505,12 +16422,15 @@
       "status": "applied",
       "npcId": "npc_14",
       "npcName": "全服第一坦",
+      "npcTier": null,
       "itemId": 20052,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 4,
       "qty": 1,
       "price": 220035,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15525,12 +16445,15 @@
       "status": "applied",
       "npcId": "npc_52",
       "npcName": "深紅屠龍者",
+      "npcTier": null,
       "itemId": 40100,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 6,
       "price": 366,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15545,12 +16468,15 @@
       "status": "applied",
       "npcId": "npc_60",
       "npcName": "龍皇屠滅者",
+      "npcTier": null,
       "itemId": 31,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 18245,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 12000,
@@ -15568,12 +16494,15 @@
       "status": "applied",
       "npcId": "npc_14",
       "npcName": "全服第一坦",
+      "npcTier": null,
       "itemId": 136,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 7220,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15591,12 +16520,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 27,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 5120,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15614,12 +16546,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 138,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 3755,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15637,12 +16572,15 @@
       "status": "applied",
       "npcId": "npc_69",
       "npcName": "魔法劍少年",
+      "npcTier": null,
       "itemId": 20213,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 13870,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15657,12 +16595,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 138,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 3755,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "f": 10000,
@@ -15680,12 +16621,15 @@
       "status": "applied",
       "npcId": "npc_60",
       "npcName": "龍皇屠滅者",
+      "npcTier": null,
       "itemId": 136,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 6280,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15700,12 +16644,15 @@
       "status": "applied",
       "npcId": "npc_17",
       "npcName": "爆裝想喝珍奶",
+      "npcTier": null,
       "itemId": 143,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 7200,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15720,12 +16667,15 @@
       "status": "applied",
       "npcId": "npc_29",
       "npcName": "刷卡不手軟",
+      "npcTier": null,
       "itemId": 20205,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 5,
       "qty": 1,
       "price": 1028165,
+      "refPrice": null,
       "aff": {
         "k": "atk",
         "desc": "傷害 +3%",
@@ -15744,12 +16694,15 @@
       "status": "applied",
       "npcId": "npc_32",
       "npcName": "純白萬能藥",
+      "npcTier": null,
       "itemId": 40405,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 1069,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15764,12 +16717,15 @@
       "status": "applied",
       "npcId": "npc_25",
       "npcName": "精靈餅乾控",
+      "npcTier": null,
       "itemId": 40405,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 710,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15784,12 +16740,15 @@
       "status": "applied",
       "npcId": "npc_02",
       "npcName": "奇岩女城主",
+      "npcTier": null,
       "itemId": 40405,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 870,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15804,12 +16763,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 20056,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 31195,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15824,12 +16786,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 20056,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 31195,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15844,12 +16809,15 @@
       "status": "applied",
       "npcId": "npc_14",
       "npcName": "全服第一坦",
+      "npcTier": null,
       "itemId": 20205,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 28835,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15864,12 +16832,15 @@
       "status": "applied",
       "npcId": "npc_14",
       "npcName": "全服第一坦",
+      "npcTier": null,
       "itemId": 20205,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 28835,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15884,12 +16855,15 @@
       "status": "applied",
       "npcId": "npc_55",
       "npcName": "半夜不睡覺",
+      "npcTier": null,
       "itemId": 138,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 3025,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "a": [
@@ -15934,12 +16908,15 @@
       "status": "applied",
       "npcId": "npc_55",
       "npcName": "半夜不睡覺",
+      "npcTier": null,
       "itemId": 143,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 4855,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15954,12 +16931,15 @@
       "status": "applied",
       "npcId": "npc_55",
       "npcName": "半夜不睡覺",
+      "npcTier": null,
       "itemId": 23,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 12715,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -15974,12 +16954,15 @@
       "status": "applied",
       "npcId": "npc_55",
       "npcName": "半夜不睡覺",
+      "npcTier": null,
       "itemId": 137,
       "mcardId": null,
       "mcardStar": null,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 16675,
+      "refPrice": null,
       "aff": null,
       "wx": {
         "a": [
@@ -16016,12 +16999,15 @@
       "status": "applied",
       "npcId": "npc_11",
       "npcName": "劍意凌風",
+      "npcTier": null,
       "itemId": 23,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 6,
       "qty": 1,
       "price": 660045,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -16036,12 +17022,15 @@
       "status": "applied",
       "npcId": "npc_53",
       "npcName": "龍紋女戰士",
+      "npcTier": null,
       "itemId": 40011,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 3,
       "price": 2882,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -16056,12 +17045,15 @@
       "status": "applied",
       "npcId": "npc_31",
       "npcName": "粉紅小惡魔",
+      "npcTier": null,
       "itemId": 40405,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 4,
       "price": 3800,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -16076,12 +17068,15 @@
       "status": "applied",
       "npcId": "npc_10",
       "npcName": "志鴻",
+      "npcTier": null,
       "itemId": 40507,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 1,
       "price": 1785,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
@@ -16096,17 +17091,22 @@
       "status": "applied",
       "npcId": "npc_43",
       "npcName": "暴走黑妖男",
+      "npcTier": null,
       "itemId": 40011,
       "mcardId": null,
       "mcardStar": 0,
+      "itemKind": null,
       "ench": 0,
       "qty": 2,
       "price": 1044,
+      "refPrice": null,
       "aff": null,
       "wx": null,
       "appliedTick": 110,
       "note": null,
       "createdAt": "2026-12-19T07:17:11.447203+00:00"
     }
-  ]
+  ],
+  "marketDaily": [],
+  "worldTicks": []
 }
