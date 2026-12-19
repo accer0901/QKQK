@@ -82,14 +82,14 @@ TIER_BUY_TOL = {
 TIER_GOLD_CAP = {
     "scalper": 200_000_000,
     "whale": 54_000_000,
-    "regular": 22_000_000,
-    "casual": 7_500_000,
+    "regular": 44_000_000,
+    "casual": 22_000_000,
 }
 TIER_SINK_CAP = {
     "scalper": 160_000_000,
     "whale": 44_000_000,
-    "regular": 18_000_000,
-    "casual": 6_000_000,
+    "regular": 36_000_000,
+    "casual": 18_000_000,
 }
 
 EVENT_CATS = ("weapon", "armor", "gem", "scroll", "spellbook", "material", "potion", "etc")
@@ -3260,7 +3260,7 @@ def npc_upgrade_base_abilities(
     tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
     spec = _upg_class_spec(cls)
-    reserve = {"whale": 1_500_000, "regular": 1_000_000, "scalper": 3_000_000, "casual": 1_500_000}.get(tier, 1_000_000)
+    reserve = {"whale": 5_000_000, "regular": 5_000_000, "scalper": 5_000_000, "casual": 5_000_000}.get(tier, 5_000_000)
 
     base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
     if rng.random() >= min(0.95, base_prob * max(0.2, min(1.5, upg_mood))):
