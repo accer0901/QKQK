@@ -823,6 +823,52 @@
       </table>
     </div>
     <div class="pager" id="pgTrades" aria-label="買賣紀錄分頁"></div>
+
+    <div class="sec-hdr" style="margin-top:26px;">
+      <h2>📊 市集日結價量彙總（超過 7 天自動彙總保存）</h2>
+      <span class="count-note" id="nDaily">顯示 0 筆</span>
+    </div>
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-daily">
+      <table id="tblDaily"
+        style="--label-2:'交易方向';--label-3:'物品 / 怪物卡';--label-4:'分類';--label-5:'筆數 / 總量';--label-6:'成交總額';--label-7:'均價 / 區間 / 基準';">
+        <caption id="cap-daily" class="sr-only-caption">70-NPC 與 AI 市集每日價量日結彙總表</caption>
+        <thead>
+          <tr>
+            <th scope="col">日期</th>
+            <th scope="col">交易方向</th>
+            <th scope="col">物品 / 怪物卡</th>
+            <th scope="col">分類</th>
+            <th scope="col" class="num">筆數 / 總量</th>
+            <th scope="col" class="num">成交總額</th>
+            <th scope="col" class="num">均價 / 區間 / 基準</th>
+          </tr>
+        </thead>
+        <tbody id="tbDaily"></tbody>
+      </table>
+    </div>
+
+    <div class="sec-hdr" style="margin-top:26px;">
+      <h2>🌐 70-NPC 世界每小時演化快照</h2>
+      <span class="count-note" id="nWorldTicks">顯示 0 筆</span>
+    </div>
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-ticks">
+      <table id="tblWorldTicks"
+        style="--label-2:'同步時間';--label-3:'平均等級 / 人均金幣';--label-4:'在籍狀態';--label-5:'貨架分布';--label-6:'每日市場事件';--label-7:'AI 總監調度';">
+        <caption id="cap-ticks" class="sr-only-caption">70-NPC 世界每小時演化快照紀錄</caption>
+        <thead>
+          <tr>
+            <th scope="col">世界 Tick</th>
+            <th scope="col">同步時間</th>
+            <th scope="col" class="num">平均 Lv / 人均金幣</th>
+            <th scope="col" class="num">在籍 (村 / 戰 / 退坑)</th>
+            <th scope="col">貨架分布 (武/防/卡/捲/料)</th>
+            <th scope="col">每日市場事件</th>
+            <th scope="col">AI 總監調度</th>
+          </tr>
+        </thead>
+        <tbody id="tbWorldTicks"></tbody>
+      </table>
+    </div>
   </div>
 
   <dialog id="detailDlg" closedby="any" aria-labelledby="dlgTitle">
@@ -954,8 +1000,39 @@
         off: '關閉'
       };
 
+      const ULT_MODE_LABELS = {
+        smart: '智能',
+        always: '冷卻好就放',
+        off: '關閉'
+      };
+
+      const TIER_LABELS = {
+        whale: '重課肝帝',
+        regular: '一般冒險者',
+        casual: '新手探險家',
+        scalper: '奇岩商人'
+      };
+
+      const KIND_LABELS = {
+        weapon: '武器',
+        armor: '防具',
+        scroll: '卷軸/魔法書',
+        potion: '藥水',
+        material: '材料/寶石',
+        mcard: '怪物卡',
+        etc: '雜貨/其他'
+      };
+
+      const DOLL_NAME_MAP = (() => {
+        const m = {};
+        if (typeof DOLLS !== 'undefined' && Array.isArray(DOLLS)) {
+          for (const d of DOLLS) if (d && d.id) m[String(d.id)] = d.name;
+        }
+        return m;
+      })();
+
       const state = {
-        data: { v: 1, updatedAt: null, characters: [], runs: [], trades: [] },
+        data: { v: 1, updatedAt: null, characters: [], runs: [], trades: [], marketDaily: [], worldTicks: [] },
         selectedSlot: 'all',
         page: 1,
         pageSize: 30,
@@ -1192,17 +1269,22 @@
               ? (r.permLvBefore === r.permLvAfter ? ('永久 Lv.' + r.permLvAfter) : ('永久 ' + r.permLvBefore + '→' + r.permLvAfter))
               : '-';
             const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-');
+            const potTxt = r.autoPotPct != null ? (r.autoPotPct > 0 ? ('水' + r.autoPotPct + '%') : '水關') : '';
+            const extraDesc = [potTxt, r.gameVer || ''].filter(Boolean).join(' · ');
+            const dodgeTxt = (r.dodgeEva != null || r.dodgeBlk != null)
+              ? ('閃 ' + fmtNum(r.dodgeEva || 0) + ' / 擋 ' + fmtNum(r.dodgeBlk || 0))
+              : ('閃擋 ' + fmtNum(r.dodge));
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
               '<td><strong>' + esc(r.charName) + '</strong><span class="sub-txt">' + esc(r.slotId + ' · ' + r.clsLabel) + '</span></td>' +
               '<td>' + esc(r.map || r.route || '-') + '<span class="sub-txt">' + esc(r.difficulty || '-') + '</span></td>' +
-              '<td>' + resultBadgeHtml(r.result) + (r.deathReason ? '<span class="sub-txt">' + esc(r.deathReason) + '</span>' : '') + '</td>' +
+              '<td>' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + (r.deathReason ? '<span class="sub-txt">' + esc(r.deathReason) + '</span>' : '') + '</td>' +
               '<td class="num">' + esc(fmtSec(r.timeSec)) + '</td>' +
               '<td class="num">Lv.' + esc(r.battleLv) + '<span class="sub-txt">' + esc(lvPerm) + '</span></td>' +
               '<td class="num">' + fmtNum(r.kills) + '<span class="sub-txt">菁 ' + fmtNum(r.eliteKills) + ' / 王 ' + fmtNum(r.bossKills) + '</span></td>' +
               '<td class="num">+' + fmtNum(r.goldGain) + '</td>' +
-              '<td class="num">' + fmtNum(r.dpsAvg) + '<span class="sub-txt">閃擋 ' + fmtNum(r.dodge) + '</span></td>' +
-              '<td><button type="button" class="link-btn" data-action="inspect-run" data-id="' + esc(r.id) + '">戰報詳情</button><span class="sub-txt">' + esc(aiDesc) + '</span></td>' +
+              '<td class="num">' + fmtNum(r.dpsAvg) + '<span class="sub-txt">' + esc(dodgeTxt) + '</span></td>' +
+              '<td><button type="button" class="link-btn" data-action="inspect-run" data-id="' + esc(r.id) + '">戰報詳情</button><span class="sub-txt">' + esc(aiDesc) + (extraDesc ? (' · ' + esc(extraDesc)) : '') + '</span></td>' +
             '</tr>';
           }).join('');
         }
@@ -1336,18 +1418,57 @@
             ).join('') + '</div>'
           : '<span class="sub-txt">無戰利品掉落紀錄</span>';
 
+        const snap = (r.buildSnapshot && typeof r.buildSnapshot === 'object') ? r.buildSnapshot : null;
+        let snapHtml = '<span class="sub-txt">舊版戰報尚未記錄機體快照</span>';
+        if (snap) {
+          const bs = snap.stats || {};
+          const cb = snap.combat || {};
+          const dollNm = snap.doll ? (DOLL_NAME_MAP[String(snap.doll)] || ('娃娃 #' + snap.doll)) : '無';
+          const upgList = snap.upg && typeof snap.upg === 'object'
+            ? Object.entries(snap.upg).filter(([, lv]) => Number(lv) > 0).map(([k, lv]) => (UP_LABELS[k] || k) + 'Lv.' + lv)
+            : [];
+          const eqArr = Array.isArray(snap.eq) ? snap.eq : [];
+          const eqChips = eqArr.length
+            ? eqArr.map(it => {
+                const baseTxt = formatItemBadge(it);
+                const affTxt = it.aff ? (' [' + (typeof it.aff === 'object' ? (it.aff.name || it.aff.k) : it.aff) + ']') : '';
+                const wxTxt = (it.wx && it.wx.q) ? ' [未鑑定]' : (it.wx && Array.isArray(it.wx.a) && it.wx.a.length ? (' [神話×' + it.wx.a.length + ']') : '');
+                const skTxt = Array.isArray(it.sock) && it.sock.length ? (' [卡×' + it.sock.length + ']') : '';
+                return '<span class="chip">' + esc(baseTxt + affTxt + wxTxt + skTxt) + '</span>';
+              }).join('')
+            : '<span class="sub-txt">無穿戴裝備</span>';
+          snapHtml =
+            '<div class="dlg-grid" style="margin-bottom:8px;">' +
+              '<div class="dlg-kv"><div class="k">當時六圍</div><div class="v">力' + (bs.str ?? '-') + ' 敏' + (bs.dex ?? '-') + ' 體' + (bs.con ?? '-') + ' 精' + (bs.wis ?? '-') + ' 魅' + (bs.cha ?? '-') + ' 智' + (bs.int ?? '-') + '</div></div>' +
+              '<div class="dlg-kv"><div class="k">面板防禦 / 抗魔 / 減傷</div><div class="v">AC ' + esc(cb.ac ?? '-') + ' / MR ' + esc(cb.mr ?? '-') + ' / DR ' + esc(cb.dr ?? '-') + '</div></div>' +
+              '<div class="dlg-kv"><div class="k">血盾上限 / 娃娃 / 怪卡數</div><div class="v">' + fmtNum(cb.maxHp || 0) + ' / ' + fmtNum(cb.maxShield || 0) + ' · ' + esc(dollNm) + ' (' + fmtNum(snap.mcardOwnCount || 0) + '卡)</div></div>' +
+              '<div class="dlg-kv"><div class="k">天賦 / 基礎強化</div><div class="v">天賦 ' + fmtNum((snap.tal && snap.tal.used) || 0) + '/' + fmtNum((snap.tal && snap.tal.total) || 0) + (upgList.length ? (' · ' + esc(upgList.join(' '))) : '') + '</div></div>' +
+            '</div>' +
+            '<div class="eq-chips">' + eqChips + '</div>';
+        }
+
+        const minVitalTxt = (r.hpMin != null || r.shieldMin != null)
+          ? ((r.hpMin != null ? fmtNum(r.hpMin) : '-') + ' / ' + (r.shieldMin != null ? fmtNum(r.shieldMin) : '-'))
+          : '未記錄';
+        const dodgeDetailTxt = (r.dodgeEva != null || r.dodgeBlk != null)
+          ? ('總 ' + fmtNum(r.dodge) + ' (閃' + fmtNum(r.dodgeEva || 0) + '/擋' + fmtNum(r.dodgeBlk || 0) + ')')
+          : fmtNum(r.dodge);
+        const potModeTxt = r.autoPotPct != null ? (r.autoPotPct > 0 ? (r.autoPotPct + '%') : '關閉') : '-';
+        const ultTxt = ULT_MODE_LABELS[r.ultMode] || r.ultMode || '-';
+
         document.getElementById('dlgBody').innerHTML =
           '<div class="dlg-grid">' +
-            '<div class="dlg-kv"><div class="k">結果</div><div class="v">' + resultBadgeHtml(r.result) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">存活時間</div><div class="v">' + esc(fmtSec(r.timeSec)) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">平均 DPS</div><div class="v">' + fmtNum(r.dpsAvg) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">金幣增減</div><div class="v">+' + fmtNum(r.goldGain) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">結果 / 型態</div><div class="v">' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">存活時間 / 版本</div><div class="v">' + esc(fmtSec(r.timeSec)) + (r.gameVer ? (' · ' + esc(r.gameVer)) : '') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">平均 DPS / 金幣增減</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">最低血量 / 護盾</div><div class="v">' + esc(minVitalTxt) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">補血 / 喝水</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶</div></div>' +
-            '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + fmtNum(r.dodge) + ' / ' + (r.reviveUsed ? '已使用' : '未使用') + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">AI 設定</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-')) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">補血 / 喝水 / 門檻</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶 (' + esc(potModeTxt) + ')</div></div>' +
+            '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + esc(dodgeDetailTxt) + ' / ' + (r.reviveUsed ? '已使用' : '未使用') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">AI 設定 / 大絕招</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-') + ' / ' + ultTxt) + '</div></div>' +
           '</div>' +
           (r.deathReason ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(r.deathReason) + '</div></div>' : '') +
+          '<div class="dlg-sec"><h3>📸 當場機體與配裝快照</h3>' + snapHtml + '</div>' +
           '<div class="dlg-sec"><h3>👑 各層首領擊殺節奏</h3>' + splitsHtml + '</div>' +
           '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name', false) + '</div>' +
           '<div class="dlg-sec"><h3>🩸 主要受傷來源</h3>' + renderMetricBars(r.hurtBy, 'name', true) + '</div>' +
@@ -1428,14 +1549,19 @@
               ? '<span class="badge">🛍️ 向NPC購買</span>'
               : '<span class="badge ok">💰 賣給NPC</span>';
             const itemTxt = formatTradeItem(t);
+            const kindTxt = t.itemKind ? (KIND_LABELS[t.itemKind] || t.itemKind) : '';
+            const tierTxt = t.npcTier ? (TIER_LABELS[t.npcTier] || t.npcTier) : '';
             const priceTxt = (isBuy ? '-' : '+') + fmtNum(t.price || 0);
+            const refSub = (t.refPrice && Number(t.refPrice) > 0)
+              ? ('基準 ' + fmtNum(t.refPrice) + ' (' + Math.round((Number(t.price || 0) / Number(t.refPrice)) * 100) + '%)')
+              : '';
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(t.createdAt)) + '</th>' +
               '<td>' + dirHtml + '</td>' +
               '<td><strong>' + esc(t.charName) + '</strong><span class="sub-txt">' + esc(t.slotId) + '</span></td>' +
-              '<td>' + esc(t.npcName || t.npcId || '-') + '</td>' +
-              '<td>' + esc(itemTxt) + '</td>' +
-              '<td class="num" style="color:' + (isBuy ? 'var(--warn)' : 'var(--ok)') + ';font-weight:700;">' + esc(priceTxt) + '</td>' +
+              '<td>' + esc(t.npcName || t.npcId || '-') + (tierTxt ? '<span class="sub-txt">' + esc(tierTxt) + '</span>' : '') + '</td>' +
+              '<td>' + esc(itemTxt) + (kindTxt ? '<span class="sub-txt">' + esc(kindTxt) + '</span>' : '') + '</td>' +
+              '<td class="num" style="color:' + (isBuy ? 'var(--warn)' : 'var(--ok)') + ';font-weight:700;">' + esc(priceTxt) + (refSub ? '<span class="sub-txt">' + esc(refSub) + '</span>' : '') + '</td>' +
               '<td>' + tradeStatusHtml(t) + '</td>' +
             '</tr>';
           }).join('');
@@ -1449,11 +1575,75 @@
           '</div>';
       }
 
+      function renderMarketDaily() {
+        const rows = Array.isArray(state.data.marketDaily) ? state.data.marketDaily : [];
+        document.getElementById('nDaily').textContent = '顯示 ' + fmtNum(rows.length) + ' 筆';
+        const tbody = document.getElementById('tbDaily');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">尚無日結統計（待超過 7 天的成交明細自動彙總後顯示）。</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => {
+          const isBuy = r.direction === 'buy_from_npc';
+          const dirHtml = isBuy ? '<span class="badge">🛍️ AI 買入</span>' : '<span class="badge ok">💰 AI 賣出</span>';
+          const itemTxt = formatTradeItem(r);
+          const kindTxt = KIND_LABELS[r.itemKind] || r.itemKind || '-';
+          const avgPrice = r.txCount > 0 ? Math.round((r.totalGold || 0) / r.txCount) : 0;
+          const rangeParts = [];
+          if (r.minPrice != null && r.maxPrice != null) rangeParts.push('區間 ' + fmtNum(r.minPrice) + '~' + fmtNum(r.maxPrice));
+          if (r.avgRefPrice != null) rangeParts.push('基準均 ' + fmtNum(r.avgRefPrice));
+          return '<tr>' +
+            '<th scope="row">' + esc(r.day || '-') + '</th>' +
+            '<td>' + dirHtml + '</td>' +
+            '<td>' + esc(itemTxt) + '</td>' +
+            '<td>' + esc(kindTxt) + '</td>' +
+            '<td class="num">' + fmtNum(r.txCount) + ' 筆<span class="sub-txt">總量 ' + fmtNum(r.totalQty) + '</span></td>' +
+            '<td class="num">' + fmtNum(r.totalGold) + '</td>' +
+            '<td class="num">' + fmtNum(avgPrice) + (rangeParts.length ? '<span class="sub-txt">' + esc(rangeParts.join(' · ')) + '</span>' : '') + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderWorldTicks() {
+        const rows = Array.isArray(state.data.worldTicks) ? state.data.worldTicks : [];
+        document.getElementById('nWorldTicks').textContent = '顯示 ' + fmtNum(rows.length) + ' 筆';
+        const tbody = document.getElementById('tbWorldTicks');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">尚無 70-NPC 世界快照（建表後將於下次整點模擬開始累積）。</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(w => {
+          const sc = w.shopCounts || {};
+          const shopTxt = '武' + fmtNum(sc.weapon || 0) + ' / 防' + fmtNum(sc.armor || 0) + ' / 卡' + fmtNum(sc.mcard || 0) + ' / 捲' + fmtNum(sc.scroll || 0) + ' / 料' + fmtNum(sc.etc || 0);
+          const evTxt = w.dailyEvent && w.dailyEvent.title ? w.dailyEvent.title : '-';
+          const ad = w.aiDirector || {};
+          const mac = w.aiMacro || {};
+          const cb = mac.craftBias || {};
+          const dirTxt = ad.tier
+            ? (ad.tier + (ad.applied != null ? (' · 調度 ' + ad.applied + '人') : '') + (ad.priceAdj != null ? (' · 調價 ' + ad.priceAdj) : ''))
+            : '-';
+          const macTxt = (cb.weapon != null || mac.sellUrgency != null)
+            ? ('賣壓×' + (mac.sellUrgency ?? 1) + ' · 武×' + (cb.weapon ?? 1) + ' · 防×' + (cb.armor ?? 1))
+            : '';
+          return '<tr>' +
+            '<th scope="row">#' + esc(w.tick) + (w.worldVer ? '<span class="sub-txt">' + esc(w.worldVer) + '</span>' : '') + '</th>' +
+            '<td>' + esc(fmtTime(w.createdAt)) + '</td>' +
+            '<td class="num">Lv.' + esc(w.avgLv ?? '-') + '<span class="sub-txt">' + fmtNum(w.avgGold) + ' 金</span></td>' +
+            '<td class="num">' + fmtNum(w.onlineVillage) + ' / ' + fmtNum(w.onlineBattle) + '<span class="sub-txt">退坑累計 ' + fmtNum(w.retiredCount) + '</span></td>' +
+            '<td>' + esc(fmtNum(w.totalListings) + ' 件') + '<span class="sub-txt">' + esc(shopTxt) + '</span></td>' +
+            '<td>' + esc(evTxt) + '</td>' +
+            '<td>' + esc(dirTxt) + (macTxt ? '<span class="sub-txt">' + esc(macTxt) + '</span>' : '') + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
       function renderAll() {
         renderTopAndKpi();
         renderCharacters();
         renderRuns();
         renderTrades();
+        renderMarketDaily();
+        renderWorldTicks();
       }
 
       async function loadData() {

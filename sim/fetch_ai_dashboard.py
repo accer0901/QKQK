@@ -234,6 +234,15 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         "pickedCards": row.get("picked_cards") if isinstance(row.get("picked_cards"), list) else [],
         "drops": row.get("drops") if isinstance(row.get("drops"), dict) else {},
         "bossSplits": row.get("boss_splits") if isinstance(row.get("boss_splits"), list) else [],
+        "hpMin": row.get("hp_min"),
+        "shieldMin": row.get("shield_min"),
+        "dodgeEva": row.get("dodge_eva"),
+        "dodgeBlk": row.get("dodge_blk"),
+        "autoPotPct": row.get("auto_pot_pct"),
+        "ultMode": row.get("ult_mode"),
+        "isResumed": bool(row.get("is_resumed")),
+        "gameVer": row.get("game_ver"),
+        "buildSnapshot": row.get("build_snapshot") if isinstance(row.get("build_snapshot"), dict) else None,
         "createdAt": row.get("created_at"),
     }
 
@@ -252,16 +261,66 @@ def sanitize_trade(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, A
         "status": row.get("status"),
         "npcId": row.get("npc_id"),
         "npcName": row.get("npc_name") or row.get("npc_id"),
+        "npcTier": row.get("npc_tier"),
         "itemId": row.get("item_id"),
         "mcardId": row.get("mcard_id"),
         "mcardStar": row.get("mcard_star"),
+        "itemKind": row.get("item_kind"),
         "ench": int(row.get("ench") or 0),
         "qty": int(row.get("qty") or 1),
         "price": int(row.get("price") or 0),
+        "refPrice": row.get("ref_price"),
         "aff": row.get("aff") if isinstance(row.get("aff"), dict) else None,
         "wx": row.get("wx") if isinstance(row.get("wx"), dict) else None,
         "appliedTick": row.get("applied_tick"),
         "note": row.get("note"),
+        "createdAt": row.get("created_at"),
+    }
+
+
+def sanitize_market_daily(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "day": str(row.get("day") or "")[:10],
+        "direction": row.get("direction"),
+        "itemKey": row.get("item_key"),
+        "itemId": row.get("item_id"),
+        "mcardId": row.get("mcard_id"),
+        "mcardStar": row.get("mcard_star"),
+        "ench": int(row.get("ench") or 0),
+        "itemKind": row.get("item_kind"),
+        "txCount": int(row.get("tx_count") or 0),
+        "totalQty": int(row.get("total_qty") or 0),
+        "totalGold": int(row.get("total_gold") or 0),
+        "minPrice": row.get("min_price"),
+        "maxPrice": row.get("max_price"),
+        "avgRefPrice": row.get("avg_ref_price"),
+        "updatedAt": row.get("updated_at"),
+    }
+
+
+def sanitize_world_tick(row: dict[str, Any]) -> dict[str, Any]:
+    ev = row.get("daily_event") if isinstance(row.get("daily_event"), dict) else {}
+    dir_obj = row.get("ai_director") if isinstance(row.get("ai_director"), dict) else {}
+    macro = row.get("ai_macro") if isinstance(row.get("ai_macro"), dict) else {}
+    return {
+        "tick": int(row.get("tick") or 0),
+        "worldVer": row.get("world_ver"),
+        "avgLv": float(row.get("avg_lv") or 0),
+        "avgGold": int(row.get("avg_gold") or 0),
+        "totalListings": int(row.get("total_listings") or 0),
+        "onlineVillage": int(row.get("online_village") or 0),
+        "onlineBattle": int(row.get("online_battle") or 0),
+        "retiredCount": int(row.get("retired_count") or 0),
+        "shopCounts": row.get("shop_counts") if isinstance(row.get("shop_counts"), dict) else {},
+        "dailyEvent": {"title": ev.get("title"), "key": ev.get("key"), "taxRate": ev.get("taxRate")} if ev else None,
+        "aiMacro": macro or None,
+        "aiDirector": {
+            "tier": dir_obj.get("tier"),
+            "model": dir_obj.get("model"),
+            "applied": dir_obj.get("applied"),
+            "priceAdj": dir_obj.get("priceAdj"),
+            "purged": dir_obj.get("purged"),
+        } if dir_obj else None,
         "createdAt": row.get("created_at"),
     }
 
@@ -285,6 +344,8 @@ def main() -> int:
                 "characters": [],
                 "runs": [],
                 "trades": [],
+                "marketDaily": [],
+                "worldTicks": [],
             }
             out_path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return 0
@@ -295,15 +356,30 @@ def main() -> int:
             sb_key,
             "ai_saves?select=account,char_name,cls,perm_level,gold,save_blob,updated_at&order=account.asc&limit=50",
         )
-        runs_raw = sb_get(
-            sb_url,
-            sb_key,
-            "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
-            "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
-            "gold_gain,dps_avg,dodge,hp_in,shield_in,hp_healed,pots_used,revive_used,"
-            "ai_level,ai_mode,build_preset,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
-            f"&order=created_at.desc&limit={max(1, min(500, args.runs_limit))}",
-        )
+        run_limit = max(1, min(500, args.runs_limit))
+        try:
+            runs_raw = sb_get(
+                sb_url,
+                sb_key,
+                "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
+                "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+                "gold_gain,dps_avg,dodge,dodge_eva,dodge_blk,hp_in,shield_in,hp_healed,hp_min,shield_min,"
+                "pots_used,auto_pot_pct,revive_used,ai_level,ai_mode,ult_mode,build_preset,is_resumed,game_ver,"
+                "build_snapshot,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+                f"&order=created_at.desc&limit={run_limit}",
+            )
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            runs_raw = sb_get(
+                sb_url,
+                sb_key,
+                "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
+                "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+                "gold_gain,dps_avg,dodge,hp_in,shield_in,hp_healed,pots_used,revive_used,"
+                "ai_level,ai_mode,build_preset,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+                f"&order=created_at.desc&limit={run_limit}",
+            )
     except urllib.error.HTTPError as e:
         print(f"[ai-dashboard] Supabase HTTP {e.code}", file=sys.stderr)
         return 1
@@ -328,13 +404,24 @@ def main() -> int:
 
     trades_raw: list[Any] = []
     try:
-        t_res = sb_get(
-            sb_url,
-            sb_key,
-            "sim_trades?select=id,direction,status,ai_account,ai_char_name,npc_id,npc_name,"
-            "item_id,mcard_id,mcard_star,ench,qty,price,aff,wx,applied_tick,note,created_at"
-            "&order=created_at.desc&limit=150",
-        )
+        try:
+            t_res = sb_get(
+                sb_url,
+                sb_key,
+                "sim_trades?select=id,direction,status,ai_account,ai_char_name,npc_id,npc_name,npc_tier,"
+                "item_id,mcard_id,mcard_star,item_kind,ench,qty,price,ref_price,aff,wx,applied_tick,note,created_at"
+                "&order=created_at.desc&limit=150",
+            )
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            t_res = sb_get(
+                sb_url,
+                sb_key,
+                "sim_trades?select=id,direction,status,ai_account,ai_char_name,npc_id,npc_name,"
+                "item_id,mcard_id,mcard_star,ench,qty,price,aff,wx,applied_tick,note,created_at"
+                "&order=created_at.desc&limit=150",
+            )
         if isinstance(t_res, list):
             trades_raw = t_res
     except urllib.error.HTTPError as e:
@@ -342,6 +429,40 @@ def main() -> int:
             print(f"[ai-dashboard] sim_trades HTTP {e.code} (ignored)", file=sys.stderr)
     except Exception as e:
         print(f"[ai-dashboard] sim_trades fetch error (ignored): {e}", file=sys.stderr)
+
+    market_daily_raw: list[Any] = []
+    try:
+        md_res = sb_get(
+            sb_url,
+            sb_key,
+            "sim_market_daily?select=day,direction,item_key,item_id,mcard_id,mcard_star,ench,item_kind,"
+            "tx_count,total_qty,total_gold,min_price,max_price,avg_ref_price,updated_at"
+            "&order=day.desc,total_gold.desc&limit=90",
+        )
+        if isinstance(md_res, list):
+            market_daily_raw = md_res
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            print(f"[ai-dashboard] sim_market_daily HTTP {e.code} (ignored)", file=sys.stderr)
+    except Exception as e:
+        print(f"[ai-dashboard] sim_market_daily fetch error (ignored): {e}", file=sys.stderr)
+
+    world_ticks_raw: list[Any] = []
+    try:
+        wt_res = sb_get(
+            sb_url,
+            sb_key,
+            "sim_world_ticks?select=tick,world_ver,avg_lv,avg_gold,total_listings,online_village,online_battle,"
+            "retired_count,shop_counts,daily_event,ai_macro,ai_director,created_at"
+            "&order=tick.desc&limit=48",
+        )
+        if isinstance(wt_res, list):
+            world_ticks_raw = wt_res
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            print(f"[ai-dashboard] sim_world_ticks HTTP {e.code} (ignored)", file=sys.stderr)
+    except Exception as e:
+        print(f"[ai-dashboard] sim_world_ticks fetch error (ignored): {e}", file=sys.stderr)
 
     runs: list[dict[str, Any]] = []
     for row in runs_raw:
@@ -353,16 +474,31 @@ def main() -> int:
         if isinstance(row, dict):
             trades.append(sanitize_trade(row, slot_map))
 
+    market_daily: list[dict[str, Any]] = []
+    for row in market_daily_raw:
+        if isinstance(row, dict):
+            market_daily.append(sanitize_market_daily(row))
+
+    world_ticks: list[dict[str, Any]] = []
+    for row in world_ticks_raw:
+        if isinstance(row, dict):
+            world_ticks.append(sanitize_world_tick(row))
+
     payload = {
         "v": 1,
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "characters": characters,
         "runs": runs,
         "trades": trades,
+        "marketDaily": market_daily,
+        "worldTicks": world_ticks,
     }
     serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     out_path.write_text(serialized, encoding="utf-8")
-    print(f"[ai-dashboard] Synced {len(characters)} characters, {len(runs)} runs, {len(trades)} trades -> {out_path}")
+    print(
+        f"[ai-dashboard] Synced {len(characters)} characters, {len(runs)} runs, "
+        f"{len(trades)} trades, {len(market_daily)} daily, {len(world_ticks)} ticks -> {out_path}"
+    )
     return 0
 
 
