@@ -65,18 +65,28 @@ def apply_cloud_trades(
     if not sb_url or not sb_key:
         return stats
 
-    status, rows = _sb_req(
-        sb_url,
-        sb_key,
-        "sim_trades?status=eq.pending&order=created_at.asc&limit=500",
-        method="GET",
-    )
-    if status == 404:
-        print("[雲端市集] sim_trades 資料表尚未建立，略過同步。")
-        return stats
-    if status >= 400 or not isinstance(rows, list):
-        print(f"[雲端市集] 讀取失敗 HTTP {status}: {str(rows)[:200]}")
-        return stats
+    rows: list[dict[str, Any]] = []
+    last_pend_id = 0
+    for _ in range(40):
+        q_pend = "sim_trades?status=eq.pending&order=id.asc&limit=500"
+        if last_pend_id > 0:
+            q_pend += f"&id=gt.{last_pend_id}"
+        status, page = _sb_req(sb_url, sb_key, q_pend, method="GET")
+        if status == 404:
+            print("[雲端市集] sim_trades 資料表尚未建立，略過同步。")
+            return stats
+        if status >= 400 or not isinstance(page, list):
+            if not rows:
+                print(f"[雲端市集] 讀取失敗 HTTP {status}: {str(page)[:200]}")
+                return stats
+            break
+        if not page:
+            break
+        rows.extend(page)
+        page_ids = [int(r["id"]) for r in page if isinstance(r, dict) and r.get("id") is not None]
+        if len(page) < 500 or not page_ids or max(page_ids) <= last_pend_id:
+            break
+        last_pend_id = max(page_ids)
 
     def _prune_old_settled() -> None:
         cutoff_iso = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
@@ -88,161 +98,172 @@ def apply_cloud_trades(
             f"sim_trades?status=eq.skipped&created_at=lt.{q_cut}",
             method="DELETE",
         )
-        # 2. 將超過 7 天的已成交紀錄先彙總進 sim_market_daily 再刪除明細
-        old_st, old_rows = _sb_req(
-            sb_url,
-            sb_key,
-            f"sim_trades?status=eq.applied&created_at=lt.{q_cut}&order=id.asc&limit=500",
-            method="GET",
-        )
-        if old_st >= 400 or not isinstance(old_rows, list) or not old_rows:
-            return
+        # 2. 將超過 7 天的已成交紀錄分批彙總進 sim_market_daily 再刪除明細
+        last_old_id = 0
+        pruned_total = 0
+        for _ in range(20):
+            q_old = f"sim_trades?status=eq.applied&created_at=lt.{q_cut}&order=id.asc&limit=500"
+            if last_old_id > 0:
+                q_old += f"&id=gt.{last_old_id}"
+            old_st, old_rows = _sb_req(sb_url, sb_key, q_old, method="GET")
+            if old_st >= 400 or not isinstance(old_rows, list) or not old_rows:
+                break
 
-        buckets: dict[tuple[str, str, str, int], dict[str, Any]] = {}
-        days: set[str] = set()
-        settled_ids: list[int] = []
-        for r in old_rows:
-            rid = r.get("id")
-            if rid is None:
-                continue
-            settled_ids.append(int(rid))
-            day_str = str(r.get("created_at") or cutoff_iso)[:10]
-            days.add(day_str)
-            direction = str(r.get("direction") or "buy_from_npc")
-            mc_id = r.get("mcard_id")
-            mc_star = r.get("mcard_star")
-            iid = r.get("item_id")
-            ench = int(r.get("ench") or 0)
-            item_key = f"mcard:{mc_id}:{int(mc_star or 1)}" if mc_id else f"item:{int(iid or 0)}"
-            bkey = (day_str, direction, item_key, ench)
-            qty = max(1, int(r.get("qty") or 1))
-            price = max(0, int(r.get("price") or 0))
-            ref_p = r.get("ref_price")
-            ref_val = int(ref_p) if isinstance(ref_p, (int, float)) and ref_p > 0 else 0
+            buckets: dict[tuple[str, str, str, int], dict[str, Any]] = {}
+            days: set[str] = set()
+            settled_ids: list[int] = []
+            for r in old_rows:
+                rid = r.get("id")
+                if rid is None:
+                    continue
+                settled_ids.append(int(rid))
+                day_str = str(r.get("created_at") or cutoff_iso)[:10]
+                days.add(day_str)
+                direction = str(r.get("direction") or "buy_from_npc")
+                mc_id = r.get("mcard_id")
+                mc_star = r.get("mcard_star")
+                iid = r.get("item_id")
+                ench = int(r.get("ench") or 0)
+                item_key = f"mcard:{mc_id}:{int(mc_star or 1)}" if mc_id else f"item:{int(iid or 0)}"
+                bkey = (day_str, direction, item_key, ench)
+                qty = max(1, int(r.get("qty") or 1))
+                price = max(0, int(r.get("price") or 0))
+                ref_p = r.get("ref_price")
+                ref_val = int(ref_p) if isinstance(ref_p, (int, float)) and ref_p > 0 else 0
 
-            b = buckets.get(bkey)
-            if b is None:
-                b = {
-                    "day": day_str,
-                    "direction": direction,
-                    "item_key": item_key,
-                    "item_id": int(iid) if iid is not None else None,
-                    "mcard_id": str(mc_id) if mc_id else None,
-                    "mcard_star": int(mc_star) if mc_star is not None else None,
-                    "ench": ench,
-                    "item_kind": r.get("item_kind"),
-                    "tx_count": 0,
-                    "total_qty": 0,
-                    "total_gold": 0,
-                    "min_price": price if price > 0 else None,
-                    "max_price": price if price > 0 else None,
-                    "_ref_sum": 0,
-                    "_ref_cnt": 0,
-                }
-                buckets[bkey] = b
-            b["tx_count"] += 1
-            b["total_qty"] += qty
-            b["total_gold"] += price
-            if price > 0:
-                b["min_price"] = price if b["min_price"] is None else min(b["min_price"], price)
-                b["max_price"] = price if b["max_price"] is None else max(b["max_price"], price)
-            if ref_val > 0:
-                b["_ref_sum"] += ref_val
-                b["_ref_cnt"] += 1
+                b = buckets.get(bkey)
+                if b is None:
+                    b = {
+                        "day": day_str,
+                        "direction": direction,
+                        "item_key": item_key,
+                        "item_id": int(iid) if iid is not None else None,
+                        "mcard_id": str(mc_id) if mc_id else None,
+                        "mcard_star": int(mc_star) if mc_star is not None else None,
+                        "ench": ench,
+                        "item_kind": r.get("item_kind"),
+                        "tx_count": 0,
+                        "total_qty": 0,
+                        "total_gold": 0,
+                        "min_price": price if price > 0 else None,
+                        "max_price": price if price > 0 else None,
+                        "_ref_sum": 0,
+                        "_ref_cnt": 0,
+                    }
+                    buckets[bkey] = b
+                b["tx_count"] += 1
+                b["total_qty"] += qty
+                b["total_gold"] += price
+                if price > 0:
+                    b["min_price"] = price if b["min_price"] is None else min(b["min_price"], price)
+                    b["max_price"] = price if b["max_price"] is None else max(b["max_price"], price)
+                if ref_val > 0:
+                    b["_ref_sum"] += ref_val
+                    b["_ref_cnt"] += 1
 
-        if not settled_ids or not buckets:
-            return
+            if not settled_ids or not buckets:
+                break
 
-        days_q = ",".join(sorted(days))
-        ex_st, ex_rows = _sb_req(
-            sb_url,
-            sb_key,
-            f"sim_market_daily?day=in.({days_q})&limit=1000",
-            method="GET",
-        )
-        if ex_st == 404:
-            print("[雲端市集] sim_market_daily 資料表尚未建立，保留已成交舊紀錄待建立後彙總。")
-            return
-        if ex_st >= 400:
-            return
+            days_q = ",".join(sorted(days))
+            ex_st, ex_rows = _sb_req(
+                sb_url,
+                sb_key,
+                f"sim_market_daily?day=in.({days_q})&limit=1000",
+                method="GET",
+            )
+            if ex_st == 404:
+                print("[雲端市集] sim_market_daily 資料表尚未建立，保留已成交舊紀錄待建立後彙總。")
+                return
+            if ex_st >= 400:
+                break
 
-        existing_map: dict[tuple[str, str, str, int], dict[str, Any]] = {}
-        if isinstance(ex_rows, list):
-            for er in ex_rows:
-                ek = (
-                    str(er.get("day") or "")[:10],
-                    str(er.get("direction") or ""),
-                    str(er.get("item_key") or ""),
-                    int(er.get("ench") or 0),
+            existing_map: dict[tuple[str, str, str, int], dict[str, Any]] = {}
+            if isinstance(ex_rows, list):
+                for er in ex_rows:
+                    ek = (
+                        str(er.get("day") or "")[:10],
+                        str(er.get("direction") or ""),
+                        str(er.get("item_key") or ""),
+                        int(er.get("ench") or 0),
+                    )
+                    existing_map[ek] = er
+
+            now_iso = datetime.now(timezone.utc).isoformat()
+            upsert_rows: list[dict[str, Any]] = []
+            for bkey, b in buckets.items():
+                ex = existing_map.get(bkey)
+                tx_n = b["tx_count"]
+                qty_n = b["total_qty"]
+                gold_n = b["total_gold"]
+                min_p = b["min_price"]
+                max_p = b["max_price"]
+                ref_sum = b["_ref_sum"]
+                ref_cnt = b["_ref_cnt"]
+                if ex:
+                    ex_tx = int(ex.get("tx_count") or 0)
+                    tx_n += ex_tx
+                    qty_n += int(ex.get("total_qty") or 0)
+                    gold_n += int(ex.get("total_gold") or 0)
+                    ex_min = ex.get("min_price")
+                    ex_max = ex.get("max_price")
+                    if ex_min is not None:
+                        min_p = int(ex_min) if min_p is None else min(min_p, int(ex_min))
+                    if ex_max is not None:
+                        max_p = int(ex_max) if max_p is None else max(max_p, int(ex_max))
+                    ex_ref = ex.get("avg_ref_price")
+                    if ex_ref is not None and ex_tx > 0:
+                        ref_sum += int(ex_ref) * ex_tx
+                        ref_cnt += ex_tx
+                avg_ref = round(ref_sum / ref_cnt) if ref_cnt > 0 else None
+                upsert_rows.append({
+                    "day": b["day"],
+                    "direction": b["direction"],
+                    "item_key": b["item_key"],
+                    "item_id": b["item_id"],
+                    "mcard_id": b["mcard_id"],
+                    "mcard_star": b["mcard_star"],
+                    "ench": b["ench"],
+                    "item_kind": b["item_kind"],
+                    "tx_count": tx_n,
+                    "total_qty": qty_n,
+                    "total_gold": gold_n,
+                    "min_price": min_p,
+                    "max_price": max_p,
+                    "avg_ref_price": avg_ref,
+                    "updated_at": now_iso,
+                })
+
+            up_st, up_res = _sb_req(
+                sb_url,
+                sb_key,
+                "sim_market_daily?on_conflict=day,direction,item_key,ench",
+                method="POST",
+                body=upsert_rows,
+                extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            )
+            if up_st >= 400:
+                print(f"[雲端市集] sim_market_daily 彙總寫入失敗 HTTP {up_st}: {str(up_res)[:160]}")
+                return
+
+            for chunk_start in range(0, len(settled_ids), 200):
+                chunk = settled_ids[chunk_start:chunk_start + 200]
+                ids_q = ",".join(str(i) for i in chunk)
+                del_status, _ = _sb_req(
+                    sb_url,
+                    sb_key,
+                    f"sim_trades?id=in.({ids_q})",
+                    method="DELETE",
                 )
-                existing_map[ek] = er
+                if del_status in (200, 204):
+                    pruned_total += len(chunk)
 
-        now_iso = datetime.now(timezone.utc).isoformat()
-        upsert_rows: list[dict[str, Any]] = []
-        for bkey, b in buckets.items():
-            ex = existing_map.get(bkey)
-            tx_n = b["tx_count"]
-            qty_n = b["total_qty"]
-            gold_n = b["total_gold"]
-            min_p = b["min_price"]
-            max_p = b["max_price"]
-            ref_sum = b["_ref_sum"]
-            ref_cnt = b["_ref_cnt"]
-            if ex:
-                ex_tx = int(ex.get("tx_count") or 0)
-                tx_n += ex_tx
-                qty_n += int(ex.get("total_qty") or 0)
-                gold_n += int(ex.get("total_gold") or 0)
-                ex_min = ex.get("min_price")
-                ex_max = ex.get("max_price")
-                if ex_min is not None:
-                    min_p = int(ex_min) if min_p is None else min(min_p, int(ex_min))
-                if ex_max is not None:
-                    max_p = int(ex_max) if max_p is None else max(max_p, int(ex_max))
-                ex_ref = ex.get("avg_ref_price")
-                if ex_ref is not None and ex_tx > 0:
-                    ref_sum += int(ex_ref) * ex_tx
-                    ref_cnt += ex_tx
-            avg_ref = round(ref_sum / ref_cnt) if ref_cnt > 0 else None
-            upsert_rows.append({
-                "day": b["day"],
-                "direction": b["direction"],
-                "item_key": b["item_key"],
-                "item_id": b["item_id"],
-                "mcard_id": b["mcard_id"],
-                "mcard_star": b["mcard_star"],
-                "ench": b["ench"],
-                "item_kind": b["item_kind"],
-                "tx_count": tx_n,
-                "total_qty": qty_n,
-                "total_gold": gold_n,
-                "min_price": min_p,
-                "max_price": max_p,
-                "avg_ref_price": avg_ref,
-                "updated_at": now_iso,
-            })
+            max_batch_id = max(settled_ids)
+            if len(old_rows) < 500 or max_batch_id <= last_old_id:
+                break
+            last_old_id = max_batch_id
 
-        up_st, up_res = _sb_req(
-            sb_url,
-            sb_key,
-            "sim_market_daily?on_conflict=day,direction,item_key,ench",
-            method="POST",
-            body=upsert_rows,
-            extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-        )
-        if up_st >= 400:
-            print(f"[雲端市集] sim_market_daily 彙總寫入失敗 HTTP {up_st}: {str(up_res)[:160]}")
-            return
-
-        ids_q = ",".join(str(i) for i in settled_ids)
-        del_status, _ = _sb_req(
-            sb_url,
-            sb_key,
-            f"sim_trades?id=in.({ids_q})",
-            method="DELETE",
-        )
-        if del_status in (200, 204):
-            print(f"[雲端市集] 已彙總 {len(settled_ids)} 筆超過 7 天成交紀錄至 sim_market_daily 並清理明細")
+        if pruned_total > 0:
+            print(f"[雲端市集] 已彙總 {pruned_total} 筆超過 7 天成交紀錄至 sim_market_daily 並清理明細")
 
     if not rows:
         _prune_old_settled()
