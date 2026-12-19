@@ -5424,7 +5424,7 @@ def run_npc_market_clearing(
                             own_b = ((buyer.get("mcards") or {}).get("own") or {}).get(str(mid), [0, 0, 0])
                             if int(own_b[1]) == 1:
                                 want = True
-                elif tier == "casual" and star >= 2 and ratio <= 0.90 and cost <= max(150_000, buyer["gold"] // 3):
+                elif tier == "casual" and star >= 2 and ratio <= 0.90 and cost <= max(500_000, buyer["gold"] // 3):
                     if _npc_mcard_wants_upgrade(buyer, db, mid, star):
                         want = rng.random() < 0.35
 
@@ -5508,7 +5508,7 @@ def run_npc_market_clearing(
                     elif (tier in ("whale", "regular") and it.get("type") in ("material", "gem", "scroll", "spellbook", "potion")) or (tier == "scalper" and it.get("type") == "scroll"):
                         p_buy = 0.55 if tier == "whale" else (0.40 if tier == "regular" else 0.35)
                         want = rng.random() < p_buy
-            elif tier == "casual" and ratio <= 0.85 and cost < 120_000:
+            elif tier == "casual" and ratio <= 0.85 and cost <= max(500_000, buyer["gold"] // 5):
                 want = rng.random() < 0.25
 
             if want:
