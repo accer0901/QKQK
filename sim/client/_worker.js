@@ -88,13 +88,366 @@ export default {
       return new Response(null, {
         headers: {
           'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS',
+          'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, DELETE, OPTIONS',
           'Access-Control-Allow-Headers': '*'
         }
       });
     }
 
     const url = new URL(request.url);
+
+    // -1. AI 專用帳號登入與 Supabase 雲端存檔／戰報同步 API（僅於 ?ai=1 且輸入指定 AI 帳號時觸發）
+    if (url.pathname.startsWith('/api/ai/')) {
+      const AI_ACCT_HASHES = [
+        'b0dd22d63367566d627e54d28031453cc19558239fc419e869f513efd6f8653c',
+        '16e236299198b153d69166ff20c8014b0839b29121bb223aebef96ebb17be858',
+        '5512473c10d8f7b5d18f49302f480746b503f2c65bd6ddc07fb441fe2154e14e',
+        '3560164f9c5e089c12efc06f04ba38535f38d8990c64ef34cfb7e53e059b25c2',
+        '07669f147274fc35e1340158845875a8f788901d5d879080f122f6c4e0073c70',
+        '1396778741bbfadbc65f5d09ac5d094c6967626ed9a8f0be8559a34d7f8fd9b9',
+        '862ecf48c8b11b3597823fb15fb876eed99b3ab2b163bd5e8e3d8fd3cf498e2f'
+      ];
+      const AI_PASS_HASH = '0ec0721d71a7ce1021615bf7de2fccb4b94ed6d0434bf8a3b93c1ae2357ef2c5';
+      const AI_PASS_SALT = ':qkqk_ai_v1';
+      const AI_CORS = {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'no-store'
+      };
+      const aiJson = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: AI_CORS });
+      const enc = new TextEncoder();
+      const sha256Hex = async (str) => {
+        const buf = await crypto.subtle.digest('SHA-256', enc.encode(String(str)));
+        return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+      };
+      const timingSafeEq = (a, b) => {
+        const ba = enc.encode(String(a));
+        const bb = enc.encode(String(b));
+        const len = Math.max(ba.length, bb.length);
+        let diff = ba.length ^ bb.length;
+        for (let i = 0; i < len; i++) diff |= (ba[i] || 0) ^ (bb[i] || 0);
+        return diff === 0;
+      };
+      const toB64Url = (bytes) => {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      };
+      const fromB64Url = (str) => {
+        const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+        const bin = atob(pad);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      };
+      const getTokenKey = async () => {
+        const secret = String(env.AI_TOKEN_SECRET || env.SUPABASE_SERVICE_KEY || AI_PASS_HASH);
+        return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+      };
+      const signAiToken = async (acct) => {
+        const payload = toB64Url(enc.encode(JSON.stringify({ acct, exp: Date.now() + 7 * 24 * 3600 * 1000 })));
+        const key = await getTokenKey();
+        const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
+        return `${payload}.${toB64Url(sig)}`;
+      };
+      const checkAccountMatch = async (username) => {
+        if (!username) return false;
+        const envAccts = env.AI_ACCOUNT ? String(env.AI_ACCOUNT).split(',').map(s => s.trim()).filter(Boolean) : null;
+        if (envAccts && envAccts.length) {
+          let hit = 0;
+          for (const a of envAccts) hit |= timingSafeEq(username, a) ? 1 : 0;
+          return hit === 1;
+        }
+        const h = await sha256Hex(username);
+        let hit = 0;
+        for (const ah of AI_ACCT_HASHES) hit |= timingSafeEq(h, ah) ? 1 : 0;
+        return hit === 1;
+      };
+      const checkCreds = async (username, password) => {
+        const acctMatched = await checkAccountMatch(username);
+        if (!acctMatched) return { acctMatched: false, passMatched: false };
+        if (!password) return { acctMatched: true, passMatched: false };
+        const passMatched = env.AI_PASSWORD
+          ? timingSafeEq(password, String(env.AI_PASSWORD))
+          : timingSafeEq(await sha256Hex(String(password) + AI_PASS_SALT), AI_PASS_HASH);
+        return { acctMatched: true, passMatched };
+      };
+      const verifyBearer = async () => {
+        const auth = request.headers.get('Authorization') || '';
+        if (!auth.startsWith('Bearer ')) return null;
+        const token = auth.slice(7).trim();
+        const dot = token.indexOf('.');
+        if (dot <= 0) return null;
+        const payloadB64 = token.slice(0, dot);
+        const sigB64 = token.slice(dot + 1);
+        try {
+          const key = await getTokenKey();
+          const ok = await crypto.subtle.verify('HMAC', key, fromB64Url(sigB64), enc.encode(payloadB64));
+          if (!ok) return null;
+          const data = JSON.parse(new TextDecoder().decode(fromB64Url(payloadB64)));
+          if (!data || !data.acct || !data.exp || data.exp < Date.now()) return null;
+          if (!(await checkAccountMatch(data.acct))) return null;
+          return String(data.acct);
+        } catch (e) {
+          return null;
+        }
+      };
+      const sbReady = () => Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY);
+      const sbFetch = async (path, init = {}) => {
+        if (!sbReady()) return { ok: false, status: 503, error: 'Supabase env not configured' };
+        const base = String(env.SUPABASE_URL).replace(/(\/rest\/v1)?\/+$/, '');
+        const key = String(env.SUPABASE_SERVICE_KEY).trim();
+        const baseHeaders = {
+          'apikey': key,
+          'Content-Type': 'application/json'
+        };
+        if (!key.startsWith('sb_secret_')) {
+          baseHeaders['Authorization'] = `Bearer ${key}`;
+        }
+        const headers = Object.assign(baseHeaders, init.headers || {});
+        const resp = await fetch(`${base}/rest/v1/${path}`, { ...init, headers });
+        const text = await resp.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { }
+        return { ok: resp.ok, status: resp.status, data: json, raw: text };
+      };
+
+      if (url.pathname === '/api/ai/login' && request.method === 'POST') {
+        let body;
+        try { body = await request.json(); } catch (e) { return aiJson({ ok: false, error: 'Invalid JSON' }, 400); }
+        const username = String((body && body.username) || '');
+        const password = String((body && body.password) || '');
+        const { acctMatched, passMatched } = await checkCreds(username, password);
+        if (!acctMatched) return aiJson({ ok: true, matched: false });
+        if (!passMatched) return aiJson({ ok: false, matched: true, error: '密碼錯誤，請重新輸入。' }, 401);
+        const token = await signAiToken(username);
+        let save = null;
+        let syncError = null;
+        if (sbReady()) {
+          const r = await sbFetch(`ai_saves?account=eq.${encodeURIComponent(username)}&select=account,char_name,cls,perm_level,gold,save_blob,updated_at&limit=1`);
+          if (r.ok && Array.isArray(r.data)) save = r.data[0] || null;
+          else if (!r.ok) syncError = `Supabase ${r.status}`;
+        }
+        return aiJson({ ok: true, matched: true, token, supabaseConfigured: sbReady(), save, syncError });
+      }
+
+      if (url.pathname === '/api/ai/save' && request.method === 'GET') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        const r = await sbFetch(`ai_saves?account=eq.${encodeURIComponent(acct)}&select=account,char_name,cls,perm_level,gold,save_blob,updated_at&limit=1`);
+        if (!r.ok) return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        return aiJson({ ok: true, account: acct, save: Array.isArray(r.data) ? (r.data[0] || null) : null });
+      }
+
+      if (url.pathname === '/api/ai/save' && request.method === 'POST') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        let body;
+        try { body = await request.json(); } catch (e) { return aiJson({ ok: false, error: 'Invalid JSON' }, 400); }
+        if (!body || typeof body.saveBlob !== 'object' || !body.saveBlob) {
+          return aiJson({ ok: false, error: 'Missing saveBlob' }, 400);
+        }
+        const row = {
+          account: acct,
+          char_name: body.charName ? String(body.charName).slice(0, 64) : null,
+          cls: body.cls ? String(body.cls).slice(0, 32) : null,
+          perm_level: Number.isFinite(Number(body.permLevel)) ? Math.floor(Number(body.permLevel)) : null,
+          gold: Number.isFinite(Number(body.gold)) ? Math.floor(Number(body.gold)) : null,
+          save_blob: body.saveBlob,
+          updated_at: new Date().toISOString()
+        };
+        const r = await sbFetch('ai_saves?on_conflict=account', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify(row)
+        });
+        if (!r.ok) return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        return aiJson({ ok: true });
+      }
+
+      if (url.pathname === '/api/ai/run' && request.method === 'POST') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        let b;
+        try { b = await request.json(); } catch (e) { return aiJson({ ok: false, error: 'Invalid JSON' }, 400); }
+        const nInt = (v, d = null) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : d;
+        const nStr = (v, max = 120) => (v == null ? null : String(v).slice(0, max));
+        const row = {
+          account: acct,
+          char_name: nStr(b.charName, 64),
+          cls: nStr(b.cls, 32),
+          route: nStr(b.route, 120),
+          map: nStr(b.map, 120),
+          difficulty: nStr(b.difficulty, 32),
+          result: nStr(b.result, 32),
+          death_reason: nStr(b.deathReason, 160),
+          time_sec: nInt(b.timeSec, 0),
+          battle_lv: nInt(b.battleLv, 0),
+          perm_lv_before: nInt(b.permLvBefore, null),
+          perm_lv_after: nInt(b.permLvAfter, null),
+          kills: nInt(b.kills, 0),
+          elite_kills: nInt(b.eliteKills, 0),
+          boss_kills: nInt(b.bossKills, 0),
+          gold_gain: nInt(b.goldGain, 0),
+          dps_avg: nInt(b.dpsAvg, 0),
+          dodge: nInt(b.dodge, 0),
+          hp_in: nInt(b.hpIn, 0),
+          shield_in: nInt(b.shieldIn, 0),
+          hp_healed: nInt(b.hpHealed, 0),
+          pots_used: nInt(b.potsUsed, 0),
+          revive_used: Boolean(b.reviveUsed),
+          ai_level: nInt(b.aiLevel, null),
+          ai_mode: nStr(b.aiMode, 32),
+          build_preset: nStr(b.buildPreset, 32),
+          top_skills: Array.isArray(b.topSkills) ? b.topSkills.slice(0, 10) : null,
+          hurt_by: (b.hurtBy && typeof b.hurtBy === 'object') ? b.hurtBy : null,
+          picked_cards: Array.isArray(b.pickedCards) ? b.pickedCards.slice(0, 30) : null,
+          drops: (b.drops && typeof b.drops === 'object') ? b.drops : null,
+          boss_splits: Array.isArray(b.bossSplits) ? b.bossSplits.slice(0, 10) : null
+        };
+        const r = await sbFetch('ai_runs', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify(row)
+        });
+        if (!r.ok) return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        return aiJson({ ok: true });
+      }
+
+      if (url.pathname === '/api/ai/runs' && request.method === 'GET') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '20', 10) || 20));
+        const r = await sbFetch(`ai_runs?account=eq.${encodeURIComponent(acct)}&order=created_at.desc&limit=${limit}`);
+        if (!r.ok) return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        return aiJson({ ok: true, runs: Array.isArray(r.data) ? r.data : [] });
+      }
+
+      if (url.pathname === '/api/ai/sim-claims' && request.method === 'GET') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        const [pendR, appR] = await Promise.all([
+          sbFetch('sim_trades?status=eq.pending&select=direction,npc_id,listing_id,price&limit=500'),
+          sbFetch('sim_trades?direction=eq.buy_from_npc&status=eq.applied&select=listing_id&order=id.desc&limit=300')
+        ]);
+        if (!pendR.ok) {
+          if (pendR.status === 404 || (pendR.raw && pendR.raw.includes('sim_trades'))) {
+            return aiJson({ ok: true, tableReady: false, claimedListingIds: [], npcSpent: {} });
+          }
+          return aiJson({ ok: false, error: pendR.raw || `Supabase ${pendR.status}` }, pendR.status);
+        }
+        const claimed = new Set();
+        const npcSpent = {};
+        for (const row of (Array.isArray(pendR.data) ? pendR.data : [])) {
+          if (row.direction === 'buy_from_npc' && row.listing_id) claimed.add(String(row.listing_id));
+          if (row.direction === 'sell_to_npc' && row.npc_id) {
+            npcSpent[row.npc_id] = (npcSpent[row.npc_id] || 0) + Math.max(0, Number(row.price || 0));
+          }
+        }
+        for (const row of (appR.ok && Array.isArray(appR.data) ? appR.data : [])) {
+          if (row && row.listing_id) claimed.add(String(row.listing_id));
+        }
+        return aiJson({ ok: true, tableReady: true, claimedListingIds: Array.from(claimed), npcSpent });
+      }
+
+      if (url.pathname === '/api/ai/sim-buy' && request.method === 'POST') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        let b;
+        try { b = await request.json(); } catch (e) { return aiJson({ ok: false, error: 'Invalid JSON' }, 400); }
+        const npcId = b && b.npcId ? String(b.npcId).slice(0, 64) : '';
+        const listingId = b && b.listingId ? String(b.listingId).slice(0, 96) : '';
+        const price = Math.round(Number(b && b.price));
+        const qty = Math.max(1, Math.round(Number((b && b.qty) || 1)));
+        if (!npcId || !listingId || !Number.isFinite(price) || price <= 0) {
+          return aiJson({ ok: false, error: 'Missing trade fields' }, 400);
+        }
+        const row = {
+          direction: 'buy_from_npc',
+          status: 'pending',
+          ai_account: acct,
+          ai_char_name: b.charName ? String(b.charName).slice(0, 64) : acct,
+          npc_id: npcId,
+          npc_name: b.npcName ? String(b.npcName).slice(0, 64) : null,
+          listing_id: listingId,
+          item_id: Number.isFinite(Number(b.itemId)) ? Math.round(Number(b.itemId)) : null,
+          mcard_id: b.mcardId != null ? String(b.mcardId).slice(0, 32) : null,
+          mcard_star: Number.isFinite(Number(b.mcardStar)) ? Math.round(Number(b.mcardStar)) : null,
+          ench: Math.max(0, Math.round(Number(b.ench || 0))),
+          qty,
+          price,
+          aff: (b.aff && typeof b.aff === 'object') ? b.aff : null,
+          wx: (b.wx && typeof b.wx === 'object') ? b.wx : null,
+          world_ver: b.worldVer ? String(b.worldVer).slice(0, 64) : null
+        };
+        const r = await sbFetch('sim_trades', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify(row)
+        });
+        if (!r.ok) {
+          const isDup = r.status === 409 || (r.raw && r.raw.includes('23505'));
+          if (isDup) {
+            return aiJson({ ok: false, conflict: true, error: '這件物品剛剛被其他雲端角色買走了！' }, 409);
+          }
+          return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        }
+        return aiJson({ ok: true, id: Array.isArray(r.data) && r.data[0] ? r.data[0].id : null });
+      }
+
+      if (url.pathname === '/api/ai/sim-sell' && request.method === 'POST') {
+        const acct = await verifyBearer();
+        if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
+        if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        let b;
+        try { b = await request.json(); } catch (e) { return aiJson({ ok: false, error: 'Invalid JSON' }, 400); }
+        const list = Array.isArray(b && b.trades) ? b.trades.slice(0, 60) : (b && b.npcId ? [b] : []);
+        if (!list.length) return aiJson({ ok: false, error: 'Empty trades' }, 400);
+        const rows = [];
+        for (const t of list) {
+          const npcId = t && t.npcId ? String(t.npcId).slice(0, 64) : '';
+          const itemId = Math.round(Number(t && t.itemId));
+          const price = Math.round(Number(t && t.price));
+          const qty = Math.max(1, Math.round(Number((t && t.qty) || 1)));
+          if (!npcId || !Number.isFinite(itemId) || itemId <= 0 || !Number.isFinite(price) || price <= 0) {
+            return aiJson({ ok: false, error: 'Invalid sell trade item' }, 400);
+          }
+          rows.push({
+            direction: 'sell_to_npc',
+            status: 'pending',
+            ai_account: acct,
+            ai_char_name: (t.charName || (b && b.charName)) ? String(t.charName || b.charName).slice(0, 64) : acct,
+            npc_id: npcId,
+            npc_name: t.npcName ? String(t.npcName).slice(0, 64) : null,
+            listing_id: null,
+            item_id: itemId,
+            mcard_id: null,
+            mcard_star: null,
+            ench: Math.max(0, Math.round(Number(t.ench || 0))),
+            qty,
+            price,
+            aff: (t.aff && typeof t.aff === 'object') ? t.aff : null,
+            wx: (t.wx && typeof t.wx === 'object') ? t.wx : null,
+            world_ver: (t.worldVer || (b && b.worldVer)) ? String(t.worldVer || b.worldVer).slice(0, 64) : null
+          });
+        }
+        const r = await sbFetch('sim_trades', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify(rows)
+        });
+        if (!r.ok) return aiJson({ ok: false, error: r.raw || `Supabase ${r.status}` }, r.status);
+        return aiJson({ ok: true, count: rows.length });
+      }
+
+      return aiJson({ ok: false, error: 'Not found' }, 404);
+    }
 
     // 0. 缺圖回報／查詢／清除 API（需於 Pages 設定 KV Binding: MISSING_ASSETS_KV）
     if (url.pathname === '/api/missing-assets' || url.pathname === '/api/missing-assets/clear') {

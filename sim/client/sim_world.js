@@ -30,6 +30,10 @@
   let _activeIds = [];
   let _lastRotateAt = 0;
   let _ledgerCache = null;
+  let _remoteClaimedSet = new Set();
+  let _remoteNpcSpent = {};
+  let _remoteClaimsAt = 0;
+  let _remoteClaimsFetching = null;
 
   function emptyLedger() {
     return {
@@ -125,6 +129,10 @@
             if (data && Array.isArray(data.npcs) && data.npcs.length) {
               _lastFetchAt = Date.now();
               setWorldData(data);
+              try {
+                const ses = typeof global.__getAiCloudSession === 'function' ? global.__getAiCloudSession() : null;
+                if (ses && ses.token) syncRemoteClaims(ses.token, true);
+              } catch (_) { }
               break;
             }
           }
@@ -231,7 +239,9 @@
     const out = [];
     if (Array.isArray(npc.shop)) {
       for (const s of npc.shop) {
-        if (!s || bought.has(String(s.id))) continue;
+        if (!s) continue;
+        const sid = String(s.id);
+        if (bought.has(sid) || _remoteClaimedSet.has(sid)) continue;
         out.push(Object.assign({}, s, { npcId: npc.id, seller: npc.name, local: false }));
       }
     }
@@ -248,7 +258,7 @@
     if (!npc) return { ok: false, error: '找不到該冒險者資料。' };
     const led = readLedger(true);
     const idStr = String(listingId);
-    if (led.boughtIds.includes(idStr)) {
+    if (led.boughtIds.includes(idStr) || _remoteClaimedSet.has(idStr)) {
       return { ok: false, error: '這件物品剛剛被其他角色買走了！' };
     }
     let found = null;
@@ -320,7 +330,7 @@
     const npc = getNpc(npcId);
     if (!npc) return 0;
     const led = readLedger();
-    const spent = (led.npcSpent && led.npcSpent[npc.id]) || 0;
+    const spent = ((led.npcSpent && led.npcSpent[npc.id]) || 0) + ((_remoteNpcSpent && _remoteNpcSpent[npc.id]) || 0);
     return Math.max(0, (npc.gold | 0) - spent);
   }
 
@@ -458,6 +468,175 @@
     return { ok: true, got: expectedOffer, resalePrice };
   }
 
+  async function syncRemoteClaims(token, force) {
+    if (!token) return null;
+    const now = Date.now();
+    if (!force && _remoteClaimsAt && (now - _remoteClaimsAt) < 15000) {
+      return { claimedListingIds: Array.from(_remoteClaimedSet), npcSpent: _remoteNpcSpent };
+    }
+    if (_remoteClaimsFetching) return _remoteClaimsFetching;
+    _remoteClaimsFetching = (async () => {
+      try {
+        const resp = await fetch('/api/ai/sim-claims', {
+          headers: { 'Authorization': 'Bearer ' + token },
+          cache: 'no-store',
+        });
+        if (!resp.ok) return null;
+        const data = await resp.json().catch(() => null);
+        if (!data || !data.ok) return null;
+        _remoteClaimedSet = new Set(Array.isArray(data.claimedListingIds) ? data.claimedListingIds.map(String) : []);
+        _remoteNpcSpent = (data.npcSpent && typeof data.npcSpent === 'object') ? data.npcSpent : {};
+        _remoteClaimsAt = Date.now();
+        return data;
+      } catch (_) {
+        return null;
+      } finally {
+        _remoteClaimsFetching = null;
+      }
+    })();
+    return _remoteClaimsFetching;
+  }
+
+  function markRemoteClaimed(listingId) {
+    if (!listingId) return;
+    _remoteClaimedSet.add(String(listingId));
+  }
+
+  async function claimRemoteBuy(token, npcId, listing, charName) {
+    if (!token || !npcId || !listing || !listing.id) return { ok: true, localOnly: true };
+    const npc = getNpc(npcId);
+    try {
+      const resp = await fetch('/api/ai/sim-buy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+        },
+        body: JSON.stringify({
+          charName: charName || null,
+          npcId: String(npcId),
+          npcName: npc ? npc.name : null,
+          listingId: String(listing.id),
+          itemId: listing.item != null ? (listing.item | 0) : null,
+          mcardId: listing.mcard != null ? String(listing.mcard) : null,
+          mcardStar: listing.star != null ? (listing.star | 0) : null,
+          ench: listing.ench | 0,
+          qty: Math.max(1, listing.n | 0),
+          price: Math.max(1, listing.price | 0),
+          aff: listing.aff || null,
+          wx: listing.wx || null,
+          worldVer: (_world && _world.version) ? String(_world.version) : null,
+        }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.status === 409 || (data && data.conflict)) {
+        markRemoteClaimed(listing.id);
+        return { ok: false, conflict: true, error: (data && data.error) || '這件物品剛剛被其他雲端角色買走了！' };
+      }
+      if (!resp.ok || !data || !data.ok) {
+        return { ok: false, error: (data && data.error) || ('雲端下單失敗 (HTTP ' + resp.status + ')') };
+      }
+      markRemoteClaimed(listing.id);
+      return { ok: true, tradeId: data.id || null };
+    } catch (e) {
+      return { ok: false, error: '連線失敗，暫時無法向雲端商店購買。' };
+    }
+  }
+
+  async function recordRemoteSell(token, trades, charName) {
+    if (!token || !Array.isArray(trades) || !trades.length) return { ok: true, localOnly: true };
+    const worldVer = (_world && _world.version) ? String(_world.version) : null;
+    const payload = trades.map(t => ({
+      charName: charName || null,
+      npcId: String(t.npcId),
+      npcName: t.npcName || null,
+      itemId: t.itemId | 0,
+      ench: t.ench | 0,
+      qty: Math.max(1, t.qty | 0),
+      price: Math.max(1, t.price | 0),
+      aff: t.aff || null,
+      wx: t.wx || null,
+      worldVer,
+    }));
+    for (const t of payload) {
+      _remoteNpcSpent[t.npcId] = ((_remoteNpcSpent[t.npcId] || 0) + t.price);
+    }
+    try {
+      const resp = await fetch('/api/ai/sim-sell', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+        },
+        body: JSON.stringify({ charName: charName || null, worldVer, trades: payload }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data || !data.ok) {
+        return { ok: false, error: (data && data.error) || ('HTTP ' + resp.status) };
+      }
+      return { ok: true, count: data.count || payload.length };
+    } catch (e) {
+      return { ok: false, error: '連線錯誤' };
+    }
+  }
+
+  function findBestSellQuotes(invItems, sellPriceFn, opts) {
+    if (!_world || !Array.isArray(_world.npcs) || !Array.isArray(invItems)) {
+      return { matches: [], totalGold: 0 };
+    }
+    const o = opts || {};
+    const activeSet = new Set(_activeIds);
+    const pool = o.activeOnly
+      ? getActiveRoster()
+      : _world.npcs.slice().sort((a, b) => {
+          const av = (a && a.state === 'village' ? 2 : 0) + (a && activeSet.has(a.id) ? 1 : 0);
+          const bv = (b && b.state === 'village' ? 2 : 0) + (b && activeSet.has(b.id) ? 1 : 0);
+          return bv - av;
+        });
+
+    const vSpent = {};
+    const matches = [];
+    let totalGold = 0;
+
+    for (const it of invItems) {
+      if (!it || it.eq || it.lk || it.pl) continue;
+      const qty = Math.max(1, it.n | 0);
+      const minP = typeof sellPriceFn === 'function' ? (sellPriceFn(it) | 0) : 1;
+      let bestNpc = null;
+      let bestQuote = null;
+
+      for (const npc of pool) {
+        if (!npc) continue;
+        const realBudget = getNpcBudget(npc.id);
+        const remBudget = Math.max(0, realBudget - (vSpent[npc.id] || 0));
+        if (remBudget <= minP * qty) continue;
+        const q = quoteSellToNpc(npc.id, it, qty, minP);
+        if (!q.ok || q.offer > remBudget) continue;
+        if (!bestQuote || q.offer > bestQuote.offer) {
+          bestQuote = q;
+          bestNpc = npc;
+        }
+      }
+
+      if (bestNpc && bestQuote) {
+        vSpent[bestNpc.id] = (vSpent[bestNpc.id] || 0) + bestQuote.offer;
+        totalGold += bestQuote.offer;
+        matches.push({
+          it,
+          qty,
+          npc: bestNpc,
+          quote: bestQuote,
+          inVillage: bestNpc.state === 'village',
+          inRoster: activeSet.has(bestNpc.id),
+        });
+      }
+    }
+
+    matches.sort((a, b) => (b.quote.offer | 0) - (a.quote.offer | 0));
+    return { matches, totalGold };
+  }
+
   function partyCandidateFromSim(npc) {
     if (!npc) return null;
     const eq = (npc.eq || []).filter(o => o && (typeof ITEMS === 'undefined' || ITEMS[o.id]))
@@ -511,6 +690,11 @@
     estimateMarketRef,
     quoteSellToNpc,
     executeSellToNpc,
+    findBestSellQuotes,
+    syncRemoteClaims,
+    markRemoteClaimed,
+    claimRemoteBuy,
+    recordRemoteSell,
     partyCandidateFromSim,
     getOnlineCounts,
     readLedger,

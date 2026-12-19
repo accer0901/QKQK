@@ -6516,6 +6516,12 @@ def main() -> None:
             sanitize_npc_two_hand(_npc, db)
         ensure_whale_retire_elites(state.get("npcs", []))
         _sanitize_purged_shop_ids(state, db)
+        if not args.offline:
+            try:
+                from cloud_trades import apply_cloud_trades
+                apply_cloud_trades(state, db, self_bag_add, TIER_GOLD_CAP, _wx_short_tag, _listing_display)
+            except Exception as _ct_err:
+                print(f"[雲端市集] 同步失敗（不影響模擬）: {_ct_err}")
 
     llm_tick_set: set[int] = set()
     for _tok in str(getattr(args, "llm_ticks", "") or "").split(","):

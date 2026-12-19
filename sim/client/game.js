@@ -9490,6 +9490,16 @@ function hv(m,dt,d){
   }
   function openAllSimShops(filterCat) {
     if (!village || SRV() || !window.SIM_WORLD) return;
+    const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+    if (ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openAllSimShops._syncing) {
+      openAllSimShops._syncing = true;
+      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(res => {
+        openAllSimShops._syncing = false;
+        if (res && res.claimedListingIds && res.claimedListingIds.length && $id('allSimShopsBox')) {
+          openAllSimShops(filterCat);
+        }
+      }).catch(() => { openAllSimShops._syncing = false; });
+    }
     const fc = filterCat || 'all';
     syncVillageAltFlags();
     const simNpcs = VILLAGE_ALTS.filter(v => v && v.isSimNpc && window.SIM_WORLD);
@@ -9529,7 +9539,13 @@ function hv(m,dt,d){
     refBtn.className = 'nbtn';
     refBtn.textContent = '🔄 重新整理';
     refBtn.onclick = () => openAllSimShops(fc);
-    right.appendChild(gTxt); right.appendChild(refBtn);
+    const sellBestBtn = document.createElement('button');
+    sellBestBtn.id = 'simAllSellBestBtn';
+    sellBestBtn.className = 'nbtn';
+    sellBestBtn.style.cssText = 'background:#1d5034;border-color:#78df8c;color:#eafff0';
+    sellBestBtn.textContent = '💰 一鍵賣給70NPC';
+    sellBestBtn.onclick = () => openBestNpcSell();
+    right.appendChild(gTxt); right.appendChild(sellBestBtn); right.appendChild(refBtn);
     top.appendChild(tabs); top.appendChild(right);
     box.appendChild(top);
     if (!groups.length) {
@@ -9631,7 +9647,21 @@ function hv(m,dt,d){
       o.style.cssText = 'display:inline-block;margin:2px 8px 2px 0;' + (css || '');
       o.onclick = fn; br.appendChild(o);
     };
-    addDlgBtn('確認購買（' + s.price.toLocaleString() + ' 金幣）', () => {
+    let _buying = false;
+    addDlgBtn('確認購買（' + s.price.toLocaleString() + ' 金幣）', async () => {
+      if (_buying) return;
+      if (gold() < s.price) { addChat('金幣不足，無法購買。', 'warn'); goBack(); return; }
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      if (ses && ses.token && !s.local && typeof window.SIM_WORLD.claimRemoteBuy === 'function') {
+        _buying = true;
+        const cRes = await window.SIM_WORLD.claimRemoteBuy(ses.token, v.simId, s, curTabName());
+        _buying = false;
+        if (!cRes || !cRes.ok) {
+          addChat((cRes && cRes.error) || '雲端商店下單失敗，商品可能已被買走。', 'warn');
+          goBack();
+          return;
+        }
+      }
       const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom);
       if (!res.ok) {
         addChat(res.error || '購買失敗。', 'warn');
@@ -9658,6 +9688,7 @@ function hv(m,dt,d){
       }
       invDirty = true;
       saveSave();
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
       addChat('向「' + v.name + '」購買 ' + dispName + '（花費 ' + s.price.toLocaleString() + ' 金幣）', 'loot');
       goBack();
     }, gold() < s.price ? 'color:#888;pointer-events:none' : 'color:#9cff9c');
@@ -9665,6 +9696,155 @@ function hv(m,dt,d){
     addDlgBtn('取消關閉', () => npcClose());
     B.appendChild(br);
     $id('npcdlg').classList.remove('hidden');
+  }
+  function isEssentialKeepItem(it) {
+    if (!it) return true;
+    if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) return true;
+    if (CHEST_NAME && CHEST_NAME[it.id]) return true;
+    if (it.id === 40014 || it.id === 40068 || it.id === 40079 || it.id === 40089 || it.id === 40100) return true;
+    const d = idef(it);
+    if (!d) return true;
+    return d.type === 'potion' || d.type === 'arrow' || d.type === 'scroll';
+  }
+  function executeNpcSellBatch(matches) {
+    if (!window.SIM_WORLD || !Array.isArray(matches) || !matches.length) {
+      return { ok: true, sold: 0, gold: 0, details: [] };
+    }
+    let sold = 0, gainGold = 0;
+    const remoteTrades = [];
+    const details = [];
+    for (const m of matches) {
+      if (!m || !m.it || !m.npc || !m.quote || !m.quote.ok) continue;
+      const idx = inv.indexOf(m.it);
+      if (idx < 0) continue;
+      const res = window.SIM_WORLD.executeSellToNpc(m.npc.id, m.it, m.qty, m.quote.offer);
+      if (!res.ok) continue;
+      inv.splice(idx, 1);
+      addItem(40308, m.quote.offer);
+      sold++;
+      gainGold += m.quote.offer;
+      details.push({ name: iname(m.it), qty: m.qty, buyer: m.npc.name, gold: m.quote.offer });
+      remoteTrades.push({
+        npcId: m.npc.id,
+        npcName: m.npc.name,
+        itemId: m.it.id,
+        ench: m.it.ench || 0,
+        qty: m.qty,
+        price: m.quote.offer,
+        aff: m.it.aff || null,
+        wx: m.it.wx || null,
+      });
+    }
+    if (sold > 0) {
+      invDirty = true;
+      saveSave();
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      if (ses && ses.token && remoteTrades.length && typeof window.SIM_WORLD.recordRemoteSell === 'function') {
+        window.SIM_WORLD.recordRemoteSell(ses.token, remoteTrades, curTabName());
+      }
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
+    }
+    return { ok: true, sold, gold: gainGold, details };
+  }
+  function openBestNpcSell() {
+    if (!village || SRV() || !window.SIM_WORLD) return;
+    if (!window.SIM_WORLD.ready) {
+      openNpc('向 70-NPC 一鍵最高價兜售', '<div style="padding:24px;text-align:center;color:#9d9378">70-NPC 世界資料載入中，請稍候再點一次。</div>');
+      window.SIM_WORLD.refresh(true);
+      return;
+    }
+    const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+    if (ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openBestNpcSell._syncing) {
+      openBestNpcSell._syncing = true;
+      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(() => {
+        openBestNpcSell._syncing = false;
+        if ($id('simSellBestBox')) openBestNpcSell();
+      }).catch(() => { openBestNpcSell._syncing = false; });
+    }
+    const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id));
+    const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: false });
+    const matches = res.matches || [];
+    const safeBatch = matches.filter(m => !isEssentialKeepItem(m.it));
+    const safeTotal = safeBatch.reduce((acc, m) => acc + (m.quote.offer | 0), 0);
+
+    openNpc('向 70-NPC 最高價自動兜售（比價完成 ' + matches.length + ' 件）', '<div id="simSellBestBox"></div>');
+    const box = $id('simSellBestBox');
+    if (!box) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #4e3f22';
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+    const batchBtn = document.createElement('button');
+    batchBtn.id = 'simSellAllBestBtn';
+    batchBtn.className = 'nbtn';
+    batchBtn.style.cssText = 'background:#1d5034;border-color:#78df8c;color:#fff;font-weight:bold';
+    batchBtn.textContent = safeBatch.length
+      ? ('🚀 一鍵賣出裝備與材料（' + safeBatch.length + ' 件 · +' + safeTotal.toLocaleString() + ' 金幣）')
+      : '（無多餘裝備/材料可一鍵全賣）';
+    batchBtn.disabled = !safeBatch.length;
+    batchBtn.onclick = () => {
+      if (!safeBatch.length) return;
+      const r = executeNpcSellBatch(safeBatch);
+      if (r.sold > 0) addChat('向 70-NPC 批次賣出 ' + r.sold + ' 件物品，共獲得 ' + r.gold.toLocaleString() + ' 金幣！', 'loot');
+      openBestNpcSell();
+    };
+    const backBtn = document.createElement('button');
+    backBtn.className = 'nbtn';
+    backBtn.textContent = '🛍️ 回在場個人商店';
+    backBtn.onclick = () => openAllSimShops('all');
+    left.appendChild(batchBtn); left.appendChild(backBtn);
+    const gTxt = document.createElement('span');
+    gTxt.style.cssText = 'font-size:13px;color:#ffe9a0';
+    gTxt.textContent = '持有金幣：' + gold().toLocaleString();
+    bar.appendChild(left); bar.appendChild(gTxt);
+    box.appendChild(bar);
+
+    if (!matches.length) {
+      const emp = document.createElement('div');
+      emp.style.cssText = 'padding:26px 12px;text-align:center;color:#9d9378';
+      emp.textContent = '目前背包沒有比村莊商店高價、且 70-NPC 願意收購的物品。';
+      box.appendChild(emp);
+      return;
+    }
+
+    const tip = document.createElement('div');
+    tip.style.cssText = 'font-size:11px;color:#b8ad90;margin-bottom:6px';
+    tip.textContent = '已自動為每件物品配對「70-NPC 最高出價買家」；藥水/箭矢/卷軸/寶箱預設不列入一鍵全賣，可單點右側按鈕賣出。';
+    box.appendChild(tip);
+
+    matches.forEach((m, idx) => {
+      const it = m.it, q = m.quote, npc = m.npc;
+      const keepNote = isEssentialKeepItem(it);
+      const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
+      const nm = iname(it) + (wx ? wx.tag : '') + (m.qty > 1 ? ' ×' + m.qty : '');
+      const row = document.createElement('div');
+      row.id = 'simSellRow_' + idx;
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;background:rgba(20,16,10,.6);border:1px solid #4e3f22;border-radius:4px';
+      const im = document.createElement('img');
+      im.src = GH_ASSETS + 'icons/' + ICF(it.id) + '.png';
+      im.style.cssText = 'width:28px;height:28px;image-rendering:pixelated;flex:none';
+      const mid = document.createElement('div');
+      mid.style.cssText = 'flex:1;min-width:0';
+      mid.innerHTML = '<div style="font-size:13px;font-weight:bold;color:' + (wx ? wx.col : '#ffe9a0') + '">' + escH(nm) + (keepNote ? ' <span style="font-size:10px;color:#8fd4ff">[補給/保留類]</span>' : '') + '</div>' +
+        '<div style="font-size:11px;color:#c8bea0">買家：<b>' + escH(npc.name) + '</b>（' + escH(q.tierLabel) + (m.inVillage ? ' · 村內' : '') + '） · [' + escH(q.demandLabel) + ']</div>';
+      const rgt = document.createElement('div');
+      rgt.style.cssText = 'display:flex;align-items:center;gap:8px;flex:none';
+      const pr = document.createElement('span');
+      pr.style.cssText = 'color:#8ff09c;font-weight:bold;font-size:13px';
+      pr.textContent = '+' + q.offer.toLocaleString();
+      const sb = document.createElement('button');
+      sb.id = 'simSellBtn_' + idx;
+      sb.className = 'nbtn';
+      sb.textContent = '賣給他';
+      sb.onclick = () => {
+        const oneRes = executeNpcSellBatch([m]);
+        if (oneRes.sold > 0) addChat('賣出 ' + nm + ' 給「' + npc.name + '」（獲得 ' + oneRes.gold.toLocaleString() + ' 金幣）', 'loot');
+        openBestNpcSell();
+      };
+      rgt.appendChild(pr); rgt.appendChild(sb);
+      row.appendChild(im); row.appendChild(mid); row.appendChild(rgt);
+      box.appendChild(row);
+    });
   }
   function openSimSell(v) {
     if (!v || !window.SIM_WORLD) return;
@@ -9743,6 +9923,14 @@ function hv(m,dt,d){
       addItem(40308, q.offer);
       invDirty = true;
       saveSave();
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      if (ses && ses.token && typeof window.SIM_WORLD.recordRemoteSell === 'function') {
+        window.SIM_WORLD.recordRemoteSell(ses.token, [{
+          npcId: v.simId, npcName: v.name, itemId: it.id, ench: it.ench || 0, qty,
+          price: q.offer, aff: it.aff || null, wx: it.wx || null
+        }], curTabName());
+      }
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
       addChat('賣出 ' + nm + ' 給「' + v.name + '」（獲得 ' + q.offer.toLocaleString() + ' 金幣）', 'loot');
       openSimSell(v);
     }, 'color:#9cff9c');
@@ -18143,6 +18331,17 @@ function hv(m,dt,d){
     equipBestGear() {
       return aiAutoEquipBest();
     },
+    autoSellToNpcs(opts) {
+      if (!village || SRV() || !window.SIM_WORLD || !window.SIM_WORLD.ready) {
+        return { ok: false, error: 'not_ready' };
+      }
+      const o = opts || {};
+      const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id) && (o.includeConsumables || !isEssentialKeepItem(it)));
+      const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: !!o.activeOnly });
+      const r = executeNpcSellBatch(res.matches || []);
+      if (r.sold > 0) addChat('AI 自動向 70-NPC 兜售 ' + r.sold + ' 件物品，獲得 ' + r.gold.toLocaleString() + ' 金幣！', 'loot');
+      return r;
+    },
     async runHeadlessMatch(cfg) {
       const c = cfg || {};
       let routeKey = (!c.route || c.route === 'main') ? 'main' : String(c.route);
@@ -18777,9 +18976,12 @@ function hv(m,dt,d){
       '<div id="aiVilTools" style="display:none;flex-direction:column;gap:4px;border-top:1px solid #5a4826;padding-top:4px">' +
       '<div class="ag">' +
       '<button id="aiBtnAllSimShops">🛍️ 在場個人商店</button>' +
-      '<button id="aiBtnRunHist">📊 近5場戰績</button>' +
+      '<button id="aiBtnSellToNpc" aria-label="向70NPC一鍵最高價兜售物品">💰 賣給70NPC</button>' +
       '</div>' +
+      '<div class="ag">' +
+      '<button id="aiBtnRunHist">📊 近5場戰績</button>' +
       '<button id="aiBtnCopyLink" style="display:none">🔑 複製 7 天免密連結</button>' +
+      '</div>' +
       '<div class="ag3" id="aiNpcBtns">' +
       [[50035, '傳送師'], [70033, '莫瑞塔'], [70039, '溫諾'], [70040, '曼孟'], [70906, '天賦'], [70905, '每日任務'], [70911, '鑑定師'], [70838, '娜魯帕'], [60008, '倉庫']]
         .map(([id, lbl]) => '<button id="aiNpcBtn_' + id + '" data-npcid="' + id + '">' + lbl + '</button>').join('') +
@@ -18846,6 +19048,11 @@ function hv(m,dt,d){
     $id('aiBtnAllSimShops').onclick = () => {
       if (!village) { AI_TAC.thought = '需在奇岩村使用「在場個人商店」'; AI_TAC._btnThought = true; refresh(); return; }
       openAllSimShops('all');
+      refresh();
+    };
+    $id('aiBtnSellToNpc').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「賣給70NPC」'; AI_TAC._btnThought = true; refresh(); return; }
+      openBestNpcSell();
       refresh();
     };
     $id('aiBtnRunHist').onclick = () => {

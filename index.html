@@ -1818,7 +1818,7 @@
       }
 
       const CLS_ZH = { royal: '王族', knight: '騎士', elf: '妖精', mage: '法師', darkelf: '黑暗妖精', dk: '龍騎士', ill: '幻術師' };
-      const TIER_ZH = { whale: '重課肝帝', regular: '一般冒險者', casual: '新手探險家', scalper: '奇岩商人' };
+      const TIER_ZH = { whale: '重課肝帝', regular: '一般冒險者', casual: '新手探險家', scalper: '奇岩商人', cloud: '雲端玩家' };
       const SLOT_ZH = { weapon: '武器', helm: '頭盔', armor: '盔甲', shield: '盾牌', cloak: '斗篷', glove: '手套', boots: '長靴', pants: '脛甲', belt: '皮帶', ring: '戒指', ring1: '戒指1', ring2: '戒指2', amulet: '項鍊', earring: '耳環', guarder: '臂甲' };
       const AFFIX_ZH = { atk: '勇猛', hit: '精準', hp: '體魄', dr: '守護', spd: '迅捷', crit: '必殺' };
       function decodeWxTag(tag) {
@@ -2576,10 +2576,13 @@
           '符合 ' + fmtNum(pg.total) + ' 筆（交易額 ' + fmtNum(totalVol) + ' 金 · 銷毀稅 ' + fmtNum(totalTax) + ' 金）';
         document.getElementById('tbTrades').innerHTML = pg.slice.map(tr => {
           const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm;
+          const actorCell = (id, nm, tier) => id === 'cloud_ai'
+            ? '<a class="link-btn" href="ai.html" style="color:var(--accent)">' + esc(nm) + '</a> <span class="badge">' + esc(TIER_ZH[tier] || '雲端玩家') + '</span>'
+            : '<button type="button" class="link-btn" data-npc="' + esc(id) + '" style="color:' + lawfulColor(npcLawful(id)) + '">' + esc(nm) + '</button> <span class="badge ' + esc(tier) + '">' + esc(TIER_ZH[tier] || '') + '</span>';
           return '<tr>' +
             '<td data-align="end" data-value="' + tr.t + '"><span class="cell-val"><strong>#' + tr.t + '</strong></span></td>' +
-            '<td data-value="' + esc(tr.b) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.bId) + '" style="color:' + lawfulColor(npcLawful(tr.bId)) + '">' + esc(tr.b) + '</button> <span class="badge ' + esc(tr.bt) + '">' + esc(TIER_ZH[tr.bt] || '') + '</span></div></td>' +
-            '<td data-value="' + esc(tr.s) + '"><div class="cell-val"><button type="button" class="link-btn" data-npc="' + esc(tr.sId) + '" style="color:' + lawfulColor(npcLawful(tr.sId)) + '">' + esc(tr.s) + '</button> <span class="badge ' + esc(tr.st) + '">' + esc(TIER_ZH[tr.st] || '') + '</span></div></td>' +
+            '<td data-value="' + esc(tr.b) + '"><div class="cell-val">' + actorCell(tr.bId, tr.b, tr.bt) + '</div></td>' +
+            '<td data-value="' + esc(tr.s) + '"><div class="cell-val">' + actorCell(tr.sId, tr.s, tr.st) + '</div></td>' +
             '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.wx ? ' <span class="affix">[' + esc(tr.wx) + ']</span>' : '') + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
             '<td data-align="end" data-value="' + (tr.n || 1) + '"><span class="cell-val">' + fmtNum(tr.n || 1) + '</span></td>' +
             '<td data-align="end" data-value="' + tr.p + '"><div class="cell-val"><strong style="color:var(--accent)">' + fmtNum(tr.p) + '</strong><br><span style="color:var(--muted);font-size:0.78rem">稅 -' + fmtNum(tr.tax || 0) + '</span></div></td>' +
