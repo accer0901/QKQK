@@ -18369,14 +18369,68 @@ function hv(m,dt,d){
         gx = (dx / d) * 0.6; gy = (dy / d) * 0.6;
       }
     } else if (mode === 'chase') {
-      if (loot && ((P.hp / Math.max(1, P.maxhp) < 0.72 && loot.heal) || Math.hypot(loot.x - P.x, loot.y - P.y) < 130)) {
-        const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-        gx = dx / d; gy = dy / d;
-      } else if (m) {
-        const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy) || 1;
-        const stopD = Math.max(42, Math.min(kd, atkRange() * 0.7));
-        if (d > stopD) { gx = dx / d; gy = dy / d; }
-        else { gx = (-dy / d) * AI_TAC._orbSign * 0.4; gy = (dx / d) * AI_TAC._orbSign * 0.4; }
+      // 貼臉追擊（刀尖／近戰最佳輸出距離微調）：依職業有效範圍鎖定最佳輸出環帶並繞圈維持甜蜜點
+      const ck = actCk(P);
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot && ((hpR < 0.68 && loot.heal && Math.hypot(loot.x - P.x, loot.y - P.y) < 220) || Math.hypot(loot.x - P.x, loot.y - P.y) < 120)) {
+        const ldx = loot.x - P.x, ldy = loot.y - P.y, ld = Math.hypot(ldx, ldy) || 1;
+        gx += (ldx / ld) * 0.85; gy += (ldy / ld) * 0.85;
+      }
+      const tgt = (boss && !boss.dead && !boss.hid && (!m || m === boss || Math.hypot(m.x - P.x, m.y - P.y) > 135)) ? boss : m;
+      if (tgt) {
+        const dx = tgt.x - P.x, dy = tgt.y - P.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+        const rAtk = atkRange();
+        let bandMin = 46, bandMax = 82;
+        if (ck === 'dk') {
+          // 龍騎士：最外圈 30% 為刀尖 ×1.6 灼燒甜蜜點（過近 <0.42R 反而降至 0.7 倍）
+          const tipPad = tgt.boss ? 10 : 0;
+          bandMin = rAtk * (1 - DK.tipW + 0.03) + tipPad;
+          bandMax = rAtk * 0.94 + tipPad;
+        } else if (ck === 'darkelf') {
+          // 黑暗妖精：扇形 5~8 刀＋分身繞身 112px，貼在有效射程 46%~82% 吃滿全段
+          const w = actCkLv(P, 'e_wide');
+          const deReach = DE.reach * (1 + DE.wide.reach * w + DE.reachW * actCkLv(P, 'e_reach')) * actWm(P).range + formRng(P);
+          bandMin = Math.max(42, Math.min(74, deReach * 0.46));
+          bandMax = Math.max(70, Math.min(deReach * 0.82, 138));
+        } else if (ck === 'knight') {
+          if (actCkLv(P, 'k_stun') > 0) {
+            bandMin = tgt.boss ? 72 : 95;
+            bandMax = tgt.boss ? 118 : Math.min(185, rAtk * 0.50);
+          } else {
+            bandMin = 46;
+            bandMax = Math.max(68, rAtk * 0.82);
+          }
+        } else {
+          const optD = Math.max(48, Math.min(kd * 0.85, rAtk * 0.76));
+          bandMin = optD * 0.78;
+          bandMax = optD * 1.12;
+        }
+        if (d > bandMax) {
+          gx += ux * 0.92 + tx * 0.38;
+          gy += uy * 0.92 + ty * 0.38;
+        } else if (d < bandMin) {
+          const outW = (d < bandMin * 0.65) ? 0.95 : 0.62;
+          gx += -ux * outW + tx * 0.74;
+          gy += -uy * outW + ty * 0.74;
+        } else {
+          gx += tx * 0.96;
+          gy += ty * 0.96;
+        }
+      }
+      // 貼身拉扯時避開正在揮刀的近戰怪，減少站樁互砍掉血
+      for (const e of mons) {
+        if (!e || e.dead || e.hid || e.state !== 'attack' || e.spl || aiIsRangedThreat(e)) continue;
+        const mdx = P.x - e.x, mdy = P.y - e.y, md = Math.hypot(mdx, mdy) || 1;
+        const swingR = e.boss ? 102 : ((e.reach || 56) + 14);
+        if (md < swingR) {
+          const mu = mdx / md, mvy = mdy / md;
+          const mtx = -mvy * AI_TAC._orbSign, mty = mu * AI_TAC._orbSign;
+          const sw = 1.15 * (1.15 - md / swingR);
+          gx += (mu * 0.75 + mtx * 0.60) * sw;
+          gy += (mvy * 0.75 + mty * 0.60) * sw;
+        }
       }
     } else if (mode === 'herd_kite') {
       // 聚怪拉打：怪散時大弧度繞邊把怪兜成一團，聚滿或高威脅時改繞怪群重心呼吸風箏
