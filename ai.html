@@ -784,6 +784,45 @@
       </table>
     </div>
     <div class="pager" id="pgRuns" aria-label="戰報分頁"></div>
+
+    <div class="sec-hdr" style="margin-top:26px;">
+      <h2>🤝 AI ↔ 70-NPC 市集買賣紀錄（近 7 天）</h2>
+    </div>
+    <div class="controls">
+      <input type="search" id="qTrade" placeholder="搜尋 AI 角色、NPC 買賣家或物品…" aria-label="搜尋市集買賣紀錄">
+      <select id="fTradeDir" aria-label="篩選買賣方向">
+        <option value="all">全部買賣</option>
+        <option value="buy_from_npc">🛍️ 向 70-NPC 購買</option>
+        <option value="sell_to_npc">💰 賣給 70-NPC</option>
+      </select>
+      <select id="fTradeStatus" aria-label="篩選結算狀態">
+        <option value="all">全部狀態</option>
+        <option value="pending">⏳ 待整點結算</option>
+        <option value="applied">✅ 已進 70-NPC 世界</option>
+        <option value="skipped">⚠️ 已略過</option>
+      </select>
+      <span class="count-note" id="nTrades">顯示 0 筆</span>
+    </div>
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-trades">
+      <table id="tblTrades"
+        style="--label-2:'交易類型';--label-3:'AI 角色';--label-4:'70-NPC 對象';--label-5:'道具 / 怪物卡';--label-6:'金額 (金幣)';--label-7:'結算狀態';">
+        <caption id="cap-trades" class="sr-only-caption">AI 玩家與 70-NPC 市集買賣紀錄</caption>
+        <thead>
+          <tr>
+            <th scope="col">交易時間</th>
+            <th scope="col">交易類型</th>
+            <th scope="col">AI 角色</th>
+            <th scope="col">70-NPC 對象</th>
+            <th scope="col">道具 / 怪物卡</th>
+            <th scope="col" class="num">金額 (金幣)</th>
+            <th scope="col">結算狀態</th>
+          </tr>
+        </thead>
+        <tbody id="tbTrades"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pgTrades" aria-label="買賣紀錄分頁"></div>
   </div>
 
   <dialog id="detailDlg" closedby="any" aria-labelledby="dlgTitle">
@@ -916,10 +955,12 @@
       };
 
       const state = {
-        data: { v: 1, updatedAt: null, characters: [], runs: [] },
+        data: { v: 1, updatedAt: null, characters: [], runs: [], trades: [] },
         selectedSlot: 'all',
         page: 1,
-        pageSize: 30
+        pageSize: 30,
+        tradePage: 1,
+        tradePageSize: 20
       };
 
       function esc(v) {
@@ -1316,10 +1357,103 @@
         dlg.showModal();
       }
 
+      function formatTradeItem(t) {
+        if (!t) return '-';
+        if (t.mcardId != null) {
+          const star = t.mcardStar ? (t.mcardStar + '★') : '';
+          let nm = '怪物卡 #' + t.mcardId;
+          try {
+            if (typeof DATA !== 'undefined' && Array.isArray(DATA.monsters)) {
+              const mon = DATA.monsters.find(m => String(m.id) === String(t.mcardId));
+              if (mon && mon.name) nm = '怪物卡·' + mon.name;
+            }
+          } catch (_) { }
+          return '🃏 ' + star + nm + (Number(t.qty || 1) > 1 ? ' ×' + fmtNum(t.qty) : '');
+        }
+        const name = resolveItemName(t.itemId);
+        const ench = Number(t.ench || 0);
+        const prefix = ench > 0 ? ('+' + ench + ' ') : '';
+        const qty = Number(t.qty || 1) > 1 ? (' ×' + fmtNum(t.qty)) : '';
+        const aff = (t.aff && t.aff.name) ? (' [' + t.aff.name + ']') : '';
+        const wx = (t.wx && t.wx.q) ? ' [未鑑定]' : (t.wx && Array.isArray(t.wx.a) && t.wx.a.length ? (' [詞條×' + t.wx.a.length + ']') : '');
+        return prefix + name + aff + wx + qty;
+      }
+
+      function tradeStatusHtml(t) {
+        const s = String((t && t.status) || 'pending');
+        if (s === 'applied') {
+          return '<span class="badge ok">✅ 已進70NPC世界</span>' +
+            (t.appliedTick != null ? '<span class="sub-txt">Tick #' + esc(t.appliedTick) + '</span>' : '');
+        }
+        if (s === 'skipped') {
+          return '<span class="badge warn">⚠️ 已略過</span>' +
+            (t.note ? '<span class="sub-txt">' + esc(t.note) + '</span>' : '');
+        }
+        return '<span class="badge accent">⏳ 待整點結算</span>';
+      }
+
+      function renderTrades() {
+        const allTrades = Array.isArray(state.data.trades) ? state.data.trades : [];
+        const q = document.getElementById('qTrade').value.trim().toLowerCase();
+        const fDir = document.getElementById('fTradeDir').value;
+        const fSt = document.getElementById('fTradeStatus').value;
+        const slotFilter = state.selectedSlot;
+
+        const filtered = allTrades.filter(t => {
+          if (slotFilter !== 'all' && t.slotId !== slotFilter) return false;
+          if (fDir !== 'all' && t.direction !== fDir) return false;
+          if (fSt !== 'all' && t.status !== fSt) return false;
+          if (!q) return true;
+          const hay = [
+            t.slotId, t.charName, t.npcName, t.npcId, formatTradeItem(t), t.status, t.direction
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        document.getElementById('nTrades').textContent =
+          '顯示 ' + fmtNum(filtered.length) + ' / ' + fmtNum(allTrades.length) + ' 筆';
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / state.tradePageSize));
+        if (state.tradePage > totalPages) state.tradePage = totalPages;
+        const start = (state.tradePage - 1) * state.tradePageSize;
+        const slice = filtered.slice(start, start + state.tradePageSize);
+
+        const tbody = document.getElementById('tbTrades');
+        if (!slice.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">目前尚無 AI 與 70-NPC 的市集買賣紀錄。</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map(t => {
+            const isBuy = t.direction === 'buy_from_npc';
+            const dirHtml = isBuy
+              ? '<span class="badge">🛍️ 向NPC購買</span>'
+              : '<span class="badge ok">💰 賣給NPC</span>';
+            const itemTxt = formatTradeItem(t);
+            const priceTxt = (isBuy ? '-' : '+') + fmtNum(t.price || 0);
+            return '<tr>' +
+              '<th scope="row">' + esc(fmtTime(t.createdAt)) + '</th>' +
+              '<td>' + dirHtml + '</td>' +
+              '<td><strong>' + esc(t.charName) + '</strong><span class="sub-txt">' + esc(t.slotId) + '</span></td>' +
+              '<td>' + esc(t.npcName || t.npcId || '-') + '</td>' +
+              '<td>' + esc(itemTxt) + '</td>' +
+              '<td class="num" style="color:' + (isBuy ? 'var(--warn)' : 'var(--ok)') + ';font-weight:700;">' + esc(priceTxt) + '</td>' +
+              '<td>' + tradeStatusHtml(t) + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        const pg = document.getElementById('pgTrades');
+        pg.innerHTML = '<span>第 ' + state.tradePage + ' / ' + totalPages + ' 頁（每頁 ' + state.tradePageSize + ' 筆）</span>' +
+          '<div class="pager-btns">' +
+            '<button type="button" class="btn sm" id="btnPrevTrade"' + (state.tradePage <= 1 ? ' disabled' : '') + '>上一頁</button>' +
+            '<button type="button" class="btn sm" id="btnNextTrade"' + (state.tradePage >= totalPages ? ' disabled' : '') + '>下一頁</button>' +
+          '</div>';
+      }
+
       function renderAll() {
         renderTopAndKpi();
         renderCharacters();
         renderRuns();
+        renderTrades();
       }
 
       async function loadData() {
@@ -1340,8 +1474,10 @@
         state.selectedSlot = 'all';
         document.getElementById('fSlot').value = 'all';
         state.page = 1;
+        state.tradePage = 1;
         renderCharacters();
         renderRuns();
+        renderTrades();
       });
 
       document.getElementById('charGrid').addEventListener('click', e => {
@@ -1354,8 +1490,10 @@
           state.selectedSlot = (state.selectedSlot === slot) ? 'all' : slot;
           document.getElementById('fSlot').value = state.selectedSlot;
           state.page = 1;
+          state.tradePage = 1;
           renderCharacters();
           renderRuns();
+          renderTrades();
         }
       });
 
@@ -1366,10 +1504,23 @@
 
       for (const id of ['qRun', 'fSlot', 'fResult', 'fDiff', 'sRun']) {
         document.getElementById(id).addEventListener(id === 'qRun' ? 'input' : 'change', () => {
-          if (id === 'fSlot') state.selectedSlot = document.getElementById('fSlot').value;
+          if (id === 'fSlot') {
+            state.selectedSlot = document.getElementById('fSlot').value;
+            state.tradePage = 1;
+          }
           state.page = 1;
-          if (id === 'fSlot') renderCharacters();
+          if (id === 'fSlot') {
+            renderCharacters();
+            renderTrades();
+          }
           renderRuns();
+        });
+      }
+
+      for (const id of ['qTrade', 'fTradeDir', 'fTradeStatus']) {
+        document.getElementById(id).addEventListener(id === 'qTrade' ? 'input' : 'change', () => {
+          state.tradePage = 1;
+          renderTrades();
         });
       }
 
@@ -1380,6 +1531,16 @@
         } else if (e.target.id === 'btnNextPage') {
           state.page++;
           renderRuns();
+        }
+      });
+
+      document.getElementById('pgTrades').addEventListener('click', e => {
+        if (e.target.id === 'btnPrevTrade' && state.tradePage > 1) {
+          state.tradePage--;
+          renderTrades();
+        } else if (e.target.id === 'btnNextTrade') {
+          state.tradePage++;
+          renderTrades();
         }
       });
 

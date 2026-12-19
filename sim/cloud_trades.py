@@ -6,7 +6,9 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 
@@ -68,7 +70,21 @@ def apply_cloud_trades(
     if status >= 400 or not isinstance(rows, list):
         print(f"[雲端市集] 讀取失敗 HTTP {status}: {str(rows)[:200]}")
         return stats
+
+    def _prune_old_settled() -> None:
+        cutoff_iso = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        q_cut = urllib.parse.quote(cutoff_iso, safe="")
+        del_status, _ = _sb_req(
+            sb_url,
+            sb_key,
+            f"sim_trades?status=neq.pending&created_at=lt.{q_cut}",
+            method="DELETE",
+        )
+        if del_status in (200, 204):
+            print("[雲端市集] 已自動清理超過 7 天的已結算舊紀錄")
+
     if not rows:
+        _prune_old_settled()
         return stats
 
     stats["fetched"] = len(rows)
@@ -223,5 +239,6 @@ def apply_cloud_trades(
 
     if len(ticker) > 40:
         state["ticker"] = ticker[-40:]
+    _prune_old_settled()
     print(f"[雲端市集] 待結算={stats['fetched']} | 成功套用={stats['applied']} | 略過={stats['skipped']}")
     return stats

@@ -238,6 +238,34 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
     }
 
 
+def sanitize_trade(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any]:
+    acct = str(row.get("ai_account") or "")
+    slot_id = slot_map.get(acct)
+    if not slot_id:
+        slot_id = f"AI-{len(slot_map) + 1:02d}"
+        slot_map[acct] = slot_id
+    return {
+        "id": row.get("id"),
+        "slotId": slot_id,
+        "charName": str(row.get("ai_char_name") or slot_id),
+        "direction": row.get("direction"),
+        "status": row.get("status"),
+        "npcId": row.get("npc_id"),
+        "npcName": row.get("npc_name") or row.get("npc_id"),
+        "itemId": row.get("item_id"),
+        "mcardId": row.get("mcard_id"),
+        "mcardStar": row.get("mcard_star"),
+        "ench": int(row.get("ench") or 0),
+        "qty": int(row.get("qty") or 1),
+        "price": int(row.get("price") or 0),
+        "aff": row.get("aff") if isinstance(row.get("aff"), dict) else None,
+        "wx": row.get("wx") if isinstance(row.get("wx"), dict) else None,
+        "appliedTick": row.get("applied_tick"),
+        "note": row.get("note"),
+        "createdAt": row.get("created_at"),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch sanitized Supabase AI dashboard data.")
     parser.add_argument("--out", default="ai_dashboard.json", help="Output JSON path")
@@ -256,6 +284,7 @@ def main() -> int:
                 "updatedAt": None,
                 "characters": [],
                 "runs": [],
+                "trades": [],
             }
             out_path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return 0
@@ -297,20 +326,43 @@ def main() -> int:
         slot_map[acct] = slot_id
         characters.append(sanitize_character(row, slot_id))
 
+    trades_raw: list[Any] = []
+    try:
+        t_res = sb_get(
+            sb_url,
+            sb_key,
+            "sim_trades?select=id,direction,status,ai_account,ai_char_name,npc_id,npc_name,"
+            "item_id,mcard_id,mcard_star,ench,qty,price,aff,wx,applied_tick,note,created_at"
+            "&order=created_at.desc&limit=150",
+        )
+        if isinstance(t_res, list):
+            trades_raw = t_res
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            print(f"[ai-dashboard] sim_trades HTTP {e.code} (ignored)", file=sys.stderr)
+    except Exception as e:
+        print(f"[ai-dashboard] sim_trades fetch error (ignored): {e}", file=sys.stderr)
+
     runs: list[dict[str, Any]] = []
     for row in runs_raw:
         if isinstance(row, dict):
             runs.append(sanitize_run(row, slot_map))
+
+    trades: list[dict[str, Any]] = []
+    for row in trades_raw:
+        if isinstance(row, dict):
+            trades.append(sanitize_trade(row, slot_map))
 
     payload = {
         "v": 1,
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "characters": characters,
         "runs": runs,
+        "trades": trades,
     }
     serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     out_path.write_text(serialized, encoding="utf-8")
-    print(f"[ai-dashboard] Synced {len(characters)} characters and {len(runs)} runs -> {out_path}")
+    print(f"[ai-dashboard] Synced {len(characters)} characters, {len(runs)} runs, {len(trades)} trades -> {out_path}")
     return 0
 
 
