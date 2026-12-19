@@ -5273,7 +5273,7 @@ def restock_npc_shop(
         elif base_est >= 15_000:
             sell_n = min(cnt, rng.choice([1, 2, 3, 5]))
         else:
-            sell_n = min(cnt, rng.choice([2, 3, 5, 10]))
+            sell_n = min(cnt, rng.choice([20, 50, 100, 200] if cnt >= 100 else [2, 5, 10, 25, 50, 100, 200]))
 
         if len(shop) >= bag_slot_cap:
             break
