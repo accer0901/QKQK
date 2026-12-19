@@ -814,15 +814,79 @@
       const EXTRA_NAMES = {
         3: '短劍的劍身', 12: '風刃短劍', 16: '復仇之劍', 19: '長劍的劍身', 20: '奧裡哈魯根的劍身',
         24: '短劍', 28: '精靈短劍', 31: '長劍', 41: '武士刀', 42: '細劍', 55: '黑暗之劍',
-        57: '瑟魯基之劍', 59: '騎士范德之劍', 84: '暗黑雙刀', 86: '紅影雙刀', 96: '矛',
-        99: '精靈之矛', 107: '深紅長矛', 160: '獸王鋼爪', 164: '暗黑鋼爪', 181: '尤米弓',
-        184: '赤焰之弓', 190: '沙哈之弓', 204: '深紅之弩', 270: '藍寶石奇古獸', 271: '黑曜石奇古獸',
-        272: '消滅者鎖鏈劍', 273: '破滅者鎖鏈劍', 275: '龍騎士雙手劍', 20017: '木乃伊王的王冠',
-        20035: '精靈皮盔', 20074: '銀光斗篷', 20097: '木甲', 20107: '巫妖斗篷', 20110: '抗魔法鏈甲',
-        20128: '水晶盔甲', 20137: '精靈鏈甲', 20138: '精靈金屬盔甲', 20139: '精靈護胸金屬板',
+        57: '瑟魯基之劍', 59: '騎士范德之劍', 84: '暗黑雙刀', 86: '紅影雙刀', 88: '潘的角',
+        89: '覆上米索莉的角', 96: '矛', 99: '精靈之矛', 100: '覆上奧裡哈魯根的角', 107: '深紅長矛',
+        160: '獸王鋼爪', 164: '暗黑鋼爪', 181: '尤米弓', 184: '赤焰之弓', 190: '沙哈之弓', 204: '深紅之弩',
+        270: '藍寶石奇古獸', 271: '黑曜石奇古獸', 272: '消滅者鎖鏈劍', 273: '破滅者鎖鏈劍', 275: '龍騎士雙手劍',
+        344: '隱藏的 魔族奇古獸', 354: '惡元素鎖鏈劍', 355: '惡元素奇古獸', 367: '火焰鞭劍', 368: '火焰魔獸',
+        369: '寒冰奇古獸', 372: '惡魔王雙手劍', 385: '蒼天的奇古獸',
+        601: '裂穹．星隕長弓', 602: '風暴女王的長弓', 603: '元素長弓',
+        604: '焚世．烈焰君王之杖', 605: '災厄風暴魔杖', 606: '終焉．翠星咒言之杖',
+        607: '王誓．斷罪雙手劍', 608: '不屈聖騎的巨劍', 609: '破陣．天裁雙手劍',
+        610: '君臨．統御之劍', 611: '王權．榮耀聖劍', 612: '萬軍之主的佩劍',
+        613: '永夜．弒神雙刀', 614: '血月處刑者雙刀', 615: '影噬千魂雙刀',
+        616: '龍獄．縛魂鎖鏈劍', 617: '炎龍咆哮鎖鏈劍', 618: '吞天巨龍之鏈',
+        619: '虛空．萬象奇古獸', 620: '夢魘織者的奇古獸', 621: '千面幻主奇古獸',
+        20017: '木乃伊王的王冠', 20035: '精靈皮盔', 20074: '銀光斗篷', 20097: '木甲', 20107: '巫妖斗篷',
+        20110: '抗魔法鏈甲', 20128: '水晶盔甲', 20137: '精靈鏈甲', 20138: '精靈金屬盔甲', 20139: '精靈護胸金屬板',
         20187: '力量手套', 20236: '精靈盾牌', 20260: '艾莉絲項鍊', 20266: '智力項鍊',
         20285: '水靈戒指', 20298: '潔尼斯戒指', 20300: '地靈戒指', 20302: '風靈戒指', 20304: '火靈戒指',
-        20313: '黑暗腰帶', 20319: '精神腰帶', 20320: '泰坦皮帶'
+        20313: '黑暗腰帶', 20319: '精神腰帶', 20320: '泰坦皮帶',
+        40001: '燈', 40002: '燈籠', 40003: '燈油', 40014: '勇敢藥水',
+        40033: '萬能藥(力量)', 40034: '萬能藥(體質)', 40035: '萬能藥(敏捷)',
+        40036: '萬能藥(智慧)', 40037: '萬能藥(精神)', 40038: '萬能藥(魅力)',
+        40044: '鑽石', 40045: '紅寶石', 40046: '藍寶石', 40047: '綠寶石',
+        40048: '品質鑽石', 40049: '品質紅寶石', 40052: '高品質鑽石', 40053: '高品質紅寶石',
+        40059: '蛋', 40060: '胡蘿蔔', 40061: '檸檬', 40062: '香蕉', 40064: '蘋果',
+        40065: '情人禮物(糖果)', 40068: '精靈餅乾', 40069: '橘子', 40072: '烤薄餅',
+        40079: '傳送回家的卷軸', 40124: '血盟傳送卷軸',
+        40136: '三連發煙火', 40137: '六連發煙火', 40138: '高級六連發煙火',
+        40139: '藍色兩段煙火', 40140: '藍色仙女棒', 40141: '藍色煙火', 40142: '藍色心型煙火',
+        40143: '紅色兩段煙火', 40144: '紅色仙女棒', 40145: '紅色煙火', 40146: '紅色心型煙火',
+        40147: '綠色兩段圓形煙火', 40148: '綠色兩段煙火', 40149: '藍色圓形煙火',
+        40150: '綠色仙女棒', 40151: '淡綠色煙火', 40152: '綠色煙火', 40153: '綠色心型煙火',
+        40155: '黃色兩段圓形煙火', 40156: '黃色兩段煙火', 40157: '黃色圓形煙火',
+        40158: '黃色仙女棒', 40159: '黃色煙火', 40160: '淡黃色煙火', 40161: '黃色心型煙火',
+        40315: '哨子', 40317: '磨刀石', 40318: '魔法寶石', 40378: '地圖:妖精森林', 40405: '皮革',
+        40418: '特殊寶箱', 40455: '藍色布料', 40456: '紅色布料', 40457: '白色布料',
+        40493: '魔法笛子', 40494: '純粹的米索莉塊', 40495: '米索莉線', 40496: '粗糙的米索莉塊', 40497: '米索莉金屬板',
+        40499: '蘑菇汁', 40502: '線', 40503: '芮克妮的網', 40504: '芮克妮的蛻皮',
+        40505: '安特之樹皮', 40506: '安特的水果', 40507: '安特之樹枝',
+        40508: '奧里哈魯根', 40509: '奧里哈魯根金屬板', 40513: '食人巨魔的血', 40515: '元素石',
+        40519: '潘的鬃毛', 40520: '精靈粉末', 40521: '精靈羽翼',
+        40737: '普通寶箱', 40738: '銀飛刀', 40740: '重飛刀', 40745: '黃金箭', 40746: '米索莉箭',
+        41160: '寵物召喚笛', 41244: '稀有寶箱', 49099: '首領寶箱', 49100: '倖存者金幣',
+        49601: '道具保護卷軸', 49602: '解除保護卷軸', 90001: '魔法娃娃袋',
+        90074: '必成功對盔甲施法的卷軸', 90087: '必成功對武器施法的卷軸',
+        240074: '[受詛咒]對盔甲施法的卷軸', 240087: '[受詛咒]對武器施法的卷軸',
+        340074: '[管理員]對盔甲施法的卷軸', 340087: '[管理員]對武器施法的卷軸',
+        70000: '傳送卷：說話之島', 70001: '傳送卷：冒險洞窟1F', 70002: '傳送卷：冒險洞窟2F', 70004: '傳送卷：古魯丁遠古戰場',
+        70019: '傳送卷：眠龍洞穴1F', 70020: '傳送卷：眠龍洞穴2F', 70021: '傳送卷：眠龍洞穴3F',
+        70025: '傳送卷：騎士洞窟1F', 70026: '傳送卷：騎士洞窟2F', 70027: '傳送卷：騎士洞窟3F', 70028: '傳送卷：騎士洞窟4F',
+        70030: '傳送卷：龍之谷地監1F', 70031: '傳送卷：龍之谷地監2F', 70032: '傳送卷：龍之谷地監3F',
+        70033: '傳送卷：龍之谷地監4F', 70035: '傳送卷：龍之谷地監5F', 70036: '傳送卷：龍之谷地監6F', 70037: '傳送卷：龍之谷地監7F',
+        70047: '傳送卷：螞蟻洞窟1F', 70048: '傳送卷：螞蟻洞窟2F', 70051: '傳送卷：螞蟻洞窟3F',
+        70053: '傳送卷：奇岩地監1F', 70054: '傳送卷：奇岩地監2F', 70055: '傳送卷：奇岩地監3F', 70056: '傳送卷：奇岩地監4F',
+        70059: '傳送卷：海音地監1F', 70060: '傳送卷：海音地監2F', 70061: '傳送卷：海音地監3F', 70063: '傳送卷：海音地監4F', 70065: '傳送卷：法利昂棲息地',
+        70072: '傳送卷：水晶洞穴1F', 70073: '傳送卷：水晶洞穴2F', 70074: '傳送卷：水晶洞穴3F',
+        70075: '傳送卷：象牙塔1F', 70076: '傳送卷：象牙塔2F', 70077: '傳送卷：象牙塔3F', 70078: '傳送卷：象牙塔4F',
+        70079: '傳送卷：象牙塔5F', 70080: '傳送卷：象牙塔6F', 70081: '傳送卷：象牙塔7F', 70082: '傳送卷：象牙塔8F',
+        70101: '傳送卷：傲慢之塔1～10樓', 70111: '傳送卷：傲慢之塔11～20樓', 70121: '傳送卷：傲慢之塔21～30樓',
+        70131: '傳送卷：傲慢之塔31～40樓', 70141: '傳送卷：傲慢之塔41～50樓', 70151: '傳送卷：傲慢之塔51～60樓',
+        70161: '傳送卷：傲慢之塔61～70樓', 70171: '傳送卷：傲慢之塔71～80樓', 70181: '傳送卷：傲慢之塔81～90樓', 70191: '傳送卷：傲慢之塔91～100樓',
+        70252: '傳送卷：封閉的海音地監', 70253: '傳送卷：封閉的伊娃王國', 70254: '傳送卷：封閉的海音地監2',
+        70360: '傳送卷：歐瑞村莊',
+        70807: '傳送卷：古魯丁地監1F', 70808: '傳送卷：古魯丁地監2F', 70809: '傳送卷：古魯丁地監3F',
+        70810: '傳送卷：古魯丁地監4F', 70811: '傳送卷：古魯丁地監5F', 70812: '傳送卷：古魯丁地監6F',
+        70813: '傳送卷：古魯丁地監7F', 70814: '傳送卷：古魯丁食屍地',
+        72601: '傳送卷：火龍窟外層', 72602: '傳送卷：火龍窟中段', 72603: '傳送卷：火龍窟內層',
+        72701: '傳送卷：歐瑞週邊', 72702: '傳送卷：艾爾摩激戰地',
+        72711: '傳送卷：黃昏山脈北段', 72712: '傳送卷：黃昏山脈南段',
+        73031: '傳送卷：夢幻之島火之領域', 73032: '傳送卷：夢幻之島風之領域',
+        73033: '傳送卷：夢幻之島水之領域', 73034: '傳送卷：夢幻之島土之領域',
+        74001: '傳送卷：沙漠綠洲', 74100: '傳送卷：奇岩村外',
+        74201: '傳送卷：龍之谷外圍', 74202: '傳送卷：龍之谷中間區域', 74203: '傳送卷：龍之谷深處',
+        74301: '傳送卷：妖精森林', 74401: '傳送卷：海音外圍'
       };
 
       const SLOT_LABELS = {
@@ -834,9 +898,21 @@
       };
 
       const UP_LABELS = {
-        atk: '基礎攻擊', def: '基礎防禦', hp: '基礎生命', mp: '基礎護盾',
-        crit: '暴擊率', cdmg: '暴擊傷害', spd: '攻擊速度', move: '移動速度',
+        hp: '體力', mp: '精神', atk: '近戰傷害', spd: '遠距離傷害',
+        int: '魔法攻擊傷害', mag: '幸運', mv: '移動速度',
+        def: '基礎防禦', crit: '暴擊率', cdmg: '暴擊傷害', move: '移動速度',
         eva: '閃避', dr: '減傷', hit: '命中', sp: '魔攻'
+      };
+
+      const AI_MODE_LABELS = {
+        herd_kite: '聚怪拉打',
+        orbit_kite: '繞圈風箏',
+        chase: '貼臉追擊',
+        loot: '撿寶優先',
+        evade: '極限閃避',
+        hold: '定點微調',
+        on: '開啟',
+        off: '關閉'
       };
 
       const state = {
@@ -873,6 +949,10 @@
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return String(iso);
         return d.toLocaleString('zh-TW', { hour12: false });
+      }
+
+      function fmtAiMode(m) {
+        return AI_MODE_LABELS[m] || m || '-';
       }
 
       function resolveItemName(idOrName) {
@@ -1070,7 +1150,7 @@
             const lvPerm = (r.permLvBefore != null && r.permLvAfter != null)
               ? (r.permLvBefore === r.permLvAfter ? ('永久 Lv.' + r.permLvAfter) : ('永久 ' + r.permLvBefore + '→' + r.permLvAfter))
               : '-';
-            const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + (r.aiMode || '-') + ' / ' + (r.buildPreset || '-');
+            const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-');
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
               '<td><strong>' + esc(r.charName) + '</strong><span class="sub-txt">' + esc(r.slotId + ' · ' + r.clsLabel) + '</span></td>' +
@@ -1132,29 +1212,49 @@
         dlg.showModal();
       }
 
-      function renderMetricBars(list, labelKey) {
+      function renderMetricBars(list, labelKey, isHurt) {
         const items = normalizeList(list);
         if (!items.length) return '<span class="sub-txt">無紀錄</span>';
         const parsed = items.map(it => {
           if (Array.isArray(it)) {
-            return { name: String(it[0] ?? '-'), pct: Number(it[1] ?? 0), sub: it[2] != null ? fmtNum(it[2]) : '' };
+            const rawVal = Number(it[1] ?? 0);
+            const hits = it[2] != null ? Number(it[2]) : null;
+            return { name: String(it[0] ?? '-'), val: rawVal, hits, explicitPct: null };
           }
           if (it && typeof it === 'object') {
             const nm = it.name || it.n || it[labelKey] || '-';
-            const pct = Number(it.pct ?? it.p ?? it.percent ?? it.value ?? 0);
-            const dmg = it.dmg ?? it.d;
-            return { name: String(nm), pct: Number.isFinite(pct) ? pct : 0, sub: dmg != null ? fmtNum(dmg) : '' };
+            const hasExplicitPct = (it.pct != null || it.p != null || it.percent != null);
+            const rawVal = Number(it.dmg ?? it.d ?? it.pct ?? it.p ?? it.percent ?? it.value ?? 0);
+            const hits = it.hits != null ? Number(it.hits) : null;
+            return {
+              name: String(nm),
+              val: Number.isFinite(rawVal) ? rawVal : 0,
+              hits,
+              explicitPct: hasExplicitPct ? Number(it.pct ?? it.p ?? it.percent) : null
+            };
           }
-          return { name: String(it), pct: 0, sub: '' };
+          return { name: String(it), val: 0, hits: null, explicitPct: null };
         });
-        const maxVal = Math.max(100, ...parsed.map(x => x.pct));
-        return '<div class="bar-list">' + parsed.slice(0, 8).map(p =>
-          '<div class="bar-row">' +
-            '<span>' + esc(p.name) + (p.sub ? ' <small style="color:var(--muted)">(' + esc(p.sub) + ')</small>' : '') + '</span>' +
-            '<strong>' + esc(Math.round(p.pct)) + '%</strong>' +
-            '<div class="bar-track"><div class="bar-fill" style="width:' + Math.min(100, Math.max(0, (p.pct / maxVal) * 100)) + '%"></div></div>' +
-          '</div>'
-        ).join('') + '</div>';
+        const total = parsed.reduce((acc, x) => acc + Math.max(0, x.val), 0);
+        const rows = parsed.slice(0, 8).map(p => {
+          const pct = (p.explicitPct != null && Number.isFinite(p.explicitPct))
+            ? p.explicitPct
+            : (total > 0 ? (p.val / total) * 100 : 0);
+          const subParts = [];
+          if (p.val > 0 && p.explicitPct == null) {
+            subParts.push((isHurt ? '承傷 ' : '傷害 ') + fmtNum(p.val));
+          }
+          if (p.hits != null && Number.isFinite(p.hits)) {
+            subParts.push(fmtNum(p.hits) + ' 次');
+          }
+          const sub = subParts.join(' · ');
+          return '<div class="bar-row">' +
+            '<span>' + esc(p.name) + (sub ? ' <small style="color:var(--muted)">(' + esc(sub) + ')</small>' : '') + '</span>' +
+            '<strong>' + esc(Math.round(pct)) + '%</strong>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + Math.min(100, Math.max(0, pct)) + '%"></div></div>' +
+          '</div>';
+        });
+        return '<div class="bar-list">' + rows.join('') + '</div>';
       }
 
       function openRunDialog(runId) {
@@ -1169,8 +1269,12 @@
               if (typeof sp !== 'object' || !sp) return '<span class="chip">' + esc(sp) + '</span>';
               const floor = sp.floor || sp.stage || sp.map || '層';
               const bname = sp.boss || sp.name || '首領';
-              const dur = sp.durSec ?? sp.killDur ?? sp.sec;
-              return '<span class="chip">' + esc(floor + ' · ' + bname + (dur != null ? ' (' + fmtSec(dur) + ')' : '')) + '</span>';
+              const dur = sp.fightSec ?? sp.durSec ?? sp.killDur ?? sp.sec;
+              const ksec = sp.killSec;
+              const timeInfo = dur != null
+                ? (' (' + fmtSec(dur) + (ksec != null ? (' · 累計 ' + fmtSec(ksec)) : '') + ')')
+                : '';
+              return '<span class="chip">' + esc(floor + ' · ' + bname + timeInfo) + '</span>';
             }).join('') + '</div>'
           : '<span class="sub-txt">無分層紀錄</span>';
 
@@ -1200,12 +1304,12 @@
             '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">補血 / 喝水</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶</div></div>' +
             '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + fmtNum(r.dodge) + ' / ' + (r.reviveUsed ? '已使用' : '未使用') + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">AI 設定</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc((r.aiMode || '-') + ' / ' + (r.buildPreset || '-')) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">AI 設定</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-')) + '</div></div>' +
           '</div>' +
           (r.deathReason ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(r.deathReason) + '</div></div>' : '') +
           '<div class="dlg-sec"><h3>👑 各層首領擊殺節奏</h3>' + splitsHtml + '</div>' +
-          '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name') + '</div>' +
-          '<div class="dlg-sec"><h3>🩸 主要受傷來源</h3>' + renderMetricBars(r.hurtBy, 'name') + '</div>' +
+          '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name', false) + '</div>' +
+          '<div class="dlg-sec"><h3>🩸 主要受傷來源</h3>' + renderMetricBars(r.hurtBy, 'name', true) + '</div>' +
           '<div class="dlg-sec"><h3>🃏 實戰選卡</h3>' + cardsHtml + '</div>' +
           '<div class="dlg-sec"><h3>🎁 戰利品掉落</h3>' + dropsHtml + '</div>';
 
