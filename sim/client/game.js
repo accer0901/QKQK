@@ -8450,12 +8450,13 @@ function hv(m,dt,d){
   function partyHazardVec(u, ranged, idx, cfg) {   // 大招／彈幕迴避向量：依隊友 AI 等級決定反應寬度、彈幕預測與閃避範圍
     cfg = cfg || allyAiCfg();
     const mg = cfg.margin;
-    let ax = 0, ay = 0, urgent = false;
-    const addAway = (dx, dy, w) => {
+    let ax = 0, ay = 0, urgent = false, mustEvade = false;
+    const addAway = (dx, dy, w, must) => {
       const L = Math.hypot(dx, dy);
       if (L >= 1) { ax += (dx / L) * w; ay += (dy / L) * w; }
       else { const fb = idx * 2.1 + 0.8; ax += Math.cos(fb) * w; ay += Math.sin(fb) * w; }
       urgent = true;
+      if (must) mustEvade = true;
     };
     const sideSign = ((idx & 1) ? 1 : -1);
     // 1. 地板範圍招式（落雷、落石、重擊、火牆、冰雪暴、實傷毒／紅霧／冰牆）
@@ -8463,24 +8464,25 @@ function hv(m,dt,d){
       if (!z || (z.k !== 'bolt' && z.k !== 'quake' && z.k !== 'slam' && z.k !== 'fire' && !(z.pct > 0) && !(z.dmg > 0) && !z.slow && !z.wall)) continue;
       const rx = (z.r || 50) + 28 * mg, ry = Math.max(16, rx * 0.5);
       const dx = u.x - z.x, dy = u.y - z.y, nd = Math.hypot(dx / rx, dy / ry);
-      if (nd < (0.85 + 0.15 * mg)) {
-        const w = (1.35 - nd) * ((z.k === 'bolt' || z.k === 'slam' || z.k === 'quake') ? 3.2 : 2.4);
+      if (nd < (0.88 + 0.14 * mg)) {
+        const heavy = (z.k === 'bolt' || z.k === 'slam' || z.k === 'quake' || (z.pct || 0) >= 0.08);
+        const w = (1.35 - nd) * (heavy ? 3.4 : 2.5);
         let vx = dx, vy = dy * 2;
         if (Math.hypot(vx, vy) < 4) { vx = P ? (P.x - u.x) : 0; vy = P ? (P.y - u.y) : 0; }
-        addAway(vx, vy, w);
+        addAway(vx, vy, w, heavy && nd < 0.85);
       }
     }
     // 2. 移動火風暴 HZ
     if (typeof HZ !== 'undefined' && cfg.kite > 0) {
       for (const h of HZ) {
-        const hx = h.x + (h.vx || 0) * 0.2 * cfg.look, hy = h.y + (h.vy || 0) * 0.2 * cfg.look, hr = (h.r || 72) + 36 * mg;
+        const hx = h.x + (h.vx || 0) * 0.2 * cfg.look, hy = h.y + (h.vy || 0) * 0.2 * cfg.look, hr = (h.r || 72) + 38 * mg;
         const dx = u.x - hx, dy = u.y - hy, d = Math.hypot(dx, dy);
-        if (d < hr) addAway(d >= 2 ? dx : -(h.vy || 0), d >= 2 ? dy : (h.vx || 1), 2.6 * (1.2 - d / hr));
+        if (d < hr) addAway(d >= 2 ? dx : -(h.vy || 0), d >= 2 ? dy : (h.vx || 1), 2.8 * (1.2 - d / hr), d < hr * 0.72);
       }
     }
     // 3. 地裂術／火龍捲／極道落雷直線噴發
     if (cfg.line) {
-      const lThr = 58 * mg;
+      const lThr = 62 * mg;
       for (const f of fiss) {
         const fx = (f.wait > 0 && f.m && !f.m.dead) ? f.m.x : f.x, fy = (f.wait > 0 && f.m && !f.m.dead) ? f.m.y : f.y;
         let ux = f.ux || 0, uy = f.uy || 0;
@@ -8489,42 +8491,99 @@ function hv(m,dt,d){
         const rx = u.x - fx, ry = u.y - fy, along = rx * ux + ry * uy, minA = Math.max(-20, (f.n || 0) * sp - 45);
         if (along >= minA && along <= maxLen) {
           const lat = rx * (-uy) + ry * ux, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-          if (Math.abs(lat) < lThr) addAway(s * (-uy), s * ux, 2.8 * (1.15 - Math.abs(lat) / lThr));
+          if (Math.abs(lat) < lThr) addAway(s * (-uy), s * ux, 3.0 * (1.15 - Math.abs(lat) / lThr), Math.abs(lat) < lThr * 0.75);
         }
       }
     }
-    // 4. 怪物撲擊落點與衝鋒蓄力路線
-    const jThr = 100 * mg, cThr = 54 * mg;
+    // 4. 怪物撲擊落點、衝鋒蓄力路線、以及 Boss／菁英「讀條範圍技 (m.spl)」預警躲避
+    const jThr = 100 * mg, cThr = 56 * mg;
     for (const m of mons) {
       if (m.dead || m.hid) continue;
       if (m.jmp) {
         const dx = u.x - m.jmp.tx, dy = u.y - m.jmp.ty, d = Math.hypot(dx, dy);
-        if (d < jThr) addAway(dx, dy * 1.4, 2.6 * (1.15 - d / jThr));
+        if (d < jThr) addAway(dx, dy * 1.4, 2.8 * (1.15 - d / jThr), d < jThr * 0.75);
       }
       if (cfg.line && (m.chs === 1 || m.chs === 2) && m.chx != null) {
         const len = (m.speed || 100) * 4.2 * 0.58 + 50, rx = u.x - m.x, ry = u.y - m.y, along = rx * m.chx + ry * m.chy;
         if (along >= -24 && along <= len) {
           const lat = rx * (-m.chy) + ry * m.chx, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-          if (Math.abs(lat) < cThr) addAway(s * (-m.chy), s * m.chx, 2.7 * (1.15 - Math.abs(lat) / cThr));
+          if (Math.abs(lat) < cThr) addAway(s * (-m.chy), s * m.chx, 2.9 * (1.15 - Math.abs(lat) / cThr), true);
+        }
+      }
+      // 讀條前搖躲避：Boss 或施法怪進入攻擊詠唱且尚未命中 (hitDone=false) 時預先拉出危險圈／側移
+      if (cfg.look > 0.15 && m.state === 'attack' && m.spl && !m.hitDone && (m.boss || m.elite)) {
+        const s = m.spl;
+        const dx = u.x - m.x, dy = u.y - m.y, d = Math.hypot(dx, dy) || 1;
+        if (s.area) {
+          const safeR = (s.area + 24) + 28 * mg;
+          if (d < safeR) addAway(dx, dy * 1.35, 3.2 * (1.2 - d / safeR), true);
+        } else if ((s.beam || s.cone || (!s.proj && !s.bolts && !s.sm && !s.orc)) && s.rr) {
+          const hitR = Math.min(260, (s.rr || 150) + 32) * (0.75 + 0.25 * mg);
+          if (d < hitR) {
+            const ux = dx / d, uy = dy / d, latS = (u._dSide || (u._dSide = sideSign));
+            addAway(ux * 0.65 + (-uy * latS) * 0.75, uy * 0.65 + (ux * latS) * 0.75, 2.7 * (1.15 - d / hitR), d < hitR * 0.78);
+          }
+        } else if (s.proj && d < 165 * mg) {
+          // 貼身扇形連射前搖：先側向橫移脫離連吃區
+          const ux = dx / d, uy = dy / d, latS = (u._dSide || (u._dSide = sideSign));
+          addAway(ux * 0.45 + (-uy * latS) * 0.88, uy * 0.45 + (ux * latS) * 0.88, 2.3 * (1.15 - d / (165 * mg)), false);
         }
       }
     }
-    // 5. 敵方飛行彈幕（proj=0 不閃；proj=1 僅閃首領／控場彈；proj=2 遠程連小怪彈幕也閃）
+    // 5. 敵方飛行彈幕（優先垂直彈道側閃，避免順著彈道前後退繼續吃彈）
     if (cfg.proj > 0) {
       for (const e of eprojs) {
         if (e.wait > 0 || (!(cfg.proj >= 2 && ranged) && !e.bs && !e.frz && !e.curse)) continue;
         const sp2 = e.vx * e.vx + e.vy * e.vy; if (sp2 < 100) continue;
-        const rx = u.x - e.x, ry = (u.y - 22) - e.y, tc = Math.max(0, Math.min(0.55 * cfg.look, (rx * e.vx + ry * e.vy) / sp2));
+        const sp = Math.sqrt(sp2), bux = e.vx / sp, buy = e.vy / sp;
+        const rx = u.x - e.x, ry = (u.y - 22) - e.y;
+        const tc = Math.max(0, Math.min(0.65 * cfg.look, (rx * e.vx + ry * e.vy) / sp2));
         const cx = e.x + e.vx * tc, cy = e.y + e.vy * tc, dx = u.x - cx, dy = (u.y - 22) - cy, d = Math.hypot(dx, dy);
-        const thr = (e.hr || 18) + (e.bs ? 30 : 24) * mg;
+        const thr = (e.hr || 18) + (e.bs ? 34 : 26) * mg;
         if (d < thr) {
-          const w = (e.bs ? 2.6 : 2.0) * (1.15 - d / thr) * (1.2 - tc * 0.8);
-          if (d > 2) addAway(dx, dy, w);
-          else { const s = u._dSide || (u._dSide = sideSign); addAway(s * (-e.vy), s * e.vx, w); }
+          const w = (e.bs ? 3.0 : 2.3) * (1.18 - d / thr) * (1.2 - tc * 0.7);
+          const lat = rx * (-buy) + ry * bux;
+          const s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : (u._dSide || (u._dSide = sideSign));
+          const sx = s * (-buy), sy = s * bux;
+          if (d > 2) {
+            addAway(sx * 0.85 + (dx / d) * 0.35, sy * 0.85 + (dy / d) * 0.35, w, e.bs && d < thr * 0.72);
+          } else {
+            addAway(sx, sy, w, !!e.bs);
+          }
         }
       }
     }
-    return { ax, ay, urgent };
+    // 6. 全畫面大招 ORFOG（紅霧雷暴／火焰雨）：5 秒內往安全區中心移動
+    if (typeof ORFOG === 'object' && ORFOG && !ORFOG.hit && Array.isArray(ORFOG.S) && ORFOG.S.length && typeof orFogSafe === 'function') {
+      if (!orFogSafe(ORFOG, u.x, u.y)) {
+        let bestC = null, bestD = 1e18;
+        for (const c of ORFOG.S) {
+          const cd = Math.hypot(c.x - u.x, c.y - u.y);
+          if (cd < bestD) { bestD = cd; bestC = c; }
+        }
+        if (bestC) {
+          const rem = Math.max(0.1, (ORFOG.warn || 5) - (ORFOG.t || 0));
+          addAway(bestC.x - u.x, bestC.y - u.y, rem < 2.5 ? 6.0 : 4.2, true);
+        }
+      }
+    }
+    // 7. 毒圈縮圈 RZ：靠近或踩到外圈毒霧時往地圖內側安全方向走
+    if (u === P && typeof RZ === 'object' && RZ && RZ.on && RZ.P && (RZ.u || 0) > 0 && typeof rzDist === 'function') {
+      const pad = 42 * mg;
+      const curD = rzDist(RZ.P, u.x, u.y);
+      if (curD < (RZ.thr || 0) + pad) {
+        let bx = 0, by = 0, bd = curD;
+        for (let k = 0; k < 8; k++) {
+          const a = k * 0.785398, tx = Math.cos(a), ty = Math.sin(a);
+          const qx = u.x + tx * 52, qy = u.y + ty * 40;
+          if (!walkable(qx, qy)) continue;
+          const nd = rzDist(RZ.P, qx, qy);
+          if (nd > bd) { bd = nd; bx = tx; by = ty; }
+        }
+        if (bx || by) addAway(bx, by, curD < (RZ.thr || 0) ? 5.2 : 3.2, curD < (RZ.thr || 0) + 12);
+      }
+    }
+    return { ax, ay, urgent, mustEvade };
   }
   function partyKiteVec(u, cfg) {   // 遠程（弓／法／幻／劍氣騎士）對貼近小怪與首領的防貼臉斥力
     cfg = cfg || allyAiCfg();
@@ -18199,24 +18258,30 @@ function hv(m,dt,d){
 
     // 依 aiLevel (1~5) 決定反應頻率、閃避寬度、貼臉退讓與人體走位誤差
     const cfg = aiLevelCfg(AI_TAC.aiLevel);
-    AI_TAC._reactT -= dt;
-    if (AI_TAC._reactT > 0 && (AI_TAC._curMx || AI_TAC._curMy)) {
-      const p0 = 26;
-      if (walkable(P.x + AI_TAC._curMx * p0, P.y + AI_TAC._curMy * p0 * 0.8)) {
-        return { mx: AI_TAC._curMx, my: AI_TAC._curMy };
-      }
-    }
-    AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
-
     const mode = AI_TAC.mode || 'herd_kite';
-    const doHz = cfg.hzScale > 0 && !(cfg.missP > 0 && Math.random() < cfg.missP);
+    AI_TAC._reactT -= dt;
+    const tickExpired = AI_TAC._reactT <= 0;
+    if (tickExpired) {
+      AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
+      AI_TAC._missFlag = (cfg.missP > 0 && Math.random() < cfg.missP);
+    }
+    const doHz = cfg.hzScale > 0 && !AI_TAC._missFlag;
     const hz = doHz ? partyHazardVec(P, mode === 'orbit_kite' || mode === 'herd_kite' || mode === 'evade' || mode === 'snipe_ranged', 0, {
       margin: cfg.margin,
       look: cfg.look,
       kite: cfg.kite,
       line: cfg.line,
       proj: cfg.proj,
-    }) : { ax: 0, ay: 0, urgent: false };
+    }) : { ax: 0, ay: 0, urgent: false, mustEvade: false };
+
+    const breakLock = (hz.urgent && !AI_TAC._lastReactUrgent) || (hz.mustEvade && cfg.missP < 0.25);
+    if (!tickExpired && !breakLock && (AI_TAC._curMx || AI_TAC._curMy)) {
+      const p0 = 26;
+      if (walkable(P.x + AI_TAC._curMx * p0, P.y + AI_TAC._curMy * p0 * 0.8)) {
+        return { mx: AI_TAC._curMx, my: AI_TAC._curMy };
+      }
+    }
+    AI_TAC._lastReactUrgent = !!hz.urgent;
 
     let gx = 0, gy = 0;
     const baseKd = Math.max(60, Math.min(380, Number(AI_TAC.kiteDist) || 190));
@@ -18371,22 +18436,24 @@ function hv(m,dt,d){
       }
     }
 
-    const hw = doHz ? (hz.urgent ? cfg.hzScale : 0.45 * cfg.hzScale) : 0;
-    let mx = hz.ax * hw + gx, my = hz.ay * hw + gy;
+    const hw = doHz ? (hz.mustEvade ? cfg.hzScale * 1.45 : hz.urgent ? cfg.hzScale * 1.15 : 0.45 * cfg.hzScale) : 0;
+    const gScale = (doHz && hz.mustEvade) ? 0.15 : (doHz && hz.urgent) ? 0.55 : 1.0;
+    let mx = hz.ax * hw + gx * gScale, my = hz.ay * hw + gy * gScale;
     const L = Math.hypot(mx, my);
     if (L < 0.08) { AI_TAC._curMx = 0; AI_TAC._curMy = 0; return null; }
     mx /= L; my /= L;
 
-    if (cfg.drift > 0) {
+    if (cfg.drift > 0 && !(doHz && hz.mustEvade)) {
       const da = (Math.random() - 0.5) * 2 * cfg.drift;
       const c = Math.cos(da), s = Math.sin(da);
       const nx = mx * c - my * s, ny = mx * s + my * c;
       mx = nx; my = ny;
     }
 
-    // 方向慣性平滑，模擬真人按鍵轉向手感
+    // 方向慣性平滑，緊急閃招時改快速切向以利立即閃避
     if (AI_TAC._curMx || AI_TAC._curMy) {
-      const sx = mx * 0.68 + AI_TAC._curMx * 0.32, sy = my * 0.68 + AI_TAC._curMy * 0.32;
+      const wNew = (doHz && hz.mustEvade) ? 0.90 : 0.68;
+      const sx = mx * wNew + AI_TAC._curMx * (1 - wNew), sy = my * wNew + AI_TAC._curMy * (1 - wNew);
       const sL = Math.hypot(sx, sy);
       if (sL > 0.15) { mx = sx / sL; my = sy / sL; }
     }
