@@ -18230,6 +18230,29 @@ function hv(m,dt,d){
       (typeof SPFAR === 'object' && SPFAR && SPFAR[e.def.id]) ||
       (typeof ZONER === 'object' && ZONER && ZONER[e.def.id]));
   }
+  function aiCalcKiteBand(ax, ay, rMin, rMax, m, repD, repW) {
+    const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d;
+    const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+    let ox = 0, oy = 0;
+    if (d < rMin) { ox = ux * 1.15 + tx * 0.55; oy = uy * 1.15 + ty * 0.55; }
+    else if (d > rMax) { ox = -ux * 0.95 + tx * 0.52; oy = -uy * 0.95 + ty * 0.52; }
+    else { ox = tx; oy = ty; }
+    if (m && repW > 0) {
+      const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
+      if (md < repD) { ox += (mdx / md) * repW; oy += (mdy / md) * repW; }
+    }
+    return { ox, oy };
+  }
+  function aiEffKiteDist(baseKd, cfg) {
+    const ck = actCk(P);
+    let kd = Math.max(55, baseKd * cfg.distScale);
+    if (ck !== 'mage' && ck !== 'royal') {
+      const cap = Math.max(95, atkRange() * 0.90);
+      kd = Math.min(kd, cap);
+    }
+    return Math.max(55, kd);
+  }
   function aiPickSnipeTarget(maxR) {
     let bestRanged = null, bestRangedSc = 1e18;
     let bestBoss = null, bestBossD = 1e18;
@@ -18362,22 +18385,60 @@ function hv(m,dt,d){
           gy += (mvy * 0.78 + mty * 0.58) * sw;
         }
       }
-    } else if (mode === 'loot' && loot) {
-      const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-      gx = dx / d; gy = dy / d;
+    } else if (mode === 'loot') {
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot) {
+        const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
+        gx = dx / d; gy = dy / d;
+        // 撿寶時對貼臉怪做繞行微斥力，避免直線衝進怪群／首領臉上吃滿傷害
+        for (const e of mons) {
+          if (!e || e.dead || e.hid) continue;
+          const safeR = e.boss ? 128 : 88;
+          const edx = P.x - e.x, edy = P.y - e.y, ed = Math.hypot(edx, edy) || 1;
+          if (ed < safeR && !(loot.heal && hpR < 0.45 && d < 95)) {
+            const w = (1.15 - ed / safeR) * (e.boss ? 1.65 : 1.05);
+            gx += (edx / ed) * w; gy += (edy / ed) * w;
+          }
+        }
+      } else {
+        // 附近沒有寶物時自動轉入安全風箏繞圈，不再站樁發呆挨打
+        const effKd = aiEffKiteDist(baseKd, cfg);
+        const pack = aiPackStats(effKd * 1.15);
+        if (pack.count > 0 || m) {
+          const ax = pack.count > 0 ? pack.cx : m.x, ay = pack.count > 0 ? pack.cy : m.y;
+          const kv = aiCalcKiteBand(ax, ay, effKd * 0.85, effKd * 1.15, m, effKd * 0.55, Math.max(0.35, cfg.repelW));
+          gx = kv.ox; gy = kv.oy;
+        }
+      }
     } else if (mode === 'evade') {
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      let threatW = 0;
       for (const e of mons) {
         if (e.dead || e.hid) continue;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy);
-        if (d < kd * 1.35) {
-          const w = (1.2 - d / (kd * 1.35)) * (e.boss ? 2.0 : 1.0);
-          if (d >= 1) { gx += (dx / d) * w; gy += (dy / d) * w; }
-          else { gx += AI_TAC._orbSign; }
+        const lim = kd * (e.boss ? 1.55 : 1.35);
+        if (d < lim) {
+          const w = (1.25 - d / lim) * (e.boss ? 2.2 : 1.05);
+          threatW += w;
+          if (d >= 1) {
+            const ux = dx / d, uy = dy / d;
+            const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+            // 徑向退後 + 切向繞場，避免被多向圍堵或死退牆角
+            gx += (ux * 0.78 + tx * 0.52) * w;
+            gy += (uy * 0.78 + ty * 0.52) * w;
+          } else {
+            gx += AI_TAC._orbSign;
+          }
         }
       }
-      if (!gx && !gy && loot) {
+      if (loot && ((hpR < 0.78 && loot.heal) || (threatW < 0.9 && Math.hypot(loot.x - P.x, loot.y - P.y) < 200))) {
         const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-        gx = (dx / d) * 0.6; gy = (dy / d) * 0.6;
+        const lw = (loot.heal && hpR < 0.55) ? 1.45 : 0.65;
+        gx += (dx / d) * lw; gy += (dy / d) * lw;
+      } else if (!gx && !gy && m) {
+        // 周圍無貼身怪時維持繞場待機拉打距離
+        const kv = aiCalcKiteBand(m.x, m.y, kd * 0.95, kd * 1.25, null, 0, 0);
+        gx = kv.ox * 0.7; gy = kv.oy * 0.7;
       }
     } else if (mode === 'chase') {
       // 貼臉追擊（刀尖／近戰最佳輸出距離微調）：依職業有效範圍鎖定最佳輸出環帶並繞圈維持甜蜜點
@@ -18444,56 +18505,38 @@ function hv(m,dt,d){
         }
       }
     } else if (mode === 'herd_kite') {
-      // 聚怪拉打：怪散時大弧度繞邊把怪兜成一團，聚滿或高威脅時改繞怪群重心呼吸風箏
-      const pack = aiPackStats(kd * 1.15);
+      // 聚怪拉打：依有效攻擊範圍調整拉打半徑，怪散時大弧度兜怪，聚滿或高威脅改繞重心呼吸風箏
+      const effKd = aiEffKiteDist(baseKd, cfg);
+      const pack = aiPackStats(effKd * 1.15);
       const hpR = P.hp / Math.max(1, P.maxhp);
-      const breath = kd * (0.95 + 0.15 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0012));
+      const breath = effKd * (0.95 + 0.15 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0012));
       const needHerd = hpR > 0.48 && !pack.hasThreat && pack.count >= 2 && (pack.nearCount < 6 || pack.spread > 125);
       if (needHerd) {
         const ax = pack.farAnchor ? pack.farAnchor.x : pack.cx;
         const ay = pack.farAnchor ? pack.farAnchor.y : pack.cy;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        const herdR = Math.max(135, breath * 1.18);
-        if (d < kd * 0.72) { gx = ux * 1.1 + tx * 0.65; gy = uy * 1.1 + ty * 0.65; }
-        else if (d > herdR) { gx = -ux * 0.85 + tx * 0.75; gy = -uy * 0.85 + ty * 0.75; }
-        else { gx = tx * 0.95 - ux * 0.2; gy = ty * 0.95 - uy * 0.2; }
+        const herdR = Math.max(Math.min(135, effKd * 1.05), breath * 1.18);
+        const kv = aiCalcKiteBand(ax, ay, effKd * 0.72, herdR, null, 0, 0);
+        gx = kv.ox; gy = kv.oy;
       } else if (pack.count > 0 || m) {
         const ax = pack.count > 0 ? pack.cx : m.x;
         const ay = pack.count > 0 ? pack.cy : m.y;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        if (d < breath * 0.84) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
-        else if (d > breath * 1.16) { gx = -ux * 0.95 + tx * 0.55; gy = -uy * 0.95 + ty * 0.55; }
-        else { gx = tx; gy = ty; }
-        if (m && cfg.repelW > 0) {
-          const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * cfg.repelW; gy += (mdy / md) * cfg.repelW; }
-        }
+        const kv = aiCalcKiteBand(ax, ay, breath * 0.84, breath * 1.16, m, effKd * 0.55, cfg.repelW);
+        gx = kv.ox; gy = kv.oy;
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 210 : 150)) {
         const lx = loot.x - P.x, ly = loot.y - P.y, ld = Math.hypot(lx, ly) || 1;
         gx += (lx / ld) * 0.65; gy += (ly / ld) * 0.65;
       }
     } else {
-      // orbit_kite：改為繞怪群重心 + 呼吸半徑風箏，並兼顧單體貼臉安全距離
-      const pack = aiPackStats(kd * 1.15);
-      const breath = kd * (0.96 + 0.12 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0014));
+      // orbit_kite：依有效攻擊範圍繞怪群重心呼吸風箏，並兼顧單體貼臉安全距離
+      const effKd = aiEffKiteDist(baseKd, cfg);
+      const pack = aiPackStats(effKd * 1.15);
+      const breath = effKd * (0.96 + 0.12 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0014));
       if (pack.count > 0 || m) {
         const ax = pack.count > 0 ? pack.cx : m.x;
         const ay = pack.count > 0 ? pack.cy : m.y;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        if (d < breath * 0.82) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
-        else if (d > breath * 1.18) { gx = -ux * 0.95 + tx * 0.5; gy = -uy * 0.95 + ty * 0.5; }
-        else { gx = tx; gy = ty; }
-        if (m && cfg.repelW > 0) {
-          const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * (cfg.repelW * 0.94); gy += (mdy / md) * (cfg.repelW * 0.94); }
-        }
+        const kv = aiCalcKiteBand(ax, ay, breath * 0.82, breath * 1.18, m, effKd * 0.55, cfg.repelW * 0.94);
+        gx = kv.ox; gy = kv.oy;
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 200 : 145)) {
         const lx = loot.x - P.x, ly = loot.y - P.y, ld = Math.hypot(lx, ly) || 1;
@@ -19268,6 +19311,24 @@ function hv(m,dt,d){
     { id: 'tnk', lbl: '坦度減傷', tags: ['防禦', '減傷', '生命', '回血'] },
     { id: 'mag', lbl: '法術範圍', tags: ['範圍', '冷卻', '冰', '火', '電'] },
   ];
+  const AI_MODE_META = [
+    { mode: 'herd_kite', label: '聚怪拉打', sub: '推薦：妖/法/幻/召王', recTxt: '推薦：妖精、法師、幻術師、王族(召流)' },
+    { mode: 'orbit_kite', label: '繞圈風箏', sub: '推薦：妖/法/幻/騎士', recTxt: '推薦：妖精、法師、幻術師、騎士' },
+    { mode: 'chase', label: '貼臉追擊', sub: '推薦：龍騎/黑妖/近戰', recTxt: '推薦：龍騎士(刀尖)、黑暗妖精、王族(近戰)' },
+    { mode: 'loot', label: '撿寶優先', sub: '適用：低壓農寶/全職', recTxt: '適用：低壓農寶（全職業通用）' },
+    { mode: 'evade', label: '極限閃避', sub: '適用：高壓保命/躲招', recTxt: '適用：高壓保命／等大絕CD（全職業）' },
+    { mode: 'hold', label: '定點微調', sub: '適用：守點/純躲招', recTxt: '適用：定點打王／只閃危急招（妖/法/幻/騎）' },
+    { mode: 'snipe_ranged', label: '🔪 切後排破遠程', sub: '推薦：黑妖 / 騎士 / 龍騎', recTxt: '推薦：黑暗妖精、騎士、龍騎士（近戰破遠程）', wide: true },
+  ];
+  const AI_CLASS_REC = {
+    elf: { name: '妖精', role: '遠程弓手', moves: ['聚怪拉打', '繞圈風箏'], build: '暴擊攻速', altBuild: '均衡', note: '保持遠距拉打，勿用切後排' },
+    mage: { name: '法師', role: '範圍法術', moves: ['聚怪拉打', '繞圈風箏'], build: '法術範圍', altBuild: '坦度減傷', note: '靠自動法術清怪與大絕，高壓可切極限閃避' },
+    ill: { name: '幻術師', role: '中遠召喚／立方', moves: ['聚怪拉打', '繞圈風箏'], build: '法術範圍', altBuild: '均衡', note: '保持 200~280px 讓幻影扛怪、放立方' },
+    knight: { name: '騎士', role: '中遠劍氣／坦戰', moves: ['繞圈風箏', '切後排破遠程'], build: '劍氣吸血', altBuild: '坦度減傷', note: '劍氣 380px；切後排貼大隻首領吃多發劍氣' },
+    dk: { name: '龍騎士', role: '鎖鏈劍刀尖戰士', moves: ['貼臉追擊', '切後排破遠程'], build: '劍氣吸血', altBuild: '暴擊攻速', note: '貼臉追擊自動卡 73~94% 刀尖甜蜜點 (×1.6傷)' },
+    darkelf: { name: '黑暗妖精', role: '高移速短手扇斬', moves: ['切後排破遠程', '貼臉追擊'], build: '暴擊攻速', altBuild: '劍氣吸血', note: '手短 104px 靠 2 倍跑速切臉與影分身輸出' },
+    royal: { name: '王族', role: '召喚軍團／短手輔助', moves: ['聚怪拉打', '貼臉追擊'], build: '坦度減傷', altBuild: '均衡', note: '召流成型用拉打風箏；過渡期可用貼臉／切後排' },
+  };
 
   function aiBuildDomState() {
     const lgRoot = document.getElementById('lg');
@@ -19325,6 +19386,13 @@ function hv(m,dt,d){
       autoMove: !!AI_TAC.on,
       autoCard: !!(AI_TAC.autoPick && AI_TAC.autoPick.on),
       ult: { smart: '智能', always: '冷卻', off: '關閉' }[AI_TAC.autoUlt] || AI_TAC.autoUlt,
+      recommended: AI_CLASS_REC[clsKey] || null,
+      modes: AI_MODE_META.map(x => ({
+        mode: x.mode,
+        label: x.label,
+        recommendedFor: x.recTxt,
+        sel: '#aiTacModes button[data-m="' + x.mode + '"]',
+      })),
     };
 
     const autoPotObj = (typeof AP === 'object' && AP) ? {
@@ -20026,7 +20094,9 @@ function hv(m,dt,d){
       '#aiHudPanel .ag3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}' +
       '#aiHudPanel button{background:#3a2b16;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:3px 5px;font:inherit;font-size:11px;cursor:pointer}' +
       '#aiHudPanel button.on{background:#235c32;border-color:#78df8c;color:#fff;font-weight:bold}' +
-      '#ai-state{position:fixed;right:8px;bottom:8px;z-index:99989;max-width:300px;max-height:84px;overflow:hidden;margin:0;padding:4px 6px;background:rgba(12,10,8,.65);border:1px solid #5a4826;border-radius:4px;color:#d9cfb2;opacity:.45;font:10px/1.25 Consolas,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none}';
+      '#aiTacModes button::after{content:attr(data-sub);display:block;font-size:9px;line-height:1.15;color:#cbb88a;font-weight:normal;margin-top:1px}' +
+      '#aiTacModes button.on::after{color:#d9f7df}' +
+      '#ai-state{position:fixed;left:0;bottom:0;z-index:1;width:1px;height:1px;overflow:hidden;margin:0;padding:0;border:0;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:pre;pointer-events:none;opacity:0.001}';
     document.head.appendChild(st);
 
     const BUILD_PRESETS = AI_BUILD_PRESETS;
@@ -20043,13 +20113,7 @@ function hv(m,dt,d){
       Array.from({ length: 5 }, (_, k) => '<option value="' + (k + 1) + '">' + aiLevelLabel(k + 1) + '</option>').join('') +
       '</select><button id="aiLvUp">+</button></div>' +
       '<div class="ag" id="aiTacModes">' +
-      '<button data-m="herd_kite">聚怪拉打</button>' +
-      '<button data-m="orbit_kite">繞圈風箏</button>' +
-      '<button data-m="chase">貼臉追擊</button>' +
-      '<button data-m="loot">撿寶優先</button>' +
-      '<button data-m="evade">極限閃避</button>' +
-      '<button data-m="hold">定點微調</button>' +
-      '<button data-m="snipe_ranged" style="grid-column:1/-1">🔪 切後排破遠程</button>' +
+      AI_MODE_META.map(m => '<button data-m="' + m.mode + '" data-sub="' + escH(m.sub) + '" data-rec="' + escH(m.recTxt) + '" title="' + escH(m.recTxt) + '" aria-label="' + escH(m.label + '（' + m.recTxt + '）') + '"' + (m.wide ? ' style="grid-column:1/-1"' : '') + '>' + escH(m.label) + '</button>').join('') +
       '</div>' +
       '<div class="ag3" id="aiBuildPresets">' +
       BUILD_PRESETS.map(b => '<button data-b="' + b.id + '">' + b.lbl + '</button>').join('') +

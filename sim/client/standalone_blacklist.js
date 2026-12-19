@@ -2587,12 +2587,61 @@
     `;
   }
 
+  const AI_REC_TABLE = [
+    { cls: 'elf', name: '妖精', role: '遠程弓手', move: '聚怪拉打 / 繞圈風箏', build: '暴擊攻速（高壓 均衡）', note: '保持遠距拉打，勿用切後排' },
+    { cls: 'mage', name: '法師', role: '自動法術清怪', move: '聚怪拉打 / 繞圈風箏', build: '法術範圍（輔 坦度減傷）', note: '靠法術冷卻與範圍清怪，高壓可切極限閃避' },
+    { cls: 'ill', name: '幻術師', role: '中遠魔彈＋召喚', move: '聚怪拉打 / 繞圈風箏', build: '法術範圍（或 均衡）', note: '保持 200~280px 讓幻影扛怪、放立方' },
+    { cls: 'knight', name: '騎士', role: '劍氣 380px / 坦戰', move: '繞圈風箏 / 切後排破遠程', build: '劍氣吸血（或 坦度減傷）', note: '切後排貼大隻首領吃多發劍氣' },
+    { cls: 'dk', name: '龍騎士', role: '鎖鏈劍刀尖戰士', move: '貼臉追擊 / 切後排破遠程', build: '劍氣吸血 / 暴擊攻速', note: '貼臉追擊會自動卡 73~94% 刀尖 ×1.6 甜蜜點' },
+    { cls: 'darkelf', name: '黑暗妖精', role: '極速短手 104px', move: '🔪 切後排破遠程 / 貼臉追擊', build: '暴擊攻速（高壓 劍氣吸血）', note: '2 倍跑速貼臉扇斬與影分身輸出' },
+    { cls: 'royal', name: '王族', role: '軍團／戰狼召喚', move: '聚怪拉打（前期 貼臉追擊）', build: '坦度減傷 / 均衡', note: '召流成型後立於安全位讓軍團輸出' },
+  ];
+
+  function renderAiClassGuideHtml(curCls) {
+    const activeCls = curCls || (typeof window !== 'undefined' && window.__ck) || '';
+    const me = AI_REC_TABLE.find(x => x.cls === activeCls) || null;
+    const rowsHtml = AI_REC_TABLE.map(x => {
+      const isMe = x.cls === activeCls;
+      return `<tr data-rec-cls="${x.cls}" style="${isMe ? 'background:rgba(34,197,94,0.16);color:#dcfce7;font-weight:700;' : 'color:#cbd5e1;'}">`
+        + `<td style="padding:5px 7px;border-top:1px solid rgba(148,163,184,0.16);white-space:nowrap;">${isMe ? '▶ ' : ''}${escHtml(x.name)}</td>`
+        + `<td style="padding:5px 7px;border-top:1px solid rgba(148,163,184,0.16);">${escHtml(x.move)}</td>`
+        + `<td style="padding:5px 7px;border-top:1px solid rgba(148,163,184,0.16);">${escHtml(x.build)}</td>`
+        + `<td style="padding:5px 7px;border-top:1px solid rgba(148,163,184,0.16);color:${isMe ? '#bbf7d0' : '#94a3b8'};">${escHtml(x.note)}</td>`
+        + `</tr>`;
+    }).join('');
+    const headTip = me
+      ? `🎯 <b>目前職業建議（${escHtml(me.name)} · ${escHtml(me.role)}）</b>：走位「<b style="color:#fde68a;">${escHtml(me.move)}</b>」｜流派「<b style="color:#86efac;">${escHtml(me.build)}</b>」｜${escHtml(me.note)}`
+      : `🎯 <b>7 職業 AI 打法推薦總表</b>（建議 AI 等級 Lv.4～5）`;
+    return `
+      <details id="l1s_sb_cls_guide" style="margin:6px 0 8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:7px 10px;font-size:11.5px;color:#e2e8f0;">
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>${headTip}</span>
+          <span style="font-size:11px;color:#fbbf24;white-space:nowrap;">▾ 展開 7 職業總表</span>
+        </summary>
+        <div style="overflow-x:auto;margin-top:7px;">
+          <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;">
+            <thead>
+              <tr style="color:#fbbf24;background:rgba(30,41,59,0.7);">
+                <th style="padding:5px 7px;">職業</th>
+                <th style="padding:5px 7px;">推薦走位</th>
+                <th style="padding:5px 7px;">推薦流派</th>
+                <th style="padding:5px 7px;">要點</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </details>
+    `;
+  }
+
   function renderTabHistory(force) {
     ensureHistLoaded(false);
     updatePauseHeader();
     const liveRec = (typeof window.__l1sGetLiveStat === 'function') ? window.__l1sGetLiveStat() : null;
+    const curClsNow = (typeof window !== 'undefined' && window.__ck) || (liveRec && liveRec.cls) || (_runHistory[0] && _runHistory[0].cls) || '';
     const topH = (liveRec && Array.isArray(liveRec.hurtBy) && liveRec.hurtBy[0]) ? `${liveRec.hurtBy[0][0]}:${liveRec.hurtBy[0][1]}` : '';
-    const sig = (_loadedHistKey || '') + '|' + (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${topH}` : '0')
+    const sig = (_loadedHistKey || '') + '|' + curClsNow + '|' + (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${topH}` : '0')
       + '|' + _runHistory.map(r => `${r.id}:${r.at}`).join(',');
     if (!force && sig === histLastSig) return;
     histLastSig = sig;
@@ -2617,6 +2666,7 @@
             <button class="l1s-sb-sm-btn danger" id="l1s_sb_hist_clr" ${_runHistory.length ? '' : 'disabled style="opacity:0.45;cursor:not-allowed;"'}>🧹 清空紀錄</button>
           </div>
         </div>
+        ${renderAiClassGuideHtml(curClsNow)}
         ${liveRec ? renderRunCardHtml(liveRec, '📍 本場進行中（即時）', true) : ''}
         ${_runHistory.length ? _runHistory.map((r, idx) => renderRunCardHtml(r, idx === 0 ? '#1（最新）' : `#${idx + 1}`, false)).join('') : `
           <div class="l1s-sb-empty">
