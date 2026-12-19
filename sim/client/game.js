@@ -9928,6 +9928,14 @@ function hv(m,dt,d){
     if (!d) return true;
     return d.type === 'potion' || d.type === 'arrow' || d.type === 'scroll';
   }
+  function aiIsProtectedBatchSellItem(it) {
+    if (isEssentialKeepItem(it)) return true;
+    const d = idef(it);
+    if (!d) return true;
+    if ((it.ench | 0) > 0 || !!it.aff || d.lg) return true;
+    if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) return true;
+    return false;
+  }
   function executeNpcSellBatch(matches) {
     if (!window.SIM_WORLD || !Array.isArray(matches) || !matches.length) {
       return { ok: true, sold: 0, gold: 0, details: [] };
@@ -9988,7 +9996,7 @@ function hv(m,dt,d){
     const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id));
     const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: false, random: true });
     const matches = res.matches || [];
-    const safeBatch = matches.filter(m => !isEssentialKeepItem(m.it));
+    const safeBatch = matches.filter(m => !aiIsProtectedBatchSellItem(m.it));
     const safeTotal = safeBatch.reduce((acc, m) => acc + (m.quote.offer | 0), 0);
 
     openNpc('向 70-NPC 隨機媒合兜售（配對 ' + matches.length + ' 件）', '<div id="simSellBestBox"></div>');
@@ -10004,6 +10012,8 @@ function hv(m,dt,d){
           idx,
           name: iname(m.it) + (wx ? wx.tag : '') + (m.qty > 1 ? ' ×' + m.qty : ''),
           qty: m.qty,
+          ench: m.it.ench | 0,
+          protected: aiIsProtectedBatchSellItem(m.it),
           buyer: m.npc.name,
           buyerTier: m.quote.tierLabel,
           demand: m.quote.demandLabel,
@@ -10028,8 +10038,8 @@ function hv(m,dt,d){
     batchBtn.className = 'nbtn';
     batchBtn.style.cssText = 'background:#1d5034;border-color:#78df8c;color:#fff;font-weight:bold';
     batchBtn.textContent = safeBatch.length
-      ? ('🚀 一鍵賣出裝備與材料（' + safeBatch.length + ' 件 · +' + safeTotal.toLocaleString() + ' 金幣）')
-      : '（無多餘裝備/材料可一鍵全賣）';
+      ? ('🚀 一鍵賣出白裝與材料（' + safeBatch.length + ' 件 · +' + safeTotal.toLocaleString() + ' 金幣）')
+      : '（無安全可全賣的白裝/材料）';
     batchBtn.disabled = !safeBatch.length;
     batchBtn.onclick = () => {
       if (!safeBatch.length) return;
@@ -18725,6 +18735,7 @@ function hv(m,dt,d){
         if (!it || it.id === 40308) return;
         const d = idef(it);
         const row = { idx, id: it.id, name: iname(it), n: it.n | 0, ench: it.ench || 0, kind: d.kind, slot: d.slot || d.type || '' };
+        if (d.kind === 'weapon' || d.kind === 'armor') row.safe = Math.max(0, d.safe < 0 ? 0 : (d.safe | 0));
         if (it.eq) eqList.push(Object.assign({ eq: it.eq }, row));
         else if (CHEST_NAME[it.id]) chestCount += it.n | 0;
         else if (/^hp\.UserAddHp|UserMprBlue/.test(d.cls || '') || [40013, 40014, 40015, 40016, 40018, 40068, 40089].includes(it.id)) potList.push(row);
@@ -18955,6 +18966,31 @@ function hv(m,dt,d){
       saveSave();
       return { ok: !!ok, targetEnch: tg.ench || 0 };
     },
+    safeEnchantAll() {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      if (SRV()) return { ok: false, error: 'srv_use_enw' };
+      const eqTargets = inv.filter(it => it && it.eq && !it.pl).sort((a, b) => (a.eq === 'weapon' ? -1 : b.eq === 'weapon' ? 1 : 0));
+      const upgraded = [];
+      let scrollsUsed = 0;
+      for (const it of eqTargets) {
+        const d = idef(it);
+        if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) continue;
+        const safe = Math.max(0, d.safe < 0 ? 0 : (d.safe | 0));
+        const scId = d.kind === 'weapon' ? 40087 : 40074;
+        const fromEnch = it.ench || 0;
+        let usedHere = 0;
+        while ((it.ench || 0) < safe) {
+          const sc = inv.find(i => i && i.id === scId && i.n > 0 && !i.ench);
+          if (!sc) break;
+          if (!useScrollOn(sc, it)) break;
+          usedHere++;
+          scrollsUsed++;
+        }
+        if (usedHere > 0) upgraded.push({ slot: it.eq, name: d.name, from: fromEnch, to: it.ench || 0, safe });
+      }
+      if (scrollsUsed > 0) { invDirty = true; saveSave(); }
+      return { ok: true, count: upgraded.length, scrollsUsed, upgraded };
+    },
     upgradeBaseStat(statKey) {
       if (!village) return { ok: false, error: 'not_in_village' };
       const u = UPG.find(x => x.k === statKey);
@@ -18992,12 +19028,16 @@ function hv(m,dt,d){
           }
         }
       }
+      let eqRes = { count: 0, equipped: [] };
+      if (o.equipBest !== false && typeof aiAutoEquipBest === 'function') {
+        eqRes = aiAutoEquipBest() || eqRes;
+      }
       if (o.sellJunk !== false) {
         const bagFull = inv.filter(i => i.id !== 40308).length >= Math.floor(BAGN * 0.65);
         for (let ix = inv.length - 1; ix >= 0; ix--) {
           const it = inv[ix];
-          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue;
-          if (it.wx && (it.wx.q || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
+          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id) || it.aff) continue;
+          if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
           const d = idef(it);
           if (!d || (d.kind !== 'weapon' && d.kind !== 'armor') || d.lg || (it.ench || 0) > 0) continue;
           const unusable = !!canEquip(it);
@@ -19022,7 +19062,16 @@ function hv(m,dt,d){
           boughtPots = q;
         }
       }
-      return { ok: true, openedChests: opened, openedDetail: openedBy.join('、'), soldGear: sold, soldGold, boughtHealPots: boughtPots };
+      return {
+        ok: true,
+        openedChests: opened,
+        openedDetail: openedBy.join('、'),
+        equippedGear: eqRes.count || 0,
+        equippedDetail: Array.isArray(eqRes.equipped) ? eqRes.equipped.join('、') : '',
+        soldGear: sold,
+        soldGold,
+        boughtHealPots: boughtPots,
+      };
     },
     resetMetrics() {
       aiResetMetrics();
@@ -19520,6 +19569,7 @@ function hv(m,dt,d){
       };
       const equipped = {};
       const equippedDetail = {};
+      const underSafeEq = [];
       const pots = [];
       const gear = [];
       const gearDetail = [];
@@ -19530,10 +19580,16 @@ function hv(m,dt,d){
         if (!d) continue;
         const qTag = (it.wx && it.wx.q) ? ' [未鑑定]' : '';
         if (qTag) unid++;
+        const safeVal = (d.kind === 'weapon' || d.kind === 'armor') ? Math.max(0, d.safe < 0 ? 0 : (d.safe | 0)) : 0;
         if (it.eq) {
           const nm = iname(it) + qTag;
           equipped[it.eq] = nm;
-          equippedDetail[it.eq] = { name: nm, stats: aiItemStats(it) };
+          const curEnch = it.ench | 0;
+          const uSafe = (d.kind === 'weapon' || d.kind === 'armor') && curEnch < safeVal;
+          equippedDetail[it.eq] = { name: nm, ench: curEnch, safe: safeVal, underSafe: uSafe, stats: aiItemStats(it) };
+          if (uSafe && !it.pl) {
+            underSafeEq.push({ slot: it.eq, name: d.name, ench: curEnch, safe: safeVal, kind: d.kind, needScrollId: d.kind === 'weapon' ? 40087 : 40074 });
+          }
         } else if (typeof CHEST_NAME === 'object' && CHEST_NAME && CHEST_NAME[it.id]) {
           chests += it.n | 0;
           pots.push([iname(it), it.n | 0]);
@@ -19542,7 +19598,7 @@ function hv(m,dt,d){
           const em = aiEquipMeta(it);
           gear.push(nm);
           if (gearDetail.length < 25) {
-            gearDetail.push({ name: nm, slot: em.slot, canEquip: em.canEquip, stats: aiItemStats(it) });
+            gearDetail.push({ name: nm, ench: it.ench | 0, safe: safeVal, slot: em.slot, canEquip: em.canEquip, stats: aiItemStats(it) });
           }
         } else {
           pots.push([iname(it), it.n | 0]);
@@ -19695,22 +19751,32 @@ function hv(m,dt,d){
       const fusableMcard = mcardOwned.filter(mc => mc.stars[0] >= 3 || mc.stars[1] >= 3).length;
       const freeSockets = mcardSockets.reduce((s, x) => s + (x.freeSlots | 0), 0);
       const affordableUpg = upgItems.filter(u => u.nextCost != null && curGold >= u.nextCost);
+      const scrolls = {
+        wNormal: typeof countItem === 'function' ? (countItem(40087) | 0) : 0,
+        aNormal: typeof countItem === 'function' ? (countItem(40074) | 0) : 0,
+        wBlessed: typeof countItem === 'function' ? (countItem(140087) | 0) : 0,
+        aBlessed: typeof countItem === 'function' ? (countItem(140074) | 0) : 0,
+      };
+      const underSafeWithScroll = underSafeEq.filter(x => x.kind === 'weapon' ? scrolls.wNormal > 0 : scrolls.aNormal > 0);
       const aiGuide = [];
       if (talLeftN > 0) aiGuide.push({ id: 'spend_talents', priority: 1, title: '有 ' + talLeftN + ' 點天賦尚未分配', action: '點 #aiNpcBtn_70906 → 點 #dgB .dgo[data-opt-i="0"] 開啟天賦樹' });
       if (unid > 0) aiGuide.push({ id: 'identify_weapons', priority: 2, title: '有 ' + unid + ' 把未鑑定武器', action: '點 #aiNpcBtn_70911 → 點 #dgB .dgo[data-opt-i="0"] 鑑定' });
       if (dailySum && (dailySum.claimableCount > 0 || dailySum.bonusReady)) aiGuide.push({ id: 'claim_daily', priority: 3, title: '每日任務有 ' + (dailySum.claimableCount + (dailySum.bonusReady ? 1 : 0)) + ' 項獎勵可領', action: '點 #aiNpcBtn_70905 → 點 #dgB .dgo[data-opt-i="0"] 領取' });
-      if (chests > 0 || aiCountPots() < 35 || gear.length > 0) aiGuide.push({ id: 'housekeeping', priority: 4, title: '整裝／開箱／換裝（寶箱' + chests + ' 裝備' + gear.length + '）', action: '點 #aiBtnHousekeep 開箱賣裝補水，再點 #aiBtnBestGear 穿推薦裝' });
-      if (dollsInfo.ownedCount > 0 && !dollsInfo.selected) aiGuide.push({ id: 'equip_doll', priority: 5, title: '持有娃娃但尚未帶出', action: '點 #aiNpcBtn_50035 → 點 [data-gate-route="doll"] 選娃娃' });
-      if (fusableMcard > 0 || (freeSockets > 0 && mcardOwned.length > 0)) aiGuide.push({ id: 'manage_mcards', priority: 6, title: '怪卡可合成(' + fusableMcard + ')或有空卡槽(' + freeSockets + ')', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="0"] 進怪卡介面' });
-      if (affordableUpg.length > 0) aiGuide.push({ id: 'upgrade_base', priority: 7, title: '可升級基礎強化（' + affordableUpg.slice(0, 3).map(u => u.name + 'Lv.' + u.lv).join('、') + '）', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="4"] 強化基礎能力' });
-      if (cOwnN > 0 && !cardSel) aiGuide.push({ id: 'pick_morph', priority: 8, title: '已收變身卡可選外觀加成', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="1"] 變身圖鑑' });
-      aiGuide.push({ id: 'enter_battle', priority: 9, title: '準備完成出發打寶／練功', action: '點 #aiNpcBtn_50035 找傳送師選地圖與難度' });
+      if (chests > 0 || aiCountPots() < 35 || gear.length > 0) aiGuide.push({ id: 'housekeeping', priority: 4, title: '整裝／開箱／換裝（寶箱' + chests + ' 裝備' + gear.length + '）', action: '點 #aiBtnHousekeep（自動開箱→先穿最佳裝→賣+0廢裝→補紅水）' });
+      if (underSafeWithScroll.length > 0) aiGuide.push({ id: 'safe_enchant', priority: 5, title: '有 ' + underSafeWithScroll.length + ' 件已穿戴裝備未達安定值且有卷軸', action: '點 #aiBtnSafeEnchant 以一般武防卷安全衝裝到安定值（不爆裝）' });
+      if (dollsInfo.ownedCount > 0 && !dollsInfo.selected) aiGuide.push({ id: 'equip_doll', priority: 6, title: '持有娃娃但尚未帶出', action: '點 #aiNpcBtn_50035 → 點 [data-gate-route="doll"] 選娃娃' });
+      if (fusableMcard > 0 || (freeSockets > 0 && mcardOwned.length > 0)) aiGuide.push({ id: 'manage_mcards', priority: 7, title: '怪卡可合成(' + fusableMcard + ')或有空卡槽(' + freeSockets + ')', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="0"] 進怪卡介面' });
+      if (affordableUpg.length > 0) aiGuide.push({ id: 'upgrade_base', priority: 8, title: '可升級基礎強化（' + affordableUpg.slice(0, 3).map(u => u.name + 'Lv.' + u.lv).join('、') + '）', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="4"] 強化基礎能力' });
+      if (cOwnN > 0 && !cardSel) aiGuide.push({ id: 'pick_morph', priority: 9, title: '已收變身卡可選外觀加成', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="1"] 變身圖鑑' });
+      aiGuide.push({ id: 'enter_battle', priority: 10, title: '準備完成出發打寶／練功', action: '點 #aiNpcBtn_50035 找傳送師選地圖與難度' });
       const npcGuide = {
         panels: {
-          '#aiBtnHousekeep': '一鍵開寶箱、賣白裝與補紅水至35瓶',
+          '#aiBtnHousekeep': '一鍵開寶箱、自動穿最佳裝、賣+0廢裝與補紅水至35瓶',
           '#aiBtnBestGear': '自動穿戴身上評分最佳裝備',
+          '#aiBtnSafeEnchant': '以一般武防卷安全強化穿戴裝備至安定值（100%不爆裝）',
+          '#aiBtnOpenEnw': '開啟裝備強化視窗 #enw（手動／祝福卷過安定衝裝）',
           '#aiBtnAllSimShops': '瀏覽在場70NPC與AI玩家個人商店並購買',
-          '#aiBtnSellToNpc': '把可賣道具隨機/高價兜售給70NPC',
+          '#aiBtnSellToNpc': '把未保護白裝與材料隨機兜售給70NPC（保護強化/五行/傳奇/未鑑定）',
           '#aiBtnRunHist': '查看近5場詳細戰報與系統自動診斷建議',
         },
         npcs: {
@@ -19732,6 +19798,8 @@ function hv(m,dt,d){
           pots: pots.slice(0, 30),
           chests,
           unid,
+          scrolls,
+          underSafeEq,
           gear: gear.slice(0, 25),
           gearDetail,
           gearMore: Math.max(0, gear.length - 25),
@@ -19801,6 +19869,7 @@ function hv(m,dt,d){
       const rsEl = $id('l1sResumeOverlay');
       const lgDlg = $id('l1sLogoutDlg');
       const rlEl = $id('rlpop');
+      const enwEl = $id('enw');
       const wxEl = $id('wxw');
       const dqEl = $id('dqw');
       const sysEl = (typeof WINS === 'object' && WINS && WINS.sys && WINS.sys.el) ? WINS.sys.el : null;
@@ -19814,6 +19883,38 @@ function hv(m,dt,d){
         openWindow = { type: 'logout_confirm', actions: ['.lgConfirm 確定', '.lgCancel 取消'] };
       } else if (rlEl) {
         openWindow = { type: 'loot_preview', actions: ['#rlGo 出發', '#rlBack 返回'] };
+      } else if (enwEl && enwEl.style.display !== 'none') {
+        const tg = (typeof enwTg === 'function') ? enwTg() : null;
+        const sf = tg && typeof enwSafe === 'function' ? enwSafe(tg) : 0;
+        const en = tg ? (tg.ench | 0) : 0;
+        const scList = (typeof enwScrolls === 'function') ? enwScrolls() : [];
+        const itList = (typeof enwItems === 'function') ? enwItems() : [];
+        const askEl = $id('enwAsk');
+        openWindow = {
+          type: 'enchant_window',
+          busy: !!(typeof ENW === 'object' && ENW && ENW.busy),
+          auto: !!(typeof ENW === 'object' && ENW && ENW.auto),
+          arm: !!(typeof ENW === 'object' && ENW && ENW.arm),
+          selectedName: tg ? iname(tg) : null,
+          selectedEnch: tg ? en : null,
+          selectedSafe: tg ? sf : null,
+          scrollId: (typeof ENW === 'object' && ENW && ENW.sid) || 0,
+          scrolls: scList.map(x => ({ id: x.id, name: x.name, n: x.n | 0, sel: '#enw [data-a="sc"][data-id="' + x.id + '"]' })),
+          items: itList.slice(0, 40).map((it, i) => ({
+            i,
+            name: iname(it),
+            ench: it.ench | 0,
+            safe: typeof enwSafe === 'function' ? enwSafe(it) : 0,
+            eq: it.eq || null,
+            sel: '#enw [data-a="it"][data-i="' + i + '"]',
+          })),
+          askConfirm: askEl ? { yesSel: '#enwAskY', noSel: '#enwAskN' } : null,
+          oneSel: (tg && !(ENW && (ENW.busy || ENW.auto)) && en < sf) ? '#enw [data-a="one"]' : null,
+          safeSel: (tg && !(ENW && ENW.busy) && en < sf) ? '#enw [data-a="safe"]' : null,
+          goSel: (tg && !(ENW && (ENW.busy || ENW.auto)) && en >= sf) ? '#enw [data-a="go"]' : null,
+          closeSel: '#enw [data-a="x"]',
+          msg: (typeof ENW === 'object' && ENW && ENW.msg) || '',
+        };
       } else if (wxEl && wxEl.style.display !== 'none') {
         const unidL = (typeof wxList === 'function') ? wxList() : [];
         const keyOf = i => (i.su || String(i.u));
@@ -20009,6 +20110,10 @@ function hv(m,dt,d){
       if (openWindow) {
         if (openWindow.type === 'talent_tree') {
           hint = '天賦樹已開啟：tree 含全部25節點與完整效果；點 #talw .tn[data-id="..."] 選節點，再點 #talBuyB 確認學習／升級，退出點 #talXB';
+        } else if (openWindow.type === 'enchant_window') {
+          hint = openWindow.askConfirm
+            ? '強化卷確認視窗：點 #enwAskY 確定使用，或 #enwAskN 取消'
+            : '裝備強化視窗：點 items[].sel 選裝、scrolls[].sel 選卷；未滿安定點 #enw [data-a="safe"]（安全連衝至安定），過安定點 #enw [data-a="go"]，關閉點 #enw [data-a="x"]';
         } else if (openWindow.type === 'weapon_identify') {
           hint = '武器鑑定：unidList 為未鑑定武器，點 #wxw [data-a="go"] 鑑定，完成後點 #wxw [data-a="it"][data-u=""]，關閉點 #wxw [data-a="x"]';
         } else if (openWindow.type === 'daily_quests') {
@@ -20124,6 +20229,10 @@ function hv(m,dt,d){
       '</div>' +
       '<div id="aiVilTools" style="display:none;flex-direction:column;gap:4px;border-top:1px solid #5a4826;padding-top:4px">' +
       '<div class="ag">' +
+      '<button id="aiBtnSafeEnchant">🔨 安全衝裝</button>' +
+      '<button id="aiBtnOpenEnw">📜 開強化視窗</button>' +
+      '</div>' +
+      '<div class="ag">' +
       '<button id="aiBtnAllSimShops">🛍️ 在場個人商店</button>' +
       '<button id="aiBtnSellToNpc" aria-label="向70NPC一鍵最高價兜售物品">💰 賣給70NPC</button>' +
       '</div>' +
@@ -20182,15 +20291,38 @@ function hv(m,dt,d){
     });
     $id('aiBtnHousekeep').onclick = () => {
       if (!village) { AI_TAC.thought = '需在奇岩村使用「開箱賣裝補水」'; AI_TAC._btnThought = true; refresh(); return; }
-      const r = window.__AI_BRIDGE__.autoHousekeeping({ openChests: true, sellJunk: true, minHealPots: 35 });
+      const r = window.__AI_BRIDGE__.autoHousekeeping({ openChests: true, equipBest: true, sellJunk: true, minHealPots: 35 });
       const oTxt = r.openedDetail ? (r.openedChests + '(' + r.openedDetail + ')') : r.openedChests;
-      AI_TAC.thought = '整裝完成：開箱' + oTxt + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
+      AI_TAC.thought = '整裝完成：開箱' + oTxt + ' 穿裝' + (r.equippedGear || 0) + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
       AI_TAC._btnThought = true;
       refresh();
     };
     $id('aiBtnBestGear').onclick = () => {
       const r = aiAutoEquipBest();
       AI_TAC.thought = r.count ? ('換裝：' + r.equipped.join('、')) : '身上已是目前最佳裝備';
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnSafeEnchant').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「安全衝裝」'; AI_TAC._btnThought = true; refresh(); return; }
+      const r = window.__AI_BRIDGE__.safeEnchantAll();
+      if (r && r.error === 'srv_use_enw') {
+        const normSc = inv.find(i => i && (i.id === 40087 || i.id === 40074) && i.n > 0);
+        if (typeof enwOpen === 'function') enwOpen(normSc || null);
+        AI_TAC.thought = '連線模式請於強化視窗點擊安全強化';
+      } else if (r && r.count > 0) {
+        AI_TAC.thought = '安全強化：' + r.upgraded.map(x => x.name + '+' + x.to).join('、') + '（耗卷' + r.scrollsUsed + '）';
+      } else {
+        AI_TAC.thought = '無未滿安定值裝備或缺少一般武防卷';
+      }
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnOpenEnw').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村開啟強化視窗'; AI_TAC._btnThought = true; refresh(); return; }
+      const normSc = inv.find(i => i && (i.id === 40087 || i.id === 40074) && i.n > 0);
+      if (typeof enwOpen === 'function') enwOpen(normSc || null);
+      AI_TAC.thought = '已開啟裝備強化視窗';
       AI_TAC._btnThought = true;
       refresh();
     };
