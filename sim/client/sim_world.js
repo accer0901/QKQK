@@ -253,12 +253,13 @@
     return out;
   }
 
-  function buyFromNpc(npcId, listingId, buyerGold, bagRoomFn) {
+  function validateBuyFromNpc(npcId, listingId, buyerGold, bagRoomFn, opts) {
     const npc = getNpc(npcId);
     if (!npc) return { ok: false, error: '找不到該冒險者資料。' };
     const led = readLedger(true);
     const idStr = String(listingId);
-    if (led.boughtIds.includes(idStr) || _remoteClaimedSet.has(idStr)) {
+    const skipRemote = Boolean(opts && opts.skipRemoteClaimCheck);
+    if (led.boughtIds.includes(idStr) || (!skipRemote && _remoteClaimedSet.has(idStr))) {
       return { ok: false, error: '這件物品剛剛被其他角色買走了！' };
     }
     let found = null;
@@ -278,15 +279,20 @@
     if (found.mcard == null && typeof bagRoomFn === 'function' && bagRoomFn(found.item) < qty) {
       return { ok: false, error: '背包空間不足！' };
     }
+    return { ok: true, npc, led, idStr, found, isLocal };
+  }
 
-    if (isLocal) {
-      led.resaleByNpc[npc.id] = (led.resaleByNpc[npc.id] || []).filter(s => String(s.id) !== idStr);
-      if (!led.resaleByNpc[npc.id].length) delete led.resaleByNpc[npc.id];
+  function buyFromNpc(npcId, listingId, buyerGold, bagRoomFn, opts) {
+    const v = validateBuyFromNpc(npcId, listingId, buyerGold, bagRoomFn, opts);
+    if (!v.ok) return v;
+    if (v.isLocal) {
+      v.led.resaleByNpc[v.npc.id] = (v.led.resaleByNpc[v.npc.id] || []).filter(s => String(s.id) !== v.idStr);
+      if (!v.led.resaleByNpc[v.npc.id].length) delete v.led.resaleByNpc[v.npc.id];
     } else {
-      led.boughtIds.push(idStr);
+      v.led.boughtIds.push(v.idStr);
     }
-    writeLedger(led);
-    return { ok: true, listing: Object.assign({}, found), npc };
+    writeLedger(v.led);
+    return { ok: true, listing: Object.assign({}, v.found), npc: v.npc };
   }
 
   function canNpcEquipItem(cls, iid) {
@@ -472,7 +478,13 @@
     if (!token) return null;
     const now = Date.now();
     if (!force && _remoteClaimsAt && (now - _remoteClaimsAt) < 15000) {
-      return { claimedListingIds: Array.from(_remoteClaimedSet), npcSpent: _remoteNpcSpent };
+      return {
+        ok: true,
+        changed: false,
+        cached: true,
+        claimedListingIds: Array.from(_remoteClaimedSet),
+        npcSpent: _remoteNpcSpent,
+      };
     }
     if (_remoteClaimsFetching) return _remoteClaimsFetching;
     _remoteClaimsFetching = (async () => {
@@ -484,10 +496,14 @@
         if (!resp.ok) return null;
         const data = await resp.json().catch(() => null);
         if (!data || !data.ok) return null;
-        _remoteClaimedSet = new Set(Array.isArray(data.claimedListingIds) ? data.claimedListingIds.map(String) : []);
-        _remoteNpcSpent = (data.npcSpent && typeof data.npcSpent === 'object') ? data.npcSpent : {};
+        const nextIds = Array.isArray(data.claimedListingIds) ? data.claimedListingIds.map(String) : [];
+        const nextSpent = (data.npcSpent && typeof data.npcSpent === 'object') ? data.npcSpent : {};
+        const prevKey = Array.from(_remoteClaimedSet).sort().join(',') + '|' + JSON.stringify(_remoteNpcSpent || {});
+        const nextKey = nextIds.slice().sort().join(',') + '|' + JSON.stringify(nextSpent);
+        _remoteClaimedSet = new Set(nextIds);
+        _remoteNpcSpent = nextSpent;
         _remoteClaimsAt = Date.now();
-        return data;
+        return Object.assign({}, data, { changed: prevKey !== nextKey, cached: false });
       } catch (_) {
         return null;
       } finally {
@@ -685,6 +701,7 @@
     getActiveRoster,
     getNpc,
     getNpcShop,
+    validateBuyFromNpc,
     buyFromNpc,
     getNpcBudget,
     estimateMarketRef,

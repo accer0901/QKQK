@@ -9488,15 +9488,15 @@ function hv(m,dt,d){
       hint: '點擊商品可查看詳情與二次確認'
     });
   }
-  function openAllSimShops(filterCat) {
+  function openAllSimShops(filterCat, opts) {
     if (!village || SRV() || !window.SIM_WORLD) return;
     const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
-    if (ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openAllSimShops._syncing) {
+    if (!(opts && opts.skipSync) && ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openAllSimShops._syncing) {
       openAllSimShops._syncing = true;
       window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(res => {
         openAllSimShops._syncing = false;
-        if (res && res.claimedListingIds && res.claimedListingIds.length && $id('allSimShopsBox')) {
-          openAllSimShops(filterCat);
+        if (res && res.changed && $id('allSimShopsBox')) {
+          openAllSimShops(filterCat, { skipSync: true });
         }
       }).catch(() => { openAllSimShops._syncing = false; });
     }
@@ -9586,7 +9586,10 @@ function hv(m,dt,d){
   }
   function openSimBuyConfirm(v, s, opts) {
     if (!v || !s || !window.SIM_WORLD) return;
-    const goBack = () => (opts && opts.fromAll) ? openAllSimShops(opts.allFilter) : openSimShop(v);
+    const goBack = () => {
+      try { $id('npcdlg').classList.add('hidden'); } catch (_) { }
+      return (opts && opts.fromAll) ? openAllSimShops(opts.allFilter, { skipSync: true }) : openSimShop(v);
+    };
     _aiAllShopSnap = null;
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
@@ -9650,19 +9653,30 @@ function hv(m,dt,d){
     let _buying = false;
     addDlgBtn('確認購買（' + s.price.toLocaleString() + ' 金幣）', async () => {
       if (_buying) return;
-      if (gold() < s.price) { addChat('金幣不足，無法購買。', 'warn'); goBack(); return; }
+      if (typeof window.SIM_WORLD.validateBuyFromNpc === 'function') {
+        const pre = window.SIM_WORLD.validateBuyFromNpc(v.simId, s.id, gold(), bagRoom);
+        if (!pre.ok) { addChat(pre.error || '無法購買。', 'warn'); goBack(); return; }
+      } else if (gold() < s.price) {
+        addChat('金幣不足，無法購買。', 'warn'); goBack(); return;
+      }
       const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      let claimedRemote = false;
       if (ses && ses.token && !s.local && typeof window.SIM_WORLD.claimRemoteBuy === 'function') {
         _buying = true;
-        const cRes = await window.SIM_WORLD.claimRemoteBuy(ses.token, v.simId, s, curTabName());
-        _buying = false;
+        let cRes = null;
+        try {
+          cRes = await window.SIM_WORLD.claimRemoteBuy(ses.token, v.simId, s, curTabName());
+        } finally {
+          _buying = false;
+        }
         if (!cRes || !cRes.ok) {
           addChat((cRes && cRes.error) || '雲端商店下單失敗，商品可能已被買走。', 'warn');
           goBack();
           return;
         }
+        claimedRemote = true;
       }
-      const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom);
+      const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom, { skipRemoteClaimCheck: claimedRemote });
       if (!res.ok) {
         addChat(res.error || '購買失敗。', 'warn');
         goBack();
@@ -9746,7 +9760,7 @@ function hv(m,dt,d){
     }
     return { ok: true, sold, gold: gainGold, details };
   }
-  function openBestNpcSell() {
+  function openBestNpcSell(opts) {
     if (!village || SRV() || !window.SIM_WORLD) return;
     if (!window.SIM_WORLD.ready) {
       openNpc('向 70-NPC 一鍵最高價兜售', '<div style="padding:24px;text-align:center;color:#9d9378">70-NPC 世界資料載入中，請稍候再點一次。</div>');
@@ -9754,11 +9768,11 @@ function hv(m,dt,d){
       return;
     }
     const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
-    if (ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openBestNpcSell._syncing) {
+    if (!(opts && opts.skipSync) && ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openBestNpcSell._syncing) {
       openBestNpcSell._syncing = true;
-      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(() => {
+      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(res => {
         openBestNpcSell._syncing = false;
-        if ($id('simSellBestBox')) openBestNpcSell();
+        if (res && res.changed && $id('simSellBestBox')) openBestNpcSell({ skipSync: true });
       }).catch(() => { openBestNpcSell._syncing = false; });
     }
     const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id));
@@ -9786,7 +9800,7 @@ function hv(m,dt,d){
       if (!safeBatch.length) return;
       const r = executeNpcSellBatch(safeBatch);
       if (r.sold > 0) addChat('向 70-NPC 批次賣出 ' + r.sold + ' 件物品，共獲得 ' + r.gold.toLocaleString() + ' 金幣！', 'loot');
-      openBestNpcSell();
+      openBestNpcSell({ skipSync: true });
     };
     const backBtn = document.createElement('button');
     backBtn.className = 'nbtn';
@@ -9839,7 +9853,7 @@ function hv(m,dt,d){
       sb.onclick = () => {
         const oneRes = executeNpcSellBatch([m]);
         if (oneRes.sold > 0) addChat('賣出 ' + nm + ' 給「' + npc.name + '」（獲得 ' + oneRes.gold.toLocaleString() + ' 金幣）', 'loot');
-        openBestNpcSell();
+        openBestNpcSell({ skipSync: true });
       };
       rgt.appendChild(pr); rgt.appendChild(sb);
       row.appendChild(im); row.appendChild(mid); row.appendChild(rgt);
@@ -14150,7 +14164,7 @@ function hv(m,dt,d){
     openNpc(BT[tab[0]] || tab[1], h); $id('npcwin').classList.add('lbfr');
     document.querySelectorAll('#nwB .lbT').forEach(b => { b.onclick = () => { LBTABK = b.dataset.k; lbRender(); }; });
   }
-  function openNpc(title, html) { _aiAllShopSnap = null; _aiGateSnap = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
+  function openNpc(title, html) { _aiAllShopSnap = null; _aiGateSnap = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } try { const d = $id('npcdlg'); if (d) d.classList.add('hidden'); const l = $id('lw'); if (l) l.classList.add('hidden'); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
   function npcClose() { _aiAllShopSnap = null; _aiGateSnap = null; try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
   $id('nwX').onclick = npcClose;
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
