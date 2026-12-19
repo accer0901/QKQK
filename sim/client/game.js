@@ -1155,7 +1155,14 @@
     }
   }
   let DSRC = '', DREC = {}, DRT0 = 0;
-  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+  function bstatDodge(kind) {
+    if (village || over || !P) return;
+    BSTAT.dodge++;
+    if (kind === 'eva') BSTAT.dodgeEva = (BSTAT.dodgeEva | 0) + 1;
+    else if (kind === 'blk') BSTAT.dodgeBlk = (BSTAT.dodgeBlk | 0) + 1;
+    else if (kind === 'zone') BSTAT.dodgeZone = (BSTAT.dodgeZone | 0) + 1;
+  }
   function bstatHp(T, b4) { if (T === P && !village && P.hp > b4) BSTAT.hpH += P.hp - b4; }
   function bstatMp(T, b4) { if (T === P && !village && P.mp > b4) BSTAT.mpH += P.mp - b4; }
   function bstatHurt(ab, dHp) {
@@ -1170,12 +1177,13 @@
   }
   const DREC_EXTRA = {
     _atk: '普通攻擊', _form: '變身技能', _doll: '魔法娃娃', _lg: '傳奇效果', _rc: '奇岩賭卡',
-    _sum: '王族傭兵', _lt: '神話詞綴', m_blood: '嗜血術', m_holy: '神聖護盾',
+    _sum: '王族傭兵', _lt: '神話詞綴', _ult: '大絕招', m_blood: '嗜血術', m_holy: '神聖護盾',
     x_bolt: '閃電箭矢', x_boom: '爆炸箭矢', x_ice: '冰凍箭矢',
     x_sf: '召喚：火之精靈', x_sa: '召喚：風之精靈', x_sw: '召喚：水之精靈', x_se: '召喚：土之精靈',
     bolt: '閃電箭矢', boom: '爆炸箭矢', ice: '冰凍箭矢',
   };
   function drecName(k) {
+    if (k === '_ult') return (typeof ultDef === 'function' && ultDef() && ultDef().n) ? ultDef().n : (DREC_EXTRA[k] || '大絕招');
     if (DREC_EXTRA[k]) return DREC_EXTRA[k];
     if (/^m(\d+)$/.test(k)) { const id = +RegExp.$1; if (typeof MAGIC !== 'undefined' && MAGIC[id]) return MAGIC[id].name; }
     if (/^p(\d+)$/.test(k)) { const id = +RegExp.$1, u = typeof PASS !== 'undefined' && PASS.find(x => x.id === id); if (u) return u.name; }
@@ -1204,12 +1212,13 @@
       why: why || 'end',
       at: Date.now(),
       cls: window.__ck || 'elf',
-      name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
+      name: curTabName(),
       map: ST.name || '',
       diff: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
       sec: Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0)),
       lv: level | 0,
       kills: kills | 0,
+      goldGain: Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0))),
       ek: BSTAT.ek | 0,
       bk: BSTAT.bk | 0,
       rxp: Math.round(BSTAT.rxp),
@@ -1219,9 +1228,14 @@
       hurtBy: hurts.slice(0, 6),
       hpIn: Math.round(BSTAT.hpIn),
       mpIn: Math.round(BSTAT.mpIn),
+      hpMin: (typeof AI_MET === 'object' && AI_MET && AI_MET.minHp != null) ? (AI_MET.minHp | 0) : null,
+      shieldMin: (typeof AI_MET === 'object' && AI_MET && AI_MET.minShield != null) ? (AI_MET.minShield | 0) : null,
       dodge: BSTAT.dodge | 0,
+      dodgeDetail: { eva: BSTAT.dodgeEva | 0, block: BSTAT.dodgeBlk | 0, zone: BSTAT.dodgeZone | 0 },
       hpH: Math.round(BSTAT.hpH),
       mpH: Math.round(BSTAT.mpH),
+      floorSplits: (typeof aiFinalizeFloorSplits === 'function') ? aiFinalizeFloorSplits(why === 'live') : [],
+      bossSplits: (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) ? AI_MET.bossSplits.slice() : [],
     };
   }
   window.__l1sGetLiveStat = () => (!P || village) ? null : buildRunRecord('live');
@@ -1265,7 +1279,7 @@
   }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
-    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
     try { talRefresh(); } catch (e) { } DPSW.b.length = 0; DPSW.t0 = 0; P3 = false; lastHit = null; _src = "";
     hideClearWin();
@@ -1938,7 +1952,7 @@
     T.mpRegen = T.baseMpr * (B.blue ? 2 : 1) + st.mpr * 0.5 + T.dx.mpTR + T.maxmp * PLI.mpRegenPct; T.hpRegen = (st.hpr * 0.25 + T.dx.hpTR + T.maxhp * 0.005 * rk(158, T) + T.maxhp * PLI.hpRegenPct + (fa.regen || 0)) * M.regen;   // 生命之泉：每級每秒回復最大生命 0.5%（我自訂）
     if (T.hp > T.maxhp) T.hp = T.maxhp; if (T.mp > T.maxmp) T.mp = T.maxmp;
   }
-  function recalc() { fix2H(); return recalcActor(P); }
+  function recalc() { fix2H(); const r = recalcActor(P); if (typeof updateUI === 'function' && P && !HEADLESS_SIM && $id('hpT')) { try { updateUI(); } catch (e) { } } return r; }
   function rateEffActor(a) { const T = a || P, fa = formAb(T); return deRateActor(T) * dkRateActor(T) * T.rate * T.hasteMul * (T.rateMul || 1) * actWm(T).rate * (1 + (fa.aspd || 0)) * (1 + actTM(T).aspd) * ((T === P && typeof RCB === 'object' && RCB && RCB.frenzy > time) ? 1.5 : 1); }
   function rateEff() { return rateEffActor(P); }
   // ---- 存檔（背包、裝備、已學魔法在局與局之間保留） ----
@@ -2028,9 +2042,18 @@
   function saveSave() {
     if (HEADLESS_SIM) return;
     try { localStorage.setItem(saveKey(), JSON.stringify({ inv: inv.map(i => { const o = { id: i.id, n: i.n, ench: i.ench, eq: i.eq, lk: i.lk ? 1 : 0 }; if (i.su) o.u = i.su; if (i.wx) o.wx = i.wx; if (i.pl) o.pl = 1; return o; }), known: [], qs: (P && P.qs ? P.qs.map(q => q && (q.t === 'it' || q.t === 'grp') ? q : null) : []) })); } catch (e) { }
+    if (typeof aiScheduleCloudSave === 'function') aiScheduleCloudSave(3500);
   }
-  // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：key 帶帳號＋角色名
-  function ckey(b) { let a = '', n = ''; try { a = localStorage.getItem('l1s_acct') || ''; n = localStorage.getItem('l1s_name') || ''; } catch (e) { } return b + '@' + a + '@' + n; }
+  // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：優先讀本分頁鎖定帳號＋角色名，避免多分頁共開互蓋
+  function curTabAcct() {
+    if (window.__l1sAcct) return window.__l1sAcct;
+    try { return sessionStorage.getItem('l1s_tab_acct') || localStorage.getItem('l1s_acct') || ''; } catch (e) { return ''; }
+  }
+  function curTabName() {
+    if (window.__l1sName) return window.__l1sName;
+    try { return sessionStorage.getItem('l1s_tab_name') || localStorage.getItem('l1s_name') || ''; } catch (e) { return ''; }
+  }
+  function ckey(b) { return b + '@' + curTabAcct() + '@' + curTabName(); }
   function lsGet(b, legacy, bare) {   // 先讀自己的；沒有才認領舊版的（共用的舊 key 只讓第一個角色認領，認領後刪除）
     try {
       const v = localStorage.getItem(ckey(b)); if (v != null) return v;
@@ -2042,7 +2065,7 @@
   function saveKey() { return ckey('l1s_save2'); }
   function loadSave() {
     inv = []; uidN = 1; let sv = null;
-    try { const nm = localStorage.getItem('l1s_name') || '', el = !window.__ck || window.__ck === 'elf'; sv = JSON.parse(lsGet('l1s_save2', el ? ['l1s_save2'] : ['l1s_save2_' + nm], el ? 'l1s_save2' : null) || 'null'); } catch (e) { }
+    try { const nm = curTabName(), el = !window.__ck || window.__ck === 'elf'; sv = JSON.parse(lsGet('l1s_save2', el ? ['l1s_save2'] : ['l1s_save2_' + nm], el ? 'l1s_save2' : null) || 'null'); } catch (e) { }
     if (sv && sv.inv && sv.inv.length) {
       let _suFix = false;
       for (const o of sv.inv) if (ITEMS[o.id]) { const it = { u: uidN++, su: typeof o.u === 'string' ? o.u : undefined, id: o.id, n: o.n, ench: o.ench || 0, eq: o.eq || null, lk: o.lk ? 1 : 0 }; if (o.wx && typeof o.wx === 'object') it.wx = o.wx; if (o.pl) it.pl = 1; if (!SRV() && !it.su) { ensureItemSu(it); if (it.su) _suFix = true; } inv.push(it); }
@@ -3427,7 +3450,7 @@
   function eFreeze(t, nm, tgt) { const T = tgt || P; if (!T || (T.frzT > 0 && T.frzT > t)) return; T.frzT = t; T.frzN = nm; pop(T.x, T.y - 70, nm.slice(0, 2), '#ffe27a', 0.9); }
   function eTick(dt) {
     const E = P.ed; if (!E) return;
-    for (const k of ['psn', 'brn', 'plg']) { const o = E[k]; if (!o || !(o.t > 0)) continue; o.t -= dt; o.acc += dt; if (o.acc >= 1) { o.acc -= 1; const d = P.maxhp * o.d * (1 - ((P && P.st && P.st.dbRes) || 0)) * (typeof dePsnK === 'function' ? dePsnK() : 1); P.hp -= d; lastHit = { n: o.nm, d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), k === 'psn' ? '#8fdc4a' : k === 'brn' ? '#ff9a4a' : '#b6c94a', 0.7); } }
+    for (const k of ['psn', 'brn', 'plg']) { const o = E[k]; if (!o || !(o.t > 0)) continue; o.t -= dt; o.acc += dt; if (o.acc >= 1) { o.acc -= 1; const d = P.maxhp * o.d * (1 - ((P && P.st && P.st.dbRes) || 0)) * (typeof dePsnK === 'function' ? dePsnK() : 1); P.hp -= d; if (!village && d > 0) { BSTAT.hpIn += d; const ps = _src, pa = _att; _src = o.nm; _att = null; bstatHurt(0, d); _src = ps; _att = pa; } lastHit = { n: o.nm, d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), k === 'psn' ? '#8fdc4a' : k === 'brn' ? '#ff9a4a' : '#b6c94a', 0.7); } }
     if (E.ad > 0) E.ad -= dt; if (E.dd > 0) E.dd -= dt;
   }
   function eZone(m, Z, pct, nm) { if (addZone(P.x + rnd(-14, 14), P.y + rnd(-8, 8), Z, 0, m.def.name + '（菁英）的' + nm) && Z.pct == null && pct) zones[zones.length - 1].pct = pct; }
@@ -3440,7 +3463,7 @@
     else if (id === 'fire') eDot('brn', 4, 0.012, '燃燒');
     else if (id === 'thu') { if (Math.random() < 0.3) eFreeze(0.8, '麻痺（無法移動）'); }
     else if (id === 'curse') { const E = P.ed || (P.ed = {}); E.ad = 6; E.dd = 6; pop(P.x, P.y - 80, '詛咒', '#c58bff', 0.9); }
-    else if (id === 'soul') { const l = P.maxmp * 0.1; P.mp = Math.max(0, P.mp - l); if (m.hp > 0 && m.maxhp) { m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.03); if ((m.sk || 0) < 5) { m.sk = (m.sk || 0) + 1; m.dmgK *= 1.05; } } pop(P.x, P.y - 80, '魔力被吸取', '#6fa8ff', 0.8); }
+    else if (id === 'soul') { const l = Math.min(P.mp, P.maxmp * 0.1); P.mp = Math.max(0, P.mp - l); if (!village && l > 0) { BSTAT.mpIn += l; const ps = _src, pa = _att; _src = (m && m.def ? m.def.name + '（菁英）的靈魂虹吸' : '靈魂虹吸'); _att = m; bstatHurt(l, 0); _src = ps; _att = pa; } if (m.hp > 0 && m.maxhp) { m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.03); if ((m.sk || 0) < 5) { m.sk = (m.sk || 0) + 1; m.dmgK *= 1.05; } } pop(P.x, P.y - 80, '魔力被吸取', '#6fa8ff', 0.8); }
     else if (id === 'stone') { if (Math.random() < 0.15) eFreeze(1.2, '石化（無法移動）'); }
   }
   function eliteTick(m, dt, dx, dy, d) {
@@ -3540,7 +3563,7 @@
         if (z.k === 'fire') fireFill(z); else if (z.k === 'quake') rockFill(z); else if (z.k === 'gas') { if (z.fx) spawnFx(z.fx, z.x + 5, z.y - 25); } else if (z.k === 'bolt') { if (z.snd) SND.play(z.snd, 0.8, 100); else SND.spell(34); spawnFx(z.fx, z.x, z.y + 6); if (z.fx2) spawnFx(z.fx2, z.x, z.y + 6); } else spawnFx(z.fx, z.x, z.y);
         if (z.k !== 'bolt' && z.k !== 'gas') SND.play((z.k === 'quake' || z.k === 'slam') ? 128 : 129, 0.8, 150);
         if (z.k === 'quake' || z.k === 'bolt' || z.k === 'slam') {
-          if (!village && P && !over && z._thP && !inZ(z, P.x, P.y)) BSTAT.dodge++;
+          if (!village && P && !over && z._thP && !inZ(z, P.x, P.y)) bstatDodge('zone');
           for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; const _fs = 1 - ((T && T.st && T.st.fsRes) || 0); hitActor(T, (z.k === 'bolt' ? T.maxhp * (z.bp || BOLT_PCT) : z.pct ? T.maxhp * z.pct : z.dmg) * _fs, 1, z.tru); }
         }
       }   // 極道落雷：每條打玩家最大血量的 12%，不吃無敵時間（疊在一起各算各的）
@@ -4077,7 +4100,7 @@
     m.maxhp = m.hp;
     if (BLINKER[def.id]) m.far = Math.random() < 0.5;   // 思克巴／女皇：一半遠距離放吸血鬼之吻，一半瞬移進場近戰
     if (!isBoss) { m.role = roleOv || roleOf(def); m.fs = Math.random() < 0.5 ? 1 : -1; { const r = Math.random(); m.sa = r < 0.3 ? rnd(-0.5, 0.5) : r < 0.65 ? (Math.random() < 0.5 ? 1 : -1) * rnd(0.9, 1.6) : r < 0.8 ? Math.PI + rnd(-0.6, 0.6) : rnd(-3.14, 3.14); m.sa0 = rnd(0, 6.283); m.sr = rnd(0.7, 1.3); } }   // 戰術站位：每隻怪各有自己想卡的角度
-    if (isBoss) { try { SND.play(363, 0.95, 0); } catch (e) { } scnBoss(def); }
+    if (isBoss) { try { SND.play(363, 0.95, 0); } catch (e) { } scnBoss(def); m._spawnSec = Math.round((typeof BSTAT === 'object' && BSTAT && BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0); }
     mons.push(m); try { orSpawn(m); } catch (e) { } try { adSpawnX(m); } catch (e) { } return m;
   }
 const HVIDS={45546:1,87005:1,45422:1,45487:1,45733:1};
@@ -4257,6 +4280,7 @@ function hv(m,dt,d){
     addChat('【無限刷怪區】首領「' + pk.def.name + '」登場了！', 'warn');
   }
   function stageClear() {
+    if (!village && typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
     if (!village && !_curStageCleared) {
       _curStageCleared = true; _stageLawfulSettled = true;
       const gain = Math.floor(_stageLawfulKills / 10);
@@ -4309,7 +4333,7 @@ function hv(m,dt,d){
       clearEl = document.createElement('div');
       clearEl.style.cssText = 'position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:60;border:14px solid transparent;border-image:url(' + GH_ASSETS + 'old/50.png) 14 fill / 14px stretch;padding:0 14px 2px;color:#f1e3b8;font:13px "Microsoft JhengHei","Noto Sans TC",sans-serif;text-align:center;white-space:nowrap;text-shadow:1px 1px 0 #000';
       const bs = 'margin:0 10px;cursor:pointer;color:#e8c872;font-weight:bold';
-      clearEl.innerHTML = '<span id="clrH" style="color:#ffd75e;font-weight:bold">首領被擊敗了！</span>　<span id="clrT"></span>　<span id="clrGo" style="' + bs + '">［立即前往］</span><span id="clrHome" style="' + bs + '">［回村莊］</span><br><span id="clrXp" style="font-size:12px;line-height:1.6"></span>';
+      clearEl.innerHTML = '<span id="clrH" style="color:#ffd75e;font-weight:bold">首領被擊敗了！</span>　<span id="clrT"></span>　<span id="clrGo" role="button" tabindex="0" aria-label="立即前往" style="' + bs + '">［立即前往］</span><span id="clrHome" role="button" tabindex="0" aria-label="回村莊" style="' + bs + '">［回村莊］</span><br><span id="clrXp" style="font-size:12px;line-height:1.6"></span>';
       document.body.appendChild(clearEl);
       for (const id of ['clrGo', 'clrHome']) { const e = clearEl.querySelector('#' + id); e.onmouseenter = () => e.style.color = '#fff3b0'; e.onmouseleave = () => e.style.color = '#e8c872'; }
       clearEl.querySelector('#clrGo').onclick = () => { if (_stageClearedWait) { hideClearWin(); endGame(true); } else if (transT > 0) transT = 0.01; };
@@ -4336,10 +4360,15 @@ function hv(m,dt,d){
     settleFailLawful();
     if (typeof clearRunSnap === 'function') clearRunSnap();
     if (typeof aiFreezeLastRun === 'function') aiFreezeLastRun('home_cp');
-    if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord('home_cp'));
+    if (typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
+    const _rwRec = buildRunRecord('home_cp');
+    if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(_rwRec);
     const _rwSnap = (typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap('home_cp') : null;
     gitems = [];
-    hideClearWin(); saveLoot(); saveSave(); saveVill(); startGame();
+    hideClearWin(); saveLoot(); saveSave(); saveVill();
+    if (typeof aiCloudSyncRun === 'function') aiCloudSyncRun('home_cp', _rwRec);
+    if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
+    startGame();
     if (_rwSnap && (_rwSnap.items.length || _rwSnap.gold > 0) && typeof window.__l1sShowSettleCards === 'function') {
       setTimeout(() => window.__l1sShowSettleCards(_rwSnap), 400);
     }
@@ -4378,6 +4407,7 @@ function hv(m,dt,d){
     P.x = sp.x; P.y = sp.y; const _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.maxhp * 0.5); bstatHp(P, _b4);
     repositionPartyNearP();
     changeMap(ST.name, ST.sub);
+    if (typeof aiStartFloorSplit === 'function') aiStartFloorSplit();
   }
   function pop(x, y, text, color, life) { if (OPT.allOff) return; if (pops.length > GQ_POP[GQ()]) return; pops.push({ x, y, text, color, t: 0, life: life || 1.2 }); }
 
@@ -5370,7 +5400,14 @@ function hv(m,dt,d){
     time += dt;
     if (!village && running && !paused && !over && !(transT > 0) && !_stageClearedWait) {
       BSTAT.fightT = (BSTAT.fightT || 0) + dt;
-      if (typeof AI_MET === 'object' && AI_MET) AI_MET.runT = (AI_MET.runT || 0) + dt;
+      if (typeof AI_MET === 'object' && AI_MET) {
+        AI_MET.runT = (AI_MET.runT || 0) + dt;
+        if (P) {
+          const _chp = Math.max(0, Math.round(P.hp)), _cmp = Math.max(0, Math.round(P.mp));
+          if (AI_MET.minHp == null || _chp < AI_MET.minHp) AI_MET.minHp = _chp;
+          if (AI_MET.minShield == null || _cmp < AI_MET.minShield) AI_MET.minShield = _cmp;
+        }
+      }
     }
     if (P.openPick && !village && running && !paused) { const lv = document.getElementById('lvl'); if (!lv || lv.classList.contains('hidden')) { P.openPick = 0; mageStartPick(); } }   // 【V050】法師戰局開場三選一
     const __OBOX = (!village) && OBX.has(AMAP()), __MWK = (!village) && MWALK.has(AMAP());
@@ -5622,7 +5659,7 @@ function hv(m,dt,d){
       if (!village && P && !over && !e._dDone) {
         const dp = Math.hypot(e.x - P.x, e.y - (P.y - 22));
         if (dp <= (e.hr || 18) + 46) e._thP = 1;
-        else if (e._thP && !e._hitP && dp > 110) { e._dDone = 1; BSTAT.dodge++; }
+        else if (e._thP && !e._hitP && dp > 110) { e._dDone = 1; bstatDodge('zone'); }
       }
       for (const T of damageActors()) {
         if (Math.hypot(e.x - T.x, e.y - (T.y - 22)) < (e.hr || 18)) {
@@ -5639,7 +5676,7 @@ function hv(m,dt,d){
       }
     }
     for (const e of eprojs) {
-      if (e.life <= 0 && !village && P && !over && e._thP && !e._hitP && !e._dDone) { e._dDone = 1; BSTAT.dodge++; }
+      if (e.life <= 0 && !village && P && !over && e._thP && !e._hitP && !e._dDone) { e._dDone = 1; bstatDodge('zone'); }
     }
     eprojs = eprojs.filter(e => e.life > 0);
     for (const m of mons) { if (!__MWK && !m.dead && !walkable(m.x, m.y)) { let ok = false; for (let r = 8; r <= 800 && !ok; r += (r < 160 ? 8 : 32))for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8, qx = m.x + Math.cos(t) * r, qy = m.y + Math.sin(t) * r * 0.5; if (walkable(qx, qy)) { m.x = qx; m.y = qy; ok = true; break; } } } }   // 保險：已經在範圍外的怪拉回來
@@ -5686,10 +5723,11 @@ function hv(m,dt,d){
   }
   let SCR_REV = 0;   // 這場戰局已經用過復活卷軸（進新戰局時歸零）
   function tryRevive() {   // 復活卷軸：戰局內死亡時自動用掉一張，立刻以半條血復活（每張一次）
-    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
-    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
+    const _markRev = () => { if (typeof AI_MET === 'object' && AI_MET) { AI_MET.lastEvent = 'revive'; AI_MET.lastEventAt = performance.now(); } };
+    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; _markRev(); pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
+    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; _markRev(); try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
     if (village || over || SCR_REV || !inv.some(i => i.id === 40089 && i.n > 0)) return false;   // 復活卷軸：每一場戰局只能用一次
-    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0;
+    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; _markRev();
     pop(P.x, P.y - 80, '復活卷軸 · 復活！', '#ffe27a', 1.6); addChat('復活卷軸發揮了力量，你以半條血復活了！', 'sys'); return true;
   }
   // ---------- 王族：城堡傭兵召喚 ----------
@@ -6389,7 +6427,7 @@ function hv(m,dt,d){
   function mqEl() { if (MQC.el && MQC.el.isConnected) return MQC.el; const b = document.createElement('div'); b.id = 'mqBar'; b.style.cssText = 'position:fixed;left:0;right:0;top:7vh;height:1.75em;line-height:1.75em;overflow:hidden;z-index:9000;pointer-events:none;display:none;font:700 clamp(15px,1.25vw,24px)/1.75em "Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.55) 12%,rgba(0,0,0,.55) 88%,rgba(0,0,0,0))'; document.body.appendChild(b); return MQC.el = b; }
   function mqShow(t) { if (typeof document === 'undefined' || !t) return; MQC.q.push(String(t)); if (MQC.q.length > 10) MQC.q.splice(0, MQC.q.length - 10); mqNext(); }
   function mqNext() { if (MQC.on || !MQC.q.length) return; const t = MQC.q.shift(), b = mqEl(); b.innerHTML = ''; b.style.display = 'block'; const s = document.createElement('div'); s.textContent = t; s.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;color:#5dff7a;letter-spacing:1px;text-shadow:0 0 6px #063,0 1px 2px #000,0 0 2px #000;will-change:transform'; b.appendChild(s); const W0 = b.clientWidth || innerWidth, w = s.offsetWidth || 600, d = Math.round((W0 + w) / Math.max(140, W0 / 8) * 1000); s.style.transform = 'translateX(' + W0 + 'px)'; MQC.on = 1; try { s.animate([{ transform: 'translateX(' + W0 + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }], { duration: d, easing: 'linear', fill: 'forwards' }); } catch (e) { } setTimeout(() => { MQC.on = 0; try { s.remove(); } catch (e) { } if (MQC.q.length) mqNext(); else b.style.display = 'none'; }, d + 60); }
-  function mqMe() { let n = ''; try { n = NET.name || localStorage.getItem('l1s_name') || ''; } catch (e) { } return n || '冒險者'; }
+  function mqMe() { let n = ''; try { n = NET.name || curTabName(); } catch (e) { } return n || '冒險者'; }
   function mqLocE(nm, e, sf, isW) { try { if (SRV()) return; if (isW ? e >= 8 : e >= (sf | 0) + 2) mqShow('【強化成功】玩家「' + mqMe() + '」把 ' + nm + ' 衝上 +' + e + ' 了！'); } catch (_) { } }
   const SCNHAS = { win: { royal_m: 1, royal_f: 1, knight_m: 1, knight_f: 1, elf_m: 1, elf_f: 1, mage_m: 1, mage_f: 1, darkelf_m: 1, darkelf_f: 1, dk_m: 1, dk_f: 1, ill_m: 1, ill_f: 1 }, tw: { 10: 1, 20: 1, 30: 1, 40: 1, 50: 1, 60: 1, 70: 1, 80: 1, 90: 1, 100: 1 } };
   function scnImg(n) { try { SCN.ic = SCN.ic || {}; let im = SCN.ic[n]; if (!im) { im = SCN.ic[n] = new Image(); im.src = 'assets/fx2/' + n + '.webp'; } return im; } catch (e) { return null; } }
@@ -7371,7 +7409,23 @@ function hv(m,dt,d){
     if (Math.random() < (m.boss ? 0.25 : 0.04)) gitems.push({ x: m.x + rnd(-14, 14), y: m.y + rnd(-6, 6), id: 40010, n: 1, name: '回復', col: '#ff6a6a', t: 0, ph: 0, heal: 5 });
     if (m.eb) { cardDrop(m); addChat('首領「' + m.def.name + '」被擊倒了！', 'sys'); scnWin(m); return; }   // 無限刷怪區的首領：只掉東西，不結算、不清場
     if (m.boss && m.def.next) { purgeMons(m); PHASEQ.push({ t: 2.4, id: m.def.next, x: m.x, y: m.y }); addChat('「' + m.def.name + '」倒下了…', 'warn'); return; }   // 多階段首領：還沒到最後一階段，不結算、不掉寶
-    if (m.boss) { cardDrop(m); purgeMons(m); scnWin(m); stageClear(); }
+    if (m.boss) {
+      try {
+        if (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) {
+          const nowSec = Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0);
+          const spSec = m._spawnSec != null ? (m._spawnSec | 0) : nowSec;
+          const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+          AI_MET.bossSplits.push({
+            map: stObj.name || '',
+            boss: (m.def && m.def.name) || '',
+            spawnSec: spSec,
+            killSec: nowSec,
+            fightSec: Math.max(0, nowSec - spSec),
+          });
+        }
+      } catch (e) { }
+      cardDrop(m); purgeMons(m); scnWin(m); stageClear();
+    }
   }
   /*V357 treasure effects*/
   const LTK = ['ltLow', 'ltFirst', 'ltDbl', 'ltRev', 'ltStack', 'ltGust', 'ltExec', 'ltTouch', 'ltCd', 'ltGold', 'ltBoom', 'ltTrail', 'ltCrowd', 'ltWave'];
@@ -7487,10 +7541,10 @@ function hv(m,dt,d){
       bstatHurt(ab, dmg);
     };
     if (tru) { SND.plr('dmg'); applyHit(d); return; }
-    if (!force && ckDodge()) { if (!village) BSTAT.dodge++; return; }
-    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
+    if (!force && ckDodge()) { bstatDodge('eva'); return; }
+    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { bstatDodge('blk'); pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
     SND.plr('dmg');
-    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return; }
+    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { bstatDodge('eva'); pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return; }
     { const ck = window.__ck, dv = ({ royal: 3, knight: 2, elf: 3, mage: 5, darkelf: 4, dk: 3, ill: 3 })[ck] || 3; d = Math.max(1, d - rndi(0, Math.floor(Math.max(0, 10 - P.st.ac) / dv)) - P.st.dr); }   // 原版：傷害 − 隨機(0~(10−防禦)÷職業係數) − 減傷
     for (const [v, p] of P.dx.drR) if (Math.random() * 100 < p) d = Math.max(1, d - v);
     d = dkHurt(d); d = ilHurtP(d);
@@ -7553,8 +7607,12 @@ function hv(m,dt,d){
   function endGame(win, home, quit) {
     hideClearWin(); if (over) return; if (!win) settleFailLawful(); try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
     const _rwWhy = home ? 'home' : win ? 'win' : quit ? 'quit' : 'dead';
+    if (!village && typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
     if (!village && typeof aiFreezeLastRun === 'function') aiFreezeLastRun(_rwWhy);
-    if (!village && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord(_rwWhy));
+    const _rwRec = !village ? buildRunRecord(_rwWhy) : null;
+    if (_rwRec && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(_rwRec);
+    if (_rwRec && typeof aiCloudSyncRun === 'function') aiCloudSyncRun(_rwWhy, _rwRec);
+    if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
     const _rwSnap = (!SRV() && typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap(_rwWhy) : null;
     {// 結算畫面的怪物肖像（天堂R）：通關＝本關首領；陣亡＝致命一擊的怪物；有肖像才顯示
       let pg = 0, cap = ''; const ST = STAGES[stageIdx];
@@ -8069,8 +8127,7 @@ function hv(m,dt,d){
     return { acct: f.acct, sameAcct: false, isFixedNpc: true, name: f.name, cls: f.cls, sex: f.sex, stats: f.stats, lv: f.pl.lv, eq, weapon: w, gateOff: f.gateOff, talk: f.talk };
   }
   function curAcctName() {
-    try { return { a: localStorage.getItem('l1s_acct') || '', n: localStorage.getItem('l1s_name') || '' }; }
-    catch (e) { return { a: '', n: '' }; }
+    return { a: curTabAcct(), n: curTabName() };
   }
   function listLocalPartyCandidates() {
     const out = [], cur = curAcctName();
@@ -9370,49 +9427,55 @@ function hv(m,dt,d){
     }
     openWin('inspect');
   }
+  let _aiAllShopSnap = null;
+  function simShopRowModel(v, s) {
+    if (!v || !s) return null;
+    if (s.mcard) {
+      const mc = MCATBY[s.mcard];
+      if (!mc) return null;
+      const star = Math.max(1, Math.min(3, s.star | 0 || 1));
+      const starNm = MSTAR[star] || (star + '★');
+      const elZh = MCARD_EL[mc.el] || '';
+      const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
+      const f = MCARD_FX[mc.el];
+      const fv = f ? f[1][star - 1] : 0;
+      const fxTxt = f ? (f[0] === 'dmgpct' ? ('傷害 +' + fv + '%') : f[0] === 'shield' ? ('護盾 +' + fv) : f[0] === 'hit' ? ('命中 +' + fv) : f[0] === 'hp' ? ('HP +' + fv) : ('經驗 +' + fv + '%')) : '';
+      const nm = '🃏 ' + star + '★' + starNm + '卡·' + mc.n + qTxt;
+      const tip = star + '★ 怪物' + starNm + '卡【' + mc.n + '】\n屬性：' + elZh + '屬（鑲嵌效果：' + fxTxt + '）\n售價：' + s.price.toLocaleString() + ' 金幣';
+      return {
+        v, s, cat: 'mcard',
+        iconUrl: MCARD_SPR(mc.ci),
+        iconFb: 'assets/codex/' + String(mc.ci) + '.png?v=v88',
+        name: nm,
+        price: s.price | 0,
+        info: s.price.toLocaleString() + ' 金幣',
+        off: gold() < s.price,
+        tip
+      };
+    }
+    const d = ITEMS[s.item];
+    if (!d) return null;
+    const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
+    const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
+    const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
+    const nm = aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt;
+    let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0, wx: s.wx });
+    if (s.aff) tip += '\n★ 詞綴 [' + s.aff.name + '] ' + s.aff.desc;
+    tip += '\n售價：' + s.price.toLocaleString() + ' 金幣';
+    const cat = (d.kind === 'weapon' || d.kind === 'armor') ? 'equip' : 'etc';
+    return { v, s, cat, icon: s.item, name: nm, price: s.price | 0, info: s.price.toLocaleString() + ' 金幣', off: gold() < s.price, tip };
+  }
   function openSimShop(v) {
     if (!v || !window.SIM_WORLD) return;
     syncVillageAltFlags();
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     const list = window.SIM_WORLD.getNpcShop(v.simId);
     const rows = list.map(s => {
-      if (s.mcard) {
-        const mc = MCATBY[s.mcard];
-        if (!mc) return null;
-        const star = Math.max(1, Math.min(3, s.star | 0 || 1));
-        const starNm = MSTAR[star] || (star + '★');
-        const elZh = MCARD_EL[mc.el] || '';
-        const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
-        const f = MCARD_FX[mc.el];
-        const fv = f ? f[1][star - 1] : 0;
-        const fxTxt = f ? (f[0] === 'dmgpct' ? ('傷害 +' + fv + '%') : f[0] === 'shield' ? ('護盾 +' + fv) : f[0] === 'hit' ? ('命中 +' + fv) : f[0] === 'hp' ? ('HP +' + fv) : ('經驗 +' + fv + '%')) : '';
-        const nm = '🃏 ' + star + '★' + starNm + '卡·' + mc.n + qTxt;
-        const tip = star + '★ 怪物' + starNm + '卡【' + mc.n + '】\n屬性：' + elZh + '屬（鑲嵌效果：' + fxTxt + '）\n售價：' + s.price.toLocaleString() + ' 金幣';
-        return {
-          iconUrl: MCARD_SPR(mc.ci),
-          iconFb: 'assets/codex/' + String(mc.ci) + '.png?v=v88',
-          name: nm,
-          info: s.price.toLocaleString() + ' 金幣',
-          off: gold() < s.price,
-          tip,
-          fn: () => openSimBuyConfirm(v, s)
-        };
-      }
-      const d = ITEMS[s.item];
-      if (!d) return null;
-      const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
-      const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
-      const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
-      const nm = aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt;
-      let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0, wx: s.wx });
-      if (s.aff) tip += '\n★ 詞綴 [' + s.aff.name + '] ' + s.aff.desc;
-      tip += '\n售價：' + s.price.toLocaleString() + ' 金幣';
+      const m = simShopRowModel(v, s);
+      if (!m) return null;
       return {
-        icon: s.item,
-        name: nm,
-        info: s.price.toLocaleString() + ' 金幣',
-        off: gold() < s.price,
-        tip,
+        icon: m.icon, iconUrl: m.iconUrl, iconFb: m.iconFb,
+        name: m.name, info: m.info, off: m.off, tip: m.tip,
         fn: () => openSimBuyConfirm(v, s)
       };
     }).filter(Boolean);
@@ -9425,11 +9488,94 @@ function hv(m,dt,d){
       hint: '點擊商品可查看詳情與二次確認'
     });
   }
-  function openSimBuyConfirm(v, s) {
+  function openAllSimShops(filterCat) {
+    if (!village || SRV() || !window.SIM_WORLD) return;
+    const fc = filterCat || 'all';
+    syncVillageAltFlags();
+    const simNpcs = VILLAGE_ALTS.filter(v => v && v.isSimNpc && window.SIM_WORLD);
+    const groups = [];
+    const snapItems = [];
+    for (const v of simNpcs) {
+      const models = window.SIM_WORLD.getNpcShop(v.simId).map(s => simShopRowModel(v, s)).filter(Boolean);
+      const filtered = fc === 'all' ? models : models.filter(m => m.cat === fc);
+      if (!filtered.length) continue;
+      groups.push({ v, items: filtered });
+      for (const m of filtered) {
+        snapItems.push({ seller: v.name, itemId: String(m.s.id), name: m.name, price: m.price, afford: !m.off, cat: m.cat });
+      }
+    }
+    openNpc('在場個人商店總覽（' + groups.length + '/' + simNpcs.length + ' 家營業中）', '<div id="allSimShopsBox"></div>');
+    _aiAllShopSnap = { filter: fc, sellers: groups.length, totalNpcs: simNpcs.length, items: snapItems };
+    const box = $id('allSimShopsBox');
+    if (!box) return;
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px';
+    const tabs = document.createElement('div');
+    tabs.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+    for (const [k, lbl] of [['all', '全部'], ['equip', '武器裝備'], ['mcard', '怪物卡'], ['etc', '消耗/其他']]) {
+      const b = document.createElement('button');
+      b.className = 'nbtn';
+      b.textContent = lbl;
+      b.dataset.simFilter = k;
+      if (fc === k) b.style.cssText = 'background:#7a5a1e;border-color:#ffd96a;color:#fff;font-weight:bold';
+      b.onclick = () => openAllSimShops(k);
+      tabs.appendChild(b);
+    }
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:13px;color:#ffe9a0';
+    const gTxt = document.createElement('span');
+    gTxt.textContent = '持有金幣：' + gold().toLocaleString();
+    const refBtn = document.createElement('button');
+    refBtn.className = 'nbtn';
+    refBtn.textContent = '🔄 重新整理';
+    refBtn.onclick = () => openAllSimShops(fc);
+    right.appendChild(gTxt); right.appendChild(refBtn);
+    top.appendChild(tabs); top.appendChild(right);
+    box.appendChild(top);
+    if (!groups.length) {
+      const emp = document.createElement('div');
+      emp.style.cssText = 'padding:28px 12px;text-align:center;color:#9d9378';
+      emp.textContent = fc === 'all' ? '目前廣場上的 AI 玩家商店暫無商品。' : '此分類目前沒有商品，可切換其他分類查看。';
+      box.appendChild(emp);
+      return;
+    }
+    for (const g of groups) {
+      const sec = document.createElement('div');
+      sec.className = 'nsec';
+      sec.textContent = g.v.name + '（' + (CLSN[g.v.cls] || g.v.cls) + ' Lv.' + g.v.lv + ' · ' + (g.v.tierLabel || '冒險者') + ' · ' + g.items.length + ' 件）';
+      box.appendChild(sec);
+      for (const m of g.items) {
+        const row = document.createElement('div');
+        row.className = 'nrow' + (m.off ? ' off' : '');
+        row.dataset.tip = m.tip;
+        const im = document.createElement('img');
+        im.src = m.iconUrl || (GH_ASSETS + 'icons/' + ICF(m.icon) + '.png');
+        if (m.iconFb) im.onerror = () => { if (!im.dataset.f) { im.dataset.f = '1'; im.src = m.iconFb; } };
+        const nl = document.createElement('span');
+        nl.className = 'nl'; nl.textContent = m.name;
+        const nr = document.createElement('span');
+        nr.className = 'nr'; nr.textContent = m.info;
+        const btn = document.createElement('button');
+        btn.className = 'nbtn sim-buy-btn';
+        btn.textContent = '購買';
+        btn.dataset.seller = g.v.name;
+        btn.dataset.itemId = String(m.s.id);
+        btn.setAttribute('aria-label', '購買 ' + g.v.name + ' 的 ' + m.name + ' ' + m.info);
+        btn.onclick = e => { e.stopPropagation(); openSimBuyConfirm(g.v, m.s, { fromAll: true, allFilter: fc }); };
+        row.onclick = () => openSimBuyConfirm(g.v, m.s, { fromAll: true, allFilter: fc });
+        row.appendChild(im); row.appendChild(nl); row.appendChild(nr); row.appendChild(btn);
+        box.appendChild(row);
+      }
+    }
+  }
+  function openSimBuyConfirm(v, s, opts) {
     if (!v || !s || !window.SIM_WORLD) return;
+    const goBack = () => (opts && opts.fromAll) ? openAllSimShops(opts.allFilter) : openSimShop(v);
+    _aiAllShopSnap = null;
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     $id('lw').classList.add('hidden');
+    { const nw = $id('npcwin'); if (nw) nw.classList.add('hidden'); }
     $id('dgT').textContent = v.name + '：個人商店確認';
     skinDlg(null);
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
@@ -9438,7 +9584,7 @@ function hv(m,dt,d){
     const isMcard = !!s.mcard;
     const mc = isMcard ? MCATBY[s.mcard] : null;
     const d = isMcard ? null : ITEMS[s.item];
-    if (isMcard && !mc) { openSimShop(v); return; }
+    if (isMcard && !mc) { goBack(); return; }
     const mcStar = isMcard ? Math.max(1, Math.min(3, s.star | 0 || 1)) : 1;
     const mcStarNm = isMcard ? (MSTAR[mcStar] || (mcStar + '★')) : '';
     const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
@@ -9489,7 +9635,7 @@ function hv(m,dt,d){
       const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom);
       if (!res.ok) {
         addChat(res.error || '購買失敗。', 'warn');
-        openSimShop(v);
+        goBack();
         return;
       }
       takeItem(40308, s.price);
@@ -9513,9 +9659,9 @@ function hv(m,dt,d){
       invDirty = true;
       saveSave();
       addChat('向「' + v.name + '」購買 ' + dispName + '（花費 ' + s.price.toLocaleString() + ' 金幣）', 'loot');
-      openSimShop(v);
+      goBack();
     }, gold() < s.price ? 'color:#888;pointer-events:none' : 'color:#9cff9c');
-    addDlgBtn('返回商店清單', () => openSimShop(v));
+    addDlgBtn('返回商店清單', () => goBack());
     addDlgBtn('取消關閉', () => npcClose());
     B.appendChild(br);
     $id('npcdlg').classList.remove('hidden');
@@ -9647,19 +9793,20 @@ function hv(m,dt,d){
     let shopActs = '';
     if (v.isSimNpc && window.SIM_WORLD) {
       const scnt = window.SIM_WORLD.getNpcShop(v.simId).length;
-      shopActs = '<div class="po" data-k="shop">個人商店（' + scnt + ' 件商品）</div><div class="po" data-k="sell">向他兜售裝備／道具</div>';
+      shopActs = '<div class="po" data-k="shop">個人商店（' + scnt + ' 件商品）</div><div class="po" data-k="allshop">🛍️ 查看全場個人商店</div><div class="po" data-k="sell">向他兜售裝備／道具</div>';
     }
     m.innerHTML = '<div class="pt"></div>' + shopActs + actParty + '<div class="po" data-k="info">查看角色裝備與能力</div><div class="po" data-k="x">取消</div>';
     m.firstChild.textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + (v.isSimNpc ? ' · ' + (v.tierLabel || '冒險者') : (v.sameAcct ? '' : ' · ' + v.acct)) + '）';
     m.style.display = 'block';
     m.style.left = Math.min(x, innerWidth - 190) + 'px';
-    m.style.top = Math.min(y, innerHeight - (v.isSimNpc ? 205 : 140)) + 'px';
+    m.style.top = Math.min(y, innerHeight - (v.isSimNpc ? 235 : 140)) + 'px';
     m.onmousedown = e => e.stopPropagation();
     m.onclick = e => {
       const k = e.target.dataset && e.target.dataset.k; if (!k) return;
       if (k === 'full') return;
       m.style.display = 'none';
       if (k === 'shop') { openSimShop(v); return; }
+      if (k === 'allshop') { openAllSimShops('all'); return; }
       if (k === 'sell') { openSimSell(v); return; }
       if (k === 'join' || k === 'leave') { v.pauseMenu = false; togglePartyMember(v.acct, v.name); }
       else if (k === 'info') { v.pauseMenu = false; showPartyCharDetail(v.acct, v.name, null, false); }
@@ -10214,6 +10361,7 @@ function hv(m,dt,d){
       if (it.n > 1) { const k = document.createElement('span'); k.className = 'c'; k.textContent = fmtCnt(it.n); c.appendChild(k); }
       if (it.ench !== 0 && it.ench !== undefined) { const k = document.createElement('span'); k.className = 'e'; k.textContent = (it.ench > 0 ? '+' : '') + it.ench; c.appendChild(k); }
       c.dataset.tip = tipOf(it); c._it = it;
+      c.setAttribute('aria-label', iname(it) + (it.n > 1 ? ' ×' + it.n : '') + (it.wx && it.wx.q ? ' [未鑑定]' : '') + (it.eq ? ' [裝備中]' : ''));
       if (it.eq && !el.classList.contains('eqw')) { const m = document.createElement('img'); m.src = 'assets/ui2/selB.png'; m.className = 'eqm'; c.appendChild(m); }
       if (scrollMode && (idef(it).kind === 'weapon' || idef(it).kind === 'armor')) { const m = document.createElement('img'); m.src = 'assets/ui2/sel.png'; m.className = 'eqm'; c.insertBefore(m, c.firstChild); }   // 放在圖示後面：這張框是不透明的，放前面會把裝備整個蓋住
     }
@@ -10607,22 +10755,24 @@ function hv(m,dt,d){
       src: 'ui2/sys3', w: 223, h: 336, cr: [6, 4, 28, 15], key: '', render(el) {   // 原版新式選單底圖（圖號 588）
         TXT(el, 40, 32, '系統選單', 'g c', 150);
         const hBtn = !village ? 28 : 30;
-        const mk = (y, label, fn, col, bg) => {
-          const d = document.createElement('div'); d.className = 'tx n op'; d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:' + hBtn + 'px;line-height:' + hBtn + 'px;text-align:center;font-size:14px;cursor:pointer;border:1px solid ' + (bg ? '#c98658' : '#8a7a52') + ';background:' + (bg || 'rgba(0,0,0,.6)') + ';color:' + (col || '#e8d9a8');
+        const mk = (y, label, fn, col, bg, id) => {
+          const d = document.createElement('div'); d.className = 'tx n op'; if (id) d.id = id;
+          d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', label);
+          d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:' + hBtn + 'px;line-height:' + hBtn + 'px;text-align:center;font-size:14px;cursor:pointer;border:1px solid ' + (bg ? '#c98658' : '#8a7a52') + ';background:' + (bg || 'rgba(0,0,0,.6)') + ';color:' + (col || '#e8d9a8');
           d.onmouseenter = () => d.style.background = bg ? 'rgba(110,36,28,.9)' : 'rgba(90,75,45,.75)'; d.onmouseleave = () => d.style.background = bg || 'rgba(0,0,0,.6)'; d.textContent = label; d.onclick = fn; el.appendChild(d);
         };
-        mk(70, '繼續遊戲', () => closeWin('sys'));
+        mk(70, '繼續遊戲', () => closeWin('sys'), null, null, 'sysResumeBtn');
         let yy = !village ? 112 : 114;
         const stepY = (!village && !ONLINE) ? 38 : 48;
         if (!village) {   // 戰局專用選項：在村莊不顯示
-          mk(yy, '重新開始本局', () => { closeAll(); startRun(RUNROUTE); }); yy += stepY;
-          mk(yy, _stageClearedWait ? '通關結算並回村' : '放棄並結算', () => { closeAll(); if (running && !over) { if (_stageClearedWait) endGame(true); else endGame(false, false, true); } }, _stageClearedWait ? '#7fe08a' : null); yy += stepY;
+          mk(yy, '重新開始本局', () => { closeAll(); startRun(RUNROUTE); }, null, null, 'sysRestartBtn'); yy += stepY;
+          mk(yy, _stageClearedWait ? '通關結算並回村' : '放棄並結算', () => { closeAll(); if (running && !over) { if (_stageClearedWait) endGame(true); else endGame(false, false, true); } }, _stageClearedWait ? '#7fe08a' : null, null, 'sysSettleBtn'); yy += stepY;
           if (!ONLINE) {
-            mk(yy, '暫時離開遊戲（存進度）', () => { closeAll(); if (typeof tempLeaveRun === 'function') tempLeaveRun(); }, '#ffd27a'); yy += stepY;
+            mk(yy, '暫時離開遊戲（存進度）', () => { closeAll(); if (typeof tempLeaveRun === 'function') tempLeaveRun(); }, '#ffd27a', null, 'sysTempLeaveBtn'); yy += stepY;
           }
         }
-        mk(yy, '登出', () => { closeWin('sys'); if (P && typeof confirmLogout === 'function') confirmLogout(); }, '#ffe3bd', 'linear-gradient(180deg,#5a1e17,#2b0d09)'); yy += stepY;
-        mk(yy, '離開遊戲（回登入畫面）', () => { try { netLeave(); } catch (e) { } saveSave(); saveVill(); location.reload(); }, '#ff9a8a');
+        mk(yy, '登出', () => { closeWin('sys'); if (P && typeof confirmLogout === 'function') confirmLogout(); }, '#ffe3bd', 'linear-gradient(180deg,#5a1e17,#2b0d09)', 'sysLogoutBtn'); yy += stepY;
+        mk(yy, '離開遊戲（回登入畫面）', () => { try { netLeave(); } catch (e) { } saveSave(); saveVill(); location.reload(); }, '#ff9a8a', null, 'sysExitBtn');
       }
     },
     map: {
@@ -11545,7 +11695,7 @@ function hv(m,dt,d){
   const VPLAZA = [33409, 33449, 32795, 32832, 66208, 66272];   // 村莊可走範圍：wx 下上限、wy 下上限、wx+wy 下上限
   let wh = [], upg = { hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 };
   // 倉庫：同帳號的角色共用。上線版由伺服器送來（已是帳號共用的那份）；單機存在 l1s_whA@帳號，第一次會把這個帳號各角色本機的倉庫合併進來
-  function whKeyA() { let a = ''; try { a = localStorage.getItem('l1s_acct') || ''; } catch (e) { } return 'l1s_whA@' + a; }
+  function whKeyA() { return 'l1s_whA@' + curTabAcct(); }
   function whMerge(rows) {
     const out = []; for (const o of rows) {
       if (!o || !ITEMS[o.id] || !(o.n > 0)) continue; const d = ITEMS[o.id];
@@ -11555,7 +11705,7 @@ function hv(m,dt,d){
   function whLoadLocal() {
     const K = whKeyA(); let v = null; try { v = localStorage.getItem(K); } catch (e) { }
     if (v != null) { try { return JSON.parse(v) || []; } catch (e) { return []; } }
-    let a = ''; try { a = localStorage.getItem('l1s_acct') || ''; } catch (e) { }
+    const a = curTabAcct();
     let all = []; const pre = 'l1s_wh@' + a + '@', done = [];
     try {
       const own = lsGet('l1s_wh', ['l1s_wh'], 'l1s_wh'); if (own) { all = all.concat(JSON.parse(own) || []); done.push(ckey('l1s_wh')); }
@@ -11588,7 +11738,7 @@ function hv(m,dt,d){
   function loadVill() { try { wh = (window.L1S_API ? (JSON.parse(lsGet('l1s_wh', ['l1s_wh'], 'l1s_wh') || '[]') || []) : whLoadLocal()).filter(o => ITEMS[o.id]); } catch (e) { wh = []; } try { Object.assign(upg, { hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, JSON.parse(lsGet('l1s_up', ['l1s_up'], 'l1s_up') || '{}')); } catch (e) { } try { dollTok = +lsGet('l1s_dtok', [], null) || 0; } catch (e) { } try { pots = Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, JSON.parse(lsGet('l1s_pots', [], null) || '{}')); } catch (e) { pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }; } try { cardOwn = JSON.parse(lsGet('l1s_cards', [], null) || '{}') || {}; cardSel = +lsGet('l1s_csel', [], null) || 0; if (cardSel && !cardOwn[cardSel]) cardSel = 0; } catch (e) { cardOwn = {}; cardSel = 0; } try { ownDolls = JSON.parse(lsGet('l1s_dolls', [], null) || '[]').filter(i => DOLLBY[i]); dollSel = lsGet('l1s_doll', [], null) || ''; if (dollSel && !ownDolls.includes(dollSel)) dollSel = ''; } catch (e) { } try { mcardLoadLocal(); } catch (e) { } syncGmVisibility(); }
   let ownDolls = [], dollTok = 0;
   let cardOwn = {}, cardSel = 0;
-  function saveVill() { try { localStorage.setItem(ckey('l1s_dtok'), String(dollTok)); localStorage.setItem(ckey('l1s_pots'), JSON.stringify(pots)); localStorage.setItem(ckey('l1s_dolls'), JSON.stringify(ownDolls)); localStorage.setItem(ckey('l1s_cards'), JSON.stringify(cardOwn)); localStorage.setItem(ckey('l1s_csel'), String(cardSel)); if (window.L1S_API) localStorage.setItem(ckey('l1s_wh'), JSON.stringify(wh)); else localStorage.setItem(whKeyA(), JSON.stringify(wh)); localStorage.setItem(ckey('l1s_up'), JSON.stringify(upg)); } catch (e) { } try { mcardSaveLocal(); } catch (e) { } syncGmVisibility(); }
+  function saveVill() { try { localStorage.setItem(ckey('l1s_dtok'), String(dollTok)); localStorage.setItem(ckey('l1s_pots'), JSON.stringify(pots)); localStorage.setItem(ckey('l1s_dolls'), JSON.stringify(ownDolls)); localStorage.setItem(ckey('l1s_cards'), JSON.stringify(cardOwn)); localStorage.setItem(ckey('l1s_csel'), String(cardSel)); if (window.L1S_API) localStorage.setItem(ckey('l1s_wh'), JSON.stringify(wh)); else localStorage.setItem(whKeyA(), JSON.stringify(wh)); localStorage.setItem(ckey('l1s_up'), JSON.stringify(upg)); } catch (e) { } try { mcardSaveLocal(); } catch (e) { } syncGmVisibility(); if (typeof aiScheduleCloudSave === 'function') aiScheduleCloudSave(3500); }
   const UPG = [
     { k: 'hp', name: '體力', desc: l => '最大血量 +' + 15 * l },
     { k: 'mp', name: '精神', desc: l => '最大護盾 +' + 8 * l },
@@ -11751,7 +11901,10 @@ function hv(m,dt,d){
     up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')]],
     clan: [['血盟（創立／加入／管理）', n => clanMenu(n)]],
     duel: [['登記決鬥／取消登記', n => duelRegToggle(false)], ['挑戰對手（登記名單）', n => duelNpcList(n)], ['輸入名字挑戰', n => duelNpcName(n)], ['決鬥規則', n => duelRules(n)]],
-    auc: [['瀏覽拍賣品', n => aucOpen(n, 'browse')], ['上架物品', n => aucOpen(n, 'post')], ['我的上架／領取', n => aucOpen(n, 'mine')], ['手續費說明', n => aucInfo(n)]],
+    get auc() {
+      const base = [['瀏覽拍賣品', n => aucOpen(n, 'browse')], ['上架物品', n => aucOpen(n, 'post')], ['我的上架／領取', n => aucOpen(n, 'mine')], ['手續費說明', n => aucInfo(n)]];
+      return !SRV() ? [['🛍️ 查看在場個人商店（AI 玩家）', () => openAllSimShops('all')]].concat(base) : base;
+    },
     news: [['查看更新公告', n => newsList(n)]],
     daily: [['查看今日任務', n => dailyList(n)]],
     tal: [['天賦樹', n => talMain(n)]],
@@ -13566,9 +13719,16 @@ function hv(m,dt,d){
     takeItem(FLOOR_COIN, FLOOR_COST); invDirty = true; try { saveSave(); } catch (e) { } go();
   }
   window.__floorGo = i => floorGo(i);
+  let _aiGateSnap = null;
   function openGateWin(n) {
     npcOpen = true; $id('npcdlg').classList.add('hidden');
+    _aiAllShopSnap = null;
     const GSTART = { main: 0, gl: GL_START, ds: DS_START, gi: GI_START, dv: DV_START, dd: DD_START, fo: FO_START, hy: HY_START, hl: HL_START, or: OR_START, ad: AD_START, tw: TW_START };
+    const gateRoutes = [];
+    const recTxt = route => {
+      if (route === 'hl' || route === 'or' || route === 'ad' || route === 'tw') return '限定 Lv' + (route === 'or' ? 45 : 50) + ' 以上';
+      const st = STAGES[GSTART[route || 'main']]; return st ? ('推薦 Lv' + PL.rec(st.mapId)) : '';
+    };
     const badge = route => {
       if (route === 'hl' || route === 'or' || route === 'ad' || route === 'tw') {
         const _need = route === 'or' ? 45 : 50, ok = PL.S().lv >= _need;
@@ -13577,16 +13737,23 @@ function hv(m,dt,d){
       const st = STAGES[GSTART[route || 'main']]; if (!st) return ''; const rc = PL.rec(st.mapId), ok = PL.S().lv >= rc;   // 推薦等級：用永久等級比；符合綠色、不符合紅色（都能去）
       return '<div style="position:absolute;right:4px;top:4px;padding:0 7px;line-height:20px;height:20px;font-size:13px;font-weight:bold;border-radius:3px;background:rgba(0,0,0,.72);border:1px solid ' + (ok ? '#3ddc6a' : '#ff4a4a') + ';color:' + (ok ? '#6dff94' : '#ff6a6a') + '">推薦 Lv' + rc + '</div>';
     };
-    const pic = (img, route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="assets/codex/' + img + '.png" style="display:block;width:210px">' + badge(route || 'main') + '</div>';
-    const picGh = (img, route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(route || 'main') + '</div>';
-    const txt = (route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
+    const picGh = (img, route, label) => {
+      const rt = route || 'main';
+      gateRoutes.push({ route: rt, label, note: recTxt(rt) });
+      return '<div role="button" tabindex="0" data-gate-route="' + rt + '" aria-label="選擇地圖：' + label + '（' + recTxt(rt) + '）" onclick="__gateGo(\'' + rt + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" alt="' + label + '" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(rt) + '</div>';
+    };
+    const txt = (route, label) => {
+      gateRoutes.push({ route, label, note: recTxt(route) });
+      return '<div role="button" tabindex="0" data-gate-route="' + route + '" aria-label="' + label + '" onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
+    };
     let h = '<div style="text-align:center;color:#ddd3b8;margin-bottom:10px;font-size:15px">' + n.talk + '</div>'
       + '<div style="display:grid;grid-template-columns:repeat(3,210px);gap:10px;justify-content:center">'
-      + picGh('gb_main', '', '說話之島').replace("__gateGo('')", "__gateGo('main')") + picGh('gb_gl', 'gl', '古魯丁') + picGh('gb_ds', 'ds', '沙漠') + picGh('gb_gi', 'gi', '奇岩') + picGh('gb_dv', 'dv', '龍之谷') + picGh('gb_dd', 'dd', '龍之谷地監') + picGh('gb_fo', 'fo', '妖精森林') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_hy', 'hy', '海音') : '') + picGh('gb_hl', 'hl', '火龍窟') + picGh('gb_or', 'or', '歐瑞') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_ad', 'ad', '亞丁王國') + picGh('gb_tw', 'tw', '傲慢之塔') : '') + ((window.CLOUD && CLOUD.gm) || !ONLINE ? txt('e252', '活動：封閉的海音地監') + txt('e253', '活動：封閉的伊娃王國') + txt('e254', '活動：封閉的海音地監2') : '') + txt('doll', '🧸 魔法娃娃卡冊')
+      + picGh('gb_main', 'main', '說話之島') + picGh('gb_gl', 'gl', '古魯丁') + picGh('gb_ds', 'ds', '沙漠') + picGh('gb_gi', 'gi', '奇岩') + picGh('gb_dv', 'dv', '龍之谷') + picGh('gb_dd', 'dd', '龍之谷地監') + picGh('gb_fo', 'fo', '妖精森林') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_hy', 'hy', '海音') : '') + picGh('gb_hl', 'hl', '火龍窟') + picGh('gb_or', 'or', '歐瑞') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_ad', 'ad', '亞丁王國') + picGh('gb_tw', 'tw', '傲慢之塔') : '') + ((window.CLOUD && CLOUD.gm) || !ONLINE ? txt('e252', '活動：封閉的海音地監') + txt('e253', '活動：封閉的伊娃王國') + txt('e254', '活動：封閉的海音地監2') : '') + txt('doll', '🧸 魔法娃娃卡冊')
       + '</div>'
-      + '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div onclick="openFirstKill()" onmouseover="this.style.filter=\'brightness(1.1)\'" onmouseout="this.style.filter=\'\'" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:8px;color:#2a1c05;font-weight:700;font-size:15px;background:linear-gradient(#ffe9a6,#e8b94e 46%,#c6912f);border:2px solid #7a5516;box-shadow:0 2px 0 #5c3f10,0 4px 9px rgba(0,0,0,.5),0 0 14px rgba(255,205,90,.4);text-shadow:0 1px 0 rgba(255,255,255,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a1c05" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 3v14"/><path d="M12 7h3"/><path d="M12 10h3"/></svg>首殺圖鑑</div></div>';
+      + '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div id="gateFirstKillBtn" role="button" tabindex="0" aria-label="首殺圖鑑" onclick="openFirstKill()" onmouseover="this.style.filter=\'brightness(1.1)\'" onmouseout="this.style.filter=\'\'" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:8px;color:#2a1c05;font-weight:700;font-size:15px;background:linear-gradient(#ffe9a6,#e8b94e 46%,#c6912f);border:2px solid #7a5516;box-shadow:0 2px 0 #5c3f10,0 4px 9px rgba(0,0,0,.5),0 0 14px rgba(255,205,90,.4);text-shadow:0 1px 0 rgba(255,255,255,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a1c05" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 3v14"/><path d="M12 7h3"/><path d="M12 10h3"/></svg>首殺圖鑑</div></div>';
     $id('nwT').textContent = '選擇出發地圖'; $id('nwB').innerHTML = h; $id('npcwin').classList.add('gate'); $id('npcwin').classList.remove('hidden');
     window.__gateN = n;
+    _aiGateSnap = { step: 'routes', routes: gateRoutes };
   }
   window.__gateGo = r => {
     if (r === 'doll') { dollPick(window.__gateN); return; }
@@ -13600,7 +13767,7 @@ function hv(m,dt,d){
     let h = '<div style="text-align:center;color:#cfc09a;font-size:13px;margin-bottom:5px">難度</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">';
     const _hi = /^(hl|or|ad|tw)$/.test(window.__gateSegKey || '');
     if (_hi && RUNDIFF < 1) RUNDIFF = 1;
-    DIFF_NAMES.forEach((nm, d) => { if (_hi && d === 0) return; const on = RUNDIFF === d; h += '<div onclick="__setDiff(' + d + ')" style="cursor:pointer;position:relative;width:92px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#140d06 center/cover no-repeat url(assets/ui/diff' + d + '.png);border:2px solid ' + (on ? '#ffe9b8' : 'rgba(120,100,60,.35)') + ';box-shadow:' + (on ? '0 0 10px 1px #ffd27a' : 'none') + ';opacity:' + (on ? '1' : '.78') + '" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=\'' + (on ? '1' : '.78') + '\'"><div style="position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-size:15px;font-weight:bold;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #000">' + nm + '</div></div>'; });
+    DIFF_NAMES.forEach((nm, d) => { if (_hi && d === 0) return; const on = RUNDIFF === d; h += '<div role="button" tabindex="0" data-gate-diff="' + d + '" aria-label="難度：' + nm + (on ? '（已選）' : '') + '" onclick="__setDiff(' + d + ')" style="cursor:pointer;position:relative;width:92px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#140d06 center/cover no-repeat url(assets/ui/diff' + d + '.png);border:2px solid ' + (on ? '#ffe9b8' : 'rgba(120,100,60,.35)') + ';box-shadow:' + (on ? '0 0 10px 1px #ffd27a' : 'none') + ';opacity:' + (on ? '1' : '.78') + '" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=\'' + (on ? '1' : '.78') + '\'"><div style="position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-size:15px;font-weight:bold;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #000">' + nm + '</div></div>'; });
     h += '</div><div style="text-align:center;color:#9a8e6a;font-size:11px;margin:5px 0 2px">' + DESC[RUNDIFF] + '</div>';
     return h;
   }
@@ -13612,16 +13779,29 @@ function hv(m,dt,d){
     const _gr = segs.length >= 5, _sw = _gr ? '100%' : 'min(320px,90%)', _WR = '<div style="width:210px;display:flex;flex-direction:column;align-items:center;gap:4px">';
     h += _gr ? '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">' : '<div style="display:flex;flex-direction:column;gap:8px;align-items:center">';
     const segBase = (key === 'hl' || key === 'or' || key === 'ad' || key === 'tw') ? (GH_ASSETS + 'seg/') : 'assets/seg/';
+    const segList = [];
     segs.forEach((sg, i) => {
       if (_gr) h += _WR;
       if (key === 'tw' && typeof twLocked === 'function' && twLocked(i)) {
+        segList.push({ i, label: sg.label, locked: true });
         h += '<div style="position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #4a4030;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat url(' + segBase + sg.img + '.png);filter:grayscale(1) brightness(.45)"></div><div style="margin-top:-4px;color:#ff9a7a;font-size:' + (_gr ? 11 : 13) + 'px;text-align:center">🔒 ' + (_gr ? '先打倒前一段的首領' : sg.label + '：要先打倒前一段的首領') + '</div>' + (_gr ? '</div>' : '');
         return;
       }
-      h += '<div onclick="__gateSeg(\'' + key + '\',' + i + ')" style="cursor:pointer;position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #6b5e3a;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat' + (sg.img ? ' url(' + segBase + sg.img + '.png)' : '') + '" onmouseover="this.style.borderColor=\'#e0b860\'" onmouseout="this.style.borderColor=\'#6b5e3a\'"><div style="' + (key === 'tw' ? 'display:none;' : '') + 'position:absolute;left:0;right:0;top:0;padding:5px 8px 10px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));text-align:center;color:#ffe9c0;font-size:' + (_gr ? 13 : 16) + 'px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 6px #000">' + sg.label + '</div></div>' + (_gr ? '</div>' : '');
+      segList.push({ i, label: sg.label, locked: false });
+      h += '<div role="button" tabindex="0" data-gate-seg="' + i + '" aria-label="段落：' + sg.label + '" onclick="__gateSeg(\'' + key + '\',' + i + ')" style="cursor:pointer;position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #6b5e3a;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat' + (sg.img ? ' url(' + segBase + sg.img + '.png)' : '') + '" onmouseover="this.style.borderColor=\'#e0b860\'" onmouseout="this.style.borderColor=\'#6b5e3a\'"><div style="' + (key === 'tw' ? 'display:none;' : '') + 'position:absolute;left:0;right:0;top:0;padding:5px 8px 10px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));text-align:center;color:#ffe9c0;font-size:' + (_gr ? 13 : 16) + 'px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 6px #000">' + sg.label + '</div></div>' + (_gr ? '</div>' : '');
     });
-    h += '</div><div style="text-align:center;margin-top:12px"><div onclick="__gateBack()" title="返回" style="display:inline-block;width:200px;height:36px;cursor:pointer;background:center/contain no-repeat url(assets/ui/btn_back.png)"></div></div>';
+    h += '</div><div style="text-align:center;margin-top:12px"><div id="gateBackBtn" role="button" tabindex="0" aria-label="返回地圖列表" onclick="__gateBack()" title="返回" style="display:inline-block;width:200px;height:36px;cursor:pointer;background:center/contain no-repeat url(assets/ui/btn_back.png)"></div></div>';
     $id('nwT').textContent = '選擇關卡段落'; $id('nwB').innerHTML = h;
+    const _hi = /^(hl|or|ad|tw)$/.test(key || '');
+    _aiGateSnap = {
+      step: 'segments',
+      route: key,
+      routeLabel: SEGTITLE[key] || key,
+      diff: RUNDIFF | 0,
+      diffName: DIFF_NAMES[RUNDIFF] || '普通',
+      diffs: DIFF_NAMES.map((nm, d) => (_hi && d === 0) ? null : { d, name: nm, active: (RUNDIFF | 0) === d }).filter(Boolean),
+      segs: segList,
+    };
   }
   window.__setDiff = d => { RUNDIFF = d | 0; if (window.__gateSegKey) renderSegMenu(window.__gateSegKey); };
   window.__gateSeg = (key, i) => {
@@ -13717,8 +13897,8 @@ function hv(m,dt,d){
       '<div style="padding:0 14px 6px;font-size:12px;color:#b9a77a">' + (_sn || (STAGES[rng[0]].name + ' 起')) + '　共 ' + list.length + ' 種（點圖看詳細）' + (_ez ? '<br><span style="color:#7fe07f">簡單難度：只會掉金幣和藥水。想要武器、防具、卷軸請選普通以上。</span>' : '') + (list.some(d => ITEMS[d.id] && ITEMS[d.id].lg) ? '<br><span style="color:' + LGC + '">★ 暗金色＝傳奇武器：只有「惡夢」難度的首領會掉，非常稀有。</span>' : '') + '</div>' +
       '<div style="flex:1;overflow:auto;padding:4px 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">' + grid + '</div>' +
       '<div style="display:flex;gap:10px;padding:10px 14px">' +
-      '<div id="rlGo" style="flex:1;text-align:center;padding:13px;background:#5a4a1e;border:2px solid #b79a55;border-radius:8px;font-weight:bold;cursor:pointer">出發</div>' +
-      '<div id="rlBack" style="flex:1;text-align:center;padding:13px;background:#2a2a2a;border:2px solid #666;border-radius:8px;color:#ccc;cursor:pointer">返回</div></div>';
+      '<div id="rlGo" role="button" tabindex="0" aria-label="出發開始戰鬥" style="flex:1;text-align:center;padding:13px;background:#5a4a1e;border:2px solid #b79a55;border-radius:8px;font-weight:bold;cursor:pointer">出發</div>' +
+      '<div id="rlBack" role="button" tabindex="0" aria-label="返回段落選擇" style="flex:1;text-align:center;padding:13px;background:#2a2a2a;border:2px solid #666;border-radius:8px;color:#ccc;cursor:pointer">返回</div></div>';
     document.body.appendChild(m);
     m.querySelectorAll('.rlit').forEach(e => e.onclick = () => itemInfoPopup({ id: +e.dataset.id }));
     $id('rlGo').onclick = () => { m.remove(); go(); };
@@ -13782,8 +13962,8 @@ function hv(m,dt,d){
     openNpc(BT[tab[0]] || tab[1], h); $id('npcwin').classList.add('lbfr');
     document.querySelectorAll('#nwB .lbT').forEach(b => { b.onclick = () => { LBTABK = b.dataset.k; lbRender(); }; });
   }
-  function openNpc(title, html) { try { window.__idleBump && window.__idleBump(); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
-  function npcClose() { try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
+  function openNpc(title, html) { _aiAllShopSnap = null; _aiGateSnap = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
+  function npcClose() { _aiAllShopSnap = null; _aiGateSnap = null; try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
   $id('nwX').onclick = npcClose;
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
   window.addEventListener('keydown', e => {
@@ -14971,6 +15151,8 @@ function hv(m,dt,d){
         bossSpawned: !!bossSpawned,
         bossAlive: !!(boss && !boss.dead),
         bossHpRatio: (boss && !boss.dead && boss.maxhp > 0) ? Math.max(0.02, Math.min(1, boss.hp / boss.maxhp)) : 0,
+        bossSpawnSec: (boss && !boss.dead && boss._spawnSec != null) ? (boss._spawnSec | 0) : null,
+        scrRev: SCR_REV ? 1 : 0,
         monMin: _monMin | 0,
         evMinSeen: _evMinSeen | 0,
         evBossN: _evBossN | 0,
@@ -14993,12 +15175,18 @@ function hv(m,dt,d){
           k0: AI_MET.k0 | 0,
           gold0: AI_MET.gold0 | 0,
           pot0: AI_MET.pot0 | 0,
+          permLv0: AI_MET.permLv0 | 0,
+          minHp: AI_MET.minHp != null ? (AI_MET.minHp | 0) : null,
+          minShield: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
+          floorSplits: Array.isArray(AI_MET.floorSplits) ? AI_MET.floorSplits.slice() : [],
+          bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
         } : null,
         bstat: JSON.parse(JSON.stringify(BSTAT)),
         drec: Object.assign({}, DREC)
       };
       recalc();
       localStorage.setItem(RUN_SNAP_KEY(), JSON.stringify(snap));
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave();
       return true;
     } catch (e) {
       return false;
@@ -15039,7 +15227,7 @@ function hv(m,dt,d){
       RUNROUTE = snap.route || '';
       RUNDIFF = snap.runDiff != null ? (snap.runDiff | 0) : 1;
       RUNSEGE = snap.runSegE != null ? (snap.runSegE | 0) : -1;
-      SCR_REV = 0; RUNON = false; EVRUN = false;
+      SCR_REV = snap.scrRev ? 1 : 0; RUNON = false; EVRUN = false;
       setDoll(snap.dollId || '');
       $id('chat').innerHTML = ''; invDirty = true; closeAll(); $id('ui').classList.remove('hidden');
       stageIdx = i;
@@ -15066,7 +15254,7 @@ function hv(m,dt,d){
       if (snap.lootIds) { for (const k in snap.lootIds) LOOTID[k] = snap.lootIds[k]; }
       runStats = Array.isArray(snap.runStats) ? snap.runStats : [];
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
-      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
       if (!(BSTAT.fightT > 0)) BSTAT.fightT = Math.max(0, Number(snap.fightT || snap.time || 0));
       if (typeof AI_MET === 'object' && AI_MET) {
         const _am = (snap.aiMet && typeof snap.aiMet === 'object') ? snap.aiMet : null;
@@ -15075,6 +15263,11 @@ function hv(m,dt,d){
         AI_MET.k0 = _am ? (_am.k0 | 0) : 0;
         AI_MET.gold0 = _am ? (_am.gold0 | 0) : ((typeof gold === 'function' ? gold() : 0) | 0);
         AI_MET.pot0 = _am ? (_am.pot0 | 0) : aiCountPots();
+        AI_MET.permLv0 = (_am && _am.permLv0 > 0) ? (_am.permLv0 | 0) : ((typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1);
+        AI_MET.minHp = (_am && _am.minHp != null) ? (_am.minHp | 0) : (P ? Math.max(0, Math.round(P.hp)) : null);
+        AI_MET.minShield = (_am && _am.minShield != null) ? (_am.minShield | 0) : (P ? Math.max(0, Math.round(P.mp)) : null);
+        AI_MET.floorSplits = (_am && Array.isArray(_am.floorSplits)) ? _am.floorSplits.slice() : [];
+        AI_MET.bossSplits = (_am && Array.isArray(_am.bossSplits)) ? _am.bossSplits.slice() : [];
         AI_MET.lastEndSeen = false;
       }
       if (snap.drec && typeof snap.drec === 'object') DREC = Object.assign({}, snap.drec);
@@ -15108,6 +15301,7 @@ function hv(m,dt,d){
         bossSpawned = true;
         boss = spawnMon(ST.boss, true);
         if (boss) {
+          boss._spawnSec = snap.bossSpawnSec != null ? (snap.bossSpawnSec | 0) : Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0);
           if (snap.bossHpRatio > 0 && snap.bossHpRatio < 1) {
             boss.hp = Math.max(1, Math.round(boss.maxhp * snap.bossHpRatio));
           }
@@ -15115,6 +15309,10 @@ function hv(m,dt,d){
         }
       }
       if ((transT > 0 || _stageClearedWait) && (!ST.waves || !!ST.boss)) showClearWin();
+      else if (boss && !boss.dead) {
+        bossAlert((boss.def && boss.def.name) || ST.boss.name, (boss.def && boss.def.gfx) || ST.boss.gfx);
+        if ($id('bossFill') && boss.maxhp > 0) $id('bossFill').style.width = Math.max(0, boss.hp / boss.maxhp * 100) + '%';
+      }
       else $id('bossbar').style.display = 'none';
 
       hideLayers();
@@ -15362,8 +15560,8 @@ function hv(m,dt,d){
   const NET = { ws: null, ok: false, id: 0, name: '', R: new Map(), lastSend: 0, lx: 0, ly: 0, ld: -1, lm: -1, tried: false, count: 1 };
   function netName() {
     if (NET.name) return NET.name;
-    let n = ''; try { n = localStorage.getItem('l1s_name') || ''; } catch (e) { }
-    if (!n) { n = (prompt('請輸入你的名字（最多 12 個字）', '') || '').trim().slice(0, 12) || ('冒險者' + Math.floor(Math.random() * 900 + 100)); try { localStorage.setItem('l1s_name', n); } catch (e) { } }
+    let n = curTabName();
+    if (!n) { n = (prompt('請輸入你的名字（最多 12 個字）', '') || '').trim().slice(0, 12) || ('冒險者' + Math.floor(Math.random() * 900 + 100)); window.__l1sName = n; try { sessionStorage.setItem('l1s_tab_name', n); localStorage.setItem('l1s_name', n); } catch (e) { } }
     return NET.name = n;
   }
   function netURL() {   // 僅允許連自己同網域 /ws（絕不連第三方外部網域）
@@ -15544,7 +15742,7 @@ function hv(m,dt,d){
       if (/^／w\s/i.test(v)) v = '/' + v.slice(1);
       if (!SRV()) {   // 沒連線：只有自己看得到（密語、血盟、隊伍、世界需要連線）
         if (cur !== 'pub') { addChat('目前沒有連上伺服器，只能使用公開頻道（只有自己看得到）。', 'warn'); return; }
-        let n = NET.name || ''; try { if (!n && window.CLOUD && CLOUD.char) n = typeof CLOUD.char === 'string' ? CLOUD.char : (CLOUD.char.name || ''); if (!n) n = localStorage.getItem('l1s_name') || ''; } catch (e) { }
+        let n = NET.name || ''; try { if (!n && window.CLOUD && CLOUD.char) n = typeof CLOUD.char === 'string' ? CLOUD.char : (CLOUD.char.name || ''); if (!n) n = curTabName(); } catch (e) { }
         addChat('[公開] ' + (n || '我') + '：' + v, 'c-pub'); if (P) { P.say = v; P.sayT = 6; } return;
       }
       const w = /^\/w\s+(\S+)\s+([\s\S]+)$/.exec(v); let ch = cur, tn = to.value.trim(), msg = v;
@@ -17120,8 +17318,16 @@ function hv(m,dt,d){
     pot0: 0,
     deaths: 0,
     lastEndSeen: false,
+    permLv0: 0,
+    minHp: null,
+    minShield: null,
+    floorSplits: [],
+    bossSplits: [],
     pickedLog: {},
     lastRun: null,
+    lastSettlement: null,
+    lastEvent: null,
+    lastEventAt: 0,
   };
   function aiScoreCard(u) {
     let sc = scoreCardAuto(u, P);
@@ -17154,8 +17360,15 @@ function hv(m,dt,d){
     AI_MET.k0 = kills | 0;
     AI_MET.gold0 = (typeof gold === 'function' ? gold() : 0) | 0;
     AI_MET.pot0 = (typeof inv !== 'undefined' && Array.isArray(inv)) ? aiCountPots() : 0;
+    AI_MET.permLv0 = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+    AI_MET.minHp = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.hp)) : null;
+    AI_MET.minShield = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.mp)) : null;
+    AI_MET.floorSplits = [];
+    AI_MET.bossSplits = [];
     AI_MET.lastEndSeen = false;
     AI_MET.pickedLog = {};
+    AI_MET.lastEvent = null;
+    AI_MET.lastEventAt = 0;
   }
   function aiCalcRates() {
     if (!AI_MET.t0 && typeof P !== 'undefined' && P) aiResetMetrics();
@@ -17187,20 +17400,70 @@ function hv(m,dt,d){
     const vSec = Math.max(1, AI_MET.t0 > 0 ? (performance.now() - AI_MET.t0) / 1000 : 1);
     return { dtSec: Math.round(vSec), killsDelta: 0, goldDelta: 0, km: 0, gm: 0 };
   }
+  function aiCurFightSec() {
+    return Math.max(0, Math.round(((typeof BSTAT === 'object' && BSTAT && BSTAT.fightT > 0) ? BSTAT.fightT : (typeof time === 'number' ? time : 0)) || 0));
+  }
+  function aiStartFloorSplit() {
+    if (typeof AI_MET !== 'object' || !AI_MET) return;
+    if (!Array.isArray(AI_MET.floorSplits)) AI_MET.floorSplits = [];
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const nowSec = aiCurFightSec();
+    const last = AI_MET.floorSplits[AI_MET.floorSplits.length - 1];
+    if (last && last.exitSec == null) {
+      last.exitSec = nowSec;
+      last.durSec = Math.max(0, nowSec - (last.enterSec | 0));
+    }
+    AI_MET.floorSplits.push({ map: stObj.name || '', enterSec: nowSec, exitSec: null, durSec: 0 });
+  }
+  function aiFinishFloorSplit() {
+    if (typeof AI_MET !== 'object' || !AI_MET || !Array.isArray(AI_MET.floorSplits)) return;
+    const last = AI_MET.floorSplits[AI_MET.floorSplits.length - 1];
+    if (last && last.exitSec == null) {
+      const nowSec = aiCurFightSec();
+      last.exitSec = nowSec;
+      last.durSec = Math.max(0, nowSec - (last.enterSec | 0));
+    }
+  }
+  function aiFinalizeFloorSplits(live) {
+    if (typeof AI_MET !== 'object' || !AI_MET || !Array.isArray(AI_MET.floorSplits)) return [];
+    const nowSec = aiCurFightSec();
+    return AI_MET.floorSplits.map(f => {
+      const en = f.enterSec | 0;
+      const ex = f.exitSec != null ? (f.exitSec | 0) : (live ? nowSec : null);
+      const dur = f.exitSec != null ? (f.durSec | 0) : (live ? Math.max(0, nowSec - en) : 0);
+      return { map: f.map || '', enterSec: en, exitSec: ex, durSec: dur };
+    });
+  }
   function aiFreezeLastRun(why) {
     if (village) return;
     const dtSec = Math.max(1, AI_MET.runT > 0.5 ? AI_MET.runT : ((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 1));
     const dk = Math.max(0, (kills | 0) - AI_MET.k0);
     const dg = ((typeof gold === 'function' ? gold() : 0) | 0) - AI_MET.gold0;
+    const lootGold = Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0)));
     const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const _w = why || 'end';
+    const _resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[_w] || '結算';
     AI_MET.lastRun = {
-      why: why || 'end',
+      why: _w,
       map: stObj.name || '',
       fightSec: Math.round(dtSec),
       kills: dk,
       goldDelta: dg,
       km: +(dk / dtSec * 60).toFixed(1),
       gm: Math.round(dg / dtSec * 60),
+    };
+    AI_MET.lastSettlement = {
+      result: _resLbl,
+      map: stObj.name || '',
+      difficulty: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
+      timeSec: Math.round(dtSec),
+      level: level | 0,
+      kills: kills | 0,
+      goldGain: lootGold > 0 ? lootGold : Math.max(0, dg),
+      hpMin: AI_MET.minHp != null ? (AI_MET.minHp | 0) : null,
+      shieldMin: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
+      floorSplits: aiFinalizeFloorSplits(false),
+      bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
     };
   }
   function aiPickNearestLoot(maxR) {
@@ -17593,7 +17856,7 @@ function hv(m,dt,d){
         },
         player: P ? {
           cls: window.__ck || '',
-          name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
+          name: curTabName(),
           lv: level,
           permLv,
           hp: Math.round(P.hp),
@@ -17903,9 +18166,11 @@ function hv(m,dt,d){
       const seg = list[si];
 
       if (typeof OPT !== 'undefined') { OPT.allOff = true; OPT.sfxOn = false; OPT.musOn = false; }
+      window.__l1sAcct = '__sim__';
+      window.__l1sName = String(c.name || 'SIM');
       try {
         localStorage.setItem('l1s_acct', '__sim__');
-        localStorage.setItem('l1s_name', String(c.name || 'SIM'));
+        localStorage.setItem('l1s_name', window.__l1sName);
         localStorage.setItem(ckey('l1s_fresh'), '1');
         localStorage.removeItem(saveKey());
       } catch (_) {}
@@ -18028,7 +18293,7 @@ function hv(m,dt,d){
       NEXTSEG = null;
       aiResetMetrics();
       enterStage0(seg.s);
-      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
@@ -18136,6 +18401,329 @@ function hv(m,dt,d){
     },
   };
 
+  const AI_BUILD_PRESETS = [
+    { id: 'bal', lbl: '均衡', tags: [] },
+    { id: 'swd', lbl: '劍氣吸血', tags: ['劍氣', '吸血', '攻速', '劍術'] },
+    { id: 'crt', lbl: '暴擊攻速', tags: ['暴擊', '攻速', '傷害', '疾風'] },
+    { id: 'tnk', lbl: '坦度減傷', tags: ['防禦', '減傷', '生命', '回血'] },
+    { id: 'mag', lbl: '法術範圍', tags: ['範圍', '冷卻', '冰', '火', '電'] },
+  ];
+
+  function aiBuildDomState() {
+    const lgRoot = document.getElementById('lg');
+    const endEl = document.getElementById('end');
+    const lvlEl = document.getElementById('lvl');
+    const rwEl = document.getElementById('l1s_rw_overlay');
+    const inLogin = !!(lgRoot && lgRoot.style.display !== 'none' && !window.__inGame);
+    const inSettle = !!((rwEl && rwEl.parentNode) || (endEl && !endEl.classList.contains('hidden')) || over);
+    const inLvl = !!(lvlEl && !lvlEl.classList.contains('hidden'));
+    const scene = inLogin ? 'char_select'
+      : inSettle ? 'settlement'
+      : (village || !running || !P) ? 'village'
+      : 'battle';
+
+    let permLv = 1, permExpPct = 0;
+    try {
+      if (typeof PL !== 'undefined' && PL.S) {
+        const pl = PL.S();
+        permLv = (pl && pl.lv) | 0 || 1;
+        const nd = typeof PL.need === 'function' ? PL.need(permLv) : Infinity;
+        permExpPct = nd === Infinity ? 100 : Math.max(0, Math.min(100, Math.floor(((pl && pl.exp) || 0) / Math.max(1, nd) * 100)));
+      }
+    } catch (_) {}
+
+    const charObj = {
+      name: (inLogin && window.__lgSelChar) || curTabName(),
+      permLevel: permLv,
+      permExpPct,
+      gold: P && typeof gold === 'function' ? (gold() | 0) : 0,
+    };
+
+    const hudEl = $id('aiHudPanel');
+    const panelOpen = hudEl ? !hudEl.classList.contains('min') : false;
+
+    const moveLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調' }[AI_TAC.mode] || AI_TAC.mode;
+    const curTags = (AI_TAC.autoPick && AI_TAC.autoPick.focusTags ? AI_TAC.autoPick.focusTags : []).join(',');
+    const preObj = AI_BUILD_PRESETS.find(x => x.tags.join(',') === curTags);
+    const aiObj = {
+      panelOpen,
+      level: aiClampLv(AI_TAC.aiLevel),
+      move: moveLbl,
+      build: preObj ? preObj.lbl : '自訂',
+      autoMove: !!AI_TAC.on,
+      autoCard: !!(AI_TAC.autoPick && AI_TAC.autoPick.on),
+      ult: { smart: '智能', always: '冷卻', off: '關閉' }[AI_TAC.autoUlt] || AI_TAC.autoUlt,
+    };
+
+    let battleObj = null;
+    if (scene === 'battle' && P) {
+      const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+      const rawName = String(stObj.name || '');
+      const flM = /^(.*?)\s+(\d+)F$/.exec(rawName);
+      const mapName = (typeof TW !== 'undefined' && TW && stObj.tw) ? '傲慢之塔' : (flM ? flM[1] : rawName);
+      const floorNo = (typeof TW !== 'undefined' && TW && stObj.tw && typeof twFloorNo === 'function')
+        ? twFloorNo()
+        : (flM ? (+flM[2] | 0) : null);
+      const timeSec = Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0));
+      const stat = aiCompactRunStat(buildRunRecord('live'));
+      const totalDmg = stat ? (stat.dmg | 0) : 0;
+      const topSkills = (stat && Array.isArray(stat.topSk)) ? stat.topSk.map(x => [x.name, x.pct]) : [];
+      const topDamageSource = (stat && Array.isArray(stat.hurtBy) && stat.hurtBy[0]) ? [stat.hurtBy[0].name, stat.hurtBy[0].pct] : null;
+      const goldGain = Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0)));
+      battleObj = {
+        map: mapName,
+        floor: floorNo,
+        difficulty: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
+        timeSec,
+        level: level | 0,
+        kills: kills | 0,
+        goldGain,
+        hp: Math.max(0, Math.round(P.hp)),
+        hpMax: Math.max(1, Math.round(P.maxhp)),
+        hpMin: AI_MET.minHp != null ? (AI_MET.minHp | 0) : Math.max(0, Math.round(P.hp)),
+        shield: Math.max(0, Math.round(P.mp)),
+        shieldMax: Math.max(0, Math.round(P.maxmp)),
+        shieldMin: AI_MET.minShield != null ? (AI_MET.minShield | 0) : Math.max(0, Math.round(P.mp)),
+        potions: aiCountPots(),
+        reviveScrolls: (typeof countItem === 'function' ? countItem(40089) : 0) | 0,
+        reviveUsed: !!SCR_REV,
+        dpsAvg: Math.round(totalDmg / Math.max(1, timeSec)),
+        dpsRolling: Math.round(typeof dpsShow === 'function' ? dpsShow() : 0),
+        dodge: BSTAT.dodge | 0,
+        dodgeDetail: { eva: BSTAT.dodgeEva | 0, block: BSTAT.dodgeBlk | 0, zone: BSTAT.dodgeZone | 0 },
+        topSkills,
+        topDamageSource,
+        boss: (boss && !boss.dead) ? {
+          name: (boss.def && boss.def.name) || '',
+          hpPct: boss.maxhp > 0 ? Math.max(0, Math.round((boss.hp / boss.maxhp) * 100)) : 0,
+          spawnedAtSec: boss._spawnSec != null ? (boss._spawnSec | 0) : Math.round(boss.bt || timeSec),
+        } : null,
+      };
+    }
+
+    const cardsObj = (scene === 'battle' && inLvl && Array.isArray(_aiCards) && _aiCards.length)
+      ? _aiCards.map(c => ({ name: c.name, effect: c.desc || '' }))
+      : null;
+
+    let lastSettlement = AI_MET.lastSettlement;
+    if (!lastSettlement) {
+      const lr = aiReadLastRunStat();
+      if (lr) {
+        const resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[lr.why] || '結算';
+        lastSettlement = {
+          result: resLbl,
+          map: lr.map || '',
+          difficulty: lr.diff || '普通',
+          timeSec: Math.max(0, Math.round(Number(lr.sec || 0))),
+          level: lr.lv | 0,
+          kills: lr.kills | 0,
+          goldGain: Math.max(0, Math.round(Number(lr.goldGain || 0))),
+          hpMin: lr.hpMin != null ? (lr.hpMin | 0) : null,
+          shieldMin: lr.shieldMin != null ? (lr.shieldMin | 0) : null,
+          floorSplits: Array.isArray(lr.floorSplits) ? lr.floorSplits : [],
+          bossSplits: Array.isArray(lr.bossSplits) ? lr.bossSplits : [],
+        };
+      }
+    }
+
+    let eventVal = null;
+    if (scene === 'settlement') {
+      eventVal = (over && P && P.hp <= 0) ? 'death' : 'settlement';
+    } else if (scene === 'battle') {
+      if (inLvl) eventVal = 'level_up';
+      else if ((_stageClearedWait || transT > 0) && STAGES[stageIdx] && STAGES[stageIdx].boss) eventVal = 'boss_dead';
+      else if (boss && !boss.dead) eventVal = 'boss_spawn';
+      else if (AI_MET.lastEvent === 'revive' && (performance.now() - AI_MET.lastEventAt) < 45000) eventVal = 'revive';
+    }
+
+    const splashEl = inLogin ? document.getElementById('lgSplash') : null;
+    const loginStage = inLogin ? ((splashEl && splashEl.style.pointerEvents !== 'none') ? 'splash' : (window.__lgStep || null)) : null;
+
+    let villageInfo = null;
+    if (scene === 'village' && P && typeof inv !== 'undefined' && Array.isArray(inv)) {
+      const equipped = {};
+      const pots = [];
+      const gear = [];
+      let chests = 0, unid = 0;
+      for (const it of inv) {
+        if (!it || it.id === 40308) continue;
+        const d = idef(it);
+        if (!d) continue;
+        const qTag = (it.wx && it.wx.q) ? ' [未鑑定]' : '';
+        if (qTag) unid++;
+        if (it.eq) {
+          equipped[it.eq] = iname(it) + qTag;
+        } else if (typeof CHEST_NAME === 'object' && CHEST_NAME && CHEST_NAME[it.id]) {
+          chests += it.n | 0;
+          pots.push([iname(it), it.n | 0]);
+        } else if (d.kind === 'weapon' || d.kind === 'armor') {
+          gear.push(iname(it) + qTag);
+        } else {
+          pots.push([iname(it), it.n | 0]);
+        }
+      }
+      const talNodes = {};
+      if (typeof TALST === 'object' && TALST && TALST.n) {
+        for (const k in TALST.n) {
+          if ((TALST.n[k] | 0) > 0) {
+            const tn = (typeof TALN === 'object' && TALN && TALN[k] && TALN[k].name) ? TALN[k].name : k;
+            talNodes[tn] = TALST.n[k] | 0;
+          }
+        }
+      }
+      const npcShops = [];
+      if (typeof VNPC !== 'undefined' && Array.isArray(VNPC)) {
+        for (const id of [70033, 70039]) {
+          const vn = VNPC.find(x => x && x.id === id && Array.isArray(x.shop));
+          if (!vn) continue;
+          npcShops.push({
+            npc: vn.name,
+            items: vn.shop.map(([iid, pr]) => [(ITEMS[iid] && ITEMS[iid].name) || String(iid), pr | 0]),
+          });
+        }
+      }
+      villageInfo = {
+        equipped,
+        bag: {
+          pots: pots.slice(0, 30),
+          chests,
+          unid,
+          gear: gear.slice(0, 25),
+          gearMore: Math.max(0, gear.length - 25),
+        },
+        talents: {
+          left: (typeof talLeft === 'function' ? talLeft() : 0) | 0,
+          used: (typeof TALST === 'object' && TALST ? TALST.used : 0) | 0,
+          total: (typeof TALST === 'object' && TALST ? TALST.total : 0) | 0,
+          nodes: talNodes,
+        },
+        npcShops,
+      };
+    }
+
+    let openWindow = null;
+    {
+      const rsEl = $id('l1sResumeOverlay');
+      const lgDlg = $id('l1sLogoutDlg');
+      const rlEl = $id('rlpop');
+      const sysEl = (typeof WINS === 'object' && WINS && WINS.sys && WINS.sys.el) ? WINS.sys.el : null;
+      const nwEl = $id('npcwin');
+      const lwEl = $id('lw');
+      const dgEl = $id('npcdlg');
+      if (rsEl) {
+        openWindow = { type: 'resume_prompt', actions: ['#rsGoBtn 繼續上次戰鬥', '#rsDropBtn 放棄這場留在奇岩村'] };
+      } else if (lgDlg) {
+        openWindow = { type: 'logout_confirm', actions: ['.lgConfirm 確定', '.lgCancel 取消'] };
+      } else if (rlEl) {
+        openWindow = { type: 'loot_preview', actions: ['#rlGo 出發', '#rlBack 返回'] };
+      } else if (sysEl && !sysEl.classList.contains('hidden')) {
+        openWindow = {
+          type: 'sys_menu',
+          actions: Array.from(sysEl.querySelectorAll('[role="button"]')).map(el => (el.id ? ('#' + el.id + ' ') : '') + el.textContent.trim()),
+        };
+      } else if (scene === 'village' || npcOpen) {
+        if (nwEl && !nwEl.classList.contains('hidden')) {
+          if (_aiAllShopSnap) {
+            openWindow = {
+              type: 'all_sim_shops',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+              filter: _aiAllShopSnap.filter,
+              sellers: _aiAllShopSnap.sellers,
+              totalNpcs: _aiAllShopSnap.totalNpcs,
+              items: _aiAllShopSnap.items,
+            };
+          } else if (_aiGateSnap && nwEl.classList.contains('gate')) {
+            openWindow = Object.assign({ type: 'gate', title: ($id('nwT') && $id('nwT').textContent) || '' }, _aiGateSnap);
+          } else {
+            openWindow = {
+              type: 'npc_window',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+            };
+          }
+        } else if (lwEl && !lwEl.classList.contains('hidden') && LW && LW.o && Array.isArray(LW.o.rows)) {
+          openWindow = {
+            type: 'list',
+            title: LW.o.title || '',
+            total: LW.o.total || '',
+            rows: LW.o.rows.slice(0, 60).map((r, i) => ({
+              i,
+              name: r.name || '',
+              info: r.info || '',
+              disabled: !!r.off,
+            })),
+            rowsMore: Math.max(0, LW.o.rows.length - 60),
+          };
+        } else if (dgEl && !dgEl.classList.contains('hidden')) {
+          openWindow = {
+            type: 'dialog',
+            title: ($id('dgT') && $id('dgT').textContent) || '',
+            options: Array.from(document.querySelectorAll('#dgB .dgo')).map(el => el.textContent.trim()).filter(Boolean),
+          };
+        }
+      }
+    }
+
+    let hint = null;
+    if (inLogin) {
+      if (loginStage === 'splash') hint = '點 #lgSplash';
+      else if (loginStage === 'disclaimer') hint = '點 #lgAgree';
+      else if (loginStage === 'login') hint = '輸入 #lgAcct 與 #lgPw 後點 #lgLoginBtn';
+      else if (loginStage === 'select') hint = '確認角色後點 #lgEnterBtn';
+      else if (loginStage === 'create') hint = '建立角色';
+    } else if (openWindow && openWindow.type === 'resume_prompt') {
+      hint = '點 #rsGoBtn 繼續上次戰鬥，或 #rsDropBtn 放棄回村';
+    } else if (openWindow && openWindow.type === 'logout_confirm') {
+      hint = '點 .lgConfirm 確定保存並登出，或 .lgCancel 取消';
+    } else if (openWindow && openWindow.type === 'loot_preview') {
+      hint = '點 #rlGo 出發開戰，或 #rlBack 返回';
+    } else if (openWindow && openWindow.type === 'sys_menu') {
+      hint = '系統選單：點 #sysTempLeaveBtn 暫離存進度 / #sysSettleBtn 結算 / #sysLogoutBtn 登出 / #sysResumeBtn 繼續';
+    } else if (scene === 'settlement') {
+      if (rwEl && rwEl.parentNode) {
+        if ($id('l1s_rw_all')) hint = '點 #l1s_rw_all 全部揭曉戰利品';
+        else if ($id('l1s_rw_close')) hint = '點 #l1s_rw_close 回到奇岩內城';
+        else hint = '點翻牌或按鈕關閉結算';
+      } else {
+        hint = '點 #btnAgain 回到奇岩內城';
+      }
+    } else if (scene === 'battle') {
+      if (inLvl && !(AI_TAC.autoPick && AI_TAC.autoPick.on)) hint = '點 #cards .card 選卡';
+      else if (eventVal === 'boss_dead') hint = _stageClearedWait ? '已至最終層：點 #clrGo 結算回村' : '倒數換層：要回村點 #clrHome，下一層點 #clrGo';
+    } else if (scene === 'village') {
+      if (openWindow) {
+        if (openWindow.type === 'gate') {
+          hint = openWindow.step === 'routes'
+            ? '點 [data-gate-route="<代碼>"] 選地圖（如 [data-gate-route="ds"]），或 #nwX 關閉'
+            : '點 [data-gate-diff="<0..3>"] 選難度，再點 [data-gate-seg="<i>"] 開戰，或 #gateBackBtn 返回';
+        } else if (openWindow.type === 'dialog') hint = '點 #dgB .dgo 選項目，或 #dgX 關閉';
+        else if (openWindow.type === 'list') hint = '點 #lwR .lr 選項目，或 #lwX 關閉';
+        else if (openWindow.type === 'all_sim_shops') hint = '點 .sim-buy-btn 購買，或 #nwX 關閉';
+        else hint = '操作視窗按鈕，或點 #nwX 關閉';
+      } else if (!panelOpen) {
+        hint = '面板已收合：先點 #aiHudHdr 展開面板，再點設定或村莊按鈕';
+      } else if (!AI_TAC.on || !AI_TAC.autoPick.on) {
+        hint = '點 #aiTacToggle 與 #aiPickToggle 開啟 AI，再點 #aiNpcBtn_50035 出發';
+      } else {
+        hint = '點 #aiNpcBtn_50035 出發（整裝 #aiBtnHousekeep、換裝 #aiBtnBestGear、商店 #aiBtnAllSimShops、戰績 #aiBtnRunHist）';
+      }
+    }
+
+    return {
+      v: 1,
+      scene,
+      loginStage,
+      char: charObj,
+      ai: aiObj,
+      battle: battleObj,
+      cards: cardsObj,
+      lastSettlement: lastSettlement || null,
+      villageInfo,
+      openWindow,
+      event: eventVal,
+      hint,
+    };
+  }
+
   function initAiOverlay() {
     const st = document.createElement('style');
     st.textContent =
@@ -18148,28 +18736,22 @@ function hv(m,dt,d){
       '#lvl.aiui #lvdlg .card .ct span{font-size:10.5px;color:#d9cfb2;word-break:break-word}' +
       '#aiHudPanel{position:fixed;right:8px;top:52px;z-index:99990;width:236px;background:rgba(16,12,8,.9);border:1.5px solid #b79a55;border-radius:8px;padding:7px 9px;color:#f1e3b8;font:12px/1.4 "Microsoft JhengHei","Noto Sans TC",sans-serif;box-shadow:0 4px 16px #000c}' +
       '#aiHudPanel.min{width:auto;padding:4px 8px}' +
-      '#aiHudPanel .ah{display:flex;align-items:center;justify-content:space-between;font-weight:bold;color:#ffd96a;cursor:pointer;gap:8px}' +
+      '#aiHudPanel .ah,#aiHudPanel button.ah{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:0;font-weight:bold;font-size:12px;color:#ffd96a;cursor:pointer;gap:8px;text-align:left}' +
       '#aiHudPanel .ab{margin-top:6px;display:flex;flex-direction:column;gap:5px}' +
       '#aiHudPanel.min .ab{display:none}' +
       '#aiHudPanel .ag{display:grid;grid-template-columns:1fr 1fr;gap:4px}' +
       '#aiHudPanel .ag3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}' +
       '#aiHudPanel button{background:#3a2b16;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:3px 5px;font:inherit;font-size:11px;cursor:pointer}' +
       '#aiHudPanel button.on{background:#235c32;border-color:#78df8c;color:#fff;font-weight:bold}' +
-      '#aiHudPanel .am{background:rgba(0,0,0,.45);border:1px solid #4a3a1e;border-radius:4px;padding:4px 6px;font-size:11px;color:#d9cfb2;white-space:pre-wrap}';
+      '#ai-state{position:fixed;right:8px;bottom:8px;z-index:99989;max-width:300px;max-height:84px;overflow:hidden;margin:0;padding:4px 6px;background:rgba(12,10,8,.65);border:1px solid #5a4826;border-radius:4px;color:#d9cfb2;opacity:.45;font:10px/1.25 Consolas,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none}';
     document.head.appendChild(st);
 
-    const BUILD_PRESETS = [
-      { id: 'bal', lbl: '均衡', tags: [] },
-      { id: 'swd', lbl: '劍氣吸血', tags: ['劍氣', '吸血', '攻速', '劍術'] },
-      { id: 'crt', lbl: '暴擊攻速', tags: ['暴擊', '攻速', '傷害', '疾風'] },
-      { id: 'tnk', lbl: '坦度減傷', tags: ['防禦', '減傷', '生命', '回血'] },
-      { id: 'mag', lbl: '法術範圍', tags: ['範圍', '冷卻', '冰', '火', '電'] },
-    ];
+    const BUILD_PRESETS = AI_BUILD_PRESETS;
 
     const p = document.createElement('div');
     p.id = 'aiHudPanel';
     p.innerHTML =
-      '<div class="ah" id="aiHudHdr"><span>🤖 AI 模式 (?ai=1)</span><span id="aiHudMin">▾</span></div>' +
+      '<button type="button" class="ah" id="aiHudHdr" aria-expanded="true" aria-label="收合 AI 控制面板"><span>🤖 AI 模式 (?ai=1)</span><span id="aiHudMin">▾ 收合</span></button>' +
       '<div class="ab">' +
       '<button id="aiTacToggle">自動走位：關</button>' +
       '<button id="aiPickToggle">流派自動選卡：關</button>' +
@@ -18192,15 +18774,28 @@ function hv(m,dt,d){
       '<button id="aiBtnHousekeep">📦 開箱賣裝補水</button>' +
       '<button id="aiBtnBestGear">⚔️ 穿推薦裝備</button>' +
       '</div>' +
-      '<div class="am" id="aiHudStat">尚未開始統計</div>' +
-      '<div class="am" id="aiHudReport">尚無戰報摘要</div>' +
-      '<div class="am" id="aiHudThought">等待決策…</div>' +
+      '<div id="aiVilTools" style="display:none;flex-direction:column;gap:4px;border-top:1px solid #5a4826;padding-top:4px">' +
+      '<div class="ag">' +
+      '<button id="aiBtnAllSimShops">🛍️ 在場個人商店</button>' +
+      '<button id="aiBtnRunHist">📊 近5場戰績</button>' +
+      '</div>' +
+      '<button id="aiBtnCopyLink" style="display:none">🔑 複製 7 天免密連結</button>' +
+      '<div class="ag3" id="aiNpcBtns">' +
+      [[50035, '傳送師'], [70033, '莫瑞塔'], [70039, '溫諾'], [70040, '曼孟'], [70906, '天賦'], [70905, '每日任務'], [70911, '鑑定師'], [70838, '娜魯帕'], [60008, '倉庫']]
+        .map(([id, lbl]) => '<button id="aiNpcBtn_' + id + '" data-npcid="' + id + '">' + lbl + '</button>').join('') +
+      '</div>' +
+      '</div>' +
       '</div>';
     document.body.appendChild(p);
+
+    const stateEl = document.createElement('pre');
+    stateEl.id = 'ai-state';
+    document.body.appendChild(stateEl);
+
     ['mousedown', 'pointerdown', 'touchstart', 'click'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
     $id('aiHudHdr').onclick = () => {
       p.classList.toggle('min');
-      $id('aiHudMin').textContent = p.classList.contains('min') ? '▸' : '▾';
+      refresh();
     };
     $id('aiTacToggle').onclick = () => { AI_TAC.on = !AI_TAC.on; refresh(); };
     $id('aiPickToggle').onclick = () => { AI_TAC.autoPick.on = !AI_TAC.autoPick.on; if (AI_TAC.autoPick.on) AI_TAC.on = true; refresh(); };
@@ -18248,7 +18843,53 @@ function hv(m,dt,d){
       AI_TAC._btnThought = true;
       refresh();
     };
+    $id('aiBtnAllSimShops').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「在場個人商店」'; AI_TAC._btnThought = true; refresh(); return; }
+      openAllSimShops('all');
+      refresh();
+    };
+    $id('aiBtnRunHist').onclick = () => {
+      if (typeof window.__l1sOpenTab === 'function') window.__l1sOpenTab('hist');
+      else { AI_TAC.thought = '無法開啟戰績視窗'; AI_TAC._btnThought = true; }
+      refresh();
+    };
+    $id('aiBtnCopyLink').onclick = () => {
+      if (typeof window.__aiCopyMagicLink !== 'function') return;
+      window.__aiCopyMagicLink((ok, url, ac) => {
+        if (ok) {
+          addChat('已複製「' + ac + '」7 天免密登入連結！', 'sys');
+          AI_TAC.thought = '已複製 ' + ac + ' 的 7 天免密連結';
+        } else if (url) {
+          try { prompt('複製「' + ac + '」7 天免密登入連結：', url); } catch (_) { }
+          AI_TAC.thought = '已產生 ' + ac + ' 免密連結';
+        }
+        AI_TAC._btnThought = true;
+        refresh();
+      });
+    };
+    p.querySelectorAll('#aiNpcBtns button').forEach(b => {
+      b.onclick = () => {
+        if (!village) return;
+        const id = +b.dataset.npcid;
+        const n = (typeof VNPC !== 'undefined' && Array.isArray(VNPC)) ? VNPC.find(x => x && x.id === id) : null;
+        if (n && typeof talkTo === 'function') talkTo(n);
+        refresh();
+      };
+    });
     function refresh() {
+      const hdr = $id('aiHudHdr');
+      if (hdr) {
+        const isMin = p.classList.contains('min');
+        hdr.setAttribute('aria-expanded', isMin ? 'false' : 'true');
+        hdr.setAttribute('aria-label', isMin ? '展開 AI 控制面板（設定與村莊按鈕）' : '收合 AI 控制面板');
+        const minEl = $id('aiHudMin');
+        if (minEl) minEl.textContent = isMin ? '▸ 展開' : '▾ 收合';
+      }
+      const vt = $id('aiVilTools');
+      if (vt) vt.style.display = (village && !over && window.__inGame) ? 'flex' : 'none';
+      const clb = $id('aiBtnCopyLink');
+      if (clb) clb.style.display = (village && !over && aiCloudSession()) ? '' : 'none';
+      if (P && !over && !HEADLESS_SIM && $id('hpT') && typeof updateUI === 'function') { try { updateUI(); } catch (_) { } }
       const tg = $id('aiTacToggle');
       if (tg) { tg.textContent = '自動走位：' + (AI_TAC.on ? '開' : '關'); tg.classList.toggle('on', !!AI_TAC.on); }
       const pg = $id('aiPickToggle');
@@ -18267,48 +18908,99 @@ function hv(m,dt,d){
         const pre = BUILD_PRESETS.find(x => x.id === b.dataset.b);
         b.classList.toggle('on', !!(AI_TAC.autoPick.on && pre && pre.tags.join(',') === curTags));
       });
-      const _rt = aiCalcRates();
-      const st = $id('aiHudStat');
-      if (st) {
-        if (village) {
-          st.textContent = '奇岩村' + (_rt.fromLast ? (' | 上局 殺/分 ' + _rt.km + ' · 金/分 ' + _rt.gm) : (' | 身上金幣 ' + (typeof gold === 'function' ? gold() : 0).toLocaleString()));
-        } else {
-          st.textContent = (STAGES[stageIdx] ? STAGES[stageIdx].name : '戰局') + ' ' + fmt(time) + ' | 擊殺/分 ' + _rt.km + ' | 金/分 ' + _rt.gm;
-        }
-      }
-      const rp = $id('aiHudReport');
-      if (rp) {
-        const rawStat = (!village && !over) ? buildRunRecord('live') : aiReadLastRunStat();
-        const r = aiCompactRunStat(rawStat);
-        if (r) {
-          const skTxt = r.topSk.slice(0, 2).map(x => x.name + x.pct + '%').join(' ');
-          const hbTxt = r.hurtBy[0] ? (r.hurtBy[0].name + r.hurtBy[0].pct + '%') : '無傷';
-          const hdr = (!village && !over) ? '戰中戰報' : ('上局[' + ({ win: '通關', dead: '陣亡', home: '回村', home_cp: '回村' }[r.why] || '結算') + '] ' + r.map);
-          rp.textContent = hdr + ' | 秒傷' + r.dps + '/s 閃' + r.dodge + '\n主力:' + (skTxt || '無') + ' | 傷源:' + hbTxt;
-        } else {
-          rp.textContent = '尚無戰報摘要';
-        }
-      }
-      const th = $id('aiHudThought');
-      if (th) {
-        let statusTxt = AI_TAC.thought;
-        if (!statusTxt) {
-          const mLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調' }[AI_TAC.mode] || AI_TAC.mode;
-          if (over) statusTxt = '戰局結束，等待結算';
-          else if (village) statusTxt = AI_TAC.on ? '奇岩村整備中（已預開自動戰鬥）' : '奇岩村整備中（待出發）';
-          else if (_stageClearedWait) statusTxt = '已擊敗最終首領（可結算回村）';
-          else if (paused && pendingLv > 0) statusTxt = '升級三選一（等待選卡）';
-          else if (paused) statusTxt = '戰局暫停中';
-          else if (boss && !boss.dead) statusTxt = (AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + ']') : '手動戰鬥') + ' · 首領戰：' + (boss.def ? boss.def.name : '');
-          else if (transT > 0) statusTxt = '已清圖（' + Math.ceil(transT) + 's 後前進下層）';
-          else statusTxt = AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + '] · 打怪推進中') : '手動戰鬥中';
-        }
-        th.textContent = statusTxt;
+      if (stateEl) {
+        try {
+          stateEl.textContent = JSON.stringify(aiBuildDomState());
+        } catch (_) {}
       }
     }
+    window.__AI_BRIDGE__.getState = aiBuildDomState;
     window.__aiHudRefresh = refresh;
-    setInterval(refresh, 1000);
+    setInterval(refresh, 500);
     refresh();
   }
-  if (AI_UI_ON) initAiOverlay();
+  let _aiCloudSaveTimer = null, _aiCloudLastPush = 0;
+  function aiCloudSession() {
+    if (!AI_UI_ON || HEADLESS_SIM || SRV() || typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return null;
+    return typeof window.__getAiCloudSession === 'function' ? window.__getAiCloudSession() : null;
+  }
+  function aiCloudSyncSave(opts) {
+    const ses = aiCloudSession();
+    if (!ses || typeof window.__aiCloudPushSave !== 'function') return Promise.resolve(false);
+    const force = Boolean(opts && opts.force);
+    const now = Date.now();
+    if (!force && (now - _aiCloudLastPush) < 1500) return Promise.resolve(false);
+    _aiCloudLastPush = now;
+    return window.__aiCloudPushSave({ acct: ses.acct, keepalive: Boolean(opts && opts.keepalive) });
+  }
+  function aiScheduleCloudSave(delayMs) {
+    if (!aiCloudSession() || !window.__inGame) return;
+    if (_aiCloudSaveTimer) clearTimeout(_aiCloudSaveTimer);
+    _aiCloudSaveTimer = setTimeout(() => { _aiCloudSaveTimer = null; aiCloudSyncSave(); }, delayMs == null ? 3500 : delayMs);
+  }
+  function aiCloudSyncRun(why, rec) {
+    const ses = aiCloudSession();
+    if (!ses || !rec) return Promise.resolve(false);
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const permAfter = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+    const permBefore = (typeof AI_MET === 'object' && AI_MET && AI_MET.permLv0 > 0) ? (AI_MET.permLv0 | 0) : permAfter;
+    const resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[why] || '結算';
+    const curTags = (AI_TAC.autoPick && AI_TAC.autoPick.focusTags ? AI_TAC.autoPick.focusTags : []).join(',');
+    const preObj = AI_BUILD_PRESETS.find(x => x.tags.join(',') === curTags);
+    const timeSec = Math.max(1, Math.round(Number(rec.sec || 0)));
+    const potsUsed = (typeof AI_MET === 'object' && AI_MET) ? Math.max(0, (AI_MET.pot0 | 0) - aiCountPots()) : 0;
+    const pickedCards = (typeof AI_MET === 'object' && AI_MET && AI_MET.pickedLog)
+      ? Object.entries(AI_MET.pickedLog).map(([name, count]) => ({ name, count }))
+      : [];
+    const body = {
+      charName: rec.name || curTabName() || null,
+      cls: rec.cls || window.__ck || 'elf',
+      route: stObj.name || rec.map || '',
+      map: rec.map || stObj.name || '',
+      difficulty: rec.diff || '普通',
+      result: resLbl,
+      deathReason: (why === 'win' || why === 'home' || why === 'home_cp' || why === 'quit' || !lastHit)
+        ? null
+        : (String(lastHit.n || '') + ' (' + Math.round(Number(lastHit.d || 0)) + ')'),
+      timeSec,
+      battleLv: rec.lv | 0,
+      permLvBefore: permBefore,
+      permLvAfter: permAfter,
+      kills: rec.kills | 0,
+      eliteKills: rec.ek | 0,
+      bossKills: rec.bk | 0,
+      goldGain: Math.max(0, Math.round(Number(rec.goldGain || 0))),
+      dpsAvg: Math.round(Number(rec.dmg || 0) / timeSec),
+      dodge: rec.dodge | 0,
+      hpIn: Math.round(Number(rec.hpIn || 0)),
+      shieldIn: Math.round(Number(rec.mpIn || 0)),
+      hpHealed: Math.round(Number(rec.hpH || 0)),
+      potsUsed,
+      reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
+      aiLevel: aiClampLv(AI_TAC.aiLevel),
+      aiMode: AI_TAC.on ? (AI_TAC.mode || 'on') : 'off',
+      buildPreset: preObj ? preObj.lbl : '自訂',
+      topSkills: Array.isArray(rec.topSk) ? rec.topSk : [],
+      hurtBy: Array.isArray(rec.hurtBy) ? rec.hurtBy : [],
+      pickedCards,
+      drops: (typeof sessionLoot === 'object' && sessionLoot) ? sessionLoot : {},
+      bossSplits: (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) ? AI_MET.bossSplits : [],
+    };
+    return fetch('/api/ai/run', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ses.token },
+      body: JSON.stringify(body),
+    }).then(r => r.ok).catch(() => false);
+  }
+  if (AI_UI_ON) {
+    initAiOverlay();
+    if (typeof window !== 'undefined' && !HEADLESS_SIM) {
+      window.addEventListener('pagehide', () => {
+        if (!aiCloudSession() || !window.__inGame) return;
+        try { saveSave(); saveVill(); } catch (e) { }
+        aiCloudSyncSave({ force: true, keepalive: true });
+      });
+    }
+  }
 })();

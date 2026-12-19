@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>《天堂倖存者》AI 雲端角色與戰報公開看板 · QKQK</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+
+      --bg-dark: #0e1118;
+      --surface-dark: #161b26;
+      --surface-2-dark: #1d2433;
+      --border-dark: #3a4663;
+      --text-dark: #eaeef7;
+      --muted-dark: #a6b3cc;
+      --accent-dark: #e6b84c;
+      --accent-ink-dark: #161207;
+      --ok-dark: #5de08d;
+      --warn-dark: #ff8c69;
+      --link-dark: #7db7ff;
+
+      --bg-light: #f6f7fb;
+      --surface-light: #ffffff;
+      --surface-2-light: #eef1f7;
+      --border-light: #8d9ab0;
+      --text-light: #171d29;
+      --muted-light: #4e5a70;
+      --accent-light: #8a5c00;
+      --accent-ink-light: #ffffff;
+      --ok-light: #137333;
+      --warn-light: #b33818;
+      --link-light: #0d5bd9;
+
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --surface-2: var(--surface-2-dark);
+      --border: var(--border-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --accent-ink: var(--accent-ink-dark);
+      --ok: var(--ok-dark);
+      --warn: var(--warn-dark);
+      --link: var(--link-dark);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: var(--bg-light);
+        --surface: var(--surface-light);
+        --surface-2: var(--surface-2-light);
+        --border: var(--border-light);
+        --text: var(--text-light);
+        --muted: var(--muted-light);
+        --accent: var(--accent-light);
+        --accent-ink: var(--accent-ink-light);
+        --ok: var(--ok-light);
+        --warn: var(--warn-light);
+        --link: var(--link-light);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --link: light-dark(var(--link-light), var(--link-dark));
+        accent-color: var(--accent);
+        scrollbar-color: var(--border) var(--bg);
+      }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --bg: Canvas;
+        --surface: Canvas;
+        --surface-2: Canvas;
+        --border: CanvasText;
+        --text: CanvasText;
+        --muted: GrayText;
+        --accent: LinkText;
+        --accent-ink: HighlightText;
+        --ok: CanvasText;
+        --warn: CanvasText;
+        --link: LinkText;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+    }
+
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+
+    .wrap {
+      max-inline-size: 1320px;
+      margin-inline: auto;
+      padding: clamp(12px, 2.5vw, 24px);
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      align-items: center;
+      justify-content: space-between;
+      padding-block-end: 16px;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 18px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      min-block-size: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn.sm {
+      min-block-size: 32px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+    }
+
+    .notice-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-inline-start: 4px solid var(--link);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-block-end: 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-block-end: 20px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-block-start: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-block-start: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sec-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 20px 0 12px;
+    }
+
+    .sec-hdr h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--accent);
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+      margin-block-end: 22px;
+    }
+
+    .char-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .char-card.active-filter {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .char-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .char-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      color: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .badge.warn {
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    .badge.accent {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .stat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eq-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .char-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-block-start: auto;
+      padding-block-start: 8px;
+      border-block-start: 1px dashed var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-block-end: 12px;
+    }
+
+    .controls input[type="search"],
+    .controls select {
+      min-block-size: 38px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .controls input[type="search"] {
+      flex: 1 1 220px;
+      max-inline-size: 360px;
+    }
+
+    .count-note {
+      margin-inline-start: auto;
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Responsive Accessible Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(680px, 76vh);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      container-type: inline-size;
+    }
+
+    .table-wrapper table {
+      inline-size: 100%;
+      min-inline-size: 980px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only-caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-2);
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-block-end: 1px solid var(--border);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    thead th {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      border-block-end: 2px solid var(--border);
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+      border-inline-end: 1px solid var(--border);
+    }
+
+    tbody tr:hover th,
+    tbody tr:hover td {
+      background: var(--surface-2);
+    }
+
+    .num {
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .sub-txt {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      color: var(--link);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-block-start: 10px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pager-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Detail Dialog */
+    dialog#detailDlg {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0;
+      max-inline-size: min(760px, calc(100vw - 24px));
+      max-block-size: 88dvh;
+      inline-size: 100%;
+    }
+
+    dialog#detailDlg::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .dlg-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-2);
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    .dlg-hdr h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .dlg-body {
+      padding: 14px 16px;
+      overflow: auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .dlg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .dlg-kv {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .dlg-kv .k {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .dlg-kv .v {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-block-start: 2px;
+    }
+
+    .dlg-sec h3 {
+      margin: 0 0 8px;
+      font-size: 0.94rem;
+      color: var(--accent);
+    }
+
+    .bar-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      font-size: 0.84rem;
+      align-items: center;
+    }
+
+    .bar-track {
+      grid-column: 1 / -1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .empty-box {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    /* Stacked Mobile Card Layout via @container */
+    @container (width < 640px) {
+      .table-wrapper {
+        max-block-size: none;
+        border: 0;
+        background: transparent;
+      }
+
+      .table-wrapper table {
+        min-inline-size: 0;
+      }
+
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+      }
+
+      .table-wrapper thead {
+        display: none;
+      }
+
+      .table-wrapper tr {
+        display: flex;
+        flex-direction: column;
+        margin-block-end: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      .table-wrapper tbody th {
+        position: static;
+        inset-inline-start: auto;
+        border-inline-end: 0;
+        background: var(--surface-2);
+        border-block-end: 1px solid var(--border);
+      }
+
+      .table-wrapper td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px 12px;
+        text-align: end;
+      }
+
+      .table-wrapper td::before {
+        flex: 0 0 auto;
+        color: var(--muted);
+        font-weight: 600;
+        text-align: start;
+      }
+
+      .table-wrapper td:nth-of-type(1)::before { content: var(--label-2); }
+      .table-wrapper td:nth-of-type(2)::before { content: var(--label-3); }
+      .table-wrapper td:nth-of-type(3)::before { content: var(--label-4); }
+      .table-wrapper td:nth-of-type(4)::before { content: var(--label-5); }
+      .table-wrapper td:nth-of-type(5)::before { content: var(--label-6); }
+      .table-wrapper td:nth-of-type(6)::before { content: var(--label-7); }
+      .table-wrapper td:nth-of-type(7)::before { content: var(--label-8); }
+      .table-wrapper td:nth-of-type(8)::before { content: var(--label-9); }
+      .table-wrapper td:nth-of-type(9)::before { content: var(--label-10); }
+    }
+
+    @media (pointer: coarse) {
+      .btn, .controls input[type="search"], .controls select {
+        min-block-size: 44px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>《天堂倖存者》AI 雲端實戰與角色公開看板</h1>
+        <div class="meta-row">
+          <span>資料來源：<strong>靜態快照（GitHub Actions 每小時自動同步）</strong></span>
+          <span>最後同步：<strong id="mTime">載入中…</strong></span>
+          <span>追蹤角色：<strong id="mChars">0</strong></span>
+          <span>累計戰報：<strong id="mRuns">0</strong></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="btnReload">立即重讀</button>
+        <a class="btn" href="index.html">🏠 70-NPC 生態看板</a>
+        <a class="btn" href="ai_dashboard.json" target="_blank" rel="noopener">公開 JSON</a>
+      </div>
+    </header>
+
+    <div class="notice-bar">
+      <span>🛡️ <strong>隱私與流量保護模式</strong>：僅公開去識別化角色數值與實戰戰報；登入帳號、密碼、密碼雜湊、保護鎖與 Supabase 金鑰<strong>完全不會寫入公開檔</strong>。</span>
+      <span>💡 瀏覽此頁為純靜態讀取（0 Worker / 0 Supabase 即時流量）。</span>
+    </div>
+
+    <section class="kpi-grid" aria-label="AI 實戰摘要">
+      <div class="kpi">
+        <div class="kpi-label">雲端 AI 角色數</div>
+        <div class="kpi-val" id="kChars">-</div>
+        <div class="kpi-sub" id="kCharsSub">-</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">戰報總場數</div>
+        <div class="kpi-val" id="kRuns">-</div>
+        <div class="kpi-sub" id="kClearRate">通關率 -</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">最高平均秒傷 (DPS)</div>
+        <div class="kpi-val" id="kMaxDps">-</div>
+        <div class="kpi-sub" id="kMaxDpsWho">-</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">戰報累計進帳金幣</div>
+        <div class="kpi-val" id="kGoldGain">-</div>
+        <div class="kpi-sub" id="kAvgTime">平均存活 -</div>
+      </div>
+    </section>
+
+    <div class="sec-hdr">
+      <h2>🎭 AI 職業角色現況總覽（點擊篩選下方戰報）</h2>
+      <button type="button" class="btn sm" id="btnClearCharFilter" hidden>顯示全部角色</button>
+    </div>
+    <section class="char-grid" id="charGrid" aria-label="AI 角色總覽卡片"></section>
+
+    <div class="sec-hdr">
+      <h2>⚔️ 近期實戰戰報紀錄</h2>
+    </div>
+    <div class="controls">
+      <input type="search" id="qRun" placeholder="搜尋角色、地圖、死因、主力技、傷源、流派…" aria-label="搜尋戰報">
+      <select id="fSlot" aria-label="篩選角色">
+        <option value="all">全部角色</option>
+      </select>
+      <select id="fResult" aria-label="篩選結果">
+        <option value="all">全部結果</option>
+        <option value="通關">✅ 通關</option>
+        <option value="陣亡">💀 陣亡</option>
+        <option value="回村">🏠 回村</option>
+        <option value="放棄">🏳️ 放棄</option>
+      </select>
+      <select id="fDiff" aria-label="篩選難度">
+        <option value="all">全部難度</option>
+      </select>
+      <select id="sRun" aria-label="戰報排序">
+        <option value="timeDesc">排序：最新結算</option>
+        <option value="dpsDesc">排序：秒傷 高→低</option>
+        <option value="goldDesc">排序：金幣 高→低</option>
+        <option value="durDesc">排序：存活時間 長→短</option>
+        <option value="killsDesc">排序：擊殺數 多→少</option>
+      </select>
+      <span class="count-note" id="nRuns">顯示 0 筆</span>
+    </div>
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-runs">
+      <table id="tblRuns"
+        style="--label-2:'角色 / 職業';--label-3:'地圖 / 難度';--label-4:'結果 / 死因';--label-5:'存活';--label-6:'等級';--label-7:'擊殺';--label-8:'金幣進帳';--label-9:'DPS / 閃擋';--label-10:'詳細';">
+        <caption id="cap-runs" class="sr-only-caption">AI 實戰戰報紀錄表</caption>
+        <thead>
+          <tr>
+            <th scope="col">結算時間</th>
+            <th scope="col">角色 / 職業</th>
+            <th scope="col">地圖 / 難度</th>
+            <th scope="col">結果 / 死因</th>
+            <th scope="col" class="num">存活</th>
+            <th scope="col" class="num">戰局 / 永久Lv</th>
+            <th scope="col" class="num">擊殺 / 菁英 / 王</th>
+            <th scope="col" class="num">金幣增減</th>
+            <th scope="col" class="num">平均 DPS / 閃擋</th>
+            <th scope="col">AI / 詳情</th>
+          </tr>
+        </thead>
+        <tbody id="tbRuns"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pgRuns" aria-label="戰報分頁"></div>
+  </div>
+
+  <dialog id="detailDlg" closedby="any" aria-labelledby="dlgTitle">
+    <div class="dlg-hdr">
+      <h2 id="dlgTitle">詳情</h2>
+      <button type="button" class="btn sm" id="btnDlgClose">關閉</button>
+    </div>
+    <div class="dlg-body" id="dlgBody"></div>
+  </dialog>
+
+  <script src="sim/data/items.js"></script>
+  <script src="sim/data/items2.js"></script>
+  <script src="sim/data/items3.js"></script>
+  <script src="sim/data/craftdb.js"></script>
+  <script src="sim/data/dolls.js"></script>
+  <script src="sim/data/data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const ITEM_DB = (typeof ITEMS !== 'undefined') ? ITEMS : {};
+      if (window.CRAFTDB && window.CRAFTDB.addItems) {
+        for (const k of Object.keys(window.CRAFTDB.addItems)) {
+          if (!ITEM_DB[k]) ITEM_DB[k] = window.CRAFTDB.addItems[k];
+        }
+      }
+
+      const EXTRA_NAMES = {
+        3: '短劍的劍身', 12: '風刃短劍', 16: '復仇之劍', 19: '長劍的劍身', 20: '奧裡哈魯根的劍身',
+        24: '短劍', 28: '精靈短劍', 31: '長劍', 41: '武士刀', 42: '細劍', 55: '黑暗之劍',
+        57: '瑟魯基之劍', 59: '騎士范德之劍', 84: '暗黑雙刀', 86: '紅影雙刀', 96: '矛',
+        99: '精靈之矛', 107: '深紅長矛', 160: '獸王鋼爪', 164: '暗黑鋼爪', 181: '尤米弓',
+        184: '赤焰之弓', 190: '沙哈之弓', 204: '深紅之弩', 270: '藍寶石奇古獸', 271: '黑曜石奇古獸',
+        272: '消滅者鎖鏈劍', 273: '破滅者鎖鏈劍', 275: '龍騎士雙手劍', 20017: '木乃伊王的王冠',
+        20035: '精靈皮盔', 20074: '銀光斗篷', 20097: '木甲', 20107: '巫妖斗篷', 20110: '抗魔法鏈甲',
+        20128: '水晶盔甲', 20137: '精靈鏈甲', 20138: '精靈金屬盔甲', 20139: '精靈護胸金屬板',
+        20187: '力量手套', 20236: '精靈盾牌', 20260: '艾莉絲項鍊', 20266: '智力項鍊',
+        20285: '水靈戒指', 20298: '潔尼斯戒指', 20300: '地靈戒指', 20302: '風靈戒指', 20304: '火靈戒指',
+        20313: '黑暗腰帶', 20319: '精神腰帶', 20320: '泰坦皮帶'
+      };
+
+      const SLOT_LABELS = {
+        weapon: '武器', armor: '盔甲', helm: '頭盔', cloak: '斗篷', glove: '手套',
+        boots: '長靴', shield: '盾牌/臂甲', amulet: '項鍊', belt: '腰帶',
+        ring1: '戒指1', ring2: '戒指2', ring3: '戒指3', ring4: '戒指4',
+        earring: '耳環', earring2: '耳環2', earring1: '耳環1', shirt: 'T恤',
+        gaiter: '脛甲', rune: '符石', emblem: '徽章'
+      };
+
+      const UP_LABELS = {
+        atk: '基礎攻擊', def: '基礎防禦', hp: '基礎生命', mp: '基礎護盾',
+        crit: '暴擊率', cdmg: '暴擊傷害', spd: '攻擊速度', move: '移動速度',
+        eva: '閃避', dr: '減傷', hit: '命中', sp: '魔攻'
+      };
+
+      const state = {
+        data: { v: 1, updatedAt: null, characters: [], runs: [] },
+        selectedSlot: 'all',
+        page: 1,
+        pageSize: 30
+      };
+
+      function esc(v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fmtNum(n) {
+        return Number(n || 0).toLocaleString('zh-TW');
+      }
+
+      function fmtSec(s) {
+        const sec = Math.max(0, Math.round(Number(s || 0)));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const r = sec % 60;
+        if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        return m + ':' + String(r).padStart(2, '0');
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return '尚未同步';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString('zh-TW', { hour12: false });
+      }
+
+      function resolveItemName(idOrName) {
+        if (idOrName == null) return '-';
+        const num = Number(idOrName);
+        if (Number.isFinite(num) && ITEM_DB[num] && ITEM_DB[num].name) return ITEM_DB[num].name;
+        if (Number.isFinite(num) && EXTRA_NAMES[num]) return EXTRA_NAMES[num];
+        return String(idOrName);
+      }
+
+      function formatItemBadge(it) {
+        if (!it || typeof it !== 'object') return '';
+        const name = resolveItemName(it.id);
+        const ench = Number(it.ench || 0);
+        const prefix = ench > 0 ? ('+' + ench + ' ') : '';
+        const slot = it.slot || it.eq;
+        const slotTag = slot ? ((SLOT_LABELS[slot] || slot) + '：') : '';
+        const qty = Number(it.n || 1) > 1 ? (' ×' + fmtNum(it.n)) : '';
+        return slotTag + prefix + name + qty;
+      }
+
+      function resultBadgeHtml(res) {
+        const r = String(res || '結算');
+        if (r === '通關') return '<span class="badge ok">✅ 通關</span>';
+        if (r === '陣亡') return '<span class="badge warn">💀 陣亡</span>';
+        if (r === '回村') return '<span class="badge">🏠 回村</span>';
+        if (r === '放棄') return '<span class="badge">🏳️ 放棄</span>';
+        return '<span class="badge">' + esc(r) + '</span>';
+      }
+
+      function renderTopAndKpi() {
+        const d = state.data;
+        const chars = Array.isArray(d.characters) ? d.characters : [];
+        const runs = Array.isArray(d.runs) ? d.runs : [];
+
+        document.getElementById('mTime').textContent = fmtTime(d.updatedAt);
+        document.getElementById('mChars').textContent = fmtNum(chars.length);
+        document.getElementById('mRuns').textContent = fmtNum(runs.length);
+
+        document.getElementById('kChars').textContent = fmtNum(chars.length) + ' 隻';
+        const totalGoldHold = chars.reduce((acc, c) => acc + Number(c.gold || 0), 0);
+        document.getElementById('kCharsSub').textContent = '持有總金幣 ' + fmtNum(totalGoldHold);
+
+        document.getElementById('kRuns').textContent = fmtNum(runs.length) + ' 場';
+        const wins = runs.filter(r => r.result === '通關').length;
+        const rate = runs.length ? Math.round((wins / runs.length) * 100) : 0;
+        document.getElementById('kClearRate').textContent = '通關 ' + wins + ' 場（' + rate + '%）';
+
+        let bestRun = null;
+        for (const r of runs) {
+          if (!bestRun || Number(r.dpsAvg || 0) > Number(bestRun.dpsAvg || 0)) bestRun = r;
+        }
+        document.getElementById('kMaxDps').textContent = bestRun ? fmtNum(bestRun.dpsAvg || 0) : '-';
+        document.getElementById('kMaxDpsWho').textContent = bestRun
+          ? (bestRun.charName + ' · ' + (bestRun.map || bestRun.route || '-'))
+          : '尚無戰報';
+
+        const sumGain = runs.reduce((acc, r) => acc + Number(r.goldGain || 0), 0);
+        const avgTime = runs.length
+          ? Math.round(runs.reduce((acc, r) => acc + Number(r.timeSec || 0), 0) / runs.length)
+          : 0;
+        document.getElementById('kGoldGain').textContent = fmtNum(sumGain);
+        document.getElementById('kAvgTime').textContent = '平均存活 ' + fmtSec(avgTime);
+      }
+
+      function renderCharacters() {
+        const chars = Array.isArray(state.data.characters) ? state.data.characters : [];
+        const runs = Array.isArray(state.data.runs) ? state.data.runs : [];
+        const grid = document.getElementById('charGrid');
+        const fSlot = document.getElementById('fSlot');
+        const fDiff = document.getElementById('fDiff');
+
+        fSlot.innerHTML = '<option value="all">全部角色</option>' + chars.map(c =>
+          '<option value="' + esc(c.slotId) + '">' + esc(c.slotId + ' · ' + c.charName + ' (' + c.clsLabel + ')') + '</option>'
+        ).join('');
+        if ([...fSlot.options].some(o => o.value === state.selectedSlot)) {
+          fSlot.value = state.selectedSlot;
+        } else {
+          state.selectedSlot = 'all';
+        }
+
+        const diffs = Array.from(new Set(runs.map(r => r.difficulty).filter(Boolean)));
+        const prevDiff = fDiff.value;
+        fDiff.innerHTML = '<option value="all">全部難度</option>' + diffs.map(df =>
+          '<option value="' + esc(df) + '">' + esc(df) + '</option>'
+        ).join('');
+        if (diffs.includes(prevDiff)) fDiff.value = prevDiff;
+
+        document.getElementById('btnClearCharFilter').hidden = (state.selectedSlot === 'all');
+
+        if (!chars.length) {
+          grid.innerHTML = '<div class="empty-box">目前尚未同步到雲端 AI 角色資料。請先在 GitHub Repo 設定 <code>SUPABASE_URL</code> 與 <code>SUPABASE_SERVICE_KEY</code> Secrets，再執行一次 GitHub Action（或等待整點自動同步）。</div>';
+          return;
+        }
+
+        grid.innerHTML = chars.map(c => {
+          const myRuns = runs.filter(r => r.slotId === c.slotId);
+          const myWins = myRuns.filter(r => r.result === '通關').length;
+          const st = c.stats || {};
+          const eqList = Array.isArray(c.equipped) ? c.equipped : [];
+          const eqHtml = eqList.slice(0, 5).map(it =>
+            '<span class="chip">' + esc(formatItemBadge(it)) + '</span>'
+          ).join('') + (eqList.length > 5 ? '<span class="chip">+' + (eqList.length - 5) + ' 件</span>' : '');
+
+          const activeCls = state.selectedSlot === c.slotId ? ' active-filter' : '';
+          return '<article class="char-card' + activeCls + '" data-slot="' + esc(c.slotId) + '">' +
+            '<div class="char-top">' +
+              '<div class="char-name-row">' +
+                '<span class="badge accent">' + esc(c.slotId) + '</span>' +
+                '<span>' + esc(c.charName) + '</span>' +
+                '<span class="badge">' + esc(c.clsLabel) + '</span>' +
+              '</div>' +
+              '<span class="badge ok">永久 Lv.' + esc(c.permLevel) + '</span>' +
+            '</div>' +
+            '<div class="stat-pills">' +
+              '<span>金幣：<strong>' + fmtNum(c.gold) + '</strong></span>' +
+              '<span>戰報：<strong>' + myRuns.length + '</strong> 場 (勝 ' + myWins + ')</span>' +
+              '<span>天賦點：<strong>' + fmtNum(c.talentUsed || 0) + '</strong></span>' +
+              '<span>娃娃/怪卡：<strong>' + fmtNum(c.dollsCount || 0) + '/' + fmtNum(c.mcardsCount || 0) + '</strong></span>' +
+            '</div>' +
+            '<div class="stat-pills">' +
+              '<span>力 ' + (st.str ?? '-') + '</span>' +
+              '<span>敏 ' + (st.dex ?? '-') + '</span>' +
+              '<span>體 ' + (st.con ?? '-') + '</span>' +
+              '<span>精 ' + (st.wis ?? '-') + '</span>' +
+              '<span>魅 ' + (st.cha ?? '-') + '</span>' +
+              '<span>智 ' + (st.int ?? '-') + '</span>' +
+            '</div>' +
+            '<div class="eq-chips">' + (eqHtml || '<span class="chip">尚未裝備 / 初始角色</span>') + '</div>' +
+            '<div class="char-foot">' +
+              '<span>更新：' + esc(fmtTime(c.updatedAt)) + '</span>' +
+              '<span style="display:flex;gap:6px;">' +
+                '<button type="button" class="btn sm" data-action="inspect-char" data-slot="' + esc(c.slotId) + '">配裝明細</button>' +
+                '<button type="button" class="btn sm" data-action="filter-char" data-slot="' + esc(c.slotId) + '">' + (state.selectedSlot === c.slotId ? '取消篩選' : '只看戰報') + '</button>' +
+              '</span>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+      }
+
+      function normalizeList(val) {
+        if (Array.isArray(val)) return val;
+        if (val && typeof val === 'object') {
+          return Object.entries(val).map(([k, v]) => ({ name: k, value: v }));
+        }
+        return [];
+      }
+
+      function runMatchesQuery(r, q) {
+        if (!q) return true;
+        const skillsText = normalizeList(r.topSkills).map(x => Array.isArray(x) ? x[0] : (x && x.name)).join(' ');
+        const hurtText = normalizeList(r.hurtBy).map(x => Array.isArray(x) ? x[0] : (x && x.name)).join(' ');
+        const hay = [
+          r.slotId, r.charName, r.clsLabel, r.map, r.route, r.difficulty,
+          r.result, r.deathReason, r.aiMode, r.buildPreset, skillsText, hurtText
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderRuns() {
+        const allRuns = Array.isArray(state.data.runs) ? state.data.runs : [];
+        const q = document.getElementById('qRun').value.trim().toLowerCase();
+        const fSlot = document.getElementById('fSlot').value;
+        const fResult = document.getElementById('fResult').value;
+        const fDiff = document.getElementById('fDiff').value;
+        const sortMode = document.getElementById('sRun').value;
+
+        let filtered = allRuns.filter(r => {
+          if (fSlot !== 'all' && r.slotId !== fSlot) return false;
+          if (fResult !== 'all' && r.result !== fResult) return false;
+          if (fDiff !== 'all' && r.difficulty !== fDiff) return false;
+          return runMatchesQuery(r, q);
+        });
+
+        filtered.sort((a, b) => {
+          if (sortMode === 'dpsDesc') return Number(b.dpsAvg || 0) - Number(a.dpsAvg || 0);
+          if (sortMode === 'goldDesc') return Number(b.goldGain || 0) - Number(a.goldGain || 0);
+          if (sortMode === 'durDesc') return Number(b.timeSec || 0) - Number(a.timeSec || 0);
+          if (sortMode === 'killsDesc') return Number(b.kills || 0) - Number(a.kills || 0);
+          return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        });
+
+        document.getElementById('nRuns').textContent = '顯示 ' + fmtNum(filtered.length) + ' / ' + fmtNum(allRuns.length) + ' 筆';
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+        if (state.page > totalPages) state.page = totalPages;
+        const start = (state.page - 1) * state.pageSize;
+        const slice = filtered.slice(start, start + state.pageSize);
+
+        const tbody = document.getElementById('tbRuns');
+        if (!slice.length) {
+          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">目前沒有符合條件的戰報紀錄。</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map(r => {
+            const lvPerm = (r.permLvBefore != null && r.permLvAfter != null)
+              ? (r.permLvBefore === r.permLvAfter ? ('永久 Lv.' + r.permLvAfter) : ('永久 ' + r.permLvBefore + '→' + r.permLvAfter))
+              : '-';
+            const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + (r.aiMode || '-') + ' / ' + (r.buildPreset || '-');
+            return '<tr>' +
+              '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
+              '<td><strong>' + esc(r.charName) + '</strong><span class="sub-txt">' + esc(r.slotId + ' · ' + r.clsLabel) + '</span></td>' +
+              '<td>' + esc(r.map || r.route || '-') + '<span class="sub-txt">' + esc(r.difficulty || '-') + '</span></td>' +
+              '<td>' + resultBadgeHtml(r.result) + (r.deathReason ? '<span class="sub-txt">' + esc(r.deathReason) + '</span>' : '') + '</td>' +
+              '<td class="num">' + esc(fmtSec(r.timeSec)) + '</td>' +
+              '<td class="num">Lv.' + esc(r.battleLv) + '<span class="sub-txt">' + esc(lvPerm) + '</span></td>' +
+              '<td class="num">' + fmtNum(r.kills) + '<span class="sub-txt">菁 ' + fmtNum(r.eliteKills) + ' / 王 ' + fmtNum(r.bossKills) + '</span></td>' +
+              '<td class="num">+' + fmtNum(r.goldGain) + '</td>' +
+              '<td class="num">' + fmtNum(r.dpsAvg) + '<span class="sub-txt">閃擋 ' + fmtNum(r.dodge) + '</span></td>' +
+              '<td><button type="button" class="link-btn" data-action="inspect-run" data-id="' + esc(r.id) + '">戰報詳情</button><span class="sub-txt">' + esc(aiDesc) + '</span></td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        const pg = document.getElementById('pgRuns');
+        pg.innerHTML = '<span>第 ' + state.page + ' / ' + totalPages + ' 頁（每頁 ' + state.pageSize + ' 筆）</span>' +
+          '<div class="pager-btns">' +
+            '<button type="button" class="btn sm" id="btnPrevPage"' + (state.page <= 1 ? ' disabled' : '') + '>上一頁</button>' +
+            '<button type="button" class="btn sm" id="btnNextPage"' + (state.page >= totalPages ? ' disabled' : '') + '>下一頁</button>' +
+          '</div>';
+      }
+
+      function openCharDialog(slotId) {
+        const c = (state.data.characters || []).find(x => x.slotId === slotId);
+        if (!c) return;
+        const dlg = document.getElementById('detailDlg');
+        document.getElementById('dlgTitle').textContent = c.slotId + ' · ' + c.charName + '（' + c.clsLabel + '）';
+        const st = c.stats || {};
+        const eq = Array.isArray(c.equipped) ? c.equipped : [];
+        const up = c.upgrades || {};
+        const bag = Array.isArray(c.bagPreview) ? c.bagPreview : [];
+
+        const eqRows = eq.length
+          ? eq.map(it => '<span class="chip">' + esc(formatItemBadge(it)) + '</span>').join('')
+          : '<span class="sub-txt">尚無裝備紀錄</span>';
+
+        const upRows = Object.keys(up).length
+          ? Object.entries(up).map(([k, v]) => '<span class="chip">' + esc((UP_LABELS[k] || k) + ' Lv.' + v) + '</span>').join('')
+          : '<span class="sub-txt">尚未強化基礎能力</span>';
+
+        const bagRows = bag.length
+          ? bag.map(it => '<span class="chip">' + esc(formatItemBadge(it)) + '</span>').join('')
+          : '<span class="sub-txt">無其他背包物品預覽</span>';
+
+        document.getElementById('dlgBody').innerHTML =
+          '<div class="dlg-grid">' +
+            '<div class="dlg-kv"><div class="k">永久等級</div><div class="v">Lv.' + esc(c.permLevel) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">持有金幣</div><div class="v">' + fmtNum(c.gold) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">天賦點數</div><div class="v">' + fmtNum(c.talentUsed || 0) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">背包格數</div><div class="v">' + fmtNum(c.invCount || 0) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">基礎六圍</div><div class="v">力' + (st.str ?? '-') + ' 敏' + (st.dex ?? '-') + ' 體' + (st.con ?? '-') + ' 精' + (st.wis ?? '-') + ' 魅' + (st.cha ?? '-') + ' 智' + (st.int ?? '-') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">最近雲端同步</div><div class="v">' + esc(fmtTime(c.updatedAt)) + '</div></div>' +
+          '</div>' +
+          '<div class="dlg-sec"><h3>⚔️ 身上裝備</h3><div class="eq-chips">' + eqRows + '</div></div>' +
+          '<div class="dlg-sec"><h3>💪 基礎強化</h3><div class="eq-chips">' + upRows + '</div></div>' +
+          '<div class="dlg-sec"><h3>🎒 背包物品摘要（非帳號個資）</h3><div class="eq-chips">' + bagRows + '</div></div>';
+
+        dlg.showModal();
+      }
+
+      function renderMetricBars(list, labelKey) {
+        const items = normalizeList(list);
+        if (!items.length) return '<span class="sub-txt">無紀錄</span>';
+        const parsed = items.map(it => {
+          if (Array.isArray(it)) {
+            return { name: String(it[0] ?? '-'), pct: Number(it[1] ?? 0), sub: it[2] != null ? fmtNum(it[2]) : '' };
+          }
+          if (it && typeof it === 'object') {
+            const nm = it.name || it.n || it[labelKey] || '-';
+            const pct = Number(it.pct ?? it.p ?? it.percent ?? it.value ?? 0);
+            const dmg = it.dmg ?? it.d;
+            return { name: String(nm), pct: Number.isFinite(pct) ? pct : 0, sub: dmg != null ? fmtNum(dmg) : '' };
+          }
+          return { name: String(it), pct: 0, sub: '' };
+        });
+        const maxVal = Math.max(100, ...parsed.map(x => x.pct));
+        return '<div class="bar-list">' + parsed.slice(0, 8).map(p =>
+          '<div class="bar-row">' +
+            '<span>' + esc(p.name) + (p.sub ? ' <small style="color:var(--muted)">(' + esc(p.sub) + ')</small>' : '') + '</span>' +
+            '<strong>' + esc(Math.round(p.pct)) + '%</strong>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + Math.min(100, Math.max(0, (p.pct / maxVal) * 100)) + '%"></div></div>' +
+          '</div>'
+        ).join('') + '</div>';
+      }
+
+      function openRunDialog(runId) {
+        const r = (state.data.runs || []).find(x => String(x.id) === String(runId));
+        if (!r) return;
+        const dlg = document.getElementById('detailDlg');
+        document.getElementById('dlgTitle').textContent = r.charName + ' · ' + (r.map || r.route || '-') + '（' + (r.difficulty || '-') + '）';
+
+        const splits = Array.isArray(r.bossSplits) ? r.bossSplits : [];
+        const splitsHtml = splits.length
+          ? '<div class="eq-chips">' + splits.map(sp => {
+              if (typeof sp !== 'object' || !sp) return '<span class="chip">' + esc(sp) + '</span>';
+              const floor = sp.floor || sp.stage || sp.map || '層';
+              const bname = sp.boss || sp.name || '首領';
+              const dur = sp.durSec ?? sp.killDur ?? sp.sec;
+              return '<span class="chip">' + esc(floor + ' · ' + bname + (dur != null ? ' (' + fmtSec(dur) + ')' : '')) + '</span>';
+            }).join('') + '</div>'
+          : '<span class="sub-txt">無分層紀錄</span>';
+
+        const cards = Array.isArray(r.pickedCards) ? r.pickedCards : [];
+        const cardsHtml = cards.length
+          ? '<div class="eq-chips">' + cards.map(c => {
+              if (typeof c === 'string') return '<span class="chip">' + esc(c) + '</span>';
+              if (c && typeof c === 'object') return '<span class="chip">' + esc((c.name || c.title || '-') + (c.count > 1 ? ' ×' + c.count : '')) + '</span>';
+              return '';
+            }).join('') + '</div>'
+          : '<span class="sub-txt">無選卡紀錄</span>';
+
+        const dropsObj = (r.drops && typeof r.drops === 'object') ? r.drops : {};
+        const dropEntries = Object.entries(dropsObj);
+        const dropsHtml = dropEntries.length
+          ? '<div class="eq-chips">' + dropEntries.map(([k, v]) =>
+              '<span class="chip">' + esc(resolveItemName(k)) + ' ×' + fmtNum(v) + '</span>'
+            ).join('') + '</div>'
+          : '<span class="sub-txt">無戰利品掉落紀錄</span>';
+
+        document.getElementById('dlgBody').innerHTML =
+          '<div class="dlg-grid">' +
+            '<div class="dlg-kv"><div class="k">結果</div><div class="v">' + resultBadgeHtml(r.result) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">存活時間</div><div class="v">' + esc(fmtSec(r.timeSec)) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">平均 DPS</div><div class="v">' + fmtNum(r.dpsAvg) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">金幣增減</div><div class="v">+' + fmtNum(r.goldGain) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">補血 / 喝水</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶</div></div>' +
+            '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + fmtNum(r.dodge) + ' / ' + (r.reviveUsed ? '已使用' : '未使用') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">AI 設定</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc((r.aiMode || '-') + ' / ' + (r.buildPreset || '-')) + '</div></div>' +
+          '</div>' +
+          (r.deathReason ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(r.deathReason) + '</div></div>' : '') +
+          '<div class="dlg-sec"><h3>👑 各層首領擊殺節奏</h3>' + splitsHtml + '</div>' +
+          '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name') + '</div>' +
+          '<div class="dlg-sec"><h3>🩸 主要受傷來源</h3>' + renderMetricBars(r.hurtBy, 'name') + '</div>' +
+          '<div class="dlg-sec"><h3>🃏 實戰選卡</h3>' + cardsHtml + '</div>' +
+          '<div class="dlg-sec"><h3>🎁 戰利品掉落</h3>' + dropsHtml + '</div>';
+
+        dlg.showModal();
+      }
+
+      function renderAll() {
+        renderTopAndKpi();
+        renderCharacters();
+        renderRuns();
+      }
+
+      async function loadData() {
+        try {
+          const resp = await fetch('ai_dashboard.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const json = await resp.json();
+          if (json && typeof json === 'object') state.data = json;
+        } catch (err) {
+          document.getElementById('mTime').textContent = '載入失敗（' + err.message + '）';
+        }
+        renderAll();
+      }
+
+      document.getElementById('btnReload').addEventListener('click', loadData);
+      document.getElementById('btnDlgClose').addEventListener('click', () => document.getElementById('detailDlg').close());
+      document.getElementById('btnClearCharFilter').addEventListener('click', () => {
+        state.selectedSlot = 'all';
+        document.getElementById('fSlot').value = 'all';
+        state.page = 1;
+        renderCharacters();
+        renderRuns();
+      });
+
+      document.getElementById('charGrid').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const slot = btn.dataset.slot;
+        if (btn.dataset.action === 'inspect-char') {
+          openCharDialog(slot);
+        } else if (btn.dataset.action === 'filter-char') {
+          state.selectedSlot = (state.selectedSlot === slot) ? 'all' : slot;
+          document.getElementById('fSlot').value = state.selectedSlot;
+          state.page = 1;
+          renderCharacters();
+          renderRuns();
+        }
+      });
+
+      document.getElementById('tbRuns').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action="inspect-run"]');
+        if (btn) openRunDialog(btn.dataset.id);
+      });
+
+      for (const id of ['qRun', 'fSlot', 'fResult', 'fDiff', 'sRun']) {
+        document.getElementById(id).addEventListener(id === 'qRun' ? 'input' : 'change', () => {
+          if (id === 'fSlot') state.selectedSlot = document.getElementById('fSlot').value;
+          state.page = 1;
+          if (id === 'fSlot') renderCharacters();
+          renderRuns();
+        });
+      }
+
+      document.getElementById('pgRuns').addEventListener('click', e => {
+        if (e.target.id === 'btnPrevPage' && state.page > 1) {
+          state.page--;
+          renderRuns();
+        } else if (e.target.id === 'btnNextPage') {
+          state.page++;
+          renderRuns();
+        }
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+
+</html>

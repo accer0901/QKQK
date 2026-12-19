@@ -169,16 +169,22 @@ else (function () {
   function E(tag, cls, x, y, par) { const e = document.createElement(tag); if (cls) e.className = cls; e.style.position = 'absolute'; e.style.left = x + 'px'; e.style.top = y + 'px'; (par || S).appendChild(e); return e; }
   function I(id, x, y, par) { const e = E('img', 'lgi', x, y, par); e.src = A + id + '.png'; e.draggable = false; return e; }
   function T(txt, x, y, par, css) { const e = E('div', 'lgt', x, y, par); e.textContent = txt; if (css) e.style.cssText += css; return e; }
-  function B(ids, x, y, fn, par) {
+  function B(ids, x, y, fn, par, meta) {
     const e = I(ids[0], x, y, par); e.classList.add('lgb');
+    e.setAttribute('role', 'button'); e.tabIndex = 0;
+    if (meta) {
+      if (meta.id) e.id = meta.id;
+      if (meta.label) { e.alt = meta.label; e.setAttribute('aria-label', meta.label); e.title = meta.title || meta.label; }
+    }
     e.style.filter = 'drop-shadow(1px 1px 0 #000) drop-shadow(0 0 2px #000)';
     const base = 'drop-shadow(1px 1px 0 #000) drop-shadow(0 0 2px #000)';
     const s = k => { e.style.filter = k ? base + ' brightness(1.35) saturate(1.2)' : base; };   // 滑過去只變亮，不換圖（原版 h 圖的字不一樣）
     e.onmouseenter = () => s(1); e.onmouseleave = () => s(0); e.onmousedown = () => s(1); e.onmouseup = () => s(1);
+    e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); fn && fn(ev); } };
     e.onclick = ev => { ev.stopPropagation(); fn && fn(ev); }; return e;
   }
-  const OK = (x, y, fn, p) => B([820, '820h', '820h'].map((v, i) => i ? v : '820c'), x, y, fn, p);
-  const NO = (x, y, fn, p) => B(['822c', '822h', '822h'], x, y, fn, p);
+  const OK = (x, y, fn, p, meta) => B([820, '820h', '820h'].map((v, i) => i ? v : '820c'), x, y, fn, p, Object.assign({ label: '確定' }, meta || {}));
+  const NO = (x, y, fn, p, meta) => B(['822c', '822h', '822h'], x, y, fn, p, Object.assign({ label: '取消' }, meta || {}));
   function bg(id, rest) { const b = E('div', '', 0, 0); b.style.cssText += `width:${SW}px;height:480px;background:#000`; I(id, 0, 0); }
   let anims = []; let animT = 0;
   let figT = 0, figs = [];
@@ -349,6 +355,191 @@ else (function () {
   let acct = '', selIdx = 0;
   const hash = s => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return String(h); };
   const srv = () => !!(window.CLOUD && CLOUD.mode === 'server');
+  const isAiCloudMode = () => /[?&]ai=1\b/.test(location.search) && /^https?:$/.test(location.protocol) && !srv();
+  function parseAiTokenAcct(token) {
+    try {
+      const dot = String(token || '').indexOf('.');
+      if (dot <= 0) return null;
+      const b64 = token.slice(0, dot).replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64 + '==='.slice((b64.length + 3) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || !data.acct || !data.exp || data.exp < Date.now()) return null;
+      return String(data.acct);
+    } catch (e) { return null; }
+  }
+  function consumeAiHashToken() {
+    if (!isAiCloudMode()) return null;
+    try {
+      const h = location.hash || '';
+      const m = /(?:^#|&)aitk=([^&]+)/.exec(h);
+      if (!m) return null;
+      const token = decodeURIComponent(m[1] || '').trim();
+      const cleaned = h.replace(/([#&])aitk=[^&]*(&?)/, (all, p1, p2) => (p1 === '#' ? (p2 ? '#' : '') : (p2 ? '&' : '')));
+      try { history.replaceState(null, '', location.pathname + location.search + (cleaned === '#' ? '' : cleaned)); } catch (e) { }
+      const tokenAcct = parseAiTokenAcct(token);
+      if (!tokenAcct) return null;
+      setAiCloudSession(tokenAcct, token);
+      return window.__AI_CLOUD;
+    } catch (e) { return null; }
+  }
+  function getAiCloudSession() {
+    if (!isAiCloudMode()) return null;
+    const fromHash = consumeAiHashToken();
+    if (fromHash) return fromHash;
+    if (window.__AI_CLOUD && window.__AI_CLOUD.token && window.__AI_CLOUD.acct) {
+      if (parseAiTokenAcct(window.__AI_CLOUD.token)) return window.__AI_CLOUD;
+      clearAiCloudSession();
+      return null;
+    }
+    try {
+      const s = JSON.parse(sessionStorage.getItem('l1s_ai_cloud') || 'null');
+      if (s && s.token && s.acct && parseAiTokenAcct(s.token)) {
+        window.__AI_CLOUD = s;
+        return s;
+      }
+      if (s) clearAiCloudSession();
+    } catch (e) { }
+    return null;
+  }
+  function setAiCloudSession(acctName, token) {
+    window.__AI_CLOUD = { acct: acctName, token };
+    const js = JSON.stringify(window.__AI_CLOUD);
+    try { localStorage.removeItem('l1s_ai_cloud'); } catch (e) { }
+    try { sessionStorage.setItem('l1s_ai_cloud', js); } catch (e) { }
+  }
+  function clearAiCloudSession() {
+    window.__AI_CLOUD = null;
+    try { localStorage.removeItem('l1s_ai_cloud'); } catch (e) { }
+    try { sessionStorage.removeItem('l1s_ai_cloud'); } catch (e) { }
+  }
+  function aiCopyMagicLink(onDone) {
+    const ses = getAiCloudSession();
+    if (!ses) { if (onDone) onDone(false, '', ''); return Promise.resolve({ ok: false, url: '', acct: '' }); }
+    const url = location.origin + location.pathname + '?ai=1#aitk=' + encodeURIComponent(ses.token);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(url).then(() => {
+        if (onDone) onDone(true, url, ses.acct);
+        return { ok: true, url, acct: ses.acct };
+      }).catch(() => {
+        if (onDone) onDone(false, url, ses.acct);
+        return { ok: false, url, acct: ses.acct };
+      });
+    }
+    if (onDone) onDone(false, url, ses.acct);
+    return Promise.resolve({ ok: false, url, acct: ses.acct });
+  }
+  window.__aiCopyMagicLink = aiCopyMagicLink;
+  if (isAiCloudMode()) consumeAiHashToken();
+  function aiCloudPack(targetAcct) {
+    const a = targetAcct || acct || '';
+    const d = DB.get();
+    const cs = (d[a] && Array.isArray(d[a].chars)) ? d[a].chars : [];
+    const kv = {};
+    const mid = '@' + a + '@', end = '@' + a;
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (k.includes(mid) || k.endsWith(end)) kv[k] = localStorage.getItem(k);
+      }
+    } catch (e) { }
+    const activeName = (function () {
+      try {
+        if (window.__l1sAcct === a && window.__l1sName) return window.__l1sName;
+        if (sessionStorage.getItem('l1s_tab_acct') === a) return sessionStorage.getItem('l1s_tab_name') || '';
+        return localStorage.getItem('l1s_acct') === a ? (localStorage.getItem('l1s_name') || '') : '';
+      } catch (e) { return ''; }
+    })();
+    const lead = cs.find(c => c && c.name === activeName) || cs[0] || null;
+    const bestLv = lead ? charLvOf(a, lead) : null;
+    let bestGold = null;
+    if (lead && lead.name) {
+      try {
+        const s2 = JSON.parse(kv['l1s_save2@' + a + '@' + lead.name] || 'null');
+        if (s2 && Array.isArray(s2.inv)) {
+          let g = 0;
+          for (const it of s2.inv) if (it && it.id === 40308) g += (it.n | 0);
+          bestGold = g;
+        }
+      } catch (e) { }
+    }
+    return {
+      charName: lead ? lead.name : null,
+      cls: lead ? (lead.cls || null) : null,
+      permLevel: bestLv,
+      gold: bestGold,
+      saveBlob: { v: 1, chars: cs, kv }
+    };
+  }
+  function aiCloudHydrate(targetAcct, saveRow, pwHash) {
+    const blob = saveRow && saveRow.save_blob && typeof saveRow.save_blob === 'object' ? saveRow.save_blob : null;
+    const mid = '@' + targetAcct + '@', end = '@' + targetAcct;
+    if (blob) {
+      try {
+        for (const k of Object.keys(localStorage)) {
+          if (k.includes(mid) || k.endsWith(end)) localStorage.removeItem(k);
+        }
+        if (blob.kv && typeof blob.kv === 'object') {
+          for (const [k, v] of Object.entries(blob.kv)) {
+            if ((k.includes(mid) || k.endsWith(end)) && typeof v === 'string') localStorage.setItem(k, v);
+          }
+        }
+      } catch (e) { }
+    }
+    const d = DB.get();
+    const oldPw = (d[targetAcct] && d[targetAcct].pw) || pwHash || '';
+    d[targetAcct] = {
+      pw: pwHash || oldPw,
+      chars: (blob && Array.isArray(blob.chars)) ? blob.chars : ((d[targetAcct] && d[targetAcct].chars) || [])
+    };
+    DB.set(d);
+  }
+  let _aiSaveTimer = null;
+  function aiCloudPushSave(opts) {
+    const ses = getAiCloudSession();
+    const targetAcct = (opts && opts.acct) || acct || (ses && ses.acct) || '';
+    if (!ses || !targetAcct || ses.acct !== targetAcct) return Promise.resolve(false);
+    const payload = JSON.stringify(aiCloudPack(targetAcct));
+    return fetch('/api/ai/save', {
+      method: 'POST',
+      keepalive: Boolean(opts && opts.keepalive),
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ses.token },
+      body: payload
+    }).then(r => r.ok).catch(() => false);
+  }
+  function queueAiCloudSave(delayMs) {
+    const ses = getAiCloudSession();
+    if (!ses || ses.acct !== acct) return;
+    if (_aiSaveTimer) clearTimeout(_aiSaveTimer);
+    _aiSaveTimer = setTimeout(() => { _aiSaveTimer = null; aiCloudPushSave(); }, delayMs == null ? 250 : delayMs);
+  }
+  async function aiCloudLogin(id, pw) {
+    if (!isAiCloudMode()) return null;
+    try {
+      const resp = await fetch('/api/ai/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: id, password: pw })
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.status === 401 || (data && data.matched && !data.ok)) {
+        clearAiCloudSession();
+        return { matched: true, ok: false, error: (data && data.error) || '密碼錯誤，\n請重新輸入。' };
+      }
+      if (!resp.ok || !data || !data.ok) return { matched: false };
+      if (!data.matched) { clearAiCloudSession(); return { matched: false }; }
+      if (!data.token) return { matched: true, ok: false, error: 'AI 雲端驗證失敗。' };
+      setAiCloudSession(id, data.token);
+      aiCloudHydrate(id, data.save, hash(pw));
+      return { matched: true, ok: true, hasSave: Boolean(data.save && data.save.save_blob) };
+    } catch (e) {
+      return { matched: false };
+    }
+  }
+  window.__aiCloudPack = aiCloudPack;
+  window.__aiCloudPushSave = aiCloudPushSave;
+  window.__getAiCloudSession = getAiCloudSession;
   function chars() { if (srv()) return CLOUD.chars; const d = DB.get(); return (d[acct] && d[acct].chars) || []; }
   function wipeChar(name) { try { const suf = '@' + acct + '@' + name; for (const k of Object.keys(localStorage)) if (k.endsWith(suf)) localStorage.removeItem(k); } catch (e) { } }   // 清掉這個名字留下的所有存檔（避免新角色撿到同名舊角色的東西）
   function applyRenameChar(idx, oldName, newName) {
@@ -379,11 +570,16 @@ else (function () {
           if (dirty) localStorage.setItem(k, JSON.stringify(arr));
         } catch (e) { }
       }
+      if (window.__l1sAcct === acct && window.__l1sName === oldName) window.__l1sName = newName;
+      if (sessionStorage.getItem('l1s_tab_acct') === acct && sessionStorage.getItem('l1s_tab_name') === oldName) {
+        sessionStorage.setItem('l1s_tab_name', newName);
+      }
       if (localStorage.getItem('l1s_acct') === acct && localStorage.getItem('l1s_name') === oldName) {
         localStorage.setItem('l1s_name', newName);
       }
     } catch (e) { }
     selIdx = idx;
+    queueAiCloudSave(50);
     select();
     msg('角色已改名為「' + newName + '」！');
   }
@@ -401,7 +597,7 @@ else (function () {
       }, true);
     }, true, [{ ph: '輸入新名字（最多 12 字）', max: 12, val: cur.name }]);
   }
-  function saveChars(c) { const d = DB.get(); d[acct] = d[acct] || {}; d[acct].chars = c; DB.set(d); }
+  function saveChars(c) { const d = DB.get(); d[acct] = d[acct] || {}; d[acct].chars = c; DB.set(d); queueAiCloudSave(50); }
   function charLvOf(acctName, c) {
     if (!c) return 1;
     if (srv()) return c.lv || 1;
@@ -609,7 +805,7 @@ else (function () {
     if (inputs) inputs.forEach((p, i) => { const f = document.createElement('input'); f.style.cssText = 'position:absolute;left:' + (82 * SC) + 'px;top:' + ((96 + i * 32) * SC) + 'px;width:' + (156 * SC) + 'px;height:' + (24 * SC) + 'px;background:rgba(0,0,0,.4);border:0;border-bottom:1px solid #8a7a50;color:#f4e9c8;font-size:' + (15 * SC) + 'px;padding:0 6px;box-sizing:border-box;outline:0'; f.type = p.pw ? 'password' : 'text'; f.placeholder = p.ph || ''; f.maxLength = p.max || 16; f.autocomplete = 'off'; if (p.val != null) f.value = p.val; w.appendChild(f); ins.push(f); });
     const close = () => dim.remove();
     const go = () => { const v = ins.map(f => f.value); close(); ok && ok(v); };
-    const mkb = (src, cx, fn) => { const b = document.createElement('img'); b.src = A + src + '.png'; b.style.cssText = 'position:absolute;left:' + (cx * SC) + 'px;top:' + (H - 52 * SC) + 'px;height:' + (34 * SC) + 'px;cursor:pointer;filter:drop-shadow(1px 1px 0 #000)'; b.draggable = false; b.onmouseenter = () => b.style.filter = 'drop-shadow(1px 1px 0 #000) brightness(1.3)'; b.onmouseleave = () => b.style.filter = 'drop-shadow(1px 1px 0 #000)'; b.onclick = e => { e.stopPropagation(); fn(); }; w.appendChild(b); return b; };
+    const mkb = (src, cx, fn) => { const lb = src.indexOf('820') >= 0 ? '確定' : '取消'; const b = document.createElement('img'); b.src = A + src + '.png'; b.alt = lb; b.setAttribute('aria-label', lb); b.setAttribute('role', 'button'); b.tabIndex = 0; b.style.cssText = 'position:absolute;left:' + (cx * SC) + 'px;top:' + (H - 52 * SC) + 'px;height:' + (34 * SC) + 'px;cursor:pointer;filter:drop-shadow(1px 1px 0 #000)'; b.draggable = false; b.onmouseenter = () => b.style.filter = 'drop-shadow(1px 1px 0 #000) brightness(1.3)'; b.onmouseleave = () => b.style.filter = 'drop-shadow(1px 1px 0 #000)'; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); } }; b.onclick = e => { e.stopPropagation(); fn(); }; w.appendChild(b); return b; };
     if (cancel) { mkb('820c', 40, go); mkb('822c', 172, close); } else mkb('820c', 108, go);
     if (ins[0]) setTimeout(() => { ins[0].focus(); if (ins[0].select) ins[0].select(); }, 30);
     dim.tabIndex = -1; dim.onkeydown = e => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape' && cancel) close(); };
@@ -622,27 +818,51 @@ else (function () {
   const DISC_TXT = ['《天堂倖存者v1.1》是一項以人工智慧（AI）輔助開發的遊戲研究與技術實驗專案。', '本專案以經典遊戲《天堂》為研究與致敬對象，透過 AI 技術進行遊戲機制分析、資料研究、程式開發及玩法設計，嘗試探索人工智慧在遊戲開發領域的應用。', '一、原作智慧財產權聲明：本專案所涉及之《天堂》原作名稱、角色設定、怪物形象、遊戲素材、圖像、音樂、音效及其他相關智慧財產權，均歸屬於原著作權人及合法權利人所有。本專案不主張擁有上述原作內容之著作權或其他智慧財產權，亦不代表原廠官方立場。', '二、專案性質聲明：《天堂倖存者v1.1》為獨立研究與實驗性開發專案，並非《天堂》原廠官方推出、營運或授權之產品。本專案之遊戲程式、系統架構、玩法設計及 AI 輔助開發成果，應依各自實際創作及權利歸屬認定。', '三、使用與發布聲明：本專案以技術研究、學習及遊戲設計實驗為目的發布，不代表取得原作素材之使用、重製、散布或公開傳輸授權。如涉及原作素材之使用，仍應遵守相關著作權法令及權利人之授權規範。', '四、權利尊重聲明：我們尊重原作開發團隊及所有智慧財產權人的創作成果，並感謝經典《天堂》帶給玩家的回憶。《天堂倖存者v1.1》是一場由 AI 輔助、由玩家創意出發的遊戲開發實驗。本專案與《天堂》原廠及其權利人並無官方隸屬或合作關係。'];
   // 聲明書：進入帳號密碼畫面前先顯示，同意才能繼續（每次開啟遊戲顯示一次）
   function disclaimer() {
+    window.__lgStep = 'disclaimer';
     clear();
     const IW = 1536, IH = 1024, st = fsStage(A2 + 'declare.webp', IW, IH, 'contain');
     const PX = p => p / 100 * IW, PY = p => p / 100 * IH;
     const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:' + PX(18) + 'px;top:' + PY(26) + 'px;width:' + PX(64) + 'px;text-align:center;color:#4a2f10;font-weight:bold;font-size:29px;line-height:36px;text-shadow:0 1px 0 #e0bd80;font-family:"Noto Serif TC","DFKai-SB",serif'; t.textContent = '《天堂倖存者v1.1》專案聲明暨智慧財產權公告'; st.appendChild(t);
     const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:' + PX(20) + 'px;top:' + PY(31) + 'px;width:' + PX(60) + 'px;height:' + PY(43) + 'px;overflow-y:auto;color:#3a2410;font-size:19px;line-height:30px;text-align:left;padding-right:10px;box-sizing:border-box;touch-action:pan-y;-webkit-overflow-scrolling:touch';
     b.innerHTML = DISC_TXT.map(x => '<p style="margin:0 0 12px">' + x + '</p>').join(''); st.appendChild(b);
-    const bt = (cx, txt, fn) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:' + PX(cx - 15.5) + 'px;top:' + PY(83) + 'px;width:' + PX(31) + 'px;height:' + PY(9) + 'px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#f3d98b;font-weight:bold;font-size:30px;letter-spacing:5px;text-shadow:0 1px 2px #000,0 0 8px #000'; d.textContent = txt; d.onmouseenter = () => d.style.filter = 'brightness(1.35)'; d.onmouseleave = () => d.style.filter = ''; d.onclick = e => { e.stopPropagation(); fn(); }; st.appendChild(d); };
-    bt(34.8, '同意', () => { AGREED = true; login(); });
-    bt(65.2, '不同意', () => { try { window.close(); } catch (e) { } location.href = 'about:blank'; });
+    const bt = (cx, txt, id, fn) => { const d = document.createElement('div'); d.id = id; d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', txt); d.style.cssText = 'position:absolute;left:' + PX(cx - 15.5) + 'px;top:' + PY(83) + 'px;width:' + PX(31) + 'px;height:' + PY(9) + 'px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#f3d98b;font-weight:bold;font-size:30px;letter-spacing:5px;text-shadow:0 1px 2px #000,0 0 8px #000'; d.textContent = txt; d.onmouseenter = () => d.style.filter = 'brightness(1.35)'; d.onmouseleave = () => d.style.filter = ''; d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); } }; d.onclick = e => { e.stopPropagation(); fn(); }; st.appendChild(d); };
+    bt(34.8, '同意', 'lgAgree', () => { AGREED = true; login(); });
+    bt(65.2, '不同意', 'lgDisagree', () => { try { window.close(); } catch (e) { } location.href = 'about:blank'; });
   }
   let autoTried = false;
   function login(manual) {
     if (!AGREED) { disclaimer(); return; }
+    if (manual) clearAiCloudSession();
+    window.__lgStep = 'login';
     let last = '', lastPw = '';
     try { last = localStorage.getItem('l1s_lastacct') || ''; lastPw = localStorage.getItem('l1s_lastpw') || ''; } catch (e) { }
-    if (!manual && !autoTried && !srv() && last && lastPw) {
-      autoTried = true;
-      const d0 = DB.get();
-      if (d0[last] && d0[last].pw === hash(lastPw)) { acct = last; selIdx = 0; select(); return; }
-      try { localStorage.removeItem('l1s_lastpw'); } catch (e) { }
-      lastPw = '';
+    if (!manual && !autoTried && !srv()) {
+      const aiSes = getAiCloudSession();
+      if (aiSes) {
+        autoTried = true;
+        fetch('/api/ai/save', { headers: { 'Authorization': 'Bearer ' + aiSes.token } })
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (data && data.ok) {
+              const realAcct = data.account || aiSes.acct;
+              if (realAcct !== aiSes.acct) setAiCloudSession(realAcct, aiSes.token);
+              aiCloudHydrate(realAcct, data.save);
+              acct = realAcct; try { localStorage.setItem('l1s_lastacct', realAcct); } catch (e) { }
+              selIdx = 0; selPg = 0; select();
+            } else {
+              clearAiCloudSession();
+              login(true);
+            }
+          }).catch(() => { clearAiCloudSession(); login(true); });
+        return;
+      }
+      if (last && lastPw) {
+        autoTried = true;
+        const d0 = DB.get();
+        if (d0[last] && d0[last].pw === hash(lastPw)) { acct = last; selIdx = 0; select(); return; }
+        try { localStorage.removeItem('l1s_lastpw'); } catch (e) { }
+        lastPw = '';
+      }
     }
     clear();
     const IW = 1536, IH = 1024, st = fsStage(A2 + 'login.webp', IW, IH, 'contain');
@@ -654,8 +874,8 @@ else (function () {
     // 帳號/密碼輸入框
     const INX = 71 + 50 / IW * 100;
     const mkIn = (cy, pw) => { const f = document.createElement('input'); f.style.cssText = 'position:absolute;left:' + PX(INX) + 'px;top:' + PY(cy - 2.6) + 'px;width:' + PX(20.5) + 'px;height:' + PY(5.2) + 'px;background:transparent;border:0;outline:0;color:#f4e9c8;font-size:26px;padding:0 8px;box-sizing:border-box;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif'; if (pw) f.type = 'password'; f.autocomplete = 'off'; st.appendChild(f); return f; };
-    const idI = mkIn(51.46, false); idI.maxLength = 14; idI.value = last; idI.placeholder = '帳號';
-    const pwI = mkIn(59.46, true); pwI.maxLength = 16; pwI.placeholder = '密碼';
+    const idI = mkIn(51.46, false); idI.id = 'lgAcct'; idI.name = 'account'; idI.setAttribute('aria-label', '帳號'); idI.maxLength = 14; idI.value = last; idI.placeholder = '帳號';
+    const pwI = mkIn(59.46, true); pwI.id = 'lgPw'; pwI.name = 'password'; pwI.setAttribute('aria-label', '密碼'); pwI.maxLength = 16; pwI.placeholder = '密碼';
     try { const dFill = DB.get(); if (last && lastPw && dFill[last] && dFill[last].pw === hash(lastPw)) pwI.value = lastPw; } catch (e) { }
     // 人數已滿：停在「排隊中」視窗，每 5 秒用排隊號碼牌回報一次，輪到就直接進去（不用自己再按登入、不用重新輸入密碼）
     const queueWait = (id, pw, first, after, qt0, pos0, on0, cap0) => {
@@ -686,7 +906,9 @@ else (function () {
       };
       loop();
     };
+    let aiLoginBusy = false;
     const doLogin = async () => {
+      if (aiLoginBusy) return;
       const id = idI.value.trim(), pw = pwI.value;
       if (!/^[A-Za-z0-9_]{2,14}$/.test(id)) { msg('帳號請輸入 2～14 個\n英文字母或數字。'); return; }
       if (!pw) { msg('請輸入密碼。'); return; }
@@ -702,6 +924,20 @@ else (function () {
         }
         return;
       }
+      if (isAiCloudMode()) {
+        aiLoginBusy = true;
+        const aiRes = await aiCloudLogin(id, pw);
+        aiLoginBusy = false;
+        if (aiRes && aiRes.matched) {
+          if (!aiRes.ok) {
+            try { if (localStorage.getItem('l1s_lastacct') === id) localStorage.removeItem('l1s_lastpw'); } catch (e) { }
+            msg(aiRes.error || '密碼錯誤，\n請重新輸入。'); pwI.value = ''; return;
+          }
+          acct = id; try { localStorage.setItem('l1s_lastacct', id); localStorage.removeItem('l1s_lastpw'); } catch (e) { }
+          selIdx = 0; selPg = 0; select(); return;
+        }
+      }
+      clearAiCloudSession();
       const d = DB.get();
       if (d[id]) { if (d[id].pw !== hash(pw)) { try { if (localStorage.getItem('l1s_lastacct') === id) localStorage.removeItem('l1s_lastpw'); } catch (e) { } msg('密碼錯誤，\n請重新輸入。'); pwI.value = ''; return; } }
       else { d[id] = { pw: hash(pw), chars: [] }; DB.set(d); }
@@ -749,11 +985,11 @@ else (function () {
       uI.onkeydown = e => { if (e.key === 'Enter') p1.focus(); }; p1.onkeydown = e => { if (e.key === 'Enter') p2.focus(); }; p2.onkeydown = e => { if (e.key === 'Enter') go(); };
       root.appendChild(dim); setTimeout(() => (uI.value ? p1 : uI).focus(), 50);
     };
-    const pbtn = (cx, cy, txt, fn) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:' + PX(cx - 6) + 'px;top:' + PY(cy - 3) + 'px;width:' + PX(12) + 'px;height:' + PY(6) + 'px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:#f3d98b;font-weight:bold;font-size:27px;letter-spacing:3px;text-shadow:0 1px 2px #000,0 0 8px #000'; d.textContent = txt; d.onmouseenter = () => d.style.filter = 'brightness(1.35)'; d.onmouseleave = () => d.style.filter = ''; d.onclick = e => { e.stopPropagation(); fn(); }; st.appendChild(d); return d; };
-    pbtn(73.2, 69.28, '登入', doLogin);
-    pbtn(88.4, 69.28, '創建帳號', () => applyDlg(idI.value.trim()));
-    pbtn(73.2, 79.48, '修改密碼', changePw);
-    pbtn(88.4, 79.48, '離開', () => msg('要結束遊戲嗎？', () => { try { window.close(); } catch (e) { } location.href = 'about:blank'; }, true));
+    const pbtn = (cx, cy, txt, id, fn) => { const d = document.createElement('div'); d.id = id; d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', txt); d.style.cssText = 'position:absolute;left:' + PX(cx - 6) + 'px;top:' + PY(cy - 3) + 'px;width:' + PX(12) + 'px;height:' + PY(6) + 'px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:#f3d98b;font-weight:bold;font-size:27px;letter-spacing:3px;text-shadow:0 1px 2px #000,0 0 8px #000'; d.textContent = txt; d.onmouseenter = () => d.style.filter = 'brightness(1.35)'; d.onmouseleave = () => d.style.filter = ''; d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); } }; d.onclick = e => { e.stopPropagation(); fn(); }; st.appendChild(d); return d; };
+    pbtn(73.2, 69.28, '登入', 'lgLoginBtn', doLogin);
+    pbtn(88.4, 69.28, '創建帳號', 'lgSignupBtn', () => applyDlg(idI.value.trim()));
+    pbtn(73.2, 79.48, '修改密碼', 'lgChangePwBtn', changePw);
+    pbtn(88.4, 79.48, '離開', 'lgQuitBtn', () => msg('要結束遊戲嗎？', () => { try { window.close(); } catch (e) { } location.href = 'about:blank'; }, true));
     if (!window.L1S_API) {
       const mgrBtn = document.createElement('div');
       mgrBtn.style.cssText = 'position:absolute;left:' + PX(73.2 - 6) + 'px;top:' + PY(85.2) + 'px;width:' + PX(27.2) + 'px;height:' + PY(4.8) + 'px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:bold;color:#f3d98b;text-shadow:1px 1px 0 #000;border:1.5px solid #b79a55;border-radius:6px;background:rgba(20,14,8,.82);box-sizing:border-box';
@@ -775,21 +1011,24 @@ else (function () {
   const SLC = ['100c', '101c', '102c', '103c'], SLH = ['100h', '101h', '102h', '103h'];
   let selPg = 0;   // 選角分頁：每頁 4 個拱門，共 2 頁（最多 8 隻）
   function select() {
+    window.__lgStep = 'select';
     if (PTV()) { selectPT(); return; }
     clear(); view('select', 0.95, SLX[selIdx % 4] + 66, 260);
     I('105n', 0, 0);
     const cs = chars();
     if (selIdx >= cs.length) selIdx = Math.max(0, cs.length - 1);
+    window.__lgSelChar = (cs[selIdx] && cs[selIdx].name) || '';
     if (!(selPg === 0 || selPg === 1)) selPg = 0;
     for (let j = 0; j < 4; j++) {
       const i = selPg * 4 + j, c = cs[i];
       if (c) {
         const h = E('div', 'lgsl', SLX[j], 0);
+        h.setAttribute('role', 'button'); h.tabIndex = 0; h.dataset.charName = c.name; h.setAttribute('aria-label', '選擇角色：' + c.name);
         h.onclick = () => { const t = Date.now(); if (i === selIdx && t - (window.__lastSelClick || 0) < 600) { window.__lastSelClick = 0; enter(); return; } window.__lastSelClick = t; selIdx = i; createVoice(c.cls || 'elf', c.sex); select(); };   // 點一下選角；0.6 秒內再點同一個＝進入（畫面每次選取都會重畫，瀏覽器的雙擊事件會失效，所以自己算）
         fig(SLX[j], 0, { v: i === selIdx }, c.sex, c.cls || 'elf', true);
         if (i === selIdx) { const r = E('div', '', SLX[j] - 2, 6, S); r.style.cssText += 'width:136px;height:266px;border:1px solid #d9b45a;border-radius:70px 70px 6px 6px;pointer-events:none;box-shadow:0 0 10px #d9b45a88 inset'; }
       } else {
-        const im = I(SLC[j], SLX[j], 0); im.classList.add('lgb');
+        const im = I(SLC[j], SLX[j], 0); im.classList.add('lgb'); im.alt = '建立新角色'; im.setAttribute('role', 'button'); im.setAttribute('aria-label', '建立新角色');
         im.onmouseenter = () => im.src = A + SLH[j] + '.png'; im.onmouseleave = () => im.src = A + SLC[j] + '.png';
         im.onclick = () => create();
       }
@@ -803,12 +1042,12 @@ else (function () {
       L(charLvOf(acct, cur), 405, 314);
       ['str', 'dex', 'con', 'wis', 'cha', 'int'].forEach((k, i) => L(st[k], 405, 349 + i * 18));
     }
-    OK(110, 490, () => enter());
-    NO(210, 490, () => login(true));
+    OK(110, 490, () => enter(), null, { id: 'lgEnterBtn', label: '確定', title: '確定（進入遊戲）' });
+    NO(210, 490, () => login(true), null, { id: 'lgBackLoginBtn', label: '取消', title: '返回登入畫面' });
     B(['308h', '308h', '308h'], 330, 490, () => {
       if (!cur) { msg('請先選擇要刪除的角色。'); return; }
       delChar(cur);
-    });
+    }, null, { id: 'lgDelCharBtn', label: '刪除角色' });
     if (!srv()) {
       const rb = E('div', 'lgb', 404, 488, S); rb.textContent = '改名';
       rb.style.cssText += 'padding:2px 9px;height:20px;line-height:20px;font-size:12px;font-weight:bold;color:#ffd96a;background:rgba(44,32,14,.92);border:1px solid #b79a55;border-radius:4px;text-shadow:1px 1px 0 #000';
@@ -816,6 +1055,19 @@ else (function () {
       rb.onclick = e => { e.stopPropagation(); renameChar(cur, selIdx); };
     }
     {
+      const _showCopyRes = (ok, url, ac) => {
+        if (ok) msg('已複製「' + ac + '」7天免密登入連結！\n下次用該網址即可免輸密碼直接選角。');
+        else { try { prompt('複製「' + ac + '」7 天免密登入連結：', url); } catch (e) { msg('請複製此 7 天免密連結：\n' + url); } }
+      };
+      if (getAiCloudSession()) {
+        const lb = E('div', 'lgb', 462, 513, S);
+        lb.id = 'lgCopyAiLinkBtn';
+        lb.setAttribute('role', 'button'); lb.tabIndex = 0;
+        lb.textContent = '🔑 複製免密連結';
+        lb.title = '複製此帳號 7 天免密登入網址（#aitk=）';
+        lb.style.cssText += 'width:166px;height:22px;line-height:20px;text-align:center;font-size:12px;font-weight:bold;box-sizing:border-box;border-radius:4px;text-shadow:1px 1px 0 #000;color:#ffe699;background:rgba(30,58,34,.94);border:1px solid #6fbf73';
+        lb.onclick = e => { e.stopPropagation(); aiCopyMagicLink(_showCopyRes); };
+      }
       const sk = skinMode();
       const sb = E('div', 'lgb', 462, 487, S);
       sb.textContent = sk === 'new' ? '外觀：新版造型 ⇄' : '外觀：經典舊版 ⇄';
@@ -871,12 +1123,25 @@ else (function () {
     const fr = document.createElement('img'); fr.src = A + 'ptf.png'; fr.draggable = false; fr.style.cssText = 'position:absolute;left:0;top:0;width:360px;height:230px;pointer-events:none'; pn.appendChild(fr);
     const tx = document.createElement('div'); tx.style.cssText = 'position:absolute;left:26px;right:26px;top:22px;bottom:22px;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-content:space-between;font-size:14px;line-height:20px;text-shadow:1px 1px 0 #000'; pn.appendChild(tx);
     const bt = document.createElement('div'); bt.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:auto;margin-bottom:12px;flex:none;align-items:center'; R.appendChild(bt);
-    const mk = (ids, fn) => { const b = B(ids, 0, 0, fn, bt); b.style.position = 'static'; b.style.zoom = '1.5'; return b; };
-    const bEnter = mk([820, '820h', '820h'].map((v, i) => i ? v : '820c'), () => enter()); mk(['822c', '822h', '822h'], () => login(true)); const bDel = mk(['308h', '308h', '308h'], () => { const c = cs[pg]; if (c) delChar(c); });
+    const mk = (ids, fn, meta) => { const b = B(ids, 0, 0, fn, bt, meta); b.style.position = 'static'; b.style.zoom = '1.5'; return b; };
+    const bEnter = mk([820, '820h', '820h'].map((v, i) => i ? v : '820c'), () => enter(), { id: 'lgEnterBtn', label: '確定', title: '確定（進入遊戲）' }); mk(['822c', '822h', '822h'], () => login(true), { id: 'lgBackLoginBtn', label: '取消' }); const bDel = mk(['308h', '308h', '308h'], () => { const c = cs[pg]; if (c) delChar(c); }, { id: 'lgDelCharBtn', label: '刪除角色' });
     const bRen = document.createElement('div'); bRen.textContent = '改名'; bRen.style.cssText = 'display:none;zoom:1.5;padding:0 10px;height:21px;line-height:21px;font-size:12px;font-weight:bold;color:#ffd96a;background:rgba(44,32,14,.92);border:1px solid #b79a55;border-radius:4px;cursor:pointer;text-shadow:1px 1px 0 #000';
     bRen.onclick = e => { e.stopPropagation(); const c = cs[pg]; if (c) renameChar(c, pg); };
     if (!srv()) bt.appendChild(bRen);
     {
+      const _showCopyRes = (ok, url, ac) => {
+        if (ok) msg('已複製「' + ac + '」7天免密登入連結！\n下次用該網址即可免輸密碼直接選角。');
+        else { try { prompt('複製「' + ac + '」7 天免密登入連結：', url); } catch (e) { msg('請複製此 7 天免密連結：\n' + url); } }
+      };
+      if (getAiCloudSession()) {
+        const lb = E('div', 'lgb', 462, 513, S);
+        lb.id = 'lgCopyAiLinkBtn';
+        lb.setAttribute('role', 'button'); lb.tabIndex = 0;
+        lb.textContent = '🔑 複製免密連結';
+        lb.title = '複製此帳號 7 天免密登入網址（#aitk=）';
+        lb.style.cssText += 'width:166px;height:22px;line-height:20px;text-align:center;font-size:12px;font-weight:bold;box-sizing:border-box;border-radius:4px;text-shadow:1px 1px 0 #000;color:#ffe699;background:rgba(30,58,34,.94);border:1px solid #6fbf73';
+        lb.onclick = e => { e.stopPropagation(); aiCopyMagicLink(_showCopyRes); };
+      }
       const sk = skinMode();
       const bSkin = document.createElement('div');
       bSkin.textContent = sk === 'new' ? '外觀:新版 ⇄' : '外觀:經典 ⇄';
@@ -885,12 +1150,27 @@ else (function () {
       bSkin.onclick = e => { e.stopPropagation(); setSkinMode(sk === 'new' ? 'classic' : 'new'); selectPT(); };
       bt.appendChild(bSkin);
     }
+    if (getAiCloudSession()) {
+      const bLk = document.createElement('div');
+      bLk.id = 'lgCopyAiLinkBtn';
+      bLk.setAttribute('role', 'button'); bLk.tabIndex = 0;
+      bLk.textContent = '🔑 複製免密連結';
+      bLk.style.cssText = 'zoom:1.35;padding:0 8px;height:22px;line-height:20px;box-sizing:border-box;font-size:12px;font-weight:bold;border-radius:4px;cursor:pointer;text-shadow:1px 1px 0 #000;color:#ffe699;background:rgba(30,58,34,.94);border:1px solid #6fbf73';
+      bLk.onclick = e => {
+        e.stopPropagation();
+        aiCopyMagicLink((ok, url, ac) => {
+          if (ok) msg('已複製「' + ac + '」7天免密登入連結！\n下次用該網址即可免輸密碼直接選角。');
+          else { try { prompt('複製「' + ac + '」7 天免密登入連結：', url); } catch (ex) { msg('請複製此 7 天免密連結：\n' + url); } }
+        });
+      };
+      bt.appendChild(bLk);
+    }
     const row = (a, b, col) => `<div style="display:flex;justify-content:space-between"><span style="color:${col || '#e8c872'}">${a}</span><span style="color:#f4ecd0">${b}</span></div>`;
     const upd = () => {
       const c = cs[pg]; tr.style.transform = `translateX(${-pg * 100 / np}%)`;
       hd.innerHTML = (c ? c.name : '建立新角色') + '　<span style="font-size:12px;color:#a89c78;font-weight:normal">' + (pg + 1) + ' / ' + np + '　◀ 左右滑動 ▶</span>';
       if (c) {
-        selIdx = pg; const st = c.stats || BASE;
+        selIdx = pg; window.__lgSelChar = c.name || ''; const st = c.stats || BASE;
         pw.style.visibility = 'visible'; bEnter.style.display = ''; bDel.style.display = ''; if (!srv()) bRen.style.display = '';
         tx.innerHTML = row('角色名稱', c.name) + row('等級', charLvOf(acct, c)) + row('血盟', '無') + row('種族職業', (CBYKEY[c.cls || 'elf'] || CLS[2])[0]) + row('相性', '中立') + row('力量', st.str) + row('體力', 100, '#e89a9a') + row('敏捷', st.dex) + row('魔力', 40, '#8fb0f0') + row('體質', st.con) + row('防禦', 10) + row('精神', st.wis) + row('魅力', st.cha) + row('智力', st.int);
       } else { pw.style.visibility = 'hidden'; bEnter.style.display = 'none'; bDel.style.display = 'none'; bRen.style.display = 'none'; }
@@ -921,7 +1201,9 @@ else (function () {
   }
   function enterDone() { window.__entering = 0; const w = document.getElementById('enterLoad'); if (w) w.remove(); }
   function enter2(c) {
-    try { localStorage.setItem('l1s_name', c.name); localStorage.setItem('l1s_acct', acct); if (c.fresh || srv()) localStorage.setItem('l1s_fresh@' + acct + '@' + c.name, '1'); } catch (e) { }
+    window.__l1sAcct = acct; window.__l1sName = c.name;
+    try { sessionStorage.setItem('l1s_tab_acct', acct); sessionStorage.setItem('l1s_tab_name', c.name); } catch (e) { }
+    try { if (!isAiCloudMode()) { localStorage.setItem('l1s_name', c.name); localStorage.setItem('l1s_acct', acct); } if (c.fresh || srv()) localStorage.setItem('l1s_fresh@' + acct + '@' + c.name, '1'); } catch (e) { }
     window.__cs = Object.assign({}, c.stats || BASE);
     const key = c.cls || 'elf'; let pre = Promise.resolve(); window.__ck = key; window.__sex = c.sex ? 'F' : 'M'; try { SND.preDeath(); } catch (e) { }
     try {
@@ -939,6 +1221,7 @@ else (function () {
     draft = { cls: 2, sex: 0, stats: Object.assign({}, CLS[2][6]) }; createScene();
   }
   function createScene() {
+    window.__lgStep = 'create';
     clear(); view('create', 1.0, 445, 260);
     try { const CK = { '王族': 'royal', '騎士': 'knight', '妖精': 'elf', '法師': 'mage', '黑暗妖精': 'darkelf', '龍騎士': 'dk', '幻術師': 'ill' }[CLS[draft.cls][0]]; if (CK && AUDIO_MUSIC.create[CK]) SND.music([AUDIO_MUSIC.create[CK]]); } catch (e) { }
     // 版面座標＝原版 13081901 創角畫面截圖量測（640×480），背景＝原版圖 2196c
@@ -1081,6 +1364,7 @@ if (!/[?&]headless=1\b/.test(location.search)) {
 if (!/[?&]headless=1\b/.test(location.search)) (function () {
   try {
     const g = document.createElement('div');
+    g.id = 'lgSplash'; g.setAttribute('role', 'button'); g.tabIndex = 0; g.setAttribute('aria-label', '點擊畫面進入');
     g.style.cssText = 'position:fixed;inset:0;z-index:200;background:#000;cursor:pointer;user-select:none;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;transition:opacity .9s';
     g.innerHTML = '<div style="position:absolute;inset:0;background:url(assets/login/splash.webp) center/cover no-repeat;animation:tpan 40s ease-in-out infinite alternate"></div>'
       + '<div style="position:absolute;left:0;right:0;top:33%;text-align:center;color:#f3dfa2;font-weight:bold;font-size:52px;letter-spacing:10px;text-shadow:0 0 24px #b8892a,2px 2px 0 #000,0 0 8px #000;font-family:\'Noto Serif TC\',\'DFKai-SB\',serif">正統天堂倖存者<span style="font-size:30px;letter-spacing:2px;margin-left:10px">(V1.1)</span></div>'

@@ -38,7 +38,7 @@ const FX={str:{melee:0.01},dex:{ranged:0.01},int:{skill:0.01},wis:{mpr:0.00025},
   const LAWFUL_MIN=-32768,LAWFUL_MAX=32767;
   const clampLawful=v=>Math.max(LAWFUL_MIN,Math.min(LAWFUL_MAX,Math.trunc(Number(v)||0)));
   let S={lv:1,exp:0,pts:0,add:{str:0,dex:0,con:0,wis:0,int:0,cha:0},hpG:0,mpG:0,lawful:0};
-  const key=()=>{let a='',n='';try{a=localStorage.getItem('l1s_acct')||'';n=localStorage.getItem('l1s_name')||'';}catch(e){}return 'l1s_pl@'+a+'@'+n;};   // 與 game.js 的 ckey 同一格式（帳號＋角色名各自一份）
+  const key=()=>{let a='',n='';try{a=window.__l1sAcct||sessionStorage.getItem('l1s_tab_acct')||localStorage.getItem('l1s_acct')||'';n=window.__l1sName||sessionStorage.getItem('l1s_tab_name')||localStorage.getItem('l1s_name')||'';}catch(e){}return 'l1s_pl@'+a+'@'+n;};   // 與 game.js 的 ckey 同一格式（優先讀本分頁鎖定帳號＋角色名，避免多分頁互蓋）
   const baseCon=()=>((window.__cs&&window.__cs.con)||12)+S.add.con,baseWis=()=>((window.__cs&&window.__cs.wis)||12)+S.add.wis;
   const free=lv=>Math.max(0,(lv-FREE_FROM+1)*PTS_PER_LV);   // 2級=2點、3級=4點……（點數一律由等級算出）
   function capGain(){const c=ctype();S.hpG=Math.min(S.hpG,MAXHP[c]-BASE_HP);S.mpG=Math.min(S.mpG,MAXMP[c]-BASE_MP);}

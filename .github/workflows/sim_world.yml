@@ -35,6 +35,11 @@ on:
         options:
           - manual
           - worker
+      ai_only:
+        description: '僅刷新 Supabase AI 戰報看板（跳過 70-NPC 模擬）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -80,6 +85,7 @@ jobs:
           node-version: '22'
 
       - name: Run 70-NPC real headless combat simulation (Approach A + Free→Paid LLM)
+        if: ${{ inputs.ai_only != true }}
         env:
           # 優先使用免費版 GEMINI_API_KEY；若限流/失效自動改用付費備援 GEMINI_API_KEY_PAID
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -102,6 +108,7 @@ jobs:
           python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every "$LLM_EVERY" --ticks "${{ steps.cfg.outputs.ticks }}" $TPH_FLAG $RESET_FLAG
 
       - name: Write GitHub Actions run summary
+        if: ${{ inputs.ai_only != true }}
         shell: python
         run: |
           import json, os
@@ -146,13 +153,21 @@ jobs:
           with open(summary_path, "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
 
+      - name: Sync sanitized AI dashboard JSON from Supabase
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          python sim/fetch_ai_dashboard.py --out ai_dashboard.json
+
       - name: Commit and push updated world_state.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add world_state.json sim/npc_state.json
+          git add world_state.json sim/npc_state.json ai_dashboard.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(sim): update 70-NPC world_state.json (headless)"
+            git commit -m "chore(sim): update world_state & ai_dashboard"
             git push
           fi
 

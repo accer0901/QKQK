@@ -2436,6 +2436,36 @@
       </div>
     ` : `<div style="font-size:11px;color:#64748b;margin-top:6px;">🩸 本場無受傷紀錄（無傷／未承傷）</div>`;
 
+    const floorSplits = Array.isArray(rec.floorSplits) ? rec.floorSplits : [];
+    const bossSplits = Array.isArray(rec.bossSplits) ? rec.bossSplits : [];
+    const bossByMap = new Map();
+    for (const bs of bossSplits) {
+      if (!bs) continue;
+      const k = bs.map || '';
+      if (!bossByMap.has(k)) bossByMap.set(k, []);
+      bossByMap.get(k).push(bs);
+    }
+    const splitChips = [];
+    const usedBoss = new Set();
+    for (const fs of floorSplits) {
+      if (!fs) continue;
+      const bArr = bossByMap.get(fs.map || '') || [];
+      const bHit = bArr.find(b => !usedBoss.has(b));
+      if (bHit) usedBoss.add(bHit);
+      const bTxt = bHit ? ` ｜ 王 ${escHtml(bHit.boss || '')} <b>${fmtDurSec(bHit.fightSec)}</b>` : '';
+      splitChips.push(`<span class="l1s-sb-hist-chip" style="border-color:rgba(56,189,248,0.38);color:#bae6fd;">${escHtml(fs.map || '樓層')} <b>${fmtDurSec(fs.durSec)}</b>${bTxt}</span>`);
+    }
+    for (const bs of bossSplits) {
+      if (!bs || usedBoss.has(bs)) continue;
+      splitChips.push(`<span class="l1s-sb-hist-chip" style="border-color:rgba(192,132,252,0.4);color:#e9d5ff;">👑 ${escHtml(bs.map ? bs.map + ' · ' : '')}${escHtml(bs.boss || '首領')} <b>${fmtDurSec(bs.fightSec)}</b></span>`);
+    }
+    const splitHtml = splitChips.length ? `
+      <div class="l1s-sb-hist-chips">
+        <span style="font-size:11px;color:#94a3b8;align-self:center;">⏱ 分層／打王：</span>
+        ${splitChips.join('')}
+      </div>
+    ` : '';
+
     return `
       <div class="l1s-sb-card" style="${isLive ? 'border-color:rgba(56,189,248,0.55);background:rgba(15,23,42,0.92);' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -2468,7 +2498,7 @@
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">🛡️ 受傷承傷</div>
             <div class="l1s-sb-stat-val" style="color:#f87171;">-${fmtBig(totalDmgIn)}</div>
-            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}</div>
+            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}${(rec.hpMin != null || rec.shieldMin != null) ? ` ｜ 最低血/盾 ${rec.hpMin != null ? fmtBig(rec.hpMin) : '-'}/${rec.shieldMin != null ? fmtBig(rec.shieldMin) : '-'}` : ''}</div>
           </div>
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">💚 回血／回盾</div>
@@ -2478,6 +2508,7 @@
         </div>
         ${skHtml}
         ${hurtHtml}
+        ${splitHtml}
       </div>
     `;
   }
@@ -2602,6 +2633,7 @@
     standaloneModal.classList.add('open');
     window.__l1sMountLootBl(standaloneBox, subTab);
   }
+  window.__l1sOpenTab = openStandaloneModal;
   fab.onclick = () => {
     if (Date.now() < _sbSuppressClickUntil) return;
     if (standaloneModal.classList.contains('open')) closeStandaloneModal();

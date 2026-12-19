@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Fetch sanitized AI character & run telemetry from Supabase into a static JSON file.
+
+Security guarantee:
+- Reads SUPABASE_URL and SUPABASE_SERVICE_KEY strictly from environment variables.
+- Never writes credentials, raw account login IDs, passwords, item locks, tokens, or raw kv keys.
+- Replaces account names with deterministic anonymous slot IDs (AI-01, AI-02, ...).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+CLS_LABELS = {
+    "elf": "妖精",
+    "knight": "騎士",
+    "royal": "王族",
+    "mage": "法師",
+    "darkelf": "黑暗妖精",
+    "dk": "龍騎士",
+    "ill": "幻術士",
+}
+
+
+def sb_get(base_url: str, service_key: str, path: str) -> Any:
+    base = base_url.strip().rstrip("/")
+    if base.endswith("/rest/v1"):
+        base = base[: -len("/rest/v1")]
+    key = service_key.strip()
+    url = f"{base}/rest/v1/{path}"
+    headers = {
+        "apikey": key,
+        "Accept": "application/json",
+        "User-Agent": "l1s-ai-dashboard-sync",
+    }
+    # 新版 sb_secret_ 金鑰不是 JWT，不可放在 Authorization: Bearer；僅舊版 service_role JWT 才需附帶
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(
+        url,
+        headers=headers,
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        raw = resp.read().decode("utf-8")
+        return json.loads(raw) if raw else []
+
+
+def safe_json_loads(val: Any) -> Any:
+    if isinstance(val, (dict, list)):
+        return val
+    if not isinstance(val, str) or not val.strip():
+        return None
+    try:
+        return json.loads(val)
+    except Exception:
+        return None
+
+
+def find_char_kv(kv: dict[str, Any], prefix: str, acct: str, char_name: str) -> Any:
+    if not isinstance(kv, dict):
+        return None
+    exact = f"{prefix}@{acct}@{char_name}"
+    if exact in kv:
+        return safe_json_loads(kv[exact])
+    mid = f"{prefix}@{acct}@"
+    for k, v in kv.items():
+        if isinstance(k, str) and k.startswith(mid):
+            return safe_json_loads(v)
+    return None
+
+
+def sanitize_item_entry(it: Any) -> dict[str, Any] | None:
+    if not isinstance(it, dict) or it.get("id") is None:
+        return None
+    out: dict[str, Any] = {
+        "id": int(it["id"]),
+        "n": int(it.get("n") or 1),
+        "ench": int(it.get("ench") or 0),
+    }
+    if it.get("eq"):
+        out["eq"] = str(it["eq"])[:24]
+    if it.get("lk"):
+        out["lk"] = 1
+    if isinstance(it.get("wx"), dict):
+        wx_clean = {}
+        for wk, wv in it["wx"].items():
+            if isinstance(wk, str) and len(wk) <= 24 and isinstance(wv, (int, float, str)):
+                wx_clean[wk] = wv
+        if wx_clean:
+            out["wx"] = wx_clean
+    return out
+
+
+def sanitize_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
+    acct = str(row.get("account") or "")
+    blob = row.get("save_blob") if isinstance(row.get("save_blob"), dict) else {}
+    chars = blob.get("chars") if isinstance(blob.get("chars"), list) else []
+    kv = blob.get("kv") if isinstance(blob.get("kv"), dict) else {}
+
+    char_name = str(row.get("char_name") or "").strip()
+    lead = None
+    for c in chars:
+        if isinstance(c, dict) and str(c.get("name") or "").strip() == char_name:
+            lead = c
+            break
+    if lead is None and chars and isinstance(chars[0], dict):
+        lead = chars[0]
+        if not char_name:
+            char_name = str(lead.get("name") or "").strip()
+
+    cls = str(row.get("cls") or (lead.get("cls") if lead else "") or "elf").strip()
+    stats = (lead.get("stats") if isinstance(lead, dict) and isinstance(lead.get("stats"), dict) else {})
+    safe_stats = {
+        k: int(stats[k])
+        for k in ("str", "dex", "con", "wis", "cha", "int")
+        if k in stats and isinstance(stats[k], (int, float))
+    }
+
+    save2 = find_char_kv(kv, "l1s_save2", acct, char_name)
+    inv_raw = save2.get("inv") if isinstance(save2, dict) and isinstance(save2.get("inv"), list) else []
+    equipped: list[dict[str, Any]] = []
+    bag_preview: list[dict[str, Any]] = []
+    gold_from_inv = 0
+    for item in inv_raw:
+        clean = sanitize_item_entry(item)
+        if not clean:
+            continue
+        if clean["id"] == 40308:
+            gold_from_inv += clean["n"]
+            continue
+        if clean.get("eq"):
+            equipped.append(clean)
+        elif len(bag_preview) < 80:
+            bag_preview.append(clean)
+
+    pl_data = find_char_kv(kv, "l1s_pl", acct, char_name)
+    perm_exp = int(pl_data.get("exp") or 0) if isinstance(pl_data, dict) else None
+    perm_lv = row.get("perm_level")
+    if perm_lv is None and isinstance(pl_data, dict) and isinstance(pl_data.get("lv"), (int, float)):
+        perm_lv = int(pl_data["lv"])
+    if perm_lv is None and isinstance(lead, dict) and isinstance(lead.get("lv"), (int, float)):
+        perm_lv = int(lead["lv"])
+
+    up_data = find_char_kv(kv, "l1s_up", acct, char_name)
+    safe_up = {}
+    if isinstance(up_data, dict):
+        for uk, uv in up_data.items():
+            if isinstance(uk, str) and len(uk) <= 24 and isinstance(uv, (int, float)):
+                safe_up[uk] = int(uv)
+
+    tal_data = find_char_kv(kv, "l1s_tal", acct, char_name)
+    talent_used = 0
+    if isinstance(tal_data, dict) and isinstance(tal_data.get("n"), dict):
+        talent_used = sum(int(v) for v in tal_data["n"].values() if isinstance(v, (int, float)))
+
+    dolls_data = find_char_kv(kv, "l1s_dolls", acct, char_name)
+    dolls_count = len(dolls_data) if isinstance(dolls_data, (list, dict)) else 0
+
+    mcards_data = find_char_kv(kv, "l1s_mcard", acct, char_name)
+    mcards_count = len(mcards_data) if isinstance(mcards_data, (list, dict)) else 0
+
+    gold = row.get("gold")
+    if gold is None:
+        gold = gold_from_inv
+
+    return {
+        "slotId": slot_id,
+        "charName": char_name or slot_id,
+        "cls": cls,
+        "clsLabel": CLS_LABELS.get(cls, cls),
+        "permLevel": int(perm_lv) if perm_lv is not None else 1,
+        "permExp": perm_exp,
+        "gold": int(gold) if gold is not None else 0,
+        "stats": safe_stats,
+        "equipped": equipped,
+        "invCount": len(inv_raw),
+        "bagPreview": bag_preview,
+        "upgrades": safe_up,
+        "talentUsed": talent_used,
+        "dollsCount": dolls_count,
+        "mcardsCount": mcards_count,
+        "updatedAt": row.get("updated_at"),
+    }
+
+
+def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any]:
+    acct = str(row.get("account") or "")
+    slot_id = slot_map.get(acct)
+    if not slot_id:
+        slot_id = f"AI-{len(slot_map) + 1:02d}"
+        slot_map[acct] = slot_id
+    cls = str(row.get("cls") or "elf")
+    return {
+        "id": row.get("id"),
+        "slotId": slot_id,
+        "charName": str(row.get("char_name") or slot_id),
+        "cls": cls,
+        "clsLabel": CLS_LABELS.get(cls, cls),
+        "route": row.get("route"),
+        "map": row.get("map"),
+        "difficulty": row.get("difficulty"),
+        "result": row.get("result"),
+        "deathReason": row.get("death_reason"),
+        "timeSec": int(row.get("time_sec") or 0),
+        "battleLv": int(row.get("battle_lv") or 0),
+        "permLvBefore": row.get("perm_lv_before"),
+        "permLvAfter": row.get("perm_lv_after"),
+        "kills": int(row.get("kills") or 0),
+        "eliteKills": int(row.get("elite_kills") or 0),
+        "bossKills": int(row.get("boss_kills") or 0),
+        "goldGain": int(row.get("gold_gain") or 0),
+        "dpsAvg": int(row.get("dps_avg") or 0),
+        "dodge": int(row.get("dodge") or 0),
+        "hpIn": int(row.get("hp_in") or 0),
+        "shieldIn": int(row.get("shield_in") or 0),
+        "hpHealed": int(row.get("hp_healed") or 0),
+        "potsUsed": int(row.get("pots_used") or 0),
+        "reviveUsed": bool(row.get("revive_used")),
+        "aiLevel": row.get("ai_level"),
+        "aiMode": row.get("ai_mode"),
+        "buildPreset": row.get("build_preset"),
+        "topSkills": row.get("top_skills") if isinstance(row.get("top_skills"), list) else [],
+        "hurtBy": row.get("hurt_by") if isinstance(row.get("hurt_by"), (list, dict)) else [],
+        "pickedCards": row.get("picked_cards") if isinstance(row.get("picked_cards"), list) else [],
+        "drops": row.get("drops") if isinstance(row.get("drops"), dict) else {},
+        "bossSplits": row.get("boss_splits") if isinstance(row.get("boss_splits"), list) else [],
+        "createdAt": row.get("created_at"),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch sanitized Supabase AI dashboard data.")
+    parser.add_argument("--out", default="ai_dashboard.json", help="Output JSON path")
+    parser.add_argument("--runs-limit", type=int, default=200, help="Max runs to fetch")
+    args = parser.parse_args()
+
+    out_path = Path(args.out)
+    sb_url = (os.environ.get("SUPABASE_URL") or "").strip()
+    sb_key = (os.environ.get("SUPABASE_SERVICE_KEY") or "").strip()
+
+    if not sb_url or not sb_key:
+        print("[ai-dashboard] Missing SUPABASE_URL or SUPABASE_SERVICE_KEY; skipping remote fetch.")
+        if not out_path.exists():
+            placeholder = {
+                "v": 1,
+                "updatedAt": None,
+                "characters": [],
+                "runs": [],
+            }
+            out_path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0
+
+    try:
+        saves_raw = sb_get(
+            sb_url,
+            sb_key,
+            "ai_saves?select=account,char_name,cls,perm_level,gold,save_blob,updated_at&order=account.asc&limit=50",
+        )
+        runs_raw = sb_get(
+            sb_url,
+            sb_key,
+            "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
+            "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+            "gold_gain,dps_avg,dodge,hp_in,shield_in,hp_healed,pots_used,revive_used,"
+            "ai_level,ai_mode,build_preset,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+            f"&order=created_at.desc&limit={max(1, min(500, args.runs_limit))}",
+        )
+    except urllib.error.HTTPError as e:
+        print(f"[ai-dashboard] Supabase HTTP {e.code}", file=sys.stderr)
+        return 1
+    except Exception as e:
+        print(f"[ai-dashboard] Fetch error: {e}", file=sys.stderr)
+        return 1
+
+    if not isinstance(saves_raw, list):
+        saves_raw = []
+    if not isinstance(runs_raw, list):
+        runs_raw = []
+
+    slot_map: dict[str, str] = {}
+    characters: list[dict[str, Any]] = []
+    for idx, row in enumerate(saves_raw, start=1):
+        if not isinstance(row, dict):
+            continue
+        acct = str(row.get("account") or f"unknown-{idx}")
+        slot_id = f"AI-{idx:02d}"
+        slot_map[acct] = slot_id
+        characters.append(sanitize_character(row, slot_id))
+
+    runs: list[dict[str, Any]] = []
+    for row in runs_raw:
+        if isinstance(row, dict):
+            runs.append(sanitize_run(row, slot_map))
+
+    payload = {
+        "v": 1,
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+        "characters": characters,
+        "runs": runs,
+    }
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    out_path.write_text(serialized, encoding="utf-8")
+    print(f"[ai-dashboard] Synced {len(characters)} characters and {len(runs)} runs -> {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
