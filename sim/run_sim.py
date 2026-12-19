@@ -6596,6 +6596,13 @@ def main() -> None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(world_json, encoding="utf-8")
 
+    if not args.offline and run_ticks > 0:
+        try:
+            from cloud_trades import record_world_tick
+            record_world_tick(state, db, world)
+        except Exception as _wt_err:
+            print(f"[世界快照] 記錄失敗（不影響模擬）: {_wt_err}")
+
     # 統計驗證摘要
     by_cls = {c: 0 for c in CLASSES}
     by_tier = {t: 0 for t in TIER_COUNTS}

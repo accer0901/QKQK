@@ -518,9 +518,25 @@
     _remoteClaimedSet.add(String(listingId));
   }
 
+  function inferItemKind(itemId, isMcard) {
+    if (isMcard) return 'mcard';
+    const d = (typeof ITEMS !== 'undefined' && itemId != null) ? ITEMS[itemId] : null;
+    if (!d) return 'etc';
+    if (d.kind === 'weapon' || d.kind === 'armor') return d.kind;
+    if (d.type === 'scroll' || d.type === 'spellbook') return 'scroll';
+    if (d.type === 'potion') return 'potion';
+    if (d.type === 'material' || d.type === 'gem') return 'material';
+    return String(d.kind || d.type || 'etc').slice(0, 24);
+  }
+
   async function claimRemoteBuy(token, npcId, listing, charName) {
     if (!token || !npcId || !listing || !listing.id) return { ok: true, localOnly: true };
     const npc = getNpc(npcId);
+    const isMcard = listing.mcard != null;
+    const qty = Math.max(1, listing.n | 0);
+    const refPrice = (!isMcard && listing.item != null)
+      ? Math.round(estimateMarketRef(listing.item, listing.ench || 0, listing.wx) * qty)
+      : null;
     try {
       const resp = await fetch('/api/ai/sim-buy', {
         method: 'POST',
@@ -532,13 +548,16 @@
           charName: charName || null,
           npcId: String(npcId),
           npcName: npc ? npc.name : null,
+          npcTier: npc && npc.tier ? String(npc.tier) : null,
           listingId: String(listing.id),
           itemId: listing.item != null ? (listing.item | 0) : null,
-          mcardId: listing.mcard != null ? String(listing.mcard) : null,
+          mcardId: isMcard ? String(listing.mcard) : null,
           mcardStar: listing.star != null ? (listing.star | 0) : null,
           ench: listing.ench | 0,
-          qty: Math.max(1, listing.n | 0),
+          qty,
           price: Math.max(1, listing.price | 0),
+          refPrice,
+          itemKind: inferItemKind(listing.item, isMcard),
           aff: listing.aff || null,
           wx: listing.wx || null,
           worldVer: (_world && _world.version) ? String(_world.version) : null,
@@ -562,18 +581,28 @@
   async function recordRemoteSell(token, trades, charName) {
     if (!token || !Array.isArray(trades) || !trades.length) return { ok: true, localOnly: true };
     const worldVer = (_world && _world.version) ? String(_world.version) : null;
-    const payload = trades.map(t => ({
-      charName: charName || null,
-      npcId: String(t.npcId),
-      npcName: t.npcName || null,
-      itemId: t.itemId | 0,
-      ench: t.ench | 0,
-      qty: Math.max(1, t.qty | 0),
-      price: Math.max(1, t.price | 0),
-      aff: t.aff || null,
-      wx: t.wx || null,
-      worldVer,
-    }));
+    const payload = trades.map(t => {
+      const npc = t.npcId ? getNpc(t.npcId) : null;
+      const qty = Math.max(1, t.qty | 0);
+      const refPrice = (t.refPrice != null && Number(t.refPrice) > 0)
+        ? Math.round(Number(t.refPrice))
+        : (t.itemId != null ? Math.round(estimateMarketRef(t.itemId, t.ench || 0, t.wx) * qty) : null);
+      return {
+        charName: charName || null,
+        npcId: String(t.npcId),
+        npcName: t.npcName || (npc ? npc.name : null),
+        npcTier: t.npcTier || (npc && npc.tier ? String(npc.tier) : null),
+        itemId: t.itemId | 0,
+        ench: t.ench | 0,
+        qty,
+        price: Math.max(1, t.price | 0),
+        refPrice,
+        itemKind: t.itemKind || inferItemKind(t.itemId, false),
+        aff: t.aff || null,
+        wx: t.wx || null,
+        worldVer,
+      };
+    });
     for (const t of payload) {
       _remoteNpcSpent[t.npcId] = ((_remoteNpcSpent[t.npcId] || 0) + t.price);
     }
@@ -611,6 +640,7 @@
           return bv - av;
         });
 
+    const useRandom = o.random !== false;
     const vSpent = {};
     const matches = [];
     let totalGold = 0;
@@ -619,8 +649,8 @@
       if (!it || it.eq || it.lk || it.pl) continue;
       const qty = Math.max(1, it.n | 0);
       const minP = typeof sellPriceFn === 'function' ? (sellPriceFn(it) | 0) : 1;
-      let bestNpc = null;
-      let bestQuote = null;
+      let picked = null;
+      const candidates = [];
 
       for (const npc of pool) {
         if (!npc) continue;
@@ -629,27 +659,31 @@
         if (remBudget <= minP * qty) continue;
         const q = quoteSellToNpc(npc.id, it, qty, minP);
         if (!q.ok || q.offer > remBudget) continue;
-        if (!bestQuote || q.offer > bestQuote.offer) {
-          bestQuote = q;
-          bestNpc = npc;
+        if (useRandom) {
+          candidates.push({ npc, q });
+        } else if (!picked || q.offer > picked.q.offer) {
+          picked = { npc, q };
         }
       }
 
-      if (bestNpc && bestQuote) {
-        vSpent[bestNpc.id] = (vSpent[bestNpc.id] || 0) + bestQuote.offer;
-        totalGold += bestQuote.offer;
+      if (useRandom && candidates.length) {
+        picked = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      if (picked) {
+        vSpent[picked.npc.id] = (vSpent[picked.npc.id] || 0) + picked.q.offer;
+        totalGold += picked.q.offer;
         matches.push({
           it,
           qty,
-          npc: bestNpc,
-          quote: bestQuote,
-          inVillage: bestNpc.state === 'village',
-          inRoster: activeSet.has(bestNpc.id),
+          npc: picked.npc,
+          quote: picked.q,
+          inVillage: picked.npc.state === 'village',
+          inRoster: activeSet.has(picked.npc.id),
         });
       }
     }
 
-    matches.sort((a, b) => (b.quote.offer | 0) - (a.quote.offer | 0));
     return { matches, totalGold };
   }
 

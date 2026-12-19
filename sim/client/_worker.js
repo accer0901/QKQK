@@ -306,7 +306,16 @@ export default {
           hurt_by: (b.hurtBy && typeof b.hurtBy === 'object') ? b.hurtBy : null,
           picked_cards: Array.isArray(b.pickedCards) ? b.pickedCards.slice(0, 30) : null,
           drops: (b.drops && typeof b.drops === 'object') ? b.drops : null,
-          boss_splits: Array.isArray(b.bossSplits) ? b.bossSplits.slice(0, 10) : null
+          boss_splits: Array.isArray(b.bossSplits) ? b.bossSplits.slice(0, 10) : null,
+          hp_min: b.hpMin != null ? nInt(b.hpMin, null) : null,
+          shield_min: b.shieldMin != null ? nInt(b.shieldMin, null) : null,
+          dodge_eva: b.dodgeEva != null ? nInt(b.dodgeEva, null) : null,
+          dodge_blk: b.dodgeBlk != null ? nInt(b.dodgeBlk, null) : null,
+          auto_pot_pct: b.autoPotPct != null ? nInt(b.autoPotPct, null) : null,
+          ult_mode: nStr(b.ultMode, 24),
+          is_resumed: Boolean(b.isResumed),
+          game_ver: nStr(b.gameVer, 64),
+          build_snapshot: (b.buildSnapshot && typeof b.buildSnapshot === 'object') ? b.buildSnapshot : null
         };
         const r = await sbFetch('ai_runs', {
           method: 'POST',
@@ -384,6 +393,9 @@ export default {
           price,
           aff: (b.aff && typeof b.aff === 'object') ? b.aff : null,
           wx: (b.wx && typeof b.wx === 'object') ? b.wx : null,
+          ref_price: (Number.isFinite(Number(b.refPrice)) && Number(b.refPrice) > 0) ? Math.round(Number(b.refPrice)) : null,
+          npc_tier: b.npcTier ? String(b.npcTier).slice(0, 24) : null,
+          item_kind: b.itemKind ? String(b.itemKind).slice(0, 24) : null,
           world_ver: b.worldVer ? String(b.worldVer).slice(0, 64) : null
         };
         const r = await sbFetch('sim_trades', {
@@ -434,6 +446,9 @@ export default {
             price,
             aff: (t.aff && typeof t.aff === 'object') ? t.aff : null,
             wx: (t.wx && typeof t.wx === 'object') ? t.wx : null,
+            ref_price: (Number.isFinite(Number(t.refPrice)) && Number(t.refPrice) > 0) ? Math.round(Number(t.refPrice)) : null,
+            npc_tier: t.npcTier ? String(t.npcTier).slice(0, 24) : null,
+            item_kind: t.itemKind ? String(t.itemKind).slice(0, 24) : null,
             world_ver: (t.worldVer || (b && b.worldVer)) ? String(t.worldVer || b.worldVer).slice(0, 64) : null
           });
         }

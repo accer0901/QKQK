@@ -9428,6 +9428,24 @@ function hv(m,dt,d){
     openWin('inspect');
   }
   let _aiAllShopSnap = null;
+  let _aiSellSnap = null;
+  function aiCompactTip(rawTip) {
+    if (!rawTip) return '';
+    const lines = String(rawTip)
+      .replace(/<[^>]+>/g, '')
+      .split('\n')
+      .map(x => x.trim())
+      .filter(Boolean);
+    const body = lines.length > 1 ? lines.slice(1) : lines;
+    const cleaned = body.filter(l => !/^售價[：:]/.test(l)).join(' · ');
+    return cleaned.slice(0, 160);
+  }
+  function aiEquipMeta(itemObj) {
+    if (!itemObj) return { slot: null, canEquip: null };
+    const d = idef(itemObj);
+    if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) return { slot: null, canEquip: null };
+    return { slot: slotFor(itemObj) || d.slot || null, canEquip: !canEquip(itemObj) };
+  }
   function simShopRowModel(v, s) {
     if (!v || !s) return null;
     if (s.mcard) {
@@ -9473,9 +9491,11 @@ function hv(m,dt,d){
     const rows = list.map(s => {
       const m = simShopRowModel(v, s);
       if (!m) return null;
+      const em = (!s.mcard && s.item) ? aiEquipMeta({ id: s.item, n: s.n || 1, ench: s.ench || 0, aff: s.aff, wx: s.wx }) : { slot: null, canEquip: null };
       return {
         icon: m.icon, iconUrl: m.iconUrl, iconFb: m.iconFb,
         name: m.name, info: m.info, off: m.off, tip: m.tip,
+        slot: em.slot, canEquip: em.canEquip,
         fn: () => openSimBuyConfirm(v, s)
       };
     }).filter(Boolean);
@@ -9511,7 +9531,13 @@ function hv(m,dt,d){
       if (!filtered.length) continue;
       groups.push({ v, items: filtered });
       for (const m of filtered) {
-        snapItems.push({ seller: v.name, itemId: String(m.s.id), name: m.name, price: m.price, afford: !m.off, cat: m.cat });
+        const em = (!m.s.mcard && m.s.item) ? aiEquipMeta({ id: m.s.item, n: m.s.n || 1, ench: m.s.ench || 0, aff: m.s.aff, wx: m.s.wx }) : { slot: null, canEquip: null };
+        const snap = { seller: v.name, itemId: String(m.s.id), name: m.name, price: m.price, afford: !m.off, cat: m.cat };
+        const stTxt = aiCompactTip(m.tip);
+        if (stTxt) snap.stats = stTxt;
+        if (em.slot) snap.slot = em.slot;
+        if (em.canEquip !== null) snap.canEquip = em.canEquip;
+        snapItems.push(snap);
       }
     }
     openNpc('在場個人商店總覽（' + groups.length + '/' + simNpcs.length + ' 家營業中）', '<div id="allSimShopsBox"></div>');
@@ -9591,6 +9617,7 @@ function hv(m,dt,d){
       return (opts && opts.fromAll) ? openAllSimShops(opts.allFilter, { skipSync: true }) : openSimShop(v);
     };
     _aiAllShopSnap = null;
+    _aiSellSnap = null;
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     $id('lw').classList.add('hidden');
@@ -9741,10 +9768,12 @@ function hv(m,dt,d){
       remoteTrades.push({
         npcId: m.npc.id,
         npcName: m.npc.name,
+        npcTier: m.npc.tier || null,
         itemId: m.it.id,
         ench: m.it.ench || 0,
         qty: m.qty,
         price: m.quote.offer,
+        refPrice: m.quote.refUnit ? Math.round(m.quote.refUnit) : null,
         aff: m.it.aff || null,
         wx: m.it.wx || null,
       });
@@ -9763,7 +9792,7 @@ function hv(m,dt,d){
   function openBestNpcSell(opts) {
     if (!village || SRV() || !window.SIM_WORLD) return;
     if (!window.SIM_WORLD.ready) {
-      openNpc('向 70-NPC 一鍵最高價兜售', '<div style="padding:24px;text-align:center;color:#9d9378">70-NPC 世界資料載入中，請稍候再點一次。</div>');
+      openNpc('向 70-NPC 隨機媒合兜售', '<div style="padding:24px;text-align:center;color:#9d9378">70-NPC 世界資料載入中，請稍候再點一次。</div>');
       window.SIM_WORLD.refresh(true);
       return;
     }
@@ -9776,12 +9805,37 @@ function hv(m,dt,d){
       }).catch(() => { openBestNpcSell._syncing = false; });
     }
     const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id));
-    const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: false });
+    const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: false, random: true });
     const matches = res.matches || [];
     const safeBatch = matches.filter(m => !isEssentialKeepItem(m.it));
     const safeTotal = safeBatch.reduce((acc, m) => acc + (m.quote.offer | 0), 0);
 
-    openNpc('向 70-NPC 最高價自動兜售（比價完成 ' + matches.length + ' 件）', '<div id="simSellBestBox"></div>');
+    openNpc('向 70-NPC 隨機媒合兜售（配對 ' + matches.length + ' 件）', '<div id="simSellBestBox"></div>');
+    _aiSellSnap = {
+      count: matches.length,
+      safeBatchCount: safeBatch.length,
+      totalGold: res.totalGold | 0,
+      safeTotalGold: safeTotal,
+      items: matches.slice(0, 60).map((m, idx) => {
+        const em = aiEquipMeta(m.it);
+        const wx = typeof wxListInfo === 'function' ? wxListInfo(m.it) : null;
+        const row = {
+          idx,
+          name: iname(m.it) + (wx ? wx.tag : '') + (m.qty > 1 ? ' ×' + m.qty : ''),
+          qty: m.qty,
+          buyer: m.npc.name,
+          buyerTier: m.quote.tierLabel,
+          demand: m.quote.demandLabel,
+          price: m.quote.offer | 0,
+          keep: isEssentialKeepItem(m.it),
+        };
+        const stTxt = aiCompactTip(tipOf(m.it));
+        if (stTxt) row.stats = stTxt;
+        if (em.slot) row.slot = em.slot;
+        if (em.canEquip !== null) row.canEquip = em.canEquip;
+        return row;
+      })
+    };
     const box = $id('simSellBestBox');
     if (!box) return;
     const bar = document.createElement('div');
@@ -9823,7 +9877,7 @@ function hv(m,dt,d){
 
     const tip = document.createElement('div');
     tip.style.cssText = 'font-size:11px;color:#b8ad90;margin-bottom:6px';
-    tip.textContent = '已自動為每件物品配對「70-NPC 最高出價買家」；藥水/箭矢/卷軸/寶箱預設不列入一鍵全賣，可單點右側按鈕賣出。';
+    tip.textContent = '🎲 已隨機媒合願意收購的 70-NPC 買家；藥水/箭矢/卷軸/寶箱預設不列入一鍵全賣，可單點右側按鈕賣出。';
     box.appendChild(tip);
 
     matches.forEach((m, idx) => {
@@ -9871,6 +9925,7 @@ function hv(m,dt,d){
       const qty = Math.max(1, it.n || 1);
       const q = window.SIM_WORLD.quoteSellToNpc(v.simId, it, qty, sellPrice(it));
       const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
+      const em = aiEquipMeta(it);
       rows.push({
         icon: it.id,
         name: iname(it) + (wx ? wx.tag : '') + (qty > 1 ? ' ×' + qty : ''),
@@ -9880,6 +9935,8 @@ function hv(m,dt,d){
         _ok: q.ok ? 1 : 0,
         _offer: q.ok ? (q.offer | 0) : 0,
         tip: tipOf(it),
+        slot: em.slot,
+        canEquip: em.canEquip,
         fn: q.ok ? () => openSimSellConfirm(v, it, qty, q) : null
       });
     }
@@ -9940,8 +9997,8 @@ function hv(m,dt,d){
       const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
       if (ses && ses.token && typeof window.SIM_WORLD.recordRemoteSell === 'function') {
         window.SIM_WORLD.recordRemoteSell(ses.token, [{
-          npcId: v.simId, npcName: v.name, itemId: it.id, ench: it.ench || 0, qty,
-          price: q.offer, aff: it.aff || null, wx: it.wx || null
+          npcId: v.simId, npcName: v.name, npcTier: v.tier || null, itemId: it.id, ench: it.ench || 0, qty,
+          price: q.offer, refPrice: q.refUnit ? Math.round(q.refUnit) : null, aff: it.aff || null, wx: it.wx || null
         }], curTabName());
       }
       if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
@@ -13925,6 +13982,7 @@ function hv(m,dt,d){
   function openGateWin(n) {
     npcOpen = true; $id('npcdlg').classList.add('hidden');
     _aiAllShopSnap = null;
+    _aiSellSnap = null;
     const GSTART = { main: 0, gl: GL_START, ds: DS_START, gi: GI_START, dv: DV_START, dd: DD_START, fo: FO_START, hy: HY_START, hl: HL_START, or: OR_START, ad: AD_START, tw: TW_START };
     const gateRoutes = [];
     const recTxt = route => {
@@ -14164,8 +14222,8 @@ function hv(m,dt,d){
     openNpc(BT[tab[0]] || tab[1], h); $id('npcwin').classList.add('lbfr');
     document.querySelectorAll('#nwB .lbT').forEach(b => { b.onclick = () => { LBTABK = b.dataset.k; lbRender(); }; });
   }
-  function openNpc(title, html) { _aiAllShopSnap = null; _aiGateSnap = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } try { const d = $id('npcdlg'); if (d) d.classList.add('hidden'); const l = $id('lw'); if (l) l.classList.add('hidden'); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
-  function npcClose() { _aiAllShopSnap = null; _aiGateSnap = null; try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
+  function openNpc(title, html) { _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } try { const d = $id('npcdlg'); if (d) d.classList.add('hidden'); const l = $id('lw'); if (l) l.classList.add('hidden'); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
+  function npcClose() { _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
   $id('nwX').onclick = npcClose;
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
   window.addEventListener('keydown', e => {
@@ -15382,6 +15440,7 @@ function hv(m,dt,d){
           minShield: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
           floorSplits: Array.isArray(AI_MET.floorSplits) ? AI_MET.floorSplits.slice() : [],
           bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
+          isResumed: Boolean(AI_MET.isResumed),
         } : null,
         bstat: JSON.parse(JSON.stringify(BSTAT)),
         drec: Object.assign({}, DREC)
@@ -15470,6 +15529,7 @@ function hv(m,dt,d){
         AI_MET.minShield = (_am && _am.minShield != null) ? (_am.minShield | 0) : (P ? Math.max(0, Math.round(P.mp)) : null);
         AI_MET.floorSplits = (_am && Array.isArray(_am.floorSplits)) ? _am.floorSplits.slice() : [];
         AI_MET.bossSplits = (_am && Array.isArray(_am.bossSplits)) ? _am.bossSplits.slice() : [];
+        AI_MET.isResumed = true;
         AI_MET.lastEndSeen = false;
       }
       if (snap.drec && typeof snap.drec === 'object') DREC = Object.assign({}, snap.drec);
@@ -17567,6 +17627,7 @@ function hv(m,dt,d){
     AI_MET.minShield = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.mp)) : null;
     AI_MET.floorSplits = [];
     AI_MET.bossSplits = [];
+    AI_MET.isResumed = false;
     AI_MET.lastEndSeen = false;
     AI_MET.pickedLog = {};
     AI_MET.lastEvent = null;
@@ -18668,6 +18729,14 @@ function hv(m,dt,d){
       ult: { smart: '智能', always: '冷卻', off: '關閉' }[AI_TAC.autoUlt] || AI_TAC.autoUlt,
     };
 
+    const autoPotObj = (typeof AP === 'object' && AP) ? {
+      on: !!AP.on,
+      pct: AP.pct | 0,
+      haste: !!(AP.buf && AP.buf.haste),
+      second: !!(AP.buf && AP.buf.second),
+      blue: !!(AP.buf && AP.buf.blue),
+    } : null;
+
     let battleObj = null;
     if (scene === 'battle' && P) {
       const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
@@ -18754,9 +18823,17 @@ function hv(m,dt,d){
 
     let villageInfo = null;
     if (scene === 'village' && P && typeof inv !== 'undefined' && Array.isArray(inv)) {
+      const aiItemStats = it => {
+        let t = '';
+        try { t = tipOf(it); } catch (_) { }
+        if (it && it.aff) t += '\n★ 詞綴 [' + it.aff.name + '] ' + it.aff.desc;
+        return aiCompactTip(t).replace(/\s*·\s*〔裝備中〕$/, '').replace(/^〔裝備中〕$/, '');
+      };
       const equipped = {};
+      const equippedDetail = {};
       const pots = [];
       const gear = [];
+      const gearDetail = [];
       let chests = 0, unid = 0;
       for (const it of inv) {
         if (!it || it.id === 40308) continue;
@@ -18765,12 +18842,19 @@ function hv(m,dt,d){
         const qTag = (it.wx && it.wx.q) ? ' [未鑑定]' : '';
         if (qTag) unid++;
         if (it.eq) {
-          equipped[it.eq] = iname(it) + qTag;
+          const nm = iname(it) + qTag;
+          equipped[it.eq] = nm;
+          equippedDetail[it.eq] = { name: nm, stats: aiItemStats(it) };
         } else if (typeof CHEST_NAME === 'object' && CHEST_NAME && CHEST_NAME[it.id]) {
           chests += it.n | 0;
           pots.push([iname(it), it.n | 0]);
         } else if (d.kind === 'weapon' || d.kind === 'armor') {
-          gear.push(iname(it) + qTag);
+          const nm = iname(it) + qTag;
+          const em = aiEquipMeta(it);
+          gear.push(nm);
+          if (gearDetail.length < 25) {
+            gearDetail.push({ name: nm, slot: em.slot, canEquip: em.canEquip, stats: aiItemStats(it) });
+          }
         } else {
           pots.push([iname(it), it.n | 0]);
         }
@@ -18797,11 +18881,13 @@ function hv(m,dt,d){
       }
       villageInfo = {
         equipped,
+        equippedDetail,
         bag: {
           pots: pots.slice(0, 30),
           chests,
           unid,
           gear: gear.slice(0, 25),
+          gearDetail,
           gearMore: Math.max(0, gear.length - 25),
         },
         talents: {
@@ -18845,6 +18931,16 @@ function hv(m,dt,d){
               totalNpcs: _aiAllShopSnap.totalNpcs,
               items: _aiAllShopSnap.items,
             };
+          } else if (_aiSellSnap) {
+            openWindow = {
+              type: 'sim_sell_quotes',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+              count: _aiSellSnap.count,
+              safeBatchCount: _aiSellSnap.safeBatchCount,
+              totalGold: _aiSellSnap.totalGold,
+              safeTotalGold: _aiSellSnap.safeTotalGold,
+              items: _aiSellSnap.items,
+            };
           } else if (_aiGateSnap && nwEl.classList.contains('gate')) {
             openWindow = Object.assign({ type: 'gate', title: ($id('nwT') && $id('nwT').textContent) || '' }, _aiGateSnap);
           } else {
@@ -18858,18 +18954,26 @@ function hv(m,dt,d){
             type: 'list',
             title: LW.o.title || '',
             total: LW.o.total || '',
-            rows: LW.o.rows.slice(0, 60).map((r, i) => ({
-              i,
-              name: r.name || '',
-              info: r.info || '',
-              disabled: !!r.off,
-            })),
+            rows: LW.o.rows.slice(0, 60).map((r, i) => {
+              const row = {
+                i,
+                name: r.name || '',
+                info: r.info || '',
+                disabled: !!r.off,
+              };
+              const stTxt = aiCompactTip(r.tip);
+              if (stTxt) row.stats = stTxt;
+              if (r.slot) row.slot = r.slot;
+              if (r.canEquip != null) row.canEquip = !!r.canEquip;
+              return row;
+            }),
             rowsMore: Math.max(0, LW.o.rows.length - 60),
           };
         } else if (dgEl && !dgEl.classList.contains('hidden')) {
           openWindow = {
             type: 'dialog',
             title: ($id('dgT') && $id('dgT').textContent) || '',
+            body: ($id('dgB') && $id('dgB').textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260),
             options: Array.from(document.querySelectorAll('#dgB .dgo')).map(el => el.textContent.trim()).filter(Boolean),
           };
         }
@@ -18911,13 +19015,14 @@ function hv(m,dt,d){
         } else if (openWindow.type === 'dialog') hint = '點 #dgB .dgo 選項目，或 #dgX 關閉';
         else if (openWindow.type === 'list') hint = '點 #lwR .lr 選項目，或 #lwX 關閉';
         else if (openWindow.type === 'all_sim_shops') hint = '點 .sim-buy-btn 購買，或 #nwX 關閉';
+        else if (openWindow.type === 'sim_sell_quotes') hint = '點 #simSellAllBestBtn 一鍵賣給70NPC，或 #simSellBtn_0 單筆賣出，或 #nwX 關閉';
         else hint = '操作視窗按鈕，或點 #nwX 關閉';
       } else if (!panelOpen) {
         hint = '面板已收合：先點 #aiHudHdr 展開面板，再點設定或村莊按鈕';
       } else if (!AI_TAC.on || !AI_TAC.autoPick.on) {
         hint = '點 #aiTacToggle 與 #aiPickToggle 開啟 AI，再點 #aiNpcBtn_50035 出發';
       } else {
-        hint = '點 #aiNpcBtn_50035 出發（整裝 #aiBtnHousekeep、換裝 #aiBtnBestGear、商店 #aiBtnAllSimShops、戰績 #aiBtnRunHist）';
+        hint = '點 #aiNpcBtn_50035 出發（整裝 #aiBtnHousekeep、換裝 #aiBtnBestGear、商店 #aiBtnAllSimShops、賣NPC #aiBtnSellToNpc、戰績 #aiBtnRunHist）';
       }
     }
 
@@ -18927,6 +19032,7 @@ function hv(m,dt,d){
       loginStage,
       char: charObj,
       ai: aiObj,
+      autoPot: autoPotObj,
       battle: battleObj,
       cards: cardsObj,
       lastSettlement: lastSettlement || null,
@@ -19173,6 +19279,42 @@ function hv(m,dt,d){
     const pickedCards = (typeof AI_MET === 'object' && AI_MET && AI_MET.pickedLog)
       ? Object.entries(AI_MET.pickedLog).map(([name, count]) => ({ name, count }))
       : [];
+    const dodgeDetail = (rec.dodgeDetail && typeof rec.dodgeDetail === 'object') ? rec.dodgeDetail : null;
+    const eqSnap = [];
+    if (typeof inv !== 'undefined' && Array.isArray(inv)) {
+      for (const it of inv) {
+        if (!it || !it.eq) continue;
+        const row = { slot: it.eq, id: it.id | 0, ench: it.ench | 0 };
+        if (it.aff) row.aff = it.aff.k || it.aff.name || it.aff;
+        if (it.wx && typeof it.wx === 'object') row.wx = it.wx;
+        if (it.su && typeof MSOCK === 'object' && MSOCK && Array.isArray(MSOCK[it.su]) && MSOCK[it.su].length) {
+          row.sock = MSOCK[it.su].map(c => ({ m: c.m, s: c.s }));
+        }
+        eqSnap.push(row);
+      }
+    }
+    const pst = (typeof P !== 'undefined' && P && P.st) ? P.st : {};
+    const buildSnapshot = {
+      stats: { str: pst.str | 0, dex: pst.dex | 0, con: pst.con | 0, int: pst.int | 0, wis: pst.wis | 0, cha: pst.cha | 0 },
+      combat: {
+        ac: pst.ac | 0, mr: pst.mr | 0, dr: pst.dr | 0,
+        hit: pst.hit | 0, dmg: pst.dmg | 0, bowHit: pst.bowHit | 0, bowDmg: pst.bowDmg | 0, sp: pst.sp | 0,
+        maxHp: (typeof P !== 'undefined' && P) ? (P.maxhp | 0) : 0,
+        maxShield: (typeof P !== 'undefined' && P) ? (P.maxmp | 0) : 0,
+      },
+      upg: (typeof upg === 'object' && upg) ? Object.assign({}, upg) : {},
+      tal: (typeof TALST === 'object' && TALST) ? {
+        used: TALST.used | 0,
+        total: TALST.total | 0,
+        nodes: (TALST.n && typeof TALST.n === 'object') ? Object.assign({}, TALST.n) : {},
+      } : null,
+      doll: (typeof dollSel === 'string' && dollSel) ? dollSel : ((typeof P !== 'undefined' && P && P.doll && P.doll.id) || null),
+      mcardOwnCount: (typeof MCARDOWN === 'object' && MCARDOWN) ? Object.keys(MCARDOWN).length : 0,
+      eq: eqSnap,
+    };
+    const pnTop = (typeof window !== 'undefined' && Array.isArray(window.PATCHNOTES) && window.PATCHNOTES[0]) ? window.PATCHNOTES[0] : null;
+    const gameVer = pnTop ? (String(pnTop.v || '') + (pnTop.d ? (' (' + pnTop.d + ')') : '')) : null;
+    const ultMode = AI_TAC.on ? (AI_TAC.autoUlt || 'smart') : 'off';
     const body = {
       charName: rec.name || curTabName() || null,
       cls: rec.cls || window.__ck || 'elf',
@@ -19193,14 +19335,23 @@ function hv(m,dt,d){
       goldGain: Math.max(0, Math.round(Number(rec.goldGain || 0))),
       dpsAvg: Math.round(Number(rec.dmg || 0) / timeSec),
       dodge: rec.dodge | 0,
+      dodgeEva: dodgeDetail ? (dodgeDetail.eva | 0) : null,
+      dodgeBlk: dodgeDetail ? (dodgeDetail.block | 0) : null,
       hpIn: Math.round(Number(rec.hpIn || 0)),
       shieldIn: Math.round(Number(rec.mpIn || 0)),
       hpHealed: Math.round(Number(rec.hpH || 0)),
+      hpMin: rec.hpMin != null ? (rec.hpMin | 0) : null,
+      shieldMin: rec.shieldMin != null ? (rec.shieldMin | 0) : null,
       potsUsed,
+      autoPotPct: (typeof AP === 'object' && AP && AP.on) ? (AP.pct | 0) : 0,
       reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
       aiLevel: aiClampLv(AI_TAC.aiLevel),
       aiMode: AI_TAC.on ? (AI_TAC.mode || 'on') : 'off',
+      ultMode,
       buildPreset: preObj ? preObj.lbl : '自訂',
+      isResumed: Boolean(typeof AI_MET === 'object' && AI_MET && AI_MET.isResumed),
+      gameVer,
+      buildSnapshot,
       topSkills: Array.isArray(rec.topSk) ? rec.topSk : [],
       hurtBy: Array.isArray(rec.hurtBy) ? rec.hurtBy : [],
       pickedCards,
