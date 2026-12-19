@@ -1155,7 +1155,7 @@
     }
   }
   let DSRC = '', DREC = {}, DRT0 = 0;
-  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
   function bstatDodge(kind) {
     if (village || over || !P) return;
     BSTAT.dodge++;
@@ -1174,6 +1174,13 @@
     const rec = BSTAT.hurtBy[nm] || (BSTAT.hurtBy[nm] = [0, 0]);
     rec[0] += tot;
     rec[1] += 1;
+    const isRng = Boolean((_att && _att.def && (_att.rg || _att.far || _att.orx || (typeof SPFAR === 'object' && SPFAR && SPFAR[_att.def.id]))) ||
+      /光箭|火球|火風暴|緩速|落雷|地裂|龍捲|毒|射手|弓箭手|長者|法師|哈維|飛龍|亞力安/.test(nm));
+    if (isRng) BSTAT.rangedIn = (BSTAT.rangedIn || 0) + tot;
+    if (!Array.isArray(BSTAT.lastHits)) BSTAT.lastHits = [];
+    const hitSec = Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0));
+    BSTAT.lastHits.push([nm, Math.round(tot), hitSec]);
+    if (BSTAT.lastHits.length > 5) BSTAT.lastHits.shift();
   }
   const DREC_EXTRA = {
     _atk: '普通攻擊', _form: '變身技能', _doll: '魔法娃娃', _lg: '傳奇效果', _rc: '奇岩賭卡',
@@ -1193,6 +1200,62 @@
     for (const c of skxL) if (c.key === k) return c.name;
     return k;
   }
+  function aiDiagnoseRun(rec, why) {
+    const tips = [];
+    try {
+      const talL = (typeof talLeft === 'function' ? talLeft() : 0) | 0;
+      if (talL > 0) tips.push('有 ' + talL + ' 點永久天賦未分配');
+      const permLv = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+      const hasDoll = Boolean((typeof dollSel === 'string' && dollSel) || (typeof P !== 'undefined' && P && P.doll));
+      if (!hasDoll) {
+        if (typeof ownDolls !== 'undefined' && Array.isArray(ownDolls) && ownDolls.length) tips.push('已有魔法娃娃但未裝備出戰');
+        else if (permLv >= 10) tips.push('尚未裝備魔法娃娃');
+      }
+      if (typeof eqOf === 'function') {
+        const w = eqOf('weapon');
+        if (!w) tips.push('未裝備武器');
+        else if ((w.ench | 0) <= 0) tips.push('武器強化 +0，建議強化到安全值');
+        let emptySlots = 0;
+        for (const sl of ['helm', 'armor', 'cloak', 'boots', 'glove', 'amulet', 'belt']) {
+          if (!eqOf(sl)) emptySlots++;
+        }
+        if (emptySlots >= 3) tips.push('身上尚有 ' + emptySlots + ' 格防具／飾品空著');
+      }
+      const apOn = (typeof AP === 'object' && AP && AP.on);
+      const potsLeft = rec.potsLeft != null ? (rec.potsLeft | 0) : 0;
+      const pots0 = rec.pots0 != null ? (rec.pots0 | 0) : 0;
+      const potsUsed = rec.potsUsed != null ? (rec.potsUsed | 0) : 0;
+      if (typeof AP === 'object' && AP && !apOn) {
+        tips.push('自動喝水未開啟');
+      } else if (apOn) {
+        if (potsLeft <= 0 && pots0 <= 0) tips.push('未攜帶補血藥水出門');
+        else if (potsLeft <= 0) tips.push('補血藥水已耗盡（斷水），請多補水或降難度');
+        else if ((why === 'dead' || why === 'quit') && potsLeft >= 15 && potsUsed <= 5) {
+          tips.push('剩 ' + potsLeft + ' 瓶水幾乎沒喝就結束，疑被高傷秒殺或喝水線(' + (AP.pct | 0) + '%)偏低');
+        }
+        if (AP.buf && (!AP.buf.haste || !AP.buf.second)) {
+          tips.push('建議開啟自動一／二段加速藥水提升攻速與跑速');
+        }
+      }
+      const ck = rec.cls || window.__ck || 'elf';
+      const dmgIn = Math.max(0, Number(rec.hpIn || 0) + Number(rec.mpIn || 0));
+      const rngPct = dmgIn > 0 ? Math.round((Number(BSTAT.rangedIn || 0) / dmgIn) * 100) : 0;
+      if (typeof AI_TAC === 'object' && AI_TAC && AI_TAC.on) {
+        if (ck === 'elf' && AI_TAC.mode === 'snipe_ranged') {
+          tips.push('妖精為遠程弓手，建議改用「聚怪拉打」或「繞圈風箏」');
+        } else if (['knight', 'dk', 'darkelf', 'royal'].includes(ck) && rngPct >= 45 && AI_TAC.mode !== 'snipe_ranged') {
+          tips.push('遠程／法術承傷佔 ' + rngPct + '%，近戰可試切「切後排破遠程」模式');
+        }
+      }
+      if (why === 'dead' && (rec.sec | 0) < 120 && (rec.kills | 0) < 20) {
+        tips.push('存活不到 2 分鐘且擊殺僅 ' + (rec.kills | 0) + ' 隻，目前難度「' + (rec.diff || '普通') + '」過於勉強');
+      }
+      if (why === 'dead' && dmgIn > 0 && typeof P !== 'undefined' && P && P.maxmp > 0 && (rec.mpIn || 0) < dmgIn * 0.18) {
+        tips.push('護盾吸收偏低（' + Math.round((rec.mpIn || 0) / dmgIn * 100) + '%），可補抗魔／護盾之泉');
+      }
+    } catch (_) {}
+    return tips.slice(0, 6);
+  }
   function buildRunRecord(why) {
     let dmg = 0; const skills = [], hurts = [];
     for (const k in DREC) {
@@ -1208,7 +1271,9 @@
     }
     hurts.sort((a, b) => b[1] - a[1]);
     const ST = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
-    return {
+    const potsLeftNow = (typeof aiCountPots === 'function') ? aiCountPots() : null;
+    const pots0Val = (typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null;
+    const recOut = {
       why: why || 'end',
       at: Date.now(),
       cls: window.__ck || 'elf',
@@ -1234,9 +1299,17 @@
       dodgeDetail: { eva: BSTAT.dodgeEva | 0, block: BSTAT.dodgeBlk | 0, zone: BSTAT.dodgeZone | 0 },
       hpH: Math.round(BSTAT.hpH),
       mpH: Math.round(BSTAT.mpH),
+      pots0: pots0Val,
+      potsLeft: potsLeftNow,
+      potsUsed: (pots0Val != null && potsLeftNow != null) ? Math.max(0, pots0Val - potsLeftNow) : 0,
+      reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
+      reviveAtSec: (typeof AI_MET === 'object' && AI_MET && AI_MET.reviveAtSec != null) ? (AI_MET.reviveAtSec | 0) : null,
+      lastHits: Array.isArray(BSTAT.lastHits) ? BSTAT.lastHits.slice(-5) : [],
       floorSplits: (typeof aiFinalizeFloorSplits === 'function') ? aiFinalizeFloorSplits(why === 'live') : [],
       bossSplits: (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) ? AI_MET.bossSplits.slice() : [],
     };
+    if (why !== 'live') recOut.diagnosis = aiDiagnoseRun(recOut, why);
+    return recOut;
   }
   window.__l1sGetLiveStat = () => (!P || village) ? null : buildRunRecord('live');
   function dsr(d, k, own) { if ((own && own !== P) || !(d > 0) || village) return; const key = k || DSRC || '_'; DREC[key] = (DREC[key] || 0) + d; }
@@ -1279,7 +1352,7 @@
   }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
-    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
     try { talRefresh(); } catch (e) { } DPSW.b.length = 0; DPSW.t0 = 0; P3 = false; lastHit = null; _src = "";
     hideClearWin();
@@ -5723,7 +5796,7 @@ function hv(m,dt,d){
   }
   let SCR_REV = 0;   // 這場戰局已經用過復活卷軸（進新戰局時歸零）
   function tryRevive() {   // 復活卷軸：戰局內死亡時自動用掉一張，立刻以半條血復活（每張一次）
-    const _markRev = () => { if (typeof AI_MET === 'object' && AI_MET) { AI_MET.lastEvent = 'revive'; AI_MET.lastEventAt = performance.now(); } };
+    const _markRev = () => { if (typeof AI_MET === 'object' && AI_MET) { AI_MET.lastEvent = 'revive'; AI_MET.lastEventAt = performance.now(); if (AI_MET.reviveAtSec == null) AI_MET.reviveAtSec = aiCurFightSec(); } };
     if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; _markRev(); pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
     if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; _markRev(); try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
     if (village || over || SCR_REV || !inv.some(i => i.id === 40089 && i.n > 0)) return false;   // 復活卷軸：每一場戰局只能用一次
@@ -15440,6 +15513,7 @@ function hv(m,dt,d){
           minShield: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
           floorSplits: Array.isArray(AI_MET.floorSplits) ? AI_MET.floorSplits.slice() : [],
           bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
+          reviveAtSec: AI_MET.reviveAtSec != null ? (AI_MET.reviveAtSec | 0) : null,
           isResumed: Boolean(AI_MET.isResumed),
         } : null,
         bstat: JSON.parse(JSON.stringify(BSTAT)),
@@ -15515,7 +15589,7 @@ function hv(m,dt,d){
       if (snap.lootIds) { for (const k in snap.lootIds) LOOTID[k] = snap.lootIds[k]; }
       runStats = Array.isArray(snap.runStats) ? snap.runStats : [];
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
-      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {}, lastHits: Array.isArray(snap.bstat.lastHits) ? snap.bstat.lastHits.slice(-5) : [] });
       if (!(BSTAT.fightT > 0)) BSTAT.fightT = Math.max(0, Number(snap.fightT || snap.time || 0));
       if (typeof AI_MET === 'object' && AI_MET) {
         const _am = (snap.aiMet && typeof snap.aiMet === 'object') ? snap.aiMet : null;
@@ -15529,6 +15603,7 @@ function hv(m,dt,d){
         AI_MET.minShield = (_am && _am.minShield != null) ? (_am.minShield | 0) : (P ? Math.max(0, Math.round(P.mp)) : null);
         AI_MET.floorSplits = (_am && Array.isArray(_am.floorSplits)) ? _am.floorSplits.slice() : [];
         AI_MET.bossSplits = (_am && Array.isArray(_am.bossSplits)) ? _am.bossSplits.slice() : [];
+        AI_MET.reviveAtSec = (_am && _am.reviveAtSec != null) ? (_am.reviveAtSec | 0) : null;
         AI_MET.isResumed = true;
         AI_MET.lastEndSeen = false;
       }
@@ -17550,7 +17625,7 @@ function hv(m,dt,d){
   function aiLevelCfg(lv) { return AI_LV_CFGS[aiClampLv(lv)]; }
   const AI_TAC = {
     on: false,
-    mode: 'herd_kite',    // herd_kite | orbit_kite | chase | loot | evade | hold
+    mode: 'herd_kite',    // herd_kite | orbit_kite | chase | loot | evade | hold | snipe_ranged
     kiteDist: 190,
     aiLevel: 3,           // 1~5 級：1 站樁 -> 2 新手 -> 3 真人手感(預設) -> 4 熟手 -> 5 極限神走位
     dodgePriority: 1,     // 相容舊欄位 (0~3 對應 aiLevel 1/3/4/5)
@@ -17627,6 +17702,7 @@ function hv(m,dt,d){
     AI_MET.minShield = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.mp)) : null;
     AI_MET.floorSplits = [];
     AI_MET.bossSplits = [];
+    AI_MET.reviveAtSec = null;
     AI_MET.isResumed = false;
     AI_MET.lastEndSeen = false;
     AI_MET.pickedLog = {};
@@ -17798,6 +17874,36 @@ function hv(m,dt,d){
     }
     return { count, nearCount, spread: spN ? spSum / spN : 0, cx, cy, farAnchor, hasThreat };
   }
+  function aiIsRangedThreat(e) {
+    if (!e || !e.def) return false;
+    return Boolean(e.rg || e.far || e.orx ||
+      (typeof SPFAR === 'object' && SPFAR && SPFAR[e.def.id]) ||
+      (typeof ZONER === 'object' && ZONER && ZONER[e.def.id]));
+  }
+  function aiPickSnipeTarget(maxR) {
+    let bestRanged = null, bestRangedSc = 1e18;
+    let bestBoss = null, bestBossD = 1e18;
+    let bestAny = null, bestAnyD = 1e18;
+    const lim = maxR || 1200;
+    for (const e of mons) {
+      if (!e || e.dead || e.inv || e.hid) continue;
+      const d = Math.hypot(e.x - P.x, e.y - P.y);
+      if (d > lim) continue;
+      if (d < bestAnyD) { bestAnyD = d; bestAny = e; }
+      if (e.boss) {
+        if (d < bestBossD) { bestBossD = d; bestBoss = e; }
+        continue;
+      }
+      if (aiIsRangedThreat(e)) {
+        const sc = d * (e.elite ? 0.85 : 1.0);
+        if (sc < bestRangedSc) { bestRangedSc = sc; bestRanged = e; }
+      }
+    }
+    if (bestRanged) return { target: bestRanged, kind: 'ranged', dist: Math.hypot(bestRanged.x - P.x, bestRanged.y - P.y) };
+    if (bestBoss) return { target: bestBoss, kind: 'boss', dist: bestBossD };
+    if (bestAny) return { target: bestAny, kind: 'melee', dist: bestAnyD };
+    return null;
+  }
   function aiMoveVec(dt) {
     if (!P || !AI_TAC.on) return null;
     aiAutoUlt();
@@ -17822,8 +17928,9 @@ function hv(m,dt,d){
     }
     AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
 
+    const mode = AI_TAC.mode || 'herd_kite';
     const doHz = cfg.hzScale > 0 && !(cfg.missP > 0 && Math.random() < cfg.missP);
-    const hz = doHz ? partyHazardVec(P, AI_TAC.mode === 'orbit_kite' || AI_TAC.mode === 'herd_kite' || AI_TAC.mode === 'evade', 0, {
+    const hz = doHz ? partyHazardVec(P, mode === 'orbit_kite' || mode === 'herd_kite' || mode === 'evade' || mode === 'snipe_ranged', 0, {
       margin: cfg.margin,
       look: cfg.look,
       kite: cfg.kite,
@@ -17832,7 +17939,6 @@ function hv(m,dt,d){
     }) : { ax: 0, ay: 0, urgent: false };
 
     let gx = 0, gy = 0;
-    const mode = AI_TAC.mode || 'herd_kite';
     const baseKd = Math.max(60, Math.min(380, Number(AI_TAC.kiteDist) || 190));
     const kd = Math.max(55, baseKd * cfg.distScale);
     const m = nearest(1400);
@@ -17840,6 +17946,66 @@ function hv(m,dt,d){
 
     if (mode === 'hold') {
       gx = 0; gy = 0;
+    } else if (mode === 'snipe_ranged') {
+      // 切後排破遠程：優先斜切貼臉擊殺遠程／施法怪，無視步行近戰碰撞並只閃「正在出刀」瞬間
+      const pick = aiPickSnipeTarget(1200);
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot && ((hpR < 0.65 && loot.heal && Math.hypot(loot.x - P.x, loot.y - P.y) < 220) || Math.hypot(loot.x - P.x, loot.y - P.y) < 105)) {
+        const ldx = loot.x - P.x, ldy = loot.y - P.y, ld = Math.hypot(ldx, ldy) || 1;
+        gx += (ldx / ld) * 0.85; gy += (ldy / ld) * 0.85;
+      }
+      if (pick && pick.target) {
+        const tgt = pick.target;
+        const dx = tgt.x - P.x, dy = tgt.y - P.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+        if (pick.kind === 'ranged') {
+          const minR = Math.max(28, Math.min(54, atkRange() * 0.55));
+          if (d > minR) {
+            gx += ux * 0.94 + tx * 0.44;
+            gy += uy * 0.94 + ty * 0.44;
+          } else {
+            gx += tx * 0.92 - ux * 0.28;
+            gy += ty * 0.92 - uy * 0.28;
+          }
+        } else if (pick.kind === 'boss') {
+          const minR = Math.max(46, Math.min(94, atkRange() * 0.72));
+          if (d > minR * 1.15) {
+            gx += ux * 0.90 + tx * 0.48;
+            gy += uy * 0.90 + ty * 0.48;
+          } else if (d < minR * 0.68) {
+            gx += -ux * 0.75 + tx * 0.70;
+            gy += -uy * 0.75 + ty * 0.70;
+          } else {
+            gx += tx * 0.96;
+            gy += ty * 0.96;
+          }
+        } else {
+          const stopD = Math.max(46, Math.min(kd * 0.65, atkRange() * 0.78));
+          if (d > stopD * 1.12) {
+            gx += ux * 0.88 + tx * 0.45;
+            gy += uy * 0.88 + ty * 0.45;
+          } else if (d < stopD * 0.72) {
+            gx += -ux * 0.72 + tx * 0.70;
+            gy += -uy * 0.72 + ty * 0.70;
+          } else {
+            gx += tx; gy += ty;
+          }
+        }
+      }
+      // 僅閃避「已經進入揮刀前搖」的貼身近戰怪，穿過一般步行近戰怪時不繞開
+      for (const e of mons) {
+        if (!e || e.dead || e.hid || e.state !== 'attack' || e.spl || aiIsRangedThreat(e)) continue;
+        const mdx = P.x - e.x, mdy = P.y - e.y, md = Math.hypot(mdx, mdy) || 1;
+        const swingR = e.boss ? 108 : ((e.reach || 58) + 16);
+        if (md < swingR) {
+          const mu = mdx / md, mvy = mdy / md;
+          const mtx = -mvy * AI_TAC._orbSign, mty = mu * AI_TAC._orbSign;
+          const sw = 1.25 * (1.15 - md / swingR);
+          gx += (mu * 0.78 + mtx * 0.58) * sw;
+          gy += (mvy * 0.78 + mty * 0.58) * sw;
+        }
+      }
     } else if (mode === 'loot' && loot) {
       const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
       gx = dx / d; gy = dy / d;
@@ -18200,7 +18366,7 @@ function hv(m,dt,d){
     setTactic(opts) {
       if (!opts || typeof opts !== 'object') return false;
       if (opts.on != null) AI_TAC.on = !!opts.on;
-      if (['herd_kite', 'orbit_kite', 'chase', 'loot', 'evade', 'hold'].includes(opts.mode)) AI_TAC.mode = opts.mode;
+      if (['herd_kite', 'orbit_kite', 'chase', 'loot', 'evade', 'hold', 'snipe_ranged'].includes(opts.mode)) AI_TAC.mode = opts.mode;
       if (opts.kiteDist != null) AI_TAC.kiteDist = Math.max(60, Math.min(380, Number(opts.kiteDist) || 190));
       if (opts.aiLevel != null) {
         AI_TAC.aiLevel = aiClampLv(opts.aiLevel);
@@ -18567,7 +18733,7 @@ function hv(m,dt,d){
       NEXTSEG = null;
       aiResetMetrics();
       enterStage0(seg.s);
-      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
@@ -18716,7 +18882,7 @@ function hv(m,dt,d){
     const hudEl = $id('aiHudPanel');
     const panelOpen = hudEl ? !hudEl.classList.contains('min') : false;
 
-    const moveLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調' }[AI_TAC.mode] || AI_TAC.mode;
+    const moveLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調', snipe_ranged: '切後排破遠程' }[AI_TAC.mode] || AI_TAC.mode;
     const curTags = (AI_TAC.autoPick && AI_TAC.autoPick.focusTags ? AI_TAC.autoPick.focusTags : []).join(',');
     const preObj = AI_BUILD_PRESETS.find(x => x.tags.join(',') === curTags);
     const aiObj = {
@@ -18863,11 +19029,32 @@ function hv(m,dt,d){
       if (typeof TALST === 'object' && TALST && TALST.n) {
         for (const k in TALST.n) {
           if ((TALST.n[k] | 0) > 0) {
-            const tn = (typeof TALN === 'object' && TALN && TALN[k] && TALN[k].name) ? TALN[k].name : k;
+            const tn = (typeof talName === 'function') ? talName(k) : ((typeof TALN === 'object' && TALN && TALN[k] && TALN[k].name) || k);
             talNodes[tn] = TALST.n[k] | 0;
           }
         }
       }
+      const talCatalog = (typeof TALN === 'object' && TALN && typeof talState === 'function')
+        ? Object.keys(TALN).map(id => {
+            const t = talState(id);
+            return {
+              id,
+              br: t.d.br,
+              brName: (typeof TALBR === 'object' && TALBR[t.d.br]) ? TALBR[t.d.br][0] : t.d.br,
+              tier: t.d.tier,
+              name: (typeof talName === 'function') ? talName(id) : (t.d.name || id),
+              lv: t.l,
+              max: t.d.max,
+              cost: t.d.cost,
+              needBrSpent: t.need,
+              status: t.full ? 'full' : t.lock ? 'locked' : t.buy ? 'can_buy' : 'no_points',
+              perLv: (typeof talShort === 'function') ? talShort(id) : t.d.d(1),
+            };
+          })
+        : [];
+      const talBranchSpent = (typeof talBrSpent === 'function')
+        ? { S: talBrSpent('S'), A: talBrSpent('A'), G: talBrSpent('G'), C: talBrSpent('C'), T: talBrSpent('T') }
+        : null;
       const npcShops = [];
       if (typeof VNPC !== 'undefined' && Array.isArray(VNPC)) {
         for (const id of [70033, 70039]) {
@@ -18894,7 +19081,9 @@ function hv(m,dt,d){
           left: (typeof talLeft === 'function' ? talLeft() : 0) | 0,
           used: (typeof TALST === 'object' && TALST ? TALST.used : 0) | 0,
           total: (typeof TALST === 'object' && TALST ? TALST.total : 0) | 0,
+          branchSpent: talBranchSpent,
           nodes: talNodes,
+          catalog: talCatalog,
         },
         npcShops,
       };
@@ -18909,6 +19098,7 @@ function hv(m,dt,d){
       const nwEl = $id('npcwin');
       const lwEl = $id('lw');
       const dgEl = $id('npcdlg');
+      const talEl = $id('talw');
       if (rsEl) {
         openWindow = { type: 'resume_prompt', actions: ['#rsGoBtn 繼續上次戰鬥', '#rsDropBtn 放棄這場留在奇岩村'] };
       } else if (lgDlg) {
@@ -18919,6 +19109,41 @@ function hv(m,dt,d){
         openWindow = {
           type: 'sys_menu',
           actions: Array.from(sysEl.querySelectorAll('[role="button"]')).map(el => (el.id ? ('#' + el.id + ' ') : '') + el.textContent.trim()),
+        };
+      } else if (talEl && talEl.classList.contains('on') && typeof TALN === 'object' && TALN && typeof talState === 'function') {
+        openWindow = {
+          type: 'talent_tree',
+          cls: window.__ck || 'elf',
+          left: (typeof talLeft === 'function' ? talLeft() : 0) | 0,
+          used: (typeof TALST === 'object' && TALST ? TALST.used : 0) | 0,
+          total: (typeof TALST === 'object' && TALST ? TALST.total : 0) | 0,
+          selected: (typeof TALSEL === 'string') ? TALSEL : null,
+          branchSpent: (typeof talBrSpent === 'function') ? {
+            S: talBrSpent('S'), A: talBrSpent('A'), G: talBrSpent('G'), C: talBrSpent('C'), T: talBrSpent('T'),
+          } : null,
+          branches: (typeof TALBR === 'object' && TALBR) ? {
+            S: TALBR.S[0], A: TALBR.A[0], G: TALBR.G[0], C: TALBR.C[0], T: TALBR.T[0],
+          } : null,
+          tree: Object.keys(TALN).map(id => {
+            const t = talState(id);
+            return {
+              id,
+              br: t.d.br,
+              tier: t.d.tier,
+              name: (typeof talName === 'function') ? talName(id) : (t.d.name || id),
+              lv: t.l,
+              max: t.d.max,
+              cost: t.d.cost,
+              needBrSpent: t.need,
+              status: t.full ? 'full' : t.lock ? 'locked' : t.buy ? 'can_buy' : 'no_points',
+              perLv: (typeof talShort === 'function') ? talShort(id) : t.d.d(1),
+              cur: t.l > 0 ? t.d.d(t.l) : null,
+              next: t.full ? null : t.d.d(Math.min(t.d.max, t.l + 1)),
+              desc: (typeof TALH === 'object' && TALH && TALH[id]) ? TALH[id] : '',
+              btnSel: '#talw .tn[data-id="' + id + '"]',
+            };
+          }),
+          actions: ['#talBuyB 確認學習', '#talXB 離開', '#talHelpB 玩法說明', '#talRstB 洗點'],
         };
       } else if (scene === 'village' || npcOpen) {
         if (nwEl && !nwEl.classList.contains('hidden')) {
@@ -19008,7 +19233,9 @@ function hv(m,dt,d){
       else if (eventVal === 'boss_dead') hint = _stageClearedWait ? '已至最終層：點 #clrGo 結算回村' : '倒數換層：要回村點 #clrHome，下一層點 #clrGo';
     } else if (scene === 'village') {
       if (openWindow) {
-        if (openWindow.type === 'gate') {
+        if (openWindow.type === 'talent_tree') {
+          hint = '天賦樹已開啟：tree 含全部25節點與完整效果；點 #talw .tn[data-id="..."] 選節點，再點 #talBuyB 確認學習／升級，退出點 #talXB';
+        } else if (openWindow.type === 'gate') {
           hint = openWindow.step === 'routes'
             ? '點 [data-gate-route="<代碼>"] 選地圖（如 [data-gate-route="ds"]），或 #nwX 關閉'
             : '點 [data-gate-diff="<0..3>"] 選難度，再點 [data-gate-seg="<i>"] 開戰，或 #gateBackBtn 返回';
@@ -19085,6 +19312,7 @@ function hv(m,dt,d){
       '<button data-m="loot">撿寶優先</button>' +
       '<button data-m="evade">極限閃避</button>' +
       '<button data-m="hold">定點微調</button>' +
+      '<button data-m="snipe_ranged" style="grid-column:1/-1">🔪 切後排破遠程</button>' +
       '</div>' +
       '<div class="ag3" id="aiBuildPresets">' +
       BUILD_PRESETS.map(b => '<button data-b="' + b.id + '">' + b.lbl + '</button>').join('') +
@@ -19311,6 +19539,9 @@ function hv(m,dt,d){
       doll: (typeof dollSel === 'string' && dollSel) ? dollSel : ((typeof P !== 'undefined' && P && P.doll && P.doll.id) || null),
       mcardOwnCount: (typeof MCARDOWN === 'object' && MCARDOWN) ? Object.keys(MCARDOWN).length : 0,
       eq: eqSnap,
+      pots0: rec.pots0 != null ? (rec.pots0 | 0) : ((typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null),
+      autoBuffs: (typeof AP === 'object' && AP && AP.buf) ? Object.assign({}, AP.buf) : null,
+      diagnosis: Array.isArray(rec.diagnosis) ? rec.diagnosis.slice() : [],
     };
     const pnTop = (typeof window !== 'undefined' && Array.isArray(window.PATCHNOTES) && window.PATCHNOTES[0]) ? window.PATCHNOTES[0] : null;
     const gameVer = pnTop ? (String(pnTop.v || '') + (pnTop.d ? (' (' + pnTop.d + ')') : '')) : null;
@@ -19337,20 +19568,24 @@ function hv(m,dt,d){
       dodge: rec.dodge | 0,
       dodgeEva: dodgeDetail ? (dodgeDetail.eva | 0) : null,
       dodgeBlk: dodgeDetail ? (dodgeDetail.block | 0) : null,
+      dodgeZone: dodgeDetail ? (dodgeDetail.zone | 0) : null,
       hpIn: Math.round(Number(rec.hpIn || 0)),
       shieldIn: Math.round(Number(rec.mpIn || 0)),
       hpHealed: Math.round(Number(rec.hpH || 0)),
       hpMin: rec.hpMin != null ? (rec.hpMin | 0) : null,
       shieldMin: rec.shieldMin != null ? (rec.shieldMin | 0) : null,
       potsUsed,
+      potsLeft: rec.potsLeft != null ? (rec.potsLeft | 0) : ((typeof aiCountPots === 'function') ? aiCountPots() : null),
       autoPotPct: (typeof AP === 'object' && AP && AP.on) ? (AP.pct | 0) : 0,
       reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
+      reviveAtSec: rec.reviveAtSec != null ? (rec.reviveAtSec | 0) : ((typeof AI_MET === 'object' && AI_MET && AI_MET.reviveAtSec != null) ? (AI_MET.reviveAtSec | 0) : null),
       aiLevel: aiClampLv(AI_TAC.aiLevel),
       aiMode: AI_TAC.on ? (AI_TAC.mode || 'on') : 'off',
       ultMode,
       buildPreset: preObj ? preObj.lbl : '自訂',
       isResumed: Boolean(typeof AI_MET === 'object' && AI_MET && AI_MET.isResumed),
       gameVer,
+      lastHits: Array.isArray(rec.lastHits) ? rec.lastHits.slice(-5) : [],
       buildSnapshot,
       topSkills: Array.isArray(rec.topSk) ? rec.topSk : [],
       hurtBy: Array.isArray(rec.hurtBy) ? rec.hurtBy : [],

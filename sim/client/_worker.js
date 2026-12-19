@@ -311,10 +311,14 @@ export default {
           shield_min: b.shieldMin != null ? nInt(b.shieldMin, null) : null,
           dodge_eva: b.dodgeEva != null ? nInt(b.dodgeEva, null) : null,
           dodge_blk: b.dodgeBlk != null ? nInt(b.dodgeBlk, null) : null,
+          dodge_zone: b.dodgeZone != null ? nInt(b.dodgeZone, null) : null,
           auto_pot_pct: b.autoPotPct != null ? nInt(b.autoPotPct, null) : null,
+          pots_left: b.potsLeft != null ? nInt(b.potsLeft, null) : null,
+          revive_at_sec: b.reviveAtSec != null ? nInt(b.reviveAtSec, null) : null,
           ult_mode: nStr(b.ultMode, 24),
           is_resumed: Boolean(b.isResumed),
           game_ver: nStr(b.gameVer, 64),
+          last_hits: Array.isArray(b.lastHits) ? b.lastHits.slice(-5) : null,
           build_snapshot: (b.buildSnapshot && typeof b.buildSnapshot === 'object') ? b.buildSnapshot : null
         };
         const r = await sbFetch('ai_runs', {

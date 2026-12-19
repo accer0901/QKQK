@@ -2466,6 +2466,31 @@
       </div>
     ` : '';
 
+    const dd = (rec.dodgeDetail && typeof rec.dodgeDetail === 'object') ? rec.dodgeDetail : null;
+    const ddTxt = dd ? ` (閃${fmtBig(dd.eva)}/擋${fmtBig(dd.block)}/走${fmtBig(dd.zone)})` : '';
+    const potSub = (rec.potsLeft != null)
+      ? ` ｜ 喝水 ${fmtBig(rec.potsUsed || 0)}/剩 ${fmtBig(rec.potsLeft)}`
+      : '';
+    const revSub = rec.reviveUsed
+      ? ` ｜ 復活${rec.reviveAtSec != null ? '(' + fmtDurSec(rec.reviveAtSec) + ')' : ''}`
+      : '';
+
+    const lastHitsArr = (!isLive && rec.why === 'dead' && Array.isArray(rec.lastHits)) ? rec.lastHits : [];
+    const lastHitsHtml = lastHitsArr.length ? `
+      <div class="l1s-sb-hist-chips">
+        <span style="font-size:11px;color:#94a3b8;align-self:center;">💥 致命前5擊：</span>
+        ${lastHitsArr.map(([nm, dv, tSec]) => `<span class="l1s-sb-hist-chip" style="border-color:rgba(248,113,113,0.45);color:#fecaca;">${escHtml(nm)} <b>-${fmtBig(dv)}</b>${tSec != null ? ' @' + fmtDurSec(tSec) : ''}</span>`).join('')}
+      </div>
+    ` : '';
+
+    const diagArr = (!isLive && Array.isArray(rec.diagnosis)) ? rec.diagnosis : [];
+    const diagHtml = diagArr.length ? `
+      <div class="l1s-sb-hist-chips">
+        <span style="font-size:11px;color:#fde047;align-self:center;">💡 戰局建議：</span>
+        ${diagArr.map(tip => `<span class="l1s-sb-hist-chip" style="border-color:rgba(250,204,21,0.45);background:rgba(113,63,18,0.28);color:#fef08a;">${escHtml(tip)}</span>`).join('')}
+      </div>
+    ` : '';
+
     return `
       <div class="l1s-sb-card" style="${isLive ? 'border-color:rgba(56,189,248,0.55);background:rgba(15,23,42,0.92);' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -2498,17 +2523,19 @@
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">🛡️ 受傷承傷</div>
             <div class="l1s-sb-stat-val" style="color:#f87171;">-${fmtBig(totalDmgIn)}</div>
-            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}${(rec.hpMin != null || rec.shieldMin != null) ? ` ｜ 最低血/盾 ${rec.hpMin != null ? fmtBig(rec.hpMin) : '-'}/${rec.shieldMin != null ? fmtBig(rec.shieldMin) : '-'}` : ''}</div>
+            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}${ddTxt}${(rec.hpMin != null || rec.shieldMin != null) ? ` ｜ 最低血/盾 ${rec.hpMin != null ? fmtBig(rec.hpMin) : '-'}/${rec.shieldMin != null ? fmtBig(rec.shieldMin) : '-'}` : ''}</div>
           </div>
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">💚 回血／回盾</div>
             <div class="l1s-sb-stat-val" style="color:#34d399;">+${fmtBig(rec.hpH)}</div>
-            <div class="l1s-sb-stat-sub">護盾回復 +${fmtBig(rec.mpH)}</div>
+            <div class="l1s-sb-stat-sub">護盾回復 +${fmtBig(rec.mpH)}${potSub}${revSub}</div>
           </div>
         </div>
         ${skHtml}
         ${hurtHtml}
+        ${lastHitsHtml}
         ${splitHtml}
+        ${diagHtml}
       </div>
     `;
   }

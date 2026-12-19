@@ -993,6 +993,7 @@
         herd_kite: '聚怪拉打',
         orbit_kite: '繞圈風箏',
         chase: '貼臉追擊',
+        snipe_ranged: '切後排破遠程',
         loot: '撿寶優先',
         evade: '極限閃避',
         hold: '定點微調',
@@ -1271,8 +1272,8 @@
             const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-');
             const potTxt = r.autoPotPct != null ? (r.autoPotPct > 0 ? ('水' + r.autoPotPct + '%') : '水關') : '';
             const extraDesc = [potTxt, r.gameVer || ''].filter(Boolean).join(' · ');
-            const dodgeTxt = (r.dodgeEva != null || r.dodgeBlk != null)
-              ? ('閃 ' + fmtNum(r.dodgeEva || 0) + ' / 擋 ' + fmtNum(r.dodgeBlk || 0))
+            const dodgeTxt = (r.dodgeEva != null || r.dodgeBlk != null || r.dodgeZone != null)
+              ? ('閃 ' + fmtNum(r.dodgeEva || 0) + ' / 擋 ' + fmtNum(r.dodgeBlk || 0) + ' / 走 ' + fmtNum(r.dodgeZone || 0))
               : ('閃擋 ' + fmtNum(r.dodge));
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
@@ -1450,11 +1451,33 @@
         const minVitalTxt = (r.hpMin != null || r.shieldMin != null)
           ? ((r.hpMin != null ? fmtNum(r.hpMin) : '-') + ' / ' + (r.shieldMin != null ? fmtNum(r.shieldMin) : '-'))
           : '未記錄';
-        const dodgeDetailTxt = (r.dodgeEva != null || r.dodgeBlk != null)
-          ? ('總 ' + fmtNum(r.dodge) + ' (閃' + fmtNum(r.dodgeEva || 0) + '/擋' + fmtNum(r.dodgeBlk || 0) + ')')
+        const dodgeDetailTxt = (r.dodgeEva != null || r.dodgeBlk != null || r.dodgeZone != null)
+          ? ('總 ' + fmtNum(r.dodge) + ' (閃' + fmtNum(r.dodgeEva || 0) + '/擋' + fmtNum(r.dodgeBlk || 0) + '/走' + fmtNum(r.dodgeZone || 0) + ')')
           : fmtNum(r.dodge);
         const potModeTxt = r.autoPotPct != null ? (r.autoPotPct > 0 ? (r.autoPotPct + '%') : '關閉') : '-';
+        const potRemainTxt = r.potsLeft != null ? (' / 剩 ' + fmtNum(r.potsLeft) + (snap && snap.pots0 != null ? ' (帶 ' + fmtNum(snap.pots0) + ')' : '')) : '';
+        const revTxt = r.reviveUsed ? ('已使用' + (r.reviveAtSec != null ? (' @' + fmtSec(r.reviveAtSec)) : '')) : '未使用';
+        const bufObj = (snap && snap.autoBuffs && typeof snap.autoBuffs === 'object') ? snap.autoBuffs : null;
+        const bufTxt = bufObj
+          ? (' · 加速[' + (bufObj.haste ? '1段' : '-') + '/' + (bufObj.second ? '2段' : '-') + '/' + (bufObj.blue ? '藍水' : '-') + ']')
+          : '';
         const ultTxt = ULT_MODE_LABELS[r.ultMode] || r.ultMode || '-';
+
+        const diagList = (snap && Array.isArray(snap.diagnosis)) ? snap.diagnosis : [];
+        const diagSecHtml = diagList.length
+          ? '<div class="dlg-sec"><h3>💡 自動戰局診斷建議</h3><div class="eq-chips">' +
+              diagList.map(t => '<span class="chip" style="border-color:var(--accent);color:var(--accent);">' + esc(t) + '</span>').join('') +
+            '</div></div>'
+          : '';
+        const lhList = Array.isArray(r.lastHits) ? r.lastHits : [];
+        const lhSecHtml = lhList.length
+          ? '<div class="dlg-sec"><h3>💥 陣亡前最後承傷</h3><div class="eq-chips">' +
+              lhList.map(x => {
+                if (!Array.isArray(x)) return '';
+                return '<span class="chip" style="border-color:var(--warn);color:var(--warn);">' + esc(x[0]) + ' -' + fmtNum(x[1]) + (x[2] != null ? (' @' + fmtSec(x[2])) : '') + '</span>';
+              }).join('') +
+            '</div></div>'
+          : '';
 
         document.getElementById('dlgBody').innerHTML =
           '<div class="dlg-grid">' +
@@ -1463,11 +1486,13 @@
             '<div class="dlg-kv"><div class="k">平均 DPS / 金幣增減</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">最低血量 / 護盾</div><div class="v">' + esc(minVitalTxt) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">補血 / 喝水 / 門檻</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶 (' + esc(potModeTxt) + ')</div></div>' +
-            '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + esc(dodgeDetailTxt) + ' / ' + (r.reviveUsed ? '已使用' : '未使用') + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">AI 設定 / 大絕招</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-') + ' / ' + ultTxt) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">補血 / 喝水 / 門檻</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶' + esc(potRemainTxt) + ' (' + esc(potModeTxt) + ')</div></div>' +
+            '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + esc(dodgeDetailTxt) + ' / ' + esc(revTxt) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">AI 設定 / 大絕招</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-') + ' / ' + ultTxt + bufTxt) + '</div></div>' +
           '</div>' +
           (r.deathReason ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(r.deathReason) + '</div></div>' : '') +
+          diagSecHtml +
+          lhSecHtml +
           '<div class="dlg-sec"><h3>📸 當場機體與配裝快照</h3>' + snapHtml + '</div>' +
           '<div class="dlg-sec"><h3>👑 各層首領擊殺節奏</h3>' + splitsHtml + '</div>' +
           '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name', false) + '</div>' +

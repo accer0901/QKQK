@@ -3592,7 +3592,7 @@ def build_headless_match_cfg(
         use_haste, use_second = (lv >= 8), False
         focus_tags = []
 
-    if ai_dir.get("mode") in ("herd_kite", "orbit_kite", "chase"):
+    if ai_dir.get("mode") in ("herd_kite", "orbit_kite", "chase", "snipe_ranged"):
         mode = str(ai_dir["mode"])
     if isinstance(ai_dir.get("kiteDist"), (int, float)):
         kite_dist = max(80, min(260, int(ai_dir["kiteDist"])))
@@ -5874,7 +5874,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
         "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；四大性格(whale/regular/casual/scalper)預設對中後期仍有限制難度，若各性格(特別是casual新手/scalper商人/regular一般)進入中後期(≥Lv14)且戰力充足、一直打普通刷不到進階裝或勝率極高時，可用macro.tierDiffUnlock整批解鎖(如{\"casual\":\"hard\",\"scalper\":\"nightmare\"})，或於orders個別設定diffUnlock:\"hard\"|\"nightmare\"與diffBias:1|2，讓中後期新手也能刷困難或惡夢地圖；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇、非吸血裝備且非製作原料的weapon/armor，嚴禁停產etc、製作材料如皮革/寶石或吸血裝備)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
@@ -6158,7 +6158,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     act_parts.append(f"解鎖{'惡夢' if du_n == 'nightmare' else '困難'}")
                 elif du_n == "lock":
                     act_parts.append("維持性格難度")
-            if od.get("mode") in ("herd_kite", "orbit_kite", "chase"):
+            if od.get("mode") in ("herd_kite", "orbit_kite", "chase", "snipe_ranged"):
                 ai_dir["mode"] = str(od["mode"])
                 kd_val = f"/{max(100, min(250, int(od['kiteDist'])))}" if isinstance(od.get("kiteDist"), (int, float)) else ""
                 act_parts.append(f"走位:{ai_dir['mode']}{kd_val}")

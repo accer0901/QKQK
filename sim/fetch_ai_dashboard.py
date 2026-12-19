@@ -238,10 +238,14 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         "shieldMin": row.get("shield_min"),
         "dodgeEva": row.get("dodge_eva"),
         "dodgeBlk": row.get("dodge_blk"),
+        "dodgeZone": row.get("dodge_zone"),
         "autoPotPct": row.get("auto_pot_pct"),
+        "potsLeft": row.get("pots_left"),
+        "reviveAtSec": row.get("revive_at_sec"),
         "ultMode": row.get("ult_mode"),
         "isResumed": bool(row.get("is_resumed")),
         "gameVer": row.get("game_ver"),
+        "lastHits": row.get("last_hits") if isinstance(row.get("last_hits"), list) else [],
         "buildSnapshot": row.get("build_snapshot") if isinstance(row.get("build_snapshot"), dict) else None,
         "createdAt": row.get("created_at"),
     }
@@ -363,9 +367,9 @@ def main() -> int:
                 sb_key,
                 "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
                 "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
-                "gold_gain,dps_avg,dodge,dodge_eva,dodge_blk,hp_in,shield_in,hp_healed,hp_min,shield_min,"
-                "pots_used,auto_pot_pct,revive_used,ai_level,ai_mode,ult_mode,build_preset,is_resumed,game_ver,"
-                "build_snapshot,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+                "gold_gain,dps_avg,dodge,dodge_eva,dodge_blk,dodge_zone,hp_in,shield_in,hp_healed,hp_min,shield_min,"
+                "pots_used,pots_left,auto_pot_pct,revive_used,revive_at_sec,ai_level,ai_mode,ult_mode,build_preset,is_resumed,game_ver,"
+                "last_hits,build_snapshot,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
                 f"&order=created_at.desc&limit={run_limit}",
             )
         except urllib.error.HTTPError as e:
