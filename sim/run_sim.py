@@ -5396,7 +5396,7 @@ def run_npc_market_clearing(
         scalper_arbitrage_ok = not (tier == "scalper" and len(buyer.get("shop", [])) >= 13)
         # 買家每次看 24~32 件（商人看 32~44 件），提供更活躍的逛街成交量
         view_n = rng.randint(32, 44) if tier == "scalper" else rng.randint(24, 32)
-        max_buys = 3 if tier == "whale" else 2 if tier == "regular" else 1
+        max_buys = 3 if tier == "whale" else 2 if tier in ("regular", "scalper") else 1
         bought_here = 0
         sample = rng.sample(all_listings, min(view_n, len(all_listings)))
         for seller, lst in sample:
