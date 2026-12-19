@@ -9706,6 +9706,7 @@ function hv(m,dt,d){
     const simNpcs = VILLAGE_ALTS.filter(v => v && v.isSimNpc && window.SIM_WORLD);
     const groups = [];
     const snapItems = [];
+    let buyIdx = 0;
     for (const v of simNpcs) {
       const models = window.SIM_WORLD.getNpcShop(v.simId).map(s => simShopRowModel(v, s)).filter(Boolean);
       const filtered = fc === 'all' ? models : models.filter(m => m.cat === fc);
@@ -9713,7 +9714,17 @@ function hv(m,dt,d){
       groups.push({ v, items: filtered });
       for (const m of filtered) {
         const em = (!m.s.mcard && m.s.item) ? aiEquipMeta({ id: m.s.item, n: m.s.n || 1, ench: m.s.ench || 0, aff: m.s.aff, wx: m.s.wx }) : { slot: null, canEquip: null };
-        const snap = { seller: v.name, itemId: String(m.s.id), name: m.name, price: m.price, afford: !m.off, cat: m.cat };
+        const snap = {
+          idx: buyIdx,
+          seller: v.name,
+          itemId: String(m.s.id),
+          name: m.name,
+          price: m.price,
+          afford: !m.off,
+          cat: m.cat,
+          sel: '#nwB .sim-buy-btn[data-sim-buy-i="' + buyIdx + '"]',
+        };
+        m._buyIdx = buyIdx++;
         const stTxt = aiCompactTip(m.tip);
         if (stTxt) snap.stats = stTxt;
         if (em.slot) snap.slot = em.slot;
@@ -9781,6 +9792,7 @@ function hv(m,dt,d){
         const btn = document.createElement('button');
         btn.className = 'nbtn sim-buy-btn';
         btn.textContent = '購買';
+        btn.dataset.simBuyI = String(m._buyIdx);
         btn.dataset.seller = g.v.name;
         btn.dataset.itemId = String(m.s.id);
         btn.setAttribute('aria-label', '購買 ' + g.v.name + ' 的 ' + m.name + ' ' + m.info);
@@ -10005,6 +10017,8 @@ function hv(m,dt,d){
       safeBatchCount: safeBatch.length,
       totalGold: res.totalGold | 0,
       safeTotalGold: safeTotal,
+      batchSel: safeBatch.length ? '#simSellAllBestBtn' : null,
+      closeSel: '#nwX',
       items: matches.slice(0, 60).map((m, idx) => {
         const em = aiEquipMeta(m.it);
         const wx = typeof wxListInfo === 'function' ? wxListInfo(m.it) : null;
@@ -10019,6 +10033,7 @@ function hv(m,dt,d){
           demand: m.quote.demandLabel,
           price: m.quote.offer | 0,
           keep: isEssentialKeepItem(m.it),
+          sel: '#simSellBtn_' + idx,
         };
         const stTxt = aiCompactTip(tipOf(m.it));
         if (stTxt) row.stats = stTxt;
@@ -19073,6 +19088,135 @@ function hv(m,dt,d){
         boughtHealPots: boughtPots,
       };
     },
+    cleanBag(opts) {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      if (SRV()) return { ok: false, error: 'not_supported_in_srv' };
+      const o = opts || {};
+      let eqRes = { count: 0, equipped: [] };
+      if (o.equipBest !== false && typeof aiAutoEquipBest === 'function') {
+        eqRes = aiAutoEquipBest() || eqRes;
+      }
+      const mySecId = (typeof apSecond === 'function' ? apSecond()[1] : 0) | 0;
+      const takeUnlocked = (id, want) => {
+        let left = Math.max(0, want | 0), taken = 0;
+        for (let ix = inv.length - 1; ix >= 0 && left > 0; ix--) {
+          const it = inv[ix];
+          if (!it || it.id !== id || it.eq || it.lk || it.pl) continue;
+          const t = Math.min(left, it.n | 0);
+          if (t <= 0) continue;
+          it.n -= t;
+          left -= t;
+          taken += t;
+          if (it.n <= 0) inv.splice(ix, 1);
+        }
+        return taken;
+      };
+      const countUnlocked = id => {
+        let c = 0;
+        for (const it of inv) if (it && it.id === id && !it.eq && !it.lk && !it.pl) c += (it.n | 0);
+        return c;
+      };
+      let soldItems = 0, soldQty = 0, soldGold = 0;
+      const soldDetails = [];
+      const sellExcess = (id, keepCap) => {
+        if (!id || NOSELL.has(id) || !ITEMS[id]) return;
+        const have = countUnlocked(id);
+        const excess = Math.max(0, have - Math.max(0, keepCap | 0));
+        if (excess <= 0) return;
+        const got = takeUnlocked(id, excess);
+        if (got <= 0) return;
+        const unitP = sellPrice({ id, n: 1, ench: 0 });
+        const g = unitP * got;
+        addItem(40308, g);
+        soldItems++;
+        soldQty += got;
+        soldGold += g;
+        soldDetails.push(ITEMS[id].name + '×' + got);
+      };
+
+      // 1. 無用消耗品／傳送卷軸／黑色血痕／非本職二段加速
+      const junkIds = [40100, 40524, 40017, 40025, 40057, 40070, 40088];
+      for (const sid of [40014, 40016, 40068]) {
+        if (sid !== mySecId) junkIds.push(sid);
+      }
+      for (const jid of junkIds) sellExcess(jid, 0);
+
+      // 2. 回家卷與護盾／本職二段加速上限保留
+      sellExcess(40079, o.keepHome != null ? o.keepHome : 3);
+      if (mySecId > 0) sellExcess(mySecId, o.keepSecond != null ? o.keepSecond : 99);
+      sellExcess(40015, o.keepBlue != null ? o.keepBlue : 99);
+
+      // 3. 一段加速（40018 強化綠水優先，合計上限 99）
+      let hasteBudget = Math.max(0, o.keepHaste != null ? (o.keepHaste | 0) : 99);
+      for (const hid of [40018, 40013]) {
+        const avail = countUnlocked(hid);
+        const keepHere = Math.min(avail, hasteBudget);
+        hasteBudget -= keepHere;
+        sellExcess(hid, keepHere);
+      }
+
+      // 4. 補血藥水（大水40012 → 中水40011 → 紅水40010 優先，合計上限 198 = 兩組滿疊）
+      let healBudget = Math.max(0, o.keepHeal != null ? (o.keepHeal | 0) : 198);
+      for (const pid of [40012, 40011, 40010]) {
+        const avail = countUnlocked(pid);
+        const keepHere = Math.min(avail, healBudget);
+        healBudget -= keepHere;
+        sellExcess(pid, keepHere);
+      }
+
+      // 5. 多餘 +0 白板未穿戴裝備（保護強化/詞綴/五行/未鑑定/傳奇/鎖定）
+      if (o.sellWhiteGear !== false) {
+        for (let ix = inv.length - 1; ix >= 0; ix--) {
+          const it = inv[ix];
+          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id) || it.aff) continue;
+          if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
+          const d = idef(it);
+          if (!d || (d.kind !== 'weapon' && d.kind !== 'armor') || d.lg || (it.ench || 0) > 0) continue;
+          const q = it.n || 1;
+          const p = sellPrice(it) * q;
+          inv.splice(ix, 1);
+          addItem(40308, p);
+          soldItems++;
+          soldQty += q;
+          soldGold += p;
+        }
+      }
+
+      // 6. 合併未滿 99 的消耗品／卷軸堆疊，釋放背包格數
+      let mergedAny = false;
+      const stackGroups = {};
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl || it.id === 40308) continue;
+        const d = idef(it);
+        if (!d || !stackCap(it.id, d)) continue;
+        (stackGroups[it.id] = stackGroups[it.id] || []).push(it);
+      }
+      for (const sid in stackGroups) {
+        const arr = stackGroups[sid];
+        if (arr.length <= 1 || arr.filter(it => (it.n | 0) < STACKN).length < 2) continue;
+        let tot = 0;
+        for (const it of arr) tot += (it.n | 0);
+        for (const it of arr) {
+          const ix = inv.indexOf(it);
+          if (ix >= 0) inv.splice(ix, 1);
+        }
+        addItem(+sid, tot);
+        mergedAny = true;
+      }
+
+      if (soldQty > 0 || mergedAny) {
+        if (typeof sortInv === 'function') sortInv();
+        else { invDirty = true; saveSave(); }
+      }
+      return {
+        ok: true,
+        equippedGear: eqRes.count || 0,
+        soldTypes: soldItems,
+        soldQty,
+        soldGold,
+        soldDetail: soldDetails.slice(0, 8).join('、'),
+      };
+    },
     resetMetrics() {
       aiResetMetrics();
       return { ok: true };
@@ -19750,7 +19894,19 @@ function hv(m,dt,d){
       const talLeftN = (typeof talLeft === 'function' ? talLeft() : 0) | 0;
       const fusableMcard = mcardOwned.filter(mc => mc.stars[0] >= 3 || mc.stars[1] >= 3).length;
       const freeSockets = mcardSockets.reduce((s, x) => s + (x.freeSlots | 0), 0);
-      const affordableUpg = upgItems.filter(u => u.nextCost != null && curGold >= u.nextCost);
+      const upgPrioMap = {
+        elf: ['spd', 'hp', 'mv', 'mag', 'mp', 'atk', 'int'],
+        mage: ['int', 'mp', 'hp', 'mv', 'mag', 'atk', 'spd'],
+        ill: ['int', 'mp', 'hp', 'mv', 'mag', 'atk', 'spd'],
+        knight: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        dk: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        darkelf: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        royal: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+      };
+      const upgPrio = upgPrioMap[clsKey] || ['atk', 'spd', 'int', 'hp', 'mv', 'mp', 'mag'];
+      const affordableUpg = upgItems
+        .filter(u => u.nextCost != null && curGold >= u.nextCost)
+        .sort((a, b) => upgPrio.indexOf(a.k) - upgPrio.indexOf(b.k));
       const scrolls = {
         wNormal: typeof countItem === 'function' ? (countItem(40087) | 0) : 0,
         aNormal: typeof countItem === 'function' ? (countItem(40074) | 0) : 0,
@@ -19758,21 +19914,40 @@ function hv(m,dt,d){
         aBlessed: typeof countItem === 'function' ? (countItem(140074) | 0) : 0,
       };
       const underSafeWithScroll = underSafeEq.filter(x => x.kind === 'weapon' ? scrolls.wNormal > 0 : scrolls.aNormal > 0);
+      const mySecPotId = (typeof apSecond === 'function' ? apSecond()[1] : 0) | 0;
+      const cntUnl = id => {
+        let c = 0;
+        for (const it of inv) if (it && it.id === id && !it.eq && !it.lk && !it.pl) c += (it.n | 0);
+        return c;
+      };
+      let cleanExcess = 0;
+      for (const jid of [40100, 40524, 40017, 40025, 40057, 40070, 40088]) cleanExcess += cntUnl(jid);
+      for (const sid of [40014, 40016, 40068]) if (sid !== mySecPotId) cleanExcess += cntUnl(sid);
+      cleanExcess += Math.max(0, cntUnl(40079) - 3);
+      if (mySecPotId > 0) cleanExcess += Math.max(0, cntUnl(mySecPotId) - 99);
+      cleanExcess += Math.max(0, cntUnl(40015) - 99);
+      cleanExcess += Math.max(0, (cntUnl(40018) + cntUnl(40013)) - 99);
+      cleanExcess += Math.max(0, (cntUnl(40012) + cntUnl(40011) + cntUnl(40010)) - 198);
       const aiGuide = [];
       if (talLeftN > 0) aiGuide.push({ id: 'spend_talents', priority: 1, title: '有 ' + talLeftN + ' 點天賦尚未分配', action: '點 #aiNpcBtn_70906 → 點 #dgB .dgo[data-opt-i="0"] 開啟天賦樹' });
       if (unid > 0) aiGuide.push({ id: 'identify_weapons', priority: 2, title: '有 ' + unid + ' 把未鑑定武器', action: '點 #aiNpcBtn_70911 → 點 #dgB .dgo[data-opt-i="0"] 鑑定' });
       if (dailySum && (dailySum.claimableCount > 0 || dailySum.bonusReady)) aiGuide.push({ id: 'claim_daily', priority: 3, title: '每日任務有 ' + (dailySum.claimableCount + (dailySum.bonusReady ? 1 : 0)) + ' 項獎勵可領', action: '點 #aiNpcBtn_70905 → 點 #dgB .dgo[data-opt-i="0"] 領取' });
       if (chests > 0 || aiCountPots() < 35 || gear.length > 0) aiGuide.push({ id: 'housekeeping', priority: 4, title: '整裝／開箱／換裝（寶箱' + chests + ' 裝備' + gear.length + '）', action: '點 #aiBtnHousekeep（自動開箱→先穿最佳裝→賣+0廢裝→補紅水）' });
-      if (underSafeWithScroll.length > 0) aiGuide.push({ id: 'safe_enchant', priority: 5, title: '有 ' + underSafeWithScroll.length + ' 件已穿戴裝備未達安定值且有卷軸', action: '點 #aiBtnSafeEnchant 以一般武防卷安全衝裝到安定值（不爆裝）' });
-      if (dollsInfo.ownedCount > 0 && !dollsInfo.selected) aiGuide.push({ id: 'equip_doll', priority: 6, title: '持有娃娃但尚未帶出', action: '點 #aiNpcBtn_50035 → 點 [data-gate-route="doll"] 選娃娃' });
-      if (fusableMcard > 0 || (freeSockets > 0 && mcardOwned.length > 0)) aiGuide.push({ id: 'manage_mcards', priority: 7, title: '怪卡可合成(' + fusableMcard + ')或有空卡槽(' + freeSockets + ')', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="0"] 進怪卡介面' });
-      if (affordableUpg.length > 0) aiGuide.push({ id: 'upgrade_base', priority: 8, title: '可升級基礎強化（' + affordableUpg.slice(0, 3).map(u => u.name + 'Lv.' + u.lv).join('、') + '）', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="4"] 強化基礎能力' });
-      if (cOwnN > 0 && !cardSel) aiGuide.push({ id: 'pick_morph', priority: 9, title: '已收變身卡可選外觀加成', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="1"] 變身圖鑑' });
-      aiGuide.push({ id: 'enter_battle', priority: 10, title: '準備完成出發打寶／練功', action: '點 #aiNpcBtn_50035 找傳送師選地圖與難度' });
+      if (cleanExcess > 0) aiGuide.push({ id: 'clean_bag', priority: 5, title: '背包有多餘水／傳送卷／黑色血痕等雜物（共 ' + cleanExcess + ' 個）', action: '點 #aiBtnCleanBag 一鍵賣給系統商店清理背包' });
+      if (underSafeWithScroll.length > 0) aiGuide.push({ id: 'safe_enchant', priority: 6, title: '有 ' + underSafeWithScroll.length + ' 件已穿戴裝備未達安定值且有卷軸', action: '點 #aiBtnSafeEnchant 以一般武防卷安全衝裝到安定值（不爆裝）' });
+      if (typeof AP === 'object' && AP && !AP.on) aiGuide.push({ id: 'enable_autopot', priority: 7, title: '尚未開啟自動喝水（目前 ' + (AP.pct | 0) + '%）', action: '點 #aiPotToggle 開啟自動喝水，並用 #aiPotSel 調整喝水%（建議 70%~80%）' });
+      if (dollsInfo.ownedCount > 0 && !dollsInfo.selected) aiGuide.push({ id: 'equip_doll', priority: 8, title: '持有娃娃但尚未帶出', action: '點 #aiNpcBtn_50035 → 點 [data-gate-route="doll"] 選娃娃' });
+      if (fusableMcard > 0 || (freeSockets > 0 && mcardOwned.length > 0)) aiGuide.push({ id: 'manage_mcards', priority: 9, title: '怪卡可合成(' + fusableMcard + ')或有空卡槽(' + freeSockets + ')', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="0"] 進怪卡介面' });
+      if (affordableUpg.length > 0) aiGuide.push({ id: 'upgrade_base', priority: 10, title: '可依職業優先升級基礎強化（推薦：' + affordableUpg.slice(0, 3).map(u => u.name + 'Lv.' + u.lv).join('、') + '）', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="4"] 強化基礎能力' });
+      if (cOwnN > 0 && !cardSel) aiGuide.push({ id: 'pick_morph', priority: 11, title: '已收變身卡可選外觀加成', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="1"] 變身圖鑑' });
+      aiGuide.push({ id: 'enter_battle', priority: 12, title: '準備完成出發打寶／練功', action: '點 #aiNpcBtn_50035 找傳送師選地圖與難度' });
       const npcGuide = {
         panels: {
+          '#aiPotToggle': '開關自動喝水（開啟時預設同步啟用一二段加速自動補喝）',
+          '#aiPotSel': '直接設定自動喝水血量百分比（50%~90%）',
           '#aiBtnHousekeep': '一鍵開寶箱、自動穿最佳裝、賣+0廢裝與補紅水至35瓶',
           '#aiBtnBestGear': '自動穿戴身上評分最佳裝備',
+          '#aiBtnCleanBag': '一鍵清理背包：先穿最佳裝，將過多藥水(大水優先留198)/他職二段/傳送卷(40100)/黑色血痕(40524)/+0白裝賣給系統商店並整理堆疊',
           '#aiBtnSafeEnchant': '以一般武防卷安全強化穿戴裝備至安定值（100%不爆裝）',
           '#aiBtnOpenEnw': '開啟裝備強化視窗 #enw（手動／祝福卷過安定衝裝）',
           '#aiBtnAllSimShops': '瀏覽在場70NPC與AI玩家個人商店並購買',
@@ -19806,6 +19981,7 @@ function hv(m,dt,d){
         },
         upg: {
           levels: upgLevels,
+          recommendedPriority: upgPrio,
           items: upgItems,
         },
         pots: {
@@ -19869,6 +20045,7 @@ function hv(m,dt,d){
       const rsEl = $id('l1sResumeOverlay');
       const lgDlg = $id('l1sLogoutDlg');
       const rlEl = $id('rlpop');
+      const sbModalEl = $id('l1s_sb_modal');
       const enwEl = $id('enw');
       const wxEl = $id('wxw');
       const dqEl = $id('dqw');
@@ -19883,6 +20060,19 @@ function hv(m,dt,d){
         openWindow = { type: 'logout_confirm', actions: ['.lgConfirm 確定', '.lgCancel 取消'] };
       } else if (rlEl) {
         openWindow = { type: 'loot_preview', actions: ['#rlGo 出發', '#rlBack 返回'] };
+      } else if (sbModalEl && sbModalEl.classList.contains('open')) {
+        const tabEls = Array.from(document.querySelectorAll('#l1s_sb_embed .l1s-sb-tab[data-sbtab]'));
+        const actTabEl = tabEls.find(el => el.classList.contains('active'));
+        openWindow = {
+          type: 'blacklist_modal',
+          activeTab: actTabEl ? actTabEl.dataset.sbtab : null,
+          tabs: tabEls.map(el => ({
+            tab: el.dataset.sbtab,
+            label: el.textContent.trim(),
+            sel: '#l1s_sb_embed .l1s-sb-tab[data-sbtab="' + el.dataset.sbtab + '"]',
+          })),
+          closeSel: '#l1s_sb_close_btn',
+        };
       } else if (enwEl && enwEl.style.display !== 'none') {
         const tg = (typeof enwTg === 'function') ? enwTg() : null;
         const sf = tg && typeof enwSafe === 'function' ? enwSafe(tg) : 0;
@@ -20016,6 +20206,8 @@ function hv(m,dt,d){
               safeBatchCount: _aiSellSnap.safeBatchCount,
               totalGold: _aiSellSnap.totalGold,
               safeTotalGold: _aiSellSnap.safeTotalGold,
+              batchSel: _aiSellSnap.batchSel || null,
+              closeSel: _aiSellSnap.closeSel || '#nwX',
               items: _aiSellSnap.items,
             };
           } else if (_aiGateSnap && nwEl.classList.contains('gate')) {
@@ -20089,6 +20281,8 @@ function hv(m,dt,d){
       hint = '點 .lgConfirm 確定保存並登出，或 .lgCancel 取消';
     } else if (openWindow && openWindow.type === 'loot_preview') {
       hint = '點 #rlGo 出發開戰，或 #rlBack 返回';
+    } else if (openWindow && openWindow.type === 'blacklist_modal') {
+      hint = '戰利品／黑名單／近5場戰績視窗：切分頁點 tabs[].sel，關閉點 #l1s_sb_close_btn';
     } else if (openWindow && openWindow.type === 'sys_menu') {
       hint = '系統選單：點 #sysTempLeaveBtn 暫離存進度 / #sysSettleBtn 結算 / #sysLogoutBtn 登出 / #sysResumeBtn 繼續';
     } else if (scene === 'settlement') {
@@ -20149,8 +20343,8 @@ function hv(m,dt,d){
           hint = (openWindow.title ? openWindow.title + '：' : '') + '依 options[].sel 點 #dgB .dgo[data-opt-i="<i>"]（' + preview + '），關閉點 #dgX';
         } else if (openWindow.type === 'list') {
           hint = '清單（顯示 ' + (openWindow.visibleRange ? (openWindow.visibleRange[0] + '~' + openWindow.visibleRange[1]) : '') + ' / ' + (openWindow.totalCount | 0) + '）：點 #lwR .lr[data-lw-i="<i>"]' + (openWindow.canScrollDown ? '，翻頁點 #lwNextBtn' : '') + (openWindow.canScrollUp ? ' / #lwPrevBtn' : '') + '，關閉點 #lwX';
-        } else if (openWindow.type === 'all_sim_shops') hint = '點 .sim-buy-btn 購買，或 #nwX 關閉';
-        else if (openWindow.type === 'sim_sell_quotes') hint = '點 #simSellAllBestBtn 一鍵賣給70NPC，或 #simSellBtn_0 單筆賣出，或 #nwX 關閉';
+        } else if (openWindow.type === 'all_sim_shops') hint = '在場個人商店：點 items[].sel (#nwB .sim-buy-btn[data-sim-buy-i="..."]) 購買，或點 #simAllSellBestBtn 切換賣給70NPC，關閉點 #nwX';
+        else if (openWindow.type === 'sim_sell_quotes') hint = '70-NPC 兜售：一鍵安全賣出點 #simSellAllBestBtn，單筆賣出點 items[].sel (#simSellBtn_...)，關閉點 #nwX';
         else hint = '操作視窗按鈕，或點 #nwX 關閉';
       } else if (!panelOpen) {
         hint = '面板已收合：先點 #aiHudHdr 展開面板，再點設定或村莊按鈕';
@@ -20211,9 +20405,17 @@ function hv(m,dt,d){
     p.innerHTML =
       '<button type="button" class="ah" id="aiHudHdr" aria-expanded="true" aria-label="收合 AI 控制面板"><span>🤖 AI 模式 (?ai=1)</span><span id="aiHudMin">▾ 收合</span></button>' +
       '<div class="ab">' +
+      '<div class="ag">' +
       '<button id="aiTacToggle">自動走位：關</button>' +
       '<button id="aiPickToggle">流派自動選卡：關</button>' +
+      '</div>' +
       '<button id="aiUltToggle">大絕招：智能施放</button>' +
+      '<div class="ag">' +
+      '<button id="aiPotToggle">自動喝水：關</button>' +
+      '<select id="aiPotSel" aria-label="自動喝水血量百分比" style="background:#261b0e;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px">' +
+      [10, 20, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95].map(v => '<option value="' + v + '">血量 &lt; ' + v + '%</option>').join('') +
+      '</select>' +
+      '</div>' +
       '<div style="display:flex;align-items:center;gap:3px"><span style="color:#ffd96a;white-space:nowrap">AI等級</span><button id="aiLvDown">-</button><select id="aiLvSel" style="flex:1;min-width:0;background:#261b0e;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px">' +
       Array.from({ length: 5 }, (_, k) => '<option value="' + (k + 1) + '">' + aiLevelLabel(k + 1) + '</option>').join('') +
       '</select><button id="aiLvUp">+</button></div>' +
@@ -20228,9 +20430,10 @@ function hv(m,dt,d){
       '<button id="aiBtnBestGear">⚔️ 穿推薦裝備</button>' +
       '</div>' +
       '<div id="aiVilTools" style="display:none;flex-direction:column;gap:4px;border-top:1px solid #5a4826;padding-top:4px">' +
-      '<div class="ag">' +
+      '<div class="ag3">' +
       '<button id="aiBtnSafeEnchant">🔨 安全衝裝</button>' +
       '<button id="aiBtnOpenEnw">📜 開強化視窗</button>' +
+      '<button id="aiBtnCleanBag" title="先穿最佳裝，將過多水/他職二段/傳送卷/黑色血痕/+0白裝賣給系統商店">🧹 清理背包</button>' +
       '</div>' +
       '<div class="ag">' +
       '<button id="aiBtnAllSimShops">🛍️ 在場個人商店</button>' +
@@ -20262,6 +20465,29 @@ function hv(m,dt,d){
     $id('aiUltToggle').onclick = () => {
       const seq = ['smart', 'always', 'off'];
       AI_TAC.autoUlt = seq[(seq.indexOf(AI_TAC.autoUlt) + 1) % seq.length];
+      refresh();
+    };
+    $id('aiPotToggle').onclick = () => {
+      if (typeof AP === 'object' && AP) {
+        AP.on = !AP.on;
+        if (AP.on) { AP.buf = AP.buf || {}; AP.buf.haste = 1; AP.buf.second = 1; }
+        if (typeof apSave === 'function') apSave();
+        if (typeof apDraw === 'function') apDraw();
+        AI_TAC.thought = '自動喝水：' + (AP.on ? ('開（' + (AP.pct | 0) + '%）') : '關');
+        AI_TAC._btnThought = true;
+      }
+      refresh();
+    };
+    $id('aiPotSel').onchange = e => {
+      if (typeof AP === 'object' && AP) {
+        AP.pct = Math.max(10, Math.min(95, parseInt(e.target.value, 10) || 50));
+        AP.on = true;
+        AP.buf = AP.buf || {}; AP.buf.haste = 1; AP.buf.second = 1;
+        if (typeof apSave === 'function') apSave();
+        if (typeof apDraw === 'function') apDraw();
+        AI_TAC.thought = '設定自動喝水：<' + AP.pct + '%（已開啟）';
+        AI_TAC._btnThought = true;
+      }
       refresh();
     };
     const _setAiLv = lv => {
@@ -20323,6 +20549,19 @@ function hv(m,dt,d){
       const normSc = inv.find(i => i && (i.id === 40087 || i.id === 40074) && i.n > 0);
       if (typeof enwOpen === 'function') enwOpen(normSc || null);
       AI_TAC.thought = '已開啟裝備強化視窗';
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnCleanBag').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「清理背包」'; AI_TAC._btnThought = true; refresh(); return; }
+      const r = window.__AI_BRIDGE__.cleanBag({ equipBest: true });
+      if (r && r.ok) {
+        AI_TAC.thought = r.soldQty > 0
+          ? ('清理完成：售出' + r.soldQty + '個 +' + (r.soldGold || 0).toLocaleString() + 'G' + (r.soldDetail ? ('（' + r.soldDetail + '）') : ''))
+          : '背包已整潔，無多餘雜物或過量藥水';
+      } else {
+        AI_TAC.thought = '目前模式無法一鍵清理背包';
+      }
       AI_TAC._btnThought = true;
       refresh();
     };
@@ -20390,6 +20629,22 @@ function hv(m,dt,d){
       }
       const lvs = $id('aiLvSel');
       if (lvs) lvs.value = String(aiClampLv(AI_TAC.aiLevel));
+      const pt = $id('aiPotToggle');
+      if (pt && typeof AP === 'object' && AP) {
+        pt.textContent = '自動喝水：' + (AP.on ? ('開 ' + (AP.pct | 0) + '%') : '關');
+        pt.classList.toggle('on', !!AP.on);
+      }
+      const ps = $id('aiPotSel');
+      if (ps && typeof AP === 'object' && AP) {
+        const pv = String(AP.pct | 0);
+        if (!Array.from(ps.options).some(o => o.value === pv)) {
+          const opt = document.createElement('option');
+          opt.value = pv;
+          opt.textContent = '血量 < ' + pv + '%';
+          ps.appendChild(opt);
+        }
+        ps.value = pv;
+      }
       p.querySelectorAll('#aiTacModes button').forEach(b => b.classList.toggle('on', AI_TAC.on && AI_TAC.mode === b.dataset.m));
       const curTags = (AI_TAC.autoPick.focusTags || []).join(',');
       p.querySelectorAll('#aiBuildPresets button').forEach(b => {
