@@ -1235,7 +1235,13 @@
     </details>
 
     <details class="ticker-box" open>
-      <summary>奇岩世界近期快報（最近 <span id="cTicker">10</span> 則）</summary>
+      <summary>奇岩世界近期快報（顯示 <span id="cTicker">0</span> 則）</summary>
+      <div class="controls" style="margin-top:8px;margin-bottom:8px;">
+        <select id="fTicker" aria-label="篩選世界快報">
+          <option value="all">全部世界快報</option>
+          <option value="cloud">☁️ 僅看雲端 AI 玩家快報</option>
+        </select>
+      </div>
       <ul class="ticker-list" id="tickerList"></ul>
     </details>
 
@@ -1468,8 +1474,11 @@
     <section role="tabpanel" id="panel-trades" aria-labelledby="tab-trades" hidden>
       <div class="controls">
         <input type="search" id="qTrades" placeholder="搜尋買家、賣家、商品名稱或詞綴…" aria-label="搜尋NPC交易紀錄">
-        <select id="fTradeBuyerTier" aria-label="篩選買家身分">
-          <option value="all">全部買家身分</option>
+        <select id="fTradeBuyerTier" aria-label="篩選交易身分">
+          <option value="all">全部買家 / 對象</option>
+          <option value="cloud_any">☁️ 僅看雲端 AI 玩家 (買或賣)</option>
+          <option value="cloud">☁️ 雲端 AI 玩家 (買家)</option>
+          <option value="cloud_sell">☁️ 雲端 AI 玩家 (賣家)</option>
           <option value="scalper">奇岩商人 (掃貨)</option>
           <option value="whale">重課肝帝</option>
           <option value="regular">一般冒險者</option>
@@ -1564,6 +1573,7 @@
           <option value="gamble">🎲 奇岩賭坊／賽狗</option>
           <option value="combat">⚔️ 實戰勝敗</option>
           <option value="card">🃏 變身卡／娃娃</option>
+          <option value="cloud">☁️ 雲端 AI 玩家交易</option>
         </select>
         <select id="fActionTier" aria-label="篩選冒險者身分">
           <option value="all">全部身分</option>
@@ -2554,11 +2564,33 @@
         renderPager('pgCombat', 'combat', pg, renderCombat);
       }
 
+      function renderTicker() {
+        const rawList = (WORLD && Array.isArray(WORLD.ticker)) ? WORLD.ticker : [];
+        const f = document.getElementById('fTicker') ? document.getElementById('fTicker').value : 'all';
+        const tkList = f === 'cloud'
+          ? rawList.filter(t => String(t || '').includes('【雲端市集】') || String(t || '').includes('【雲端收購】'))
+          : rawList;
+        const tkCntEl = document.getElementById('cTicker');
+        if (tkCntEl) tkCntEl.textContent = tkList.length;
+        const emptyMsg = f === 'cloud'
+          ? '近期尚無雲端 AI 玩家的高額市集快報（購買 ≥ 5 萬或售出 ≥ 8 萬會登上快報）'
+          : '開服初期尚無重大快報，隨定時推進會持續產生！';
+        document.getElementById('tickerList').innerHTML = tkList.map(t => '<li>' + esc(t) + '</li>').join('') || ('<li style="color:var(--muted)">' + emptyMsg + '</li>');
+      }
+
       function renderTrades() {
         const q = document.getElementById('qTrades').value.trim().toLowerCase();
         const bt = document.getElementById('fTradeBuyerTier').value;
         const filtered = ALL_TRADES.filter(r => {
-          if (bt !== 'all' && r.bt !== bt) return false;
+          if (bt === 'cloud_any') {
+            if (r.bId !== 'cloud_ai' && r.sId !== 'cloud_ai' && r.bt !== 'cloud' && r.st !== 'cloud') return false;
+          } else if (bt === 'cloud_sell') {
+            if (r.sId !== 'cloud_ai' && r.st !== 'cloud') return false;
+          } else if (bt === 'cloud') {
+            if (r.bId !== 'cloud_ai' && r.bt !== 'cloud') return false;
+          } else if (bt !== 'all' && r.bt !== bt) {
+            return false;
+          }
           if (q && !r.searchText.includes(q)) return false;
           return true;
         });
@@ -2655,6 +2687,7 @@
 
       function classifyAction(msg) {
         const s = String(msg || '');
+        if (s.includes('【雲端售出】') || s.includes('【雲端收購】')) return { cat: 'cloud', label: '☁️ 雲端 AI 交易', cls: 'whale' };
         if (s.includes('衝到') || s.includes('爆了')) return { cat: 'enchant', label: s.includes('爆') ? '💥 衝裝爆掉' : '🔥 衝裝成功', cls: s.includes('爆') ? 'res-wipe' : 'whale' };
         if (s.includes('基礎能力')) return { cat: 'base', label: '💪 基礎強化', cls: 'whale' };
         if (s.includes('每日任務') || s.includes('升上 Lv')) return { cat: 'base', label: '⭐ 成長／任務', cls: 'res-win' };
@@ -2721,6 +2754,7 @@
       for (const id of ['qNpc', 'fNpcTier', 'fNpcState']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.npcs.page = 1; renderNpcs(); });
       for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
       for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
+      document.getElementById('fTicker').addEventListener('change', renderTicker);
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
       for (const id of ['qActions', 'fActionCat', 'fActionTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
       for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
@@ -2863,10 +2897,7 @@
           }
 
           // Ticker & live 4-tier stats
-          const tkList = WORLD.ticker || [];
-          const tkCntEl = document.getElementById('cTicker');
-          if (tkCntEl) tkCntEl.textContent = tkList.length;
-          document.getElementById('tickerList').innerHTML = tkList.map(t => '<li>' + esc(t) + '</li>').join('') || '<li style="color:var(--muted)">開服初期尚無重大快報，隨定時推進會持續產生！</li>';
+          renderTicker();
           for (const tk of ['whale', 'regular', 'scalper', 'casual']) {
             const el = document.querySelector('[data-live="' + tk + '"]');
             if (!el) continue;
