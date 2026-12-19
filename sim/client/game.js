@@ -4383,7 +4383,7 @@ function hv(m,dt,d){
       $id('bossbar').style.display = 'none';
       return;
     }
-    transT = isB ? CLEAR_WAIT : 3.2; addChat(clr, 'sys'); if (!isB) showPlace(clr, '即將前往 ' + STAGES[stageIdx + 1].name, '');
+    transT = isB ? (AI_UI_ON ? 10 : CLEAR_WAIT) : 3.2; addChat(clr, 'sys'); if (!isB) showPlace(clr, '即將前往 ' + STAGES[stageIdx + 1].name, '');
     if (isB) { showClearWin(); { const h = clearEl && clearEl.querySelector('#clrH'); if (h) h.textContent = clr; } addChat('地上的寶物已自動收進背包；背包放不下的會留在地上，不會消失。', 'sys'); if (STAGES[stageIdx].timed) { const x = clearEl && clearEl.querySelector('#clrXp'); if (x) x.innerHTML = ''; } else plSettle(); }
     $id('bossbar').style.display = 'none';
   }
@@ -4419,14 +4419,20 @@ function hv(m,dt,d){
   function updateClearWin() {
     if (!clearEl || clearEl.style.display === 'none') return;
     const nx = STAGES[stageIdx + 1];
+    const goEl = clearEl.querySelector('#clrGo');
+    const homeEl = clearEl.querySelector('#clrHome');
     if (_stageClearedWait || atRunEnd(stageIdx)) {
       clearEl.querySelector('#clrT').textContent = '已通關最後一關（不會自動回村）';
-      clearEl.querySelector('#clrGo').textContent = '［結算回村］';
-      clearEl.querySelector('#clrHome').textContent = '［繼續留在地圖］';
+      goEl.textContent = '［結算回村］';
+      goEl.setAttribute('aria-label', '結算回村');
+      homeEl.textContent = '［繼續留在地圖］';
+      homeEl.setAttribute('aria-label', '繼續留在地圖');
     } else {
       clearEl.querySelector('#clrT').textContent = Math.ceil(transT) + ' 秒後前往 ' + (nx ? nx.name : '下一關');
-      clearEl.querySelector('#clrGo').textContent = '［立即前往］';
-      clearEl.querySelector('#clrHome').textContent = '［回村莊］';
+      goEl.textContent = '［立即前往］';
+      goEl.setAttribute('aria-label', '立即前往');
+      homeEl.textContent = '［回村莊］';
+      homeEl.setAttribute('aria-label', '回村莊');
     }
   }
   function leaveToVillage() {
@@ -14347,12 +14353,16 @@ function hv(m,dt,d){
     };
     const picGh = (img, route, label) => {
       const rt = route || 'main';
-      gateRoutes.push({ route: rt, label, note: recTxt(rt) });
-      return '<div role="button" tabindex="0" data-gate-route="' + rt + '" aria-label="選擇地圖：' + label + '（' + recTxt(rt) + '）" onclick="__gateGo(\'' + rt + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" alt="' + label + '" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(rt) + '</div>';
+      const maps = (typeof SEGMENTS === 'object' && Array.isArray(SEGMENTS[rt])) ? SEGMENTS[rt].map(sg => sg.label) : [];
+      gateRoutes.push({ route: rt, label, note: recTxt(rt), maps, sel: '[data-gate-route="' + rt + '"]' });
+      const subTxt = maps.length ? ('；含：' + maps.join('、')) : '';
+      return '<div role="button" tabindex="0" data-gate-route="' + rt + '" aria-label="選擇地圖：' + label + '（' + recTxt(rt) + subTxt + '）" onclick="__gateGo(\'' + rt + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + subTxt + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" alt="' + label + '" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(rt) + '</div>';
     };
     const txt = (route, label) => {
-      gateRoutes.push({ route, label, note: recTxt(route) });
-      return '<div role="button" tabindex="0" data-gate-route="' + route + '" aria-label="' + label + '" onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
+      const maps = (typeof SEGMENTS === 'object' && Array.isArray(SEGMENTS[route])) ? SEGMENTS[route].map(sg => sg.label) : [];
+      gateRoutes.push({ route, label, note: recTxt(route), maps, sel: '[data-gate-route="' + route + '"]' });
+      const subTxt = maps.length ? ('（' + maps.join('、') + '）') : '';
+      return '<div role="button" tabindex="0" data-gate-route="' + route + '" aria-label="' + label + subTxt + '" onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
     };
     let h = '<div style="text-align:center;color:#ddd3b8;margin-bottom:10px;font-size:15px">' + n.talk + '</div>'
       + '<div style="display:grid;grid-template-columns:repeat(3,210px);gap:10px;justify-content:center">'
@@ -14395,7 +14405,7 @@ function hv(m,dt,d){
         h += '<div style="position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #4a4030;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat url(' + segBase + sg.img + '.png);filter:grayscale(1) brightness(.45)"></div><div style="margin-top:-4px;color:#ff9a7a;font-size:' + (_gr ? 11 : 13) + 'px;text-align:center">🔒 ' + (_gr ? '先打倒前一段的首領' : sg.label + '：要先打倒前一段的首領') + '</div>' + (_gr ? '</div>' : '');
         return;
       }
-      segList.push({ i, label: sg.label, locked: false });
+      segList.push({ i, label: sg.label, locked: false, sel: '[data-gate-seg="' + i + '"]' });
       h += '<div role="button" tabindex="0" data-gate-seg="' + i + '" aria-label="段落：' + sg.label + '" onclick="__gateSeg(\'' + key + '\',' + i + ')" style="cursor:pointer;position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #6b5e3a;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat' + (sg.img ? ' url(' + segBase + sg.img + '.png)' : '') + '" onmouseover="this.style.borderColor=\'#e0b860\'" onmouseout="this.style.borderColor=\'#6b5e3a\'"><div style="' + (key === 'tw' ? 'display:none;' : '') + 'position:absolute;left:0;right:0;top:0;padding:5px 8px 10px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));text-align:center;color:#ffe9c0;font-size:' + (_gr ? 13 : 16) + 'px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 6px #000">' + sg.label + '</div></div>' + (_gr ? '</div>' : '');
     });
     h += '</div><div style="text-align:center;margin-top:12px"><div id="gateBackBtn" role="button" tabindex="0" aria-label="返回地圖列表" onclick="__gateBack()" title="返回" style="display:inline-block;width:200px;height:36px;cursor:pointer;background:center/contain no-repeat url(assets/ui/btn_back.png)"></div></div>';
@@ -14407,8 +14417,9 @@ function hv(m,dt,d){
       routeLabel: SEGTITLE[key] || key,
       diff: RUNDIFF | 0,
       diffName: DIFF_NAMES[RUNDIFF] || '普通',
-      diffs: DIFF_NAMES.map((nm, d) => (_hi && d === 0) ? null : { d, name: nm, active: (RUNDIFF | 0) === d }).filter(Boolean),
+      diffs: DIFF_NAMES.map((nm, d) => (_hi && d === 0) ? null : { d, name: nm, active: (RUNDIFF | 0) === d, sel: '[data-gate-diff="' + d + '"]' }).filter(Boolean),
       segs: segList,
+      backSel: '#gateBackBtn',
     };
   }
   window.__setDiff = d => { RUNDIFF = d | 0; if (window.__gateSegKey) renderSegMenu(window.__gateSegKey); };
@@ -19706,6 +19717,12 @@ function hv(m,dt,d){
           catalog: talCatalog,
         },
         guide: aiGuide,
+        routes: (typeof SEGMENTS === 'object' && SEGMENTS) ? Object.keys(SEGMENTS).map(rk => ({
+          route: rk,
+          label: (typeof SEGTITLE === 'object' && SEGTITLE[rk]) ? SEGTITLE[rk] : rk,
+          sel: '[data-gate-route="' + rk + '"]',
+          maps: (SEGMENTS[rk] || []).map(sg => sg.label),
+        })) : [],
         npcGuide,
         npcShops,
       };
@@ -19797,6 +19814,19 @@ function hv(m,dt,d){
             };
           }),
           actions: ['#talBuyB 確認學習', '#talXB 離開', '#talHelpB 玩法說明', '#talRstB 洗點'],
+        };
+      } else if (scene === 'battle' && typeof clearEl !== 'undefined' && clearEl && clearEl.style.display !== 'none' && (_stageClearedWait || transT > 0)) {
+        const isFin = !!(_stageClearedWait || atRunEnd(stageIdx));
+        const nxSt = (!isFin && typeof STAGES !== 'undefined') ? STAGES[stageIdx + 1] : null;
+        openWindow = {
+          type: 'stage_clear',
+          isFinal: isFin,
+          leftSec: isFin ? 0 : Math.max(0, Math.ceil(transT)),
+          nextMap: nxSt ? (nxSt.name || '下一層') : null,
+          goLabel: isFin ? '結算回村' : '立即前往',
+          homeLabel: isFin ? '繼續留在地圖' : '回村莊',
+          goSel: '#clrGo',
+          homeSel: '#clrHome',
         };
       } else if (scene === 'village' || npcOpen) {
         if (nwEl && !nwEl.classList.contains('hidden')) {
@@ -19902,7 +19932,11 @@ function hv(m,dt,d){
       }
     } else if (scene === 'battle') {
       if (inLvl && !(AI_TAC.autoPick && AI_TAC.autoPick.on)) hint = '點 #cards .card 選卡';
-      else if (eventVal === 'boss_dead') hint = _stageClearedWait ? '已至最終層：點 #clrGo 結算回村' : '倒數換層：要回村點 #clrHome，下一層點 #clrGo';
+      else if (openWindow && openWindow.type === 'stage_clear') {
+        hint = openWindow.isFinal
+          ? '已至最終層：立即點 #clrGo 結算回村（或點 #clrHome 留下）'
+          : ('首領已擊敗（' + openWindow.leftSec + '秒後自動進 ' + (openWindow.nextMap || '下一層') + '）：要直接進下一層點 #clrGo，要回村結算點 #clrHome');
+      } else if (eventVal === 'boss_dead') hint = _stageClearedWait ? '已至最終層：點 #clrGo 結算回村' : '倒數換層：要回村點 #clrHome，下一層點 #clrGo';
     } else if (scene === 'village') {
       if (openWindow) {
         if (openWindow.type === 'talent_tree') {
@@ -19935,8 +19969,8 @@ function hv(m,dt,d){
           hint = openWindow.canCraft ? '製作詳情：材料足夠，點 #crDo 立即製作，返回點 #crBack，關閉點 #nwX' : '製作詳情：材料或費用不足（見 materials），返回點 #crBack，關閉點 #nwX';
         } else if (openWindow.type === 'gate') {
           hint = openWindow.step === 'routes'
-            ? '傳送師：點 [data-gate-route="<代碼>"] 選地圖，或 [data-gate-route="doll"] 開魔法娃娃，#gateFirstKillBtn 看首殺圖鑑，#nwX 關閉'
-            : '點 [data-gate-diff="<0..3>"] 選難度，再點 [data-gate-seg="<i>"] 開戰，或 #gateBackBtn 返回';
+            ? '傳送師：routes[].maps 已列出各區子地圖（例：騎士洞窟在 ds 沙漠），直接點 routes[].sel ([data-gate-route="..."])；娃娃點 [data-gate-route="doll"]、首殺點 #gateFirstKillBtn、關閉 #nwX'
+            : '選難度點 diffs[].sel ([data-gate-diff="0..3"])，選關卡點 segs[].sel ([data-gate-seg="<i>"]) 開戰，返回點 #gateBackBtn';
         } else if (openWindow.type === 'dialog') {
           const preview = (openWindow.options || []).slice(0, 4).map(o => '[' + o.i + ']' + o.text).join(' / ');
           hint = (openWindow.title ? openWindow.title + '：' : '') + '依 options[].sel 點 #dgB .dgo[data-opt-i="<i>"]（' + preview + '），關閉點 #dgX';
