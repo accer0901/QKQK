@@ -259,6 +259,8 @@ WX_DEFS_PY: list[tuple[str, str, int, int, int, str, str]] = [
 WX_BYK_PY: dict[str, tuple[str, str, int, int, int, str, str]] = {d[0]: d for d in WX_DEFS_PY}
 WX_OFF_KEYS = {"hit", "dmg", "sp", "str", "dex", "int", "dmgP", "aspd", "crit", "critD", "ltCd", "skill", "sumD", "ltLow", "ltFirst", "ltRev", "ltStack", "ltDbl", "ltExec", "ltGust", "orCrit"}
 WX_DEF_KEYS = {"hp", "ac", "mr", "wis", "con", "dr", "hpTR", "mpTR", "leech", "drain", "rzRes", "fsRes", "dbRes", "ltTouch", "orLife"}
+# 【特別版限定】抗魔法系列每級強化額外增加魔防（MR %）
+_MDEF_ENCH_PER = {20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2}
 
 
 def wx_roll_py(rng: random.Random, tier_ov: int | None = None, unid: bool = False) -> dict[str, Any]:
@@ -1157,7 +1159,7 @@ class GameDatabase:
                     + it.get("hit", 0) * 14000
                     + it.get("dmg", 0) * 32000
                     + abs(it.get("ac", 0)) * 13500
-                    + it.get("mdef", 0) * 7500
+                    + it.get("mdef", 0) * 13000  # 【特別版限定】3.80 MR 實裝後由 7500 調升為 13000
                     + it.get("dr", 0) * 75000
                     + it.get("bowHit", 0) * 16500
                     + it.get("bowDmg", 0) * 38000
@@ -1375,22 +1377,37 @@ class GameDatabase:
         kind = it.get("kind")
         add = it.get("add") or {}
         if kind == "weapon":
-            base = (it.get("dmgS", 0) + it.get("dmgL", 0)) * 0.5 + it.get("dmg", 0) * 1.4 + it.get("hit", 0) * 0.7
-            if cls in ("mage", "ill"):
-                base += add.get("sp", 0) * 5.0 + add.get("int", 0) * 2.5
-            elif cls == "elf":
-                base += it.get("bowDmg", 0) * 1.8 + it.get("bowHit", 0) * 0.9
+            typ = it.get("type", "")
+            safe = max(0, int(it.get("safe", 6)))
+            e = max(0, int(ench))
+            # 【特別版限定】法杖滿安定 +1 SP、過安定每 +1 再 +1 SP（奇古獸不重複套用）
+            staff_sp = (e - safe + 1 if e >= safe else 0) if (typ in ("staff", "tohandstaff") and safe > 0) else (e if typ in ("staff", "tohandstaff") else 0)
+            if cls == "mage":
+                # 【特別版限定】法師無普攻，武器以 SP／INT／魔法吸血吸盾特效為主，降低純物理傷害權重
+                base = (it.get("dmgS", 0) + it.get("dmgL", 0)) * 0.1 + it.get("dmg", 0) * 0.2 + it.get("hit", 0) * 0.1
+                base += (add.get("sp", 0) + staff_sp) * 5.0 + add.get("int", 0) * 2.5
+                ench_pts = e * 0.4
+            else:
+                base = (it.get("dmgS", 0) + it.get("dmgL", 0)) * 0.5 + it.get("dmg", 0) * 1.4 + it.get("hit", 0) * 0.7
+                if cls == "ill":
+                    base += (add.get("sp", 0) + staff_sp) * 5.0 + add.get("int", 0) * 2.5
+                elif cls == "elf":
+                    base += it.get("bowDmg", 0) * 1.8 + it.get("bowHit", 0) * 0.9
+                elif cls == "royal":
+                    base += (add.get("sp", 0) + staff_sp) * 1.2
+                ench_pts = e * 2.1
             fx = self.item_fx.get(iid, {})
             fx_pts = fx.get("leech", 0) * 450 + fx.get("drain", 0) * 500 + fx.get("exp", 0) * 120 + fx.get("spd", 0) * 100 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 2.5
-            return base + ench * 2.1 + sum(add.values()) * 1.2 + fx_pts
+            return base + ench_pts + sum(add.values()) * 1.2 + fx_pts
         if kind == "armor":
             ac_pts = abs(it.get("ac", 0)) + ench
+            eff_mr = it.get("mdef", 0) + max(0, int(ench)) * _MDEF_ENCH_PER.get(iid, 0)  # 【特別版限定】含抗魔裝強化加 MR
             fx = self.item_fx.get(iid, {})
             fx_pts = fx.get("dr", 0) * 4.0 + fx.get("exp", 0) * 100 + fx.get("spd", 0) * 80 + fx.get("hpTR", 0) * 2.5 + fx.get("mpTR", 0) * 2.5
             return (
                 ac_pts * 2.0
                 + it.get("dr", 0) * 5.0
-                + it.get("mdef", 0) * 0.6
+                + eff_mr * 1.2  # 【特別版限定】3.80 MR 實裝後由 0.6 調升至 1.2
                 + it.get("bowDmg", 0) * (3.5 if cls == "elf" else 0.2)
                 + it.get("bowHit", 0) * (2.0 if cls == "elf" else 0.1)
                 + it.get("dmg", 0) * (3.0 if cls != "elf" else 0.5)
@@ -1907,7 +1924,6 @@ def _stat_mr(w: int) -> int:
 
 
 _BASE_MR_CLS = {"royal": 5, "knight": 0, "elf": 15, "mage": 25, "darkelf": 15, "dk": 5, "ill": 20}  # 【特別版限定】各職業基底 MR
-_MDEF_ENCH_PER = {20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2}  # 【特別版限定】抗魔裝強化加魔防
 def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
     """依 game.js recalcActor + stats.js 精確計算 NPC 面板防禦 (ac)、魔防 (mr)、物理減傷 (dr)"""
     cls = str(npc.get("cls") or "elf")
@@ -3084,7 +3100,9 @@ def score_doll_for_cls(doll: dict[str, Any], cls: str) -> float:
         elif code == "Doll_Ac":
             sc += abs(v) * 2.5
         elif code == "Doll_Mr":
-            sc += v * 0.7
+            sc += v * 1.2  # 【特別版限定】3.80 MR 實裝後由 0.7 調升至 1.2
+        elif code in ("Doll_Regist_Freeze", "Doll_Regist_Stun"):
+            sc += v * 0.9  # 【特別版限定】已實作於 eFreeze 定身抗性
         elif code == "Doll_Exp":
             sc += v * 0.35
         elif code == "Doll_Speed":
