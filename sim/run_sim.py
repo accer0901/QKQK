@@ -687,10 +687,33 @@ class GameDatabase:
             for k, v in re.findall(r"(\d+)\s*:\s*(\d+)", rec_m.group(1)):
                 self.rec[int(k)] = int(v)
 
-        # 4. data.js
+        # 4. data.js + game.js 內嵌 V182 亞丁王國 & V184 傲慢之塔怪物
         data_obj = _extract_js_object(self._read("data.js"), "const DATA=")
         self.monsters = data_obj.get("monsters", [])
         self.monsters_by_id = {int(m["id"]): m for m in self.monsters}
+        for pm_push in re.finditer(r"DATA\.monsters\.push\.apply\(DATA\.monsters,\s*(\[[^\n]+\])\s*\)", game_txt):
+            try:
+                extra_ms = json.loads(pm_push.group(1))
+            except Exception:
+                continue
+            for m in extra_ms:
+                if not isinstance(m, dict) or m.get("id") is None:
+                    continue
+                mid_e = int(m["id"])
+                norm_drops: list[dict[str, Any]] = []
+                for dr in m.get("drops") or []:
+                    if isinstance(dr, list) and len(dr) >= 4:
+                        norm_drops.append({"item": int(dr[0]), "min": int(dr[1]), "max": int(dr[2]), "chance": int(dr[3])})
+                    elif isinstance(dr, dict) and dr.get("item") is not None:
+                        norm_drops.append(dr)
+                m_copy = {**m, "id": mid_e, "drops": norm_drops}
+                if mid_e in self.monsters_by_id:
+                    idx_old = next((idx for idx, om in enumerate(self.monsters) if int(om["id"]) == mid_e), None)
+                    if idx_old is not None:
+                        self.monsters[idx_old] = m_copy
+                else:
+                    self.monsters.append(m_copy)
+                self.monsters_by_id[mid_e] = m_copy
 
         # 5. game.js (動態抽取掉落倍率、禁掉品、寶箱池、ITEMFX 特效、商店價格、關卡池與 V082 怪物卡片)
         self._parse_game_constants(game_txt)
@@ -887,6 +910,13 @@ class GameDatabase:
         raw_stages: list[dict[str, Any] | None] = []
         by_map_idx: dict[int, int] = {}
         gm_only_maps = {252, 253, 254, 2005, 610}
+        tw_pools: list[list[int]] = []
+        twp_m = re.search(r"twPool\.T=\s*(\[\[.*?\]\])", game_txt)
+        if twp_m:
+            try:
+                tw_pools = [[int(x) for x in grp] for grp in json.loads(twp_m.group(1))]
+            except Exception:
+                tw_pools = []
 
         for line in m_st.group(1).splitlines():
             mid_m = re.search(r"mapId:\s*(\d+)", line)
@@ -925,14 +955,17 @@ class GameDatabase:
             if not is_nopool:
                 ids_m = re.search(r"byIds\(\[([^\]]+)\]\)", line)
                 names_m = re.search(r"byNamesX?\(\[([^\]]+)\]\)", line)
-                if ids_m:
+                twp_idx_m = re.search(r"twPool\((\d+)\)", line)
+                if twp_idx_m and int(twp_idx_m.group(1)) < len(tw_pools):
+                    pool_ids = [pid for pid in tw_pools[int(twp_idx_m.group(1))] if pid in self.monsters_by_id]
+                if not pool_ids and ids_m:
                     pool_ids = [int(x.strip()) for x in ids_m.group(1).split(",") if x.strip().isdigit()]
-                elif names_m:
+                elif not pool_ids and names_m:
                     raw_names = re.findall(r"['\"]([^'\"]+)['\"]", names_m.group(1))
                     for rn in raw_names:
                         for mon in by_name_all.get(rn, []):
                             pool_ids.append(int(mon["id"]))
-                else:
+                elif not pool_ids:
                     matched_pool = next((vn for vn in named_pools if re.search(r"\b" + re.escape(vn) + r"\b", line)), None)
                     if matched_pool:
                         for rn in named_pools[matched_pool]:
@@ -960,6 +993,9 @@ class GameDatabase:
             pool_ms = [self.monsters_by_id[pid] for pid in pool_ids if pid in self.monsters_by_id]
             avg_mob_hp = (sum(max(30, int(m.get("hp", 60))) for m in pool_ms) / max(1, len(pool_ms))) if pool_ms else float(rec_lv * 8)
             avg_mob_lvl = (sum(max(1, int(m.get("lvl", rec_lv))) for m in pool_ms) / max(1, len(pool_ms))) if pool_ms else float(rec_lv)
+            # 亞丁等未列入 plevel REC 表的後期地圖，比照 plevel 註解取怪物真實平均等級為 recLv（不誤當 Lv10 新手圖）
+            if self.rec.get(mid) is None and not tw_floor and (mid in (2711, 2712, 3031, 3032, 3033, 3034) or re.search(r"\bad:\s*1\b", line)):
+                rec_lv = max(10, int(round(avg_mob_lvl)))
             base_mobs = (20.0 + rec_lv * 1.15) * max(0.75, min(1.5, dens_val))
             if has_rush:
                 base_mobs *= 1.25
@@ -997,6 +1033,7 @@ class GameDatabase:
                 "bossHp": max(2000, b_hp_raw),
                 "bossLv": b_lvl,
                 "tw": tw_floor,
+                "isHighZone": bool(re.search(r"\b(?:or|ad|hl):\s*1\b", line)),
             }
             by_map_idx[mid] = len(raw_stages)
             raw_stages.append(st_obj)
@@ -2708,16 +2745,21 @@ def eval_floor_combat(
     diff_mob_mult = 0.55 if d_idx == 0 else 1.0 if d_idx == 1 else 1.32 if d_idx == 2 else 1.68
     horde_count = min(80.0, base_mobs * diff_mob_mult)
 
-    # 這層怪物群的清場負荷（結合推薦等級、怪物實際血量與 DVHP 樓層硬度、難度倍率）
-    # 對齊 combined=1.0 -> survival_prob=58% 的真實比例刻度
+    # 這層怪物群的清場負荷（結合推薦等級、怪物實際血量與 DVHP 樓層硬度、難度倍率，並修正全地圖真實通關率及傲慢／高危法彈區壓力）
+    # 對齊 combined=1.0 -> 真實無頭實戰約 55%~65% 通關率
+    tw_fl = int(st.get("tw", 0) or 0)
+    is_hi = bool(st.get("isHighZone"))
+    zone_hp_mul = (1.32 + 0.03 * tw_fl) if tw_fl > 0 else (1.16 if is_hi else 1.0)
+    zone_dmg_mul = (1.58 + 0.04 * tw_fl) if tw_fl > 0 else (1.26 if is_hi else 1.0)
+
     avg_hp = max(40.0, float(st.get("avgMobHp", rec_lv * 8.0)))
     hp_scale = (avg_hp / max(50.0, rec_lv * 7.5)) ** 0.20
-    horde_hp_load = (rec_lv * 7.80 + 38.0) * ((horde_count / 28.0) ** 0.44) * (dvhp ** 0.24) * (mon_k ** 0.36) * hp_scale
+    horde_hp_load = (rec_lv * 7.80 + 38.0) * ((horde_count / 28.0) ** 0.44) * (dvhp ** 0.24) * (mon_k ** 0.36) * hp_scale * 1.12 * zone_hp_mul
     clear_ratio = (prof["aoe_power"] * run_luck) / max(15.0, horde_hp_load)
 
     # 清不完而溢出的怪比例：clear_ratio 越低，越多怪衝到臉上圍毆
     overflow = max(0.22, min(2.05, 0.42 + max(0.0, 1.08 - clear_ratio) * 1.15))
-    mob_dmg_load = (rec_lv * 4.25 + 24.0) * dvdmg * (mon_k ** 0.34) * overflow
+    mob_dmg_load = (rec_lv * 4.25 + 24.0) * dvdmg * (mon_k ** 0.34) * overflow * 1.18 * zone_dmg_mul
     tank_ratio = (prof["tank_power"] * (0.85 + 0.30 * run_luck)) / max(15.0, mob_dmg_load)
 
     combined = 0.48 * clear_ratio + 0.52 * tank_ratio
@@ -2770,6 +2812,41 @@ _SCALPER_GOLD_FARM_LABELS = frozenset({
     "海音地監 1-2F",
     "古魯丁地監 4-6F（含7F）",
 })
+_ELF_MAT_FARM_LABELS = frozenset({
+    "妖精森林",
+    "眠龍洞穴 1-3F",
+})
+_FARM_MODES = frozenset({"normal", "push", "safe", "gold", "elf_mat"})
+
+
+def _recent_loss_streaks(
+    npc: dict[str, Any],
+    seg_label: str,
+    diff_names: list[str],
+) -> tuple[list[int], int]:
+    """統計該 NPC 最近在同一地圖各難度與整體的連敗次數，供連敗自動退階與地圖冷卻。"""
+    clog = npc.get("combatLog") or []
+    diff_streaks = [0] * len(diff_names)
+    done_diff = [False] * len(diff_names)
+    name_to_idx = {nm: idx for idx, nm in enumerate(diff_names)}
+    seg_streak = 0
+    seg_done = False
+    for rec in reversed(clog[-24:]):
+        if rec.get("seg") != seg_label:
+            continue
+        won = bool(rec.get("win"))
+        if not seg_done:
+            if won:
+                seg_done = True
+            else:
+                seg_streak += 1
+        di = name_to_idx.get(str(rec.get("diff", "")))
+        if di is not None and not done_diff[di]:
+            if won:
+                done_diff[di] = True
+            else:
+                diff_streaks[di] += 1
+    return diff_streaks, seg_streak
 
 
 def choose_segment_and_diff(
@@ -2778,10 +2855,29 @@ def choose_segment_and_diff(
     rng: random.Random,
     force_hard: bool = False,
     ai_macro: dict[str, Any] | None = None,
+    tick_id: int = 0,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     lv = npc["lv"]
     tier = npc["tier"]
     ai_dir = npc.get("aiDir") or {}
+    farm_mode = str(ai_dir.get("farmMode") or "normal").strip().lower()
+    if farm_mode not in _FARM_MODES:
+        farm_mode = "normal"
+    avoid_seg = ""
+    if ai_dir.get("avoidSeg"):
+        until_t = int(ai_dir.get("avoidUntil", 0) or 0)
+        if tick_id <= 0 or until_t > tick_id:
+            avoid_seg = str(ai_dir["avoidSeg"])
+        else:
+            ai_dir.pop("avoidSeg", None)
+            ai_dir.pop("avoidUntil", None)
+
+    def _drop_avoid(segs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not avoid_seg or len(segs) <= 1:
+            return segs
+        kept = [g for g in segs if g.get("label") != avoid_seg]
+        return kept if kept else segs
+
     npc_ul = _normalize_diff_unlock(ai_dir.get("diffUnlock"))
     tier_ul_raw = _normalize_diff_unlock(((ai_macro or {}).get("tierDiffUnlock") or {}).get(tier))
     tier_ul = tier_ul_raw if lv >= 14 else "none"
@@ -2795,44 +2891,98 @@ def choose_segment_and_diff(
     tier_offset = 3 if tier == "whale" else 1 if tier == "regular" else -1 if tier == "casual" else 0
     target_entry = max(9, lv + tier_offset)
     max_entry = max(9, lv + (3 if tier == "whale" else 2 if tier == "regular" else 1))
+    prof = npc_combat_profile(npc, db)
+    easy_diff = db.diffs[0]
+    norm_diff = db.diffs[1] if len(db.diffs) > 1 else db.diffs[0]
+    hard_diff = db.diffs[2] if len(db.diffs) > 2 else norm_diff
+    nm_diff = db.diffs[3] if len(db.diffs) > 3 else hard_diff
 
-    # 商人金幣低於 3,000 萬時，提高機率優先刷高淨賺金幣路線（螞蟻洞窟 1-3F / 海音地監 1-2F / 古魯丁地監 4-6F含7F）
-    gold_farm_segs = (
-        [g for g in db.segments if g.get("label") in _SCALPER_GOLD_FARM_LABELS and g["entryRec"] <= lv + 2]
-        if (tier == "scalper" and int(npc.get("gold", 0)) < 30_000_000 and lv >= 16)
+    def _seg_combat_rel(seg_obj: dict[str, Any], d_obj: dict[str, Any]) -> tuple[float, float, float]:
+        end_st = seg_obj["stages"][-1]
+        ev = eval_floor_combat(prof, end_st, d_obj, 1.0)
+        return 0.48 * ev["clr"] + 0.52 * ev["tank"], ev["clr"], ev["tank"]
+
+    def _can_enter_seg(seg_obj: dict[str, Any]) -> tuple[bool, float]:
+        peak_allowance = 8 if tier == "whale" else 5 if tier == "regular" else 4
+        lvl_ok = seg_obj["entryRec"] <= max_entry and seg_obj["peakRec"] <= max_entry + peak_allowance
+        rel_n, _, tank_n = _seg_combat_rel(seg_obj, norm_diff)
+        if lvl_ok:
+            return True, rel_n
+        rel_e, clr_e, tank_e = _seg_combat_rel(seg_obj, easy_diff)
+        combat_ok = (rel_n >= 0.78 and tank_n >= 0.65) or (tank_e >= 0.95 and clr_e >= 0.85)
+        sanity_ok = (lv >= 22) or (seg_obj["entryRec"] <= max_entry + 6)
+        return bool(combat_ok and sanity_ok), rel_n
+
+    # 1) AI farmMode 策略傾向："elf_mat" 優先刷元素石/妖精森材料圖、"gold" 優先高金幣圖（仍受 _can_enter_seg 與避險限制）
+    elf_mat_segs = (
+        _drop_avoid([g for g in db.segments if g.get("label") in _ELF_MAT_FARM_LABELS and _can_enter_seg(g)[0]])
+        if farm_mode == "elf_mat"
         else []
     )
-    if gold_farm_segs and rng.random() < 0.55:
+    want_gold_farm = (farm_mode == "gold") or (tier == "scalper" and int(npc.get("gold", 0)) < 30_000_000 and lv >= 16 and farm_mode == "normal")
+    gold_farm_segs = (
+        _drop_avoid([g for g in db.segments if g.get("label") in _SCALPER_GOLD_FARM_LABELS and _can_enter_seg(g)[0]])
+        if want_gold_farm
+        else []
+    )
+    if elf_mat_segs and rng.random() < 0.75:
+        seg = rng.choice(elf_mat_segs)
+    elif gold_farm_segs and rng.random() < (0.70 if farm_mode == "gold" else 0.55):
         seg = rng.choice(gold_farm_segs)
     else:
-        # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶；解鎖高難時提高此機率讓中後期新手也能穩定進困難/惡夢
+        # 新手／一般／商人偶爾會往下挑選低於自己能力的關卡，改刷困難或惡夢拚經驗與掉寶；push/safe 模式調整低圖比例
         farm_low_prob = 0.38 if tier == "casual" else 0.35 if tier == "scalper" else 0.32 if tier == "regular" else 0.0
         if eff_unlock == "nightmare":
             farm_low_prob = max(farm_low_prob, 0.50 if tier != "whale" else 0.25)
         elif eff_unlock == "hard":
             farm_low_prob = max(farm_low_prob, 0.44 if tier != "whale" else 0.18)
-        low_cands = [g for g in db.segments if g["peakRec"] <= max(10, lv - 2) and g["entryRec"] <= max(9, lv - 4)]
+        if farm_mode == "push":
+            farm_low_prob = 0.0
+        elif farm_mode == "safe":
+            farm_low_prob = max(farm_low_prob, 0.55)
+        low_cands = _drop_avoid([g for g in db.segments if g["peakRec"] <= max(10, lv - 2) and g["entryRec"] <= max(9, lv - 4)])
         if lv >= 14 and low_cands and rng.random() < farm_low_prob:
             low_target = max(9, lv - rng.randint(4, 9))
             low_cands.sort(key=lambda g: (abs(g["entryRec"] - low_target), g["peakRec"]))
             seg = rng.choice(low_cands[: min(4, len(low_cands))])
         else:
-            # 嚴格依目前等級挑選合理入口與尾王上限路線，避免低中期角色反覆排進 4 層含 7F 尾王關超時空磨
-            peak_Allowance = 8 if tier == "whale" else 5 if tier == "regular" else 4
-            cands = [g for g in db.segments if g["entryRec"] <= max_entry and g["peakRec"] <= max_entry + peak_Allowance]
-            if not cands:
-                cands = [g for g in db.segments if g["entryRec"] <= max_entry]
-            if not cands:
-                cands = [db.segments[0]]
-            cands.sort(key=lambda g: (abs(g["entryRec"] - target_entry), abs(g["peakRec"] - target_entry)))
-            seg = rng.choice(cands[: min(3, len(cands))])
+            entered = [(g, rel_g) for g in db.segments for ok_g, rel_g in [_can_enter_seg(g)] if ok_g]
+            if not entered:
+                entered = [(db.segments[0], 1.0)]
+            if avoid_seg and len(entered) > 1:
+                kept_ent = [pair for pair in entered if pair[0].get("label") != avoid_seg]
+                if kept_ent:
+                    entered = kept_ent
+            target_rel = 0.86 if farm_mode == "push" else (1.30 if farm_mode == "safe" else (1.05 if tier == "whale" else 0.96 if tier == "regular" else 1.10))
+            diff_names_cur = [d["name"] for d in db.diffs]
+
+            def _seg_rank(pair: tuple[dict[str, Any], float]) -> tuple[int, float, float]:
+                sg, rel_g = pair
+                _, sg_losses = _recent_loss_streaks(npc, sg["label"], diff_names_cur)
+                loss_pen = 2 if sg_losses >= 2 else 0
+                if farm_mode == "safe":
+                    band = (0 if rel_g >= 1.05 else 1) + loss_pen
+                elif farm_mode == "push":
+                    band = (0 if (rel_g >= 0.72 and sg["entryRec"] >= target_entry) else 1) + loss_pen
+                    return (band, -float(sg["entryRec"]), abs(rel_g - target_rel))
+                elif 0.72 <= rel_g <= 1.40 and sg["entryRec"] >= target_entry - 4:
+                    band = 0 + loss_pen
+                elif sg["entryRec"] >= target_entry - 4:
+                    band = 1 + loss_pen
+                else:
+                    band = 2 + loss_pen
+                return (
+                    band,
+                    round(abs(rel_g - target_rel), 3) + abs(sg["entryRec"] - target_entry) * 0.02,
+                    abs(sg["peakRec"] - target_entry),
+                )
+
+            entered.sort(key=_seg_rank)
+            top_k = [pair[0] for pair in entered[: min(5, len(entered))]]
+            seg = rng.choice(top_k)
 
     # 以實際路線中段層在 普通 / 困難 / 惡夢 的清怪與坦度比決定難度，確保刷高難度是挑實力能過關的低等區
-    prof = npc_combat_profile(npc, db)
     ref_stage = seg["stages"][len(seg["stages"]) // 2]
-    norm_diff = db.diffs[1] if len(db.diffs) > 1 else db.diffs[0]
-    hard_diff = db.diffs[2] if len(db.diffs) > 2 else norm_diff
-    nm_diff = db.diffs[3] if len(db.diffs) > 3 else hard_diff
 
     def _rel(d_obj: dict[str, Any]) -> float:
         ev = eval_floor_combat(prof, ref_stage, d_obj, 1.0)
@@ -2881,35 +3031,62 @@ def choose_segment_and_diff(
         else:
             weights = [0.12, 0.58, 0.28, 0.02]
 
+    # eff_unlock 直接卡對應難度的實戰戰力（rel_hard >= 0.80 才開困難保底；rel_nm >= 0.82 才開惡夢保底）
     if eff_unlock == "hard" and len(weights) == 4:
-        nm_w = max(weights[3], 0.09 if rel_nm >= 0.70 else 0.0)
-        hi_sum = weights[2] + weights[3]
-        if hi_sum < 0.42:
-            weights = [min(weights[0], 0.16), min(weights[1], 0.38), max(weights[2], 0.38), nm_w]
-    elif eff_unlock == "nightmare" and len(weights) == 4:
         if rel_hard >= 0.80:
-            ul_floor = [0.03, 0.15, 0.42, 0.40]
-        else:
-            ul_floor = [0.06, 0.22, 0.40, 0.32]
-        if weights[2] + weights[3] < 0.60:
-            weights = [min(weights[0], ul_floor[0]), min(weights[1], ul_floor[1]), max(weights[2], ul_floor[2]), max(weights[3], ul_floor[3])]
+            nm_w = max(weights[3], 0.09 if rel_nm >= 0.78 else 0.0)
+            hi_sum = weights[2] + weights[3]
+            if hi_sum < 0.42:
+                weights = [min(weights[0], 0.16), min(weights[1], 0.38), max(weights[2], 0.38), nm_w]
+    elif eff_unlock == "nightmare" and len(weights) == 4:
+        if rel_nm >= 0.82:
+            ul_floor = [0.03, 0.15, 0.42, 0.40] if rel_hard >= 0.90 else [0.06, 0.22, 0.40, 0.32]
+            if weights[2] + weights[3] < 0.60:
+                weights = [min(weights[0], ul_floor[0]), min(weights[1], ul_floor[1]), max(weights[2], ul_floor[2]), max(weights[3], ul_floor[3])]
+        elif rel_hard >= 0.80:
+            # 惡夢戰力未達標但困難夠穩：只開困難保底、不硬拉進惡夢
+            if weights[2] < 0.38:
+                weights = [min(weights[0], 0.16), min(weights[1], 0.42), max(weights[2], 0.38), min(weights[3], 0.05)]
 
-    if force_hard and (tier in ("whale", "regular") or eff_unlock != "none") and rel >= 0.85:
-        weights = [0.0, 0.25 * weights[0], weights[1] * 0.6 + weights[2], weights[3] + weights[1] * 0.4 + weights[0] * 0.75]
+    if force_hard and (tier in ("whale", "regular") or eff_unlock != "none") and rel_hard >= 0.68:
+        if rel_nm >= 0.75:
+            weights = [0.0, 0.25 * weights[0], weights[1] * 0.6 + weights[2], weights[3] + weights[1] * 0.4 + weights[0] * 0.75]
+        else:
+            weights = [0.0, 0.35 * weights[0] + weights[1] * 0.5, weights[0] * 0.65 + weights[1] * 0.5 + weights[2], weights[3]]
 
     ai_bias = int(ai_dir.get("diffBias", 0))
     if ai_bias != 0 and len(db.diffs) == 4:
         if ai_bias < 0:
             weights = [weights[0] + weights[1] * 0.5, weights[1] * 0.5 + weights[2] * 0.4, weights[2] * 0.6 + weights[3] * 0.3, weights[3] * 0.7]
         elif ai_bias >= 2:
-            weights = [
-                weights[0] * 0.15,
-                weights[1] * 0.35 + weights[0] * 0.10,
-                weights[0] * 0.40 + weights[1] * 0.40 + weights[2] * 0.75,
-                weights[0] * 0.35 + weights[1] * 0.25 + weights[2] * 0.25 + weights[3],
-            ]
+            if rel_nm >= 0.72:
+                weights = [
+                    weights[0] * 0.15,
+                    weights[1] * 0.35 + weights[0] * 0.10,
+                    weights[0] * 0.40 + weights[1] * 0.40 + weights[2] * 0.75,
+                    weights[0] * 0.35 + weights[1] * 0.25 + weights[2] * 0.25 + weights[3],
+                ]
+            elif rel_hard >= 0.65:
+                weights = [weights[0] * 0.25, weights[0] * 0.35 + weights[1] * 0.55, weights[0] * 0.40 + weights[1] * 0.45 + weights[2], weights[3] * 0.5]
         else:
-            weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.6, weights[1] * 0.4 + weights[2] * 0.7 + weights[3] * 0.2, weights[2] * 0.3 + weights[3] * 0.8]
+            if rel_nm >= 0.68:
+                weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.6, weights[1] * 0.4 + weights[2] * 0.7 + weights[3] * 0.2, weights[2] * 0.3 + weights[3] * 0.8]
+            elif rel_hard >= 0.65:
+                weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.65, weights[1] * 0.35 + weights[2] + weights[3] * 0.3, weights[3] * 0.5]
+
+    # combatLog 連敗退階機制：同一張圖同一難度連敗 >= 2 次時大幅壓低該難度及更高難度權重，把機率退回低一階安全難度
+    diff_streaks, _ = _recent_loss_streaks(npc, seg["label"], [d["name"] for d in db.diffs])
+    if len(weights) == len(diff_streaks) and len(weights) >= 2:
+        max_bad = 0
+        for d_i in range(1, len(weights)):
+            max_bad = max(max_bad, diff_streaks[d_i])
+            if max_bad >= 2:
+                pen = 0.02 if max_bad >= 3 else 0.12
+                cut = weights[d_i] * (1.0 - pen)
+                weights[d_i] *= pen
+                weights[d_i - 1] += cut
+        if sum(weights) <= 0:
+            weights[0] = 1.0
     diff = rng.choices(db.diffs, weights=weights, k=1)[0]
     return seg, diff
 
@@ -4061,7 +4238,7 @@ def simulate_tick(
                     continue
                 npc = ctx["npc"]
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"))
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
                 c_key, c_sig, c_pwr, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, db, rng)
@@ -4119,7 +4296,7 @@ def simulate_tick(
         if combat_engine is None:
             for _ in range(n_runs):
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"))
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id)
                 run_luck = rng.uniform(0.76, 1.32)
                 if False:
                     pass
@@ -6152,6 +6329,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             ctrl_tags.append(f"鍛{ad_npc['upgFocus']}")
         if ad_npc.get("upgAllow") is False:
             ctrl_tags.append("停鍛")
+        if ad_npc.get("farmMode") and ad_npc["farmMode"] != "normal":
+            ctrl_tags.append(f"農{ad_npc['farmMode']}")
+        if ad_npc.get("avoidSeg") and int(ad_npc.get("avoidUntil", 0) or 0) > tick_now:
+            ctrl_tags.append(f"避{str(ad_npc['avoidSeg'])[:4]}")
         ctrl_txt = "|控[" + "/".join(ctrl_tags) + "]" if ctrl_tags else ""
         lines.append(
             f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
@@ -6169,10 +6350,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "farmMode": "normal|push|safe|gold|elf_mat", "avoidLastFail": false, "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
+        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；若全服缺元素石(40515)／精靈粉末／羽翼／潘鬃毛，可對數名戰力足夠的NPC設farmMode:\"elf_mat\"去妖精森林／眠龍農料，缺金幣設\"gold\"，想衝高層設\"push\"，常翻車改\"safe\"並設avoidLastFail:true暫時避開剛失敗的地圖(12t，底層仍受實戰戰力保護不會派去送死)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖/需農特定素材」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -6506,6 +6687,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 ai_dir["upgAllow"] = od["upgAllow"]
                 if not od["upgAllow"]:
                     act_parts.append("暫停鍛鍊")
+            fm_val = str(od.get("farmMode", "")).strip().lower()
+            if fm_val in _FARM_MODES:
+                ai_dir["farmMode"] = fm_val
+                act_parts.append(f"農圖:{fm_val}")
+            if isinstance(od.get("avoidLastFail"), bool):
+                if od["avoidLastFail"]:
+                    fail_seg = ""
+                    for r_cl in reversed(npc.get("combatLog") or []):
+                        if not r_cl.get("win") and r_cl.get("seg"):
+                            fail_seg = str(r_cl["seg"])
+                            break
+                    if fail_seg:
+                        ai_dir["avoidSeg"] = fail_seg
+                        ai_dir["avoidUntil"] = tick_now + 12
+                        act_parts.append(f"避圖:{fail_seg}")
+                else:
+                    ai_dir.pop("avoidSeg", None)
+                    ai_dir.pop("avoidUntil", None)
             if od.get("note"):
                 ai_dir["note"] = str(od["note"])[:24]
             applied += 1
