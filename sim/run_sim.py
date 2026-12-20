@@ -3401,7 +3401,7 @@ def npc_upgrade_base_abilities(
     upg_mood: float = 1.0,
 ) -> None:
     ai_dir = npc.get("aiDir") or {}
-    if ai_dir.get("upgAllow") is False or upg_mood <= 0.05:
+    if ai_dir.get("upgAllow") is False or upg_mood <= 0.02:
         return
     upg = ensure_npc_upg(npc)
     sanitize_npc_upg_focus(npc)
@@ -3411,7 +3411,7 @@ def npc_upgrade_base_abilities(
     reserve = {"whale": 5_000_000, "regular": 5_000_000, "scalper": 5_000_000, "casual": 5_000_000}.get(tier, 5_000_000)
 
     base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
-    if rng.random() >= min(0.95, base_prob * max(0.2, min(1.5, upg_mood))):
+    if rng.random() >= min(0.95, base_prob * max(0.01, min(3.0, upg_mood))):
         return
 
     prio = list(spec["core"])
@@ -3472,7 +3472,7 @@ def npc_gamble_dice_and_dog(
 ) -> None:
     ai_dir = npc.get("aiDir") or {}
     pref = str(ai_dir.get("gamble", "")).lower()
-    if pref == "skip" or npc["gold"] < 250_000:
+    if pref == "skip" or gamble_mood <= 0.02 or npc["gold"] < 250_000:
         return
     tier = npc.get("tier", "regular")
     base_ch = {"casual": 0.14, "regular": 0.10, "whale": 0.12, "scalper": 0.07}.get(tier, 0.10)
@@ -3480,7 +3480,7 @@ def npc_gamble_dice_and_dog(
         base_ch = 0.45
     elif pref == "play":
         base_ch = 0.25
-    if rng.random() >= min(0.75, base_ch * max(0.25, min(2.2, gamble_mood))):
+    if rng.random() >= min(0.75, base_ch * max(0.01, min(3.0, gamble_mood))):
         return
 
     # 依身家挑合理賭注，絕不賭光水錢
@@ -4454,10 +4454,12 @@ def simulate_tick(
 
         # 高金幣 NPC 超過開箱門檻開始開曼孟裝備箱（受 aiMacro.boxMood 抽水調節）
         ai_macro = state.get("aiMacro") or {}
-        box_mood = max(0.3, min(1.8, float(ai_macro.get("boxMood", 1.0))))
+        box_mood = max(0.01, min(3.0, float(ai_macro.get("boxMood", 1.0))))
         sink_cap = int(TIER_SINK_CAP[tier] / box_mood)
         box_spend = 0
-        if tier == "scalper":
+        if box_mood <= 0.02:
+            box_spend = 0
+        elif tier == "scalper":
             if npc["gold"] > sink_cap:
                 box_spend = min(npc["gold"] - sink_cap // 2, 3_000_000 if rng.random() < min(0.85, 0.45 * box_mood) else 1_000_000)
             elif npc["gold"] >= 50_000_000 and rng.random() < min(0.65, 0.20 * box_mood):
@@ -4722,7 +4724,7 @@ def _sanitize_purged_shop_ids(state: dict[str, Any], db: GameDatabase) -> list[s
             purged_until.pop(k, None)
             continue
         it = db.items.get(iid)
-        if not it or it.get("kind") not in ("weapon", "armor") or it.get("lg") or iid in db.recipe_inputs or _is_lifesteal_gear(db, iid):
+        if not it or it.get("kind") not in ("weapon", "armor") or it.get("lg") or iid in db.recipe_inputs or iid in PRIORITY_SCARCE_EQUIP_IDS or _is_lifesteal_gear(db, iid):
             purged_map.pop(k, None)
             purged_until.pop(k, None)
             removed.append((it or {}).get("name", f"#{iid}"))
@@ -4787,6 +4789,116 @@ PRIORITY_SCARCE_EQUIP_IDS = frozenset({
 })
 
 
+def _plan_craft_recipe(
+    db: GameDatabase,
+    bag_cnt_fn: Any,
+    out_id: int,
+    qty: int = 1,
+) -> dict[str, Any] | None:
+    """對齊 1_完整版 craft.js CraftEngine.plan 的遞迴展開扣料引擎：
+    優先扣除背包現有中間成品，不足部分逐層往下展開扣除底層素材並累計金幣／倖存幣費用。
+    """
+    root_recs = db.recipes_by_out.get(out_id)
+    if not root_recs or qty <= 0:
+        return None
+    order: list[int] = []
+    vis: dict[int, int] = {}
+
+    def _dfs(iid: int) -> bool:
+        st = vis.get(iid, 0)
+        if st == 2:
+            return True
+        if st == 1:
+            return False
+        vis[iid] = 1
+        recs = db.recipes_by_out.get(iid)
+        if recs:
+            for c_id, _ in recs[0]["inputs"]:
+                if not _dfs(c_id):
+                    return False
+        vis[iid] = 2
+        order.append(iid)
+        return True
+
+    if not _dfs(out_id):
+        return None
+    order.reverse()
+
+    need: dict[int, int] = {out_id: int(qty)}
+    avail: dict[int, int] = {}
+    base_req: dict[int, int] = {}
+    use_held: dict[int, int] = {}
+    total_gold = 0
+    total_coin = 0
+
+    for iid in order:
+        want = need.get(iid, 0)
+        if want <= 0:
+            continue
+        recs = db.recipes_by_out.get(iid)
+        if not recs:
+            base_req[iid] = base_req.get(iid, 0) + want
+            continue
+        rec = recs[0]
+        left = want
+        if iid != out_id:
+            if iid not in avail:
+                avail[iid] = max(0, int(bag_cnt_fn(iid)))
+            take_mid = min(avail[iid], left)
+            if take_mid > 0:
+                avail[iid] -= take_mid
+                use_held[iid] = use_held.get(iid, 0) + take_mid
+                left -= take_mid
+        if left > 0:
+            ry = max(1, int(rec.get("yield", 1)))
+            times = (left + ry - 1) // ry
+            total_gold += int(rec.get("gold", 0)) * times
+            total_coin += int(rec.get("coin", 0)) * times
+            for c_id, c_cnt in rec["inputs"]:
+                need[c_id] = need.get(c_id, 0) + int(c_cnt) * times
+
+    for b_id, b_need in base_req.items():
+        if int(bag_cnt_fn(b_id)) < b_need:
+            return None
+
+    consume: dict[int, int] = dict(base_req)
+    for u_id, u_n in use_held.items():
+        consume[u_id] = consume.get(u_id, 0) + u_n
+
+    root_y = max(1, int(root_recs[0].get("yield", 1)))
+    return {
+        "gives": root_y * int(qty),
+        "gold": total_gold,
+        "coin": total_coin,
+        "consume": consume,
+    }
+
+
+def _max_craft_batches(
+    db: GameDatabase,
+    bag_cnt_fn: Any,
+    out_id: int,
+    cap: int,
+    gold_avail: int,
+    coin_avail: int,
+) -> int:
+    """以二分搜尋求遞迴配方在現行背包與費用上限內可一次合成的最大批數。"""
+    if cap <= 0:
+        return 0
+    p1 = _plan_craft_recipe(db, bag_cnt_fn, out_id, 1)
+    if not p1 or p1["gold"] > gold_avail or p1["coin"] > coin_avail:
+        return 0
+    lo, hi = 1, cap
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        pm = _plan_craft_recipe(db, bag_cnt_fn, out_id, mid)
+        if pm and pm["gold"] <= gold_avail and pm["coin"] <= coin_avail:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
 def craft_npc_items(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -4799,20 +4911,20 @@ def craft_npc_items(
     purged_ids: dict[str, int] | None = None,
     shop_supply: dict[int, int] | None = None,
 ) -> None:
-    """依 CRAFTDB 配方讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監製作權重、材料批次上限與個別材料權重調整）"""
+    """依 CRAFTDB 配方與遞迴展開引擎讓 NPC 把收集到的材料提煉成中階材料或成品裝備（支援 AI 總監大權重範圍與 0.01 停製下限）"""
     if not db.recipes:
         return
     bag = npc["bag"]
     cb = (ai_macro or {}).get("craftBias") or {}
-    mid_mult = max(0.2, min(3.5, float(cb.get("mid", 1.0))))
-    wp_mult = max(0.2, min(2.5, float(cb.get("weapon", 1.0))))
-    arm_mult = max(0.2, min(2.5, float(cb.get("armor", 1.0))))
-    mid_batch_max = max(1, min(60, int((ai_macro or {}).get("midBatchMax", 12))))
+    mid_mult = max(0.01, min(5.0, float(cb.get("mid", 1.0))))
+    wp_mult = max(0.01, min(5.0, float(cb.get("weapon", 1.0))))
+    arm_mult = max(0.01, min(5.0, float(cb.get("armor", 1.0))))
+    mid_batch_max = max(1, min(200, int((ai_macro or {}).get("midBatchMax", 12))))
     mat_bias = (ai_macro or {}).get("matExchangeBias") or {}
 
     def _mat_w(oid: int) -> float:
         try:
-            return max(0.2, min(4.0, float(mat_bias.get(str(oid), mat_bias.get(oid, 1.0)))))
+            return max(0.01, min(8.0, float(mat_bias.get(str(oid), mat_bias.get(oid, 1.0)))))
         except Exception:
             return 1.0
 
@@ -4826,49 +4938,52 @@ def craft_npc_items(
             if bag[k] <= 0:
                 del bag[k]
 
-    # 先有機率把基礎素材批次提煉成純粹的米索莉塊/線/網/蛻皮/樹皮/奧里哈魯根/金屬板等中間料（跳過無配方用途的魔笛等雜物）
+    # 先有機率把基礎素材批次提煉成純粹的米索莉塊/線/網/蛻皮/樹皮/奧里哈魯根/金屬板/精靈羽翼等中間料（跳過無配方用途的魔笛等雜物）
     intermediate_recipes = [
         r for r in db.recipes
         if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] != 40378 and not _is_useless_etc_item(db, r["out"])
     ]
-    # 高權重材料（如 AI 總監調高 40494 純粹的米索莉塊）優先提煉，避免先被下游配方消耗
+    # 高權重材料（如 AI 總監調高 40521 精靈羽翼或 40494 純粹的米索莉塊）優先提煉，避免先被下游拆分或消耗
     intermediate_recipes.sort(key=lambda r: _mat_w(r["out"]) + rng.random() * 0.6, reverse=True)
     max_kinds = 4 if (mid_mult > 1.35 or mid_batch_max >= 20 or any(_mat_w(k) >= 1.8 for k in EXCHANGE_MAT_IDS)) else 3
     crafted_mid = 0
+    have_coin_mid = bag_cnt(SCROLL_GOLD_COIN)
     for r in intermediate_recipes:
         if crafted_mid >= max_kinds:
             break
         mw = _mat_w(r["out"])
-        eff_w = mid_mult * mw
+        # AI 總監將個別材料權重壓到 0.02 以下時徹底停製，不再空轉累積庫存
+        if mw <= 0.02:
+            continue
+        eff_w = min(mw, mid_mult * mw) if mw < 1.0 else (mid_mult * mw)
         # 只保留一定機率提煉，讓原料與半成品同時會在市面上流動
         if rng.random() > min(0.96, 0.35 * eff_w):
             continue
-        if (r["gold"] > 0 and npc["gold"] < r["gold"]) or any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
-            continue
-        max_make = min(bag_cnt(in_id) // max(1, cnt) for in_id, cnt in r["inputs"])
-        if r["gold"] > 0:
-            max_make = min(max_make, npc["gold"] // r["gold"])
+        max_make = _max_craft_batches(db, bag_cnt, r["out"], mid_batch_max, npc["gold"], have_coin_mid)
         if max_make <= 0:
             continue
         if r["out"] in EXCHANGE_MAT_SET:
-            # 純素材提煉支援批次兌換（單次最多 mid_batch_max 份），若只有單一原料則保留少量避免完全換空
+            # 純素材提煉支援批次兌換（受抑製材料不吃高倍 mid_batch_max，避免與 AI 抑制方向衝突）
             keep = min(3, max(0, max_make // 5)) if len(r["inputs"]) == 1 and eff_w < 2.2 else 0
             avail = max(1, max_make - keep)
+            batch_cap = mid_batch_max if mw >= 1.0 else max(1, int(round(mid_batch_max * mw)))
             want = max(1, int(round(avail * min(0.88, 0.35 * eff_w))))
-            batches = min(avail, mid_batch_max, want)
+            batches = min(avail, batch_cap, want)
         else:
             batches = 1
-        for in_id, cnt in r["inputs"]:
-            bag_take(in_id, cnt * batches)
-        if r["gold"] > 0:
-            npc["gold"] -= r["gold"] * batches
-        self_bag_add(npc, r["out"], 0, r["yield"] * batches, None)
+        plan = _plan_craft_recipe(db, bag_cnt, r["out"], batches)
+        if not plan or not spend_gold_and_coins(npc, plan["gold"], plan["coin"], db):
+            continue
+        for in_id, cnt in plan["consume"].items():
+            bag_take(in_id, cnt)
+        have_coin_mid = bag_cnt(SCROLL_GOLD_COIN)
+        self_bag_add(npc, r["out"], 0, plan["gives"], None)
         crafted_mid += 1
         if r["out"] in EXCHANGE_MAT_SET and batches >= 2:
             out_m_nm = db.items.get(r["out"], {}).get("name", r["outName"])
-            new_events.append(f"兌換提煉 {out_m_nm} ×{r['yield'] * batches}")
+            new_events.append(f"兌換提煉 {out_m_nm} ×{plan['gives']}")
 
-    # 再檢視是否能合成高價值製作裝（指定核心剛需裝於全服架上 <2 件時優先考量，滿 2 件即恢復正常機率避免狂造）
+    # 再檢視是否能合成高價值製作裝（使用與遊戲端相同的遞迴展開扣料，有現成中間料優先用，不足直接從底層展開）
     equip_recipes = [r for r in db.recipes if db.items.get(r["out"], {}).get("kind") in ("weapon", "armor")]
     rng.shuffle(equip_recipes)
     if shop_supply is not None:
@@ -4893,29 +5008,30 @@ def craft_npc_items(
         eff_cat_m = max(cat_m, 1.05 if sup_n == 0 else 0.75) if is_scarce_pri else cat_m
         if rng.random() > min(0.95, 0.72 * eff_cat_m):
             continue
-        if any(bag_cnt(in_id) < cnt for in_id, cnt in r["inputs"]):
+        plan = _plan_craft_recipe(db, bag_cnt, oid, 1)
+        if not plan:
             continue
         # 若背包倖存幣不足需向雜貨商補買 (100萬/枚)，僅在成品市值划算時才花現金硬買補缺口
         have_coin = bag_cnt(SCROLL_GOLD_COIN)
-        short_coin = max(0, int(r.get("coin", 0)) - have_coin)
+        short_coin = max(0, plan["coin"] - have_coin)
         if short_coin > 0:
             c_p = db.shop_anchor.get(SCROLL_GOLD_COIN, 1_000_000)
-            exp_val = calc_expected_price(db, r["out"], 0, market) * max(1, int(r.get("yield", 1)))
-            if exp_val < int(r["gold"]) + short_coin * c_p * 1.1:
+            exp_val = calc_expected_price(db, oid, 0, market) * max(1, int(plan["gives"]))
+            if exp_val < plan["gold"] + short_coin * c_p * 1.1:
                 continue
-        if not spend_gold_and_coins(npc, r["gold"], r["coin"], db):
+        if not spend_gold_and_coins(npc, plan["gold"], plan["coin"], db):
             continue
-        for in_id, cnt in r["inputs"]:
+        for in_id, cnt in plan["consume"].items():
             bag_take(in_id, cnt)
         dq_progress(npc, "cr", 1, tick_id, db, rng, new_events)
         if out_it.get("kind") == "weapon":
             wx_c = wx_roll_py(rng, unid=True) if rng.random() < 0.14 else (wx_roll_py(rng) if rng.random() < 0.18 else None)
-            self_bag_add(npc, r["out"], 0, r["yield"], None, wx_c)
+            self_bag_add(npc, oid, 0, plan["gives"], None, wx_c)
         else:
             aff = rng.choice(AFFIX_POOL) if (out_it.get("kind") == "armor" and rng.random() < 0.14) else None
-            self_bag_add(npc, r["out"], 0, r["yield"], aff)
+            self_bag_add(npc, oid, 0, plan["gives"], aff)
         if shop_supply is not None:
-            shop_supply[oid] = shop_supply.get(oid, 0) + max(1, int(r.get("yield", 1)))
+            shop_supply[oid] = shop_supply.get(oid, 0) + max(1, int(plan["gives"]))
         out_name = db.items.get(r["out"], {}).get("name", r["outName"])
         if calc_expected_price(db, r["out"], 0, market) >= 350_000:
             ticker.append(f"⚒️【巧手鍛造】「{npc['name']}」湊齊材料打造出【{out_name}】！")
@@ -5408,20 +5524,26 @@ def restock_npc_shop(
             del bag[key]
             continue
 
-        # 留少量材料自合（稀有材料如巨魔血若有多或商人則直接上架賣），強化捲（含祝福捲）課長／一般／千萬身家商人自留 1~2 張
+        def _pick_stack_sell(avail_n: int) -> int:
+            pool = [20, 50, 100, 200] if avail_n >= 100 else [2, 5, 10, 25, 50, 100, 200]
+            return min(avail_n, rng.choice(pool))
+
+        # 藥水、卷軸、材料、寶石（含配方原料）無論高低單價皆套用大量批發上架；強化捲課長／一般／千萬身家商人仍自留 1~2 張
         keep_scroll_npc = npc["tier"] in ("whale", "regular") or (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
         if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED) and keep_scroll_npc:
             if cnt <= 2:
                 continue
-            sell_n = min(cnt - 2, rng.choice([1, 2, 3]))
+            sell_n = _pick_stack_sell(cnt - 2)
         elif it.get("kind") != "etc":
             sell_n = 1
+        elif it.get("type") in ("potion", "scroll", "material", "gem") or iid in db.recipe_inputs:
+            sell_n = _pick_stack_sell(cnt)
         elif base_est >= 100_000:
             sell_n = 1 if cnt == 1 else min(cnt, rng.choice([1, 2]))
         elif base_est >= 15_000:
             sell_n = min(cnt, rng.choice([1, 2, 3, 5]))
         else:
-            sell_n = min(cnt, rng.choice([20, 50, 100, 200] if cnt >= 100 else [2, 5, 10, 25, 50, 100, 200]))
+            sell_n = _pick_stack_sell(cnt)
 
         if len(shop) >= bag_slot_cap:
             break
@@ -5524,7 +5646,7 @@ def run_npc_market_clearing(
     tax_rate = float(ev.get("taxRate", 0.10))
     base_scalper_max = float(ev.get("scalperBuyMax", 0.80))
     if isinstance(ai_macro.get("scalperBuyMax"), (int, float)):
-        base_scalper_max = max(0.68, min(0.92, float(ai_macro["scalperBuyMax"])))
+        base_scalper_max = max(0.50, min(0.98, float(ai_macro["scalperBuyMax"])))
     scalper_buy_max = base_scalper_max
     # 蒐集所有賣單
     all_listings: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -5802,6 +5924,7 @@ def update_market_prices(
 
 
 GEMINI_FREE_MODEL = "gemini-3.8-flash"
+GEMINI_FREE_FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
 
 
 def _read_dotenv_value(env_path: Path, key_name: str) -> str:
@@ -5914,9 +6037,15 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     market_now = state.get("market") or {}
     scales_now = state.get("marketBaseScale") or {}
 
+    _sanitize_purged_shop_ids(state, db)
+    purged_now = state.get("purgedShopIds") or {}
+    purged_until_now = state.get("purgedShopUntil") or {}
+
     all_tracked = set(sup_by_iid.keys()) | set(tr_cnt_iid.keys()) | set(press_by_iid.keys())
+    # 架上數量 == 0（含已停產）的品項不進滯銷前 10，避免幽靈滯銷一直佔據 LLM 版面造成重複壓價／重複清場
+    stale_pool = [iid for iid in all_tracked if sup_by_iid.get(iid, 0) > 0 and str(iid) not in purged_now]
     stale_cands = sorted(
-        all_tracked,
+        stale_pool,
         key=lambda iid: (sup_by_iid.get(iid, 0) * 2 + press_by_iid.get(iid, 0) - tr_cnt_iid.get(iid, 0) * 3, sup_by_iid.get(iid, 0)),
         reverse=True,
     )[:10]
@@ -5934,9 +6063,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         sc_now = float(scales_now.get(str(iid), 1.0))
         return f"{iid}:{nm}({kd[0]}/架{sup_by_iid.get(iid,0)}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
 
-    _sanitize_purged_shop_ids(state, db)
-    purged_now = state.get("purgedShopIds") or {}
-    purged_until_now = state.get("purgedShopUntil") or {}
     rookie_cnt = sum(1 for n in npcs if int(n.get("lv", 1)) <= 18)
     retired_cnt = int(state.get("retiredCount", 0) or 0)
     purged_desc_list: list[str] = []
@@ -5968,7 +6094,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             for iid_in, cnt in rm["inputs"]
         )
         mw_cur = float(mat_bias_now.get(str(mid_out), 1.0))
-        ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_by_iid.get(mid_out, 0)},w={mw_cur:.1f})<-[{in_txt}]")
+        ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_by_iid.get(mid_out, 0)},w={mw_cur:.2f})<-[{in_txt}]")
     market_diag = (
         "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
         "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") + "\n"
@@ -6005,27 +6131,48 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         else:
             res_txt = "尚未出戰"
         ad_npc = npc.get("aiDir") or {}
+        ctrl_tags: list[str] = []
         du_val = _normalize_diff_unlock(ad_npc.get("diffUnlock"))
-        du_tag = f"/難解:{'惡夢' if du_val == 'nightmare' else '困難'}" if du_val in ("hard", "nightmare") else ("/難解:鎖" if du_val == "lock" else "")
+        if du_val in ("hard", "nightmare"):
+            ctrl_tags.append("解惡" if du_val == "nightmare" else "解困")
+        elif du_val == "lock":
+            ctrl_tags.append("鎖難")
+        if isinstance(ad_npc.get("diffBias"), int) and ad_npc["diffBias"] != 0:
+            ctrl_tags.append(f"難{ad_npc['diffBias']:+d}")
+        if ad_npc.get("mode"):
+            kd_s = str(int(ad_npc["kiteDist"])) if isinstance(ad_npc.get("kiteDist"), (int, float)) else ""
+            ctrl_tags.append(f"{ad_npc['mode'][:5]}{kd_s}")
+        if ad_npc.get("shopBias") and ad_npc["shopBias"] != "normal":
+            ctrl_tags.append(str(ad_npc["shopBias"]))
+        if ad_npc.get("gamble"):
+            ctrl_tags.append(f"賭{ad_npc['gamble']}")
+        if ad_npc.get("useDoll"):
+            ctrl_tags.append(f"娃{ad_npc['useDoll']}")
+        if ad_npc.get("upgFocus"):
+            ctrl_tags.append(f"鍛{ad_npc['upgFocus']}")
+        if ad_npc.get("upgAllow") is False:
+            ctrl_tags.append("停鍛")
+        ctrl_txt = "|控[" + "/".join(ctrl_tags) + "]" if ctrl_tags else ""
         lines.append(
             f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
-            f"|天賦{t_sum['used']}/{t_sum['total']}({br_str})路線{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
-            f"|娃{len(dolls['own'])}隻/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{du_tag}|{res_txt}"
+            f"|賦{t_sum['used']}/{t_sum['total']}({br_str})路{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
+            f"|娃{len(dolls['own'])}/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{ctrl_txt}|{res_txt}"
         )
 
+    scarce_protect_txt = ",".join(str(x) for x in sorted(PRIORITY_SCARCE_EQUIP_IDS))
     prompt = (
-        "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與需要調整的NPC：\n"
+        "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與「真正需要調整」的NPC：\n"
         "欄位規格：{\n"
         '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
-        '  "macro": {"craftBias": {"mid": 0.3~3.5, "weapon": 0.3~2.2, "armor": 0.3~2.2}, "midBatchMax": 2~60, "matExchangeBias": {"40494": 0.2~4.0}, "tierDiffUnlock": {"casual": "none|hard|nightmare", "scalper": "none|hard|nightmare", "regular": "none|hard|nightmare", "whale": "none|hard|nightmare"}, "sellUrgency": 0.85~1.15, "scalperBuyMax": 0.72~0.90, "gambleMood": 0.4~1.8, "upgMood": 0.2~1.5, "enchantMood": 0.4~1.8, "boxMood": 0.3~1.8},\n'
-        '  "priceAdjust": [{"id": 170, "scale": 0.25~3.5, "reason": "8字內原因"}],\n'
+        '  "macro": {"craftBias": {"mid": 0.01~5.0, "weapon": 0.01~5.0, "armor": 0.01~5.0}, "midBatchMax": 1~200, "matExchangeBias": {"40494": 0.01~8.0}, "tierDiffUnlock": {"casual": "none|hard|nightmare", "scalper": "none|hard|nightmare", "regular": "none|hard|nightmare", "whale": "none|hard|nightmare"}, "sellUrgency": 0.50~1.50, "scalperBuyMax": 0.50~0.98, "gambleMood": 0.01~3.0, "upgMood": 0.0~3.0, "enchantMood": 0.01~3.0, "boxMood": 0.01~3.0},\n'
+        '  "priceAdjust": [{"id": 170, "scale": 0.10~5.0, "reason": "8字內原因"}],\n'
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        "規則：某類裝在貨架過多時調降craftBias/sellUrgency清倉；稀缺調高craftBias；若素材兌換原料大量堆積而產物稀缺(例如40496粗糙堆積而40494純粹稀缺)，可調高macro.midBatchMax(2~60)與macro.matExchangeBias(產物ID:0.2~4.0)；四大性格(whale/regular/casual/scalper)預設對中後期仍有限制難度，若各性格(特別是casual新手/scalper商人/regular一般)進入中後期(≥Lv14)且戰力充足、一直打普通刷不到進階裝或勝率極高時，可用macro.tierDiffUnlock整批解鎖(如{\"casual\":\"hard\",\"scalper\":\"nightmare\"})，或於orders個別設定diffUnlock:\"hard\"|\"nightmare\"與diffBias:1|2，讓中後期新手也能刷困難或惡夢地圖；若基準價明顯脫離成交或長期滯銷，用priceAdjust調整scale；若後期基礎弓/低階白裝(僅限非傳奇、非吸血裝備且非製作原料的weapon/armor，嚴禁停產etc、製作材料如皮革/寶石或吸血裝備)大量堆積賣不掉，可用purgeItems(maxEnch 0~3)下架刪除並停產（預設12個tick後自動解禁）；當新手(≤Lv18)增加、傳承退坑發生或停產類別貨源不足時，應提前在unpurgeIds填入數字ID讓已停產裝備復出重返市場；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰傷(royal/knight/darkelf/dk), spd=遠距傷(僅elf), int=魔攻傷(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁止), mag=幸運拾取, hp=體力, mv=移速；預設禁止購買非本職屬性，只有戰報出現「核心滿可解鎖」時才能設 upgUnlockOff:true 解除禁止；orders最多18人，priceAdjust最多10件，purgeItems最多5件。\n"
+        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
         f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
@@ -6048,12 +6195,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         parsed: Any = None
         last_err: Exception | None = None
         used_tier = key_cands[0][0]
+        used_model = director_model
         free_note = "ok" if any(t == "free" for t, _ in key_cands) else "未設定 GEMINI_API_KEY"
+        free_errs: list[str] = []
 
-        for k_idx, (cand_tier, cand_key) in enumerate(key_cands):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{director_model}:generateContent"
+        # Free Key 遇到 503/429/逾時時不再原地連打 3 次同一模型耗盡 RPD，改依序換免費模型池，全過不了才切 Paid 兜底
+        attempt_plan: list[tuple[str, str, str, int]] = []
+        for cand_tier, cand_key in key_cands:
+            if cand_tier == "free":
+                free_models = [director_model] + [m for m in GEMINI_FREE_FALLBACK_MODELS if m != director_model]
+                for fm in free_models:
+                    attempt_plan.append((cand_tier, fm, cand_key, 1))
+            else:
+                attempt_plan.append((cand_tier, director_model, cand_key, 2))
+
+        for a_idx, (cand_tier, cand_model, cand_key, max_tries) in enumerate(attempt_plan):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
             last_err = None
-            for _attempt in range(3):
+            for _attempt in range(max_tries):
                 try:
                     req = urllib.request.Request(
                         url,
@@ -6061,26 +6220,26 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                         headers={"Content-Type": "application/json", "x-goog-api-key": cand_key},
                         method="POST",
                     )
-                    with urllib.request.urlopen(req, timeout=35) as resp:
+                    with urllib.request.urlopen(req, timeout=65) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
                     txt = data["candidates"][0]["content"]["parts"][0]["text"]
                     m = re.search(r"\{.*\}", txt, re.S)
                     parsed = json.loads(m.group(0) if m else txt)
                     if isinstance(parsed, dict):
                         used_tier = cand_tier
+                        used_model = cand_model
                         break
                 except urllib.error.HTTPError as exc_http:
                     err_body = ""
                     try:
-                        err_body = exc_http.read().decode("utf-8", errors="ignore")[:180]
+                        err_body = exc_http.read().decode("utf-8", errors="ignore")[:140]
                     except Exception:
                         pass
                     last_err = RuntimeError(f"HTTP {exc_http.code}: {err_body}")
                     parsed = None
-                    # 429 限流 / 403 權限 / 400 金鑰錯誤時直接改用下一把備援 Key
-                    if exc_http.code in (400, 401, 403, 404, 429) and k_idx + 1 < len(key_cands):
+                    if exc_http.code in (400, 401, 403, 404, 429):
                         break
-                    if exc_http.code in (500, 502, 503, 504) and _attempt < 2:
+                    if exc_http.code in (500, 502, 503, 504) and _attempt + 1 < max_tries:
                         import time as _t_mod
 
                         _t_mod.sleep(3 * (_attempt + 1))
@@ -6088,12 +6247,15 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     last_err = exc_try
                     parsed = None
             if isinstance(parsed, dict):
+                if cand_tier == "free" and cand_model != director_model:
+                    free_note = f"free 改用 {cand_model} 成功"
                 break
             if cand_tier == "free":
-                free_note = f"free key 失效: {str(last_err)[:140]}"
-            if k_idx + 1 < len(key_cands):
-                nxt_tier = key_cands[k_idx + 1][0]
-                print(f"[AI 總監 @tick={tick_now}] {cand_tier} key 失效 ({last_err})，自動改用 {nxt_tier} key 備援！")
+                free_errs.append(f"{cand_model}:{str(last_err)[:60]}")
+                free_note = "free key 失效: " + " | ".join(free_errs)[:140]
+            if a_idx + 1 < len(attempt_plan):
+                nxt_tier, nxt_model, _, _ = attempt_plan[a_idx + 1]
+                print(f"[AI 總監 @tick={tick_now}] {cand_tier}/{cand_model} 失效 ({last_err})，改試 {nxt_tier}/{nxt_model}！")
 
         if not isinstance(parsed, dict):
             fr = ((data.get("candidates") or [{}])[0]).get("finishReason", "?") if isinstance(data, dict) else "?"
@@ -6109,10 +6271,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 cb_out = macro_out.setdefault("craftBias", {"mid": 1.0, "weapon": 1.0, "armor": 1.0})
                 for ck in ("mid", "weapon", "armor"):
                     if isinstance(cb_in.get(ck), (int, float)):
-                        hi_cb = 3.5 if ck == "mid" else 2.5
-                        cb_out[ck] = round(max(0.2, min(hi_cb, float(cb_in[ck]))), 2)
+                        cb_out[ck] = round(max(0.01, min(5.0, float(cb_in[ck]))), 2)
             if isinstance(macro_in.get("midBatchMax"), (int, float)):
-                macro_out["midBatchMax"] = max(2, min(60, int(round(float(macro_in["midBatchMax"])))))
+                macro_out["midBatchMax"] = max(1, min(200, int(round(float(macro_in["midBatchMax"])))))
             mat_ex_in = macro_in.get("matExchangeBias") or parsed.get("matExchangeBias")
             if isinstance(mat_ex_in, dict):
                 mb_out = macro_out.setdefault("matExchangeBias", {})
@@ -6120,21 +6281,21 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     try:
                         iid_m = int(mk_id)
                         if iid_m in EXCHANGE_MAT_SET and isinstance(mv_w, (int, float)):
-                            mb_out[str(iid_m)] = round(max(0.2, min(4.0, float(mv_w))), 2)
+                            mb_out[str(iid_m)] = round(max(0.01, min(8.0, float(mv_w))), 2)
                     except Exception:
                         continue
             if isinstance(macro_in.get("sellUrgency"), (int, float)):
-                macro_out["sellUrgency"] = round(max(0.82, min(1.18, float(macro_in["sellUrgency"]))), 2)
+                macro_out["sellUrgency"] = round(max(0.50, min(1.50, float(macro_in["sellUrgency"]))), 2)
             if isinstance(macro_in.get("scalperBuyMax"), (int, float)):
-                macro_out["scalperBuyMax"] = round(max(0.68, min(0.92, float(macro_in["scalperBuyMax"]))), 2)
+                macro_out["scalperBuyMax"] = round(max(0.50, min(0.98, float(macro_in["scalperBuyMax"]))), 2)
             if isinstance(macro_in.get("gambleMood"), (int, float)):
-                macro_out["gambleMood"] = round(max(0.3, min(2.0, float(macro_in["gambleMood"]))), 2)
+                macro_out["gambleMood"] = round(max(0.01, min(3.0, float(macro_in["gambleMood"]))), 2)
             if isinstance(macro_in.get("upgMood"), (int, float)):
-                macro_out["upgMood"] = round(max(0.0, min(1.5, float(macro_in["upgMood"]))), 2)
+                macro_out["upgMood"] = round(max(0.0, min(3.0, float(macro_in["upgMood"]))), 2)
             if isinstance(macro_in.get("enchantMood"), (int, float)):
-                macro_out["enchantMood"] = round(max(0.3, min(1.8, float(macro_in["enchantMood"]))), 2)
+                macro_out["enchantMood"] = round(max(0.01, min(3.0, float(macro_in["enchantMood"]))), 2)
             if isinstance(macro_in.get("boxMood"), (int, float)):
-                macro_out["boxMood"] = round(max(0.3, min(1.8, float(macro_in["boxMood"]))), 2)
+                macro_out["boxMood"] = round(max(0.01, min(3.0, float(macro_in["boxMood"]))), 2)
             tdu_in = macro_in.get("tierDiffUnlock")
             if isinstance(tdu_in, dict):
                 tdu_out = macro_out.setdefault("tierDiffUnlock", {"whale": "none", "regular": "none", "casual": "none", "scalper": "none"})
@@ -6158,12 +6319,12 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         adj_cnt = 0
         adj_logs: list[dict[str, Any]] = []
         base_scales = state.setdefault("marketBaseScale", {})
-        for pa in (parsed.get("priceAdjust") or [])[:12]:
+        for pa in (parsed.get("priceAdjust") or [])[:25]:
             if not isinstance(pa, dict):
                 continue
             try:
                 iid_p = int(pa.get("id", 0))
-                sc_p = round(max(0.25, min(3.5, float(pa.get("scale", 1.0)))), 2)
+                sc_p = round(max(0.10, min(5.0, float(pa.get("scale", 1.0)))), 2)
             except Exception:
                 continue
             if iid_p not in db.items or iid_p in db.no_sell:
@@ -6209,12 +6370,12 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         }
         purged_cnt = 0
         purge_logs: list[dict[str, Any]] = []
-        for pg in (parsed.get("purgeItems") or [])[:6]:
+        for pg in (parsed.get("purgeItems") or [])[:12]:
             if not isinstance(pg, dict):
                 continue
             try:
                 iid_del = int(pg.get("id", 0))
-                max_e = max(0, min(3, int(pg.get("maxEnch", 0))))
+                max_e = max(0, min(5, int(pg.get("maxEnch", 0))))
             except Exception:
                 continue
             it_del = db.items.get(iid_del)
@@ -6222,6 +6383,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 not it_del
                 or iid_del in protected_ids
                 or iid_del in db.recipe_inputs
+                or iid_del in PRIORITY_SCARCE_EQUIP_IDS
+                or str(iid_del) in purged_map
                 or it_del.get("kind") not in ("weapon", "armor")
                 or it_del.get("lg")
                 or it_del.get("type") in ("scroll", "coin")
@@ -6261,7 +6424,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
         applied = 0
         order_logs: list[dict[str, Any]] = []
-        for od in (parsed.get("orders") or [])[:24]:
+        for od in (parsed.get("orders") or [])[:40]:
             if not isinstance(od, dict):
                 continue
             npc = npc_by_id.get(str(od.get("id", "")))
@@ -6290,8 +6453,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     allocate_npc_talents(npc, rng)
                     act_parts.append(f"路線{''.join(valid_br[:3])}" + ("(洗點)" if reset_done else ""))
             if od.get("title"):
-                ai_dir["title"] = str(od["title"]).strip()[:10]
-                act_parts.append(f"封號:{ai_dir['title']}")
+                clean_title = str(od["title"]).strip()[:10]
+                if clean_title and clean_title != str(npc.get("name") or "").strip():
+                    ai_dir["title"] = clean_title
+                    act_parts.append(f"封號:{clean_title}")
             ud = str(od.get("useDoll", "")).lower()
             if ud in ("always", "push", "save"):
                 ai_dir["useDoll"] = ud
@@ -6367,7 +6532,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         ai_hist = state.setdefault("aiHistory", [])
         ai_hist.append({
             "t": tick_now,
-            "model": director_model,
+            "model": used_model,
             "tier": used_tier,
             "freeNote": free_note,
             "inTok": um.get("promptTokenCount"),
@@ -6384,7 +6549,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
         state["lastAi"] = {
             "tick": tick_now,
-            "model": director_model,
+            "model": used_model,
             "tier": used_tier,
             "freeNote": free_note,
             "applied": applied,
@@ -6395,7 +6560,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         }
         tier_lbl = "Free" if used_tier == "free" else "Paid備援"
         print(
-            f"[AI 總監 @tick={tick_now}] {director_model} ({tier_lbl}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
+            f"[AI 總監 @tick={tick_now}] {used_model} ({tier_lbl}) 批次決策完成：調整 {applied} 位冒險者 / 校準 {adj_cnt} 項物價 / 清場 {purged_cnt} 項"
             f" | tokens in={um.get('promptTokenCount', '?')} out={um.get('candidatesTokenCount', '?')}"
         )
     except Exception as e:
