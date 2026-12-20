@@ -1090,6 +1090,7 @@
         // 【特別版限定】各職業天生基底魔防（MR %）
         const BASE_MR = { royal: 5, knight: 0, elf: 15, mage: 25, darkelf: 15, dk: 5, ill: 20 };
         let ac = 10, mr = BASE_MR[c && c.cls] || 0, dr = 0;
+        const AI_MDEF_ENCH_PER = { 20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2 }; // 【特別版限定】抗魔裝強化加魔防
         const eq = Array.isArray(c && c.equipped) ? c.equipped : [];
         for (const it of eq) {
           if (!it || it.id == null) continue;
@@ -1098,7 +1099,7 @@
           const ench = Number(it.ench || 0);
           if (d.kind === 'armor') {
             ac += Number(d.ac || 0) - ench;
-            mr += Number(d.mdef || 0);
+            mr += Number(d.mdef || 0) + Math.max(0, ench | 0) * (AI_MDEF_ENCH_PER[it.id] || 0);
             dr += Number(d.dr || 0);
           }
           if (d.add) {
@@ -1374,9 +1375,10 @@
           tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px;">目前沒有符合條件的戰報紀錄。</td></tr>';
         } else {
           tbody.innerHTML = slice.map(r => {
-            const lvPerm = (r.permLvBefore != null && r.permLvAfter != null)
+            const lvPermBase = (r.permLvBefore != null && r.permLvAfter != null)
               ? (r.permLvBefore === r.permLvAfter ? ('永久 Lv.' + r.permLvAfter) : ('永久 ' + r.permLvBefore + '→' + r.permLvAfter))
               : '-';
+            const lvPerm = lvPermBase + (r.pxp != null ? (' · +' + fmtNum(r.pxp) + ' EXP') : '');
             const aiDesc = 'Lv' + (r.aiLevel ?? '-') + ' · ' + fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-');
             const potTxt = r.autoPotPct != null ? (r.autoPotPct > 0 ? ('水' + r.autoPotPct + '%') : '水關') : '';
             const extraDesc = [potTxt, r.gameVer || ''].filter(Boolean).join(' · ');
@@ -1604,7 +1606,7 @@
           '<div class="dlg-grid">' +
             '<div class="dlg-kv"><div class="k">結果 / 型態</div><div class="v">' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + '</div></div>' +
             '<div class="dlg-kv"><div class="k">存活時間 / 版本</div><div class="v">' + esc(fmtSec(r.timeSec)) + (r.gameVer ? (' · ' + esc(r.gameVer)) : '') + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">平均 DPS / 金幣增減</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">平均 DPS / 金幣 / 永久經驗</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + ' / ' + (r.pxp != null ? ('+' + fmtNum(r.pxp) + ' EXP') : '未記錄') + '</div></div>' +
             '<div class="dlg-kv"><div class="k">最低血量 / 護盾</div><div class="v">' + esc(minVitalTxt) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">補血 / 喝水 / 門檻</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶' + esc(potRemainTxt) + ' (' + esc(potModeTxt) + ')</div></div>' +

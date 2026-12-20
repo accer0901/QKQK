@@ -1907,6 +1907,7 @@ def _stat_mr(w: int) -> int:
 
 
 _BASE_MR_CLS = {"royal": 5, "knight": 0, "elf": 15, "mage": 25, "darkelf": 15, "dk": 5, "ill": 20}  # 【特別版限定】各職業基底 MR
+_MDEF_ENCH_PER = {20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2}  # 【特別版限定】抗魔裝強化加魔防
 def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
     """依 game.js recalcActor + stats.js 精確計算 NPC 面板防禦 (ac)、魔防 (mr)、物理減傷 (dr)"""
     cls = str(npc.get("cls") or "elf")
@@ -1935,7 +1936,7 @@ def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
         ench = int(item.get("ench") or 0)
         if it.get("kind") == "armor":
             ac += int(it.get("ac") or 0) - ench
-            mr += int(it.get("mdef") or 0)
+            mr += int(it.get("mdef") or 0) + max(0, ench) * _MDEF_ENCH_PER.get(int(item["id"]), 0)
             dr += int(it.get("dr") or 0)
         add = it.get("add") or {}
         if isinstance(add, dict):

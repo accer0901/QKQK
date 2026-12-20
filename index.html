@@ -1984,13 +1984,14 @@
         dex += Number(talN.t2 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);
         wis += Number(talN.t5 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);
         const eqArr = Array.isArray(n && n.eq) ? n.eq : [];
+        const MDEF_ENCH_PER = { 20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2 }; // 【特別版限定】抗魔裝強化加魔防
         for (const it of eqArr) {
           if (!it || it.id == null) continue;
           const d = itemDef(it.id) || {};
           const ench = Number(it.ench || 0);
           if (d.kind === 'armor') {
             ac += Number(d.ac || 0) - ench;
-            mr += Number(d.mdef || 0);
+            mr += Number(d.mdef || 0) + Math.max(0, ench | 0) * (MDEF_ENCH_PER[it.id] || 0);
             dr += Number(d.dr || 0);
           }
           if (d.add) {

@@ -187,6 +187,7 @@ def calc_char_def_stats(
     ac = 10
     mr = {"royal": 5, "knight": 0, "elf": 15, "mage": 25, "darkelf": 15, "dk": 5, "ill": 20}.get(cls, 0)  # 【特別版限定】各職業基底 MR
     dr = 0
+    _MDEF_ENCH_PER = {20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2}  # 【特別版限定】抗魔裝強化加魔防
     for it in equipped:
         if not isinstance(it, dict) or it.get("id") is None:
             continue
@@ -196,7 +197,7 @@ def calc_char_def_stats(
         ench = int(it.get("ench") or 0)
         if d.get("kind") == "armor":
             ac += int(d.get("ac") or 0) - ench
-            mr += int(d.get("mdef") or 0)
+            mr += int(d.get("mdef") or 0) + max(0, ench) * _MDEF_ENCH_PER.get(int(it["id"]), 0)
             dr += int(d.get("dr") or 0)
         add = d.get("add")
         if isinstance(add, dict):
