@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-20T16:22:36.107451+00:00",
+  "updatedAt": "2026-12-20T16:57:24.848034+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -1045,9 +1045,9 @@
       "charName": "慕斯黑妖",
       "cls": "darkelf",
       "clsLabel": "黑暗妖精",
-      "permLevel": 28,
-      "permExp": 317450,
-      "gold": 5775586,
+      "permLevel": 29,
+      "permExp": 60771,
+      "gold": 7316739,
       "stats": {
         "str": 18,
         "dex": 15,
@@ -1097,7 +1097,7 @@
           "eq": "shield"
         }
       ],
-      "invCount": 18,
+      "invCount": 27,
       "bagPreview": [
         {
           "id": 40012,
@@ -1145,13 +1145,61 @@
           "ench": 0
         },
         {
+          "id": 354,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "r": 1
+          }
+        },
+        {
+          "id": 40045,
+          "n": 10,
+          "ench": 0
+        },
+        {
+          "id": 40047,
+          "n": 44,
+          "ench": 0
+        },
+        {
+          "id": 40048,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 40049,
+          "n": 17,
+          "ench": 0
+        },
+        {
+          "id": 40051,
+          "n": 11,
+          "ench": 0
+        },
+        {
           "id": 40053,
-          "n": 52,
+          "n": 54,
+          "ench": 0
+        },
+        {
+          "id": 40055,
+          "n": 2,
+          "ench": 0
+        },
+        {
+          "id": 40496,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 40515,
+          "n": 1,
           "ench": 0
         },
         {
           "id": 49100,
-          "n": 28,
+          "n": 44,
           "ench": 0
         }
       ],
@@ -1164,7 +1212,7 @@
         "int": 0,
         "mv": 7
       },
-      "talentUsed": 33,
+      "talentUsed": 34,
       "dollsCount": 3,
       "mcardsCount": 25,
       "combat": {
@@ -1172,7 +1220,7 @@
         "mr": 39,
         "dr": 0
       },
-      "updatedAt": "2026-12-20T16:13:12.517+00:00"
+      "updatedAt": "2026-12-20T16:57:00.161+00:00"
     },
     {
       "slotId": "AI-06",
@@ -69771,6 +69819,66 @@
   ],
   "marketDaily": [],
   "worldTicks": [
+    {
+      "tick": 262,
+      "worldVer": "sim_00262",
+      "avgLv": 30.3,
+      "avgGold": 5577737,
+      "totalListings": 646,
+      "onlineVillage": 37,
+      "onlineBattle": 33,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 320,
+        "armor": 84,
+        "mcard": 0,
+        "scroll": 42,
+        "weapon": 200
+      },
+      "dailyEvent": {
+        "title": "☠️【魔王軍團突襲警報】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.6,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 2.0,
+          "armor": 0.25,
+          "weapon": 0.2
+        },
+        "gambleMood": 0.4,
+        "enchantMood": 1.0,
+        "midBatchMax": 80,
+        "sellUrgency": 1.2,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "nightmare",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 1.2,
+          "40495": 1.8,
+          "40497": 1.8,
+          "40502": 1.5,
+          "40508": 0.5,
+          "40509": 0.3,
+          "40520": 4.0,
+          "40521": 4.5
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.5-flash-lite",
+        "applied": 23,
+        "priceAdj": 6,
+        "purged": 1
+      },
+      "createdAt": "2026-12-20T16:57:20.957671+00:00"
+    },
     {
       "tick": 258,
       "worldVer": "sim_00258",
