@@ -1,6 +1,6 @@
 // ==========================================
 // 存檔搬家與備份工具 (save_transfer.js)
-// 支援：本機 JSON 匯出入 + 雙軌雲端轉移碼 (Edge 代理優先 + Litterbox 直連備援)
+// 支援：本機 JSON 匯出入 + 雙軌雲端轉移碼 (Edge 代理優先 + Litterbox 直連備援) + 指定單一帳號或全部帳號轉移
 // ==========================================
 (function() {
   'use strict';
@@ -38,27 +38,42 @@
       box-shadow: 0 4px 14px rgba(16, 185, 129, 0.6);
       border-color: #6ee7b7;
     }
-    #l1s_save_modal {
-      position: fixed;
-      top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999999;
+    dialog#l1s_save_modal {
+      margin: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      width: 90%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow: visible;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    #l1s_save_modal.active { display: flex; }
+    dialog#l1s_save_modal[open] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    dialog#l1s_save_modal::backdrop {
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog#l1s_save_modal:modal {
+      overscroll-behavior: contain;
+    }
     .l1s-card {
       background: #181d2a;
       border: 1px solid #374151;
       border-radius: 12px;
-      width: 90%;
-      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
       color: #e5e7eb;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
     .l1s-card-header {
       padding: 12px 18px;
@@ -70,17 +85,28 @@
       font-weight: bold;
       color: #f3f4f6;
     }
+    .l1s-card-header h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: bold;
+      color: #f3f4f6;
+    }
     .l1s-close-btn {
       cursor: pointer;
-      font-size: 18px;
+      font-size: 20px;
+      line-height: 1;
       color: #9ca3af;
-      padding: 0 4px;
+      padding: 2px 6px;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
     }
-    .l1s-close-btn:hover { color: #fff; }
+    .l1s-close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
     .l1s-card-body {
       padding: 18px;
       font-size: 13px;
       line-height: 1.5;
+      overflow-y: auto;
     }
     .l1s-section-title {
       font-size: 13px;
@@ -95,6 +121,33 @@
       color: #9ca3af;
       font-size: 12px;
       margin-bottom: 10px;
+    }
+    .l1s-scope-box {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .l1s-scope-label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #a7f3d0;
+      margin-bottom: 6px;
+    }
+    .l1s-select {
+      width: 100%;
+      background: #1f2937;
+      border: 1px solid #4b5563;
+      border-radius: 6px;
+      padding: 7px 10px;
+      color: #f3f4f6;
+      font-size: 13px;
+      outline: none;
+    }
+    .l1s-select:focus {
+      border-color: #10b981;
     }
     .l1s-btn-group {
       display: flex;
@@ -169,16 +222,17 @@
     .l1s-status-note {
       font-size: 11px;
       color: #9ca3af;
-      margin-top: 4px;
+      margin-top: 6px;
       line-height: 1.4;
     }
   `;
   document.head.appendChild(style);
 
   // 2. 介面建立
-  const btn = document.createElement('div');
+  const btn = document.createElement('button');
+  btn.type = 'button';
   btn.id = 'l1s_save_btn';
-  btn.innerHTML = '💾 存檔管理';
+  btn.textContent = '💾 存檔管理';
   btn.style.display = 'none';
   document.body.appendChild(btn);
 
@@ -187,28 +241,37 @@
     const ui = document.getElementById('ui');
     const onLogin = !!(lg && lg.style.display !== 'none' && (!ui || ui.classList.contains('hidden')));
     btn.style.display = onLogin ? 'flex' : 'none';
-    if (!onLogin && modal && modal.classList.contains('active')) modal.classList.remove('active');
+    if (!onLogin && modal && modal.open) modal.close();
   }
 
-  const modal = document.createElement('div');
+  const modal = document.createElement('dialog');
   modal.id = 'l1s_save_modal';
+  modal.setAttribute('aria-labelledby', 'l1s_modal_title');
+  modal.setAttribute('closedby', 'any');
   modal.innerHTML = `
     <div class="l1s-card">
       <div class="l1s-card-header">
-        <span>💾 存檔管理與跨裝置搬家</span>
-        <span class="l1s-close-btn" id="l1s_close_modal">&times;</span>
+        <h1 id="l1s_modal_title">💾 存檔管理與跨裝置搬家</h1>
+        <button type="button" class="l1s-close-btn" id="l1s_close_modal" aria-label="關閉存檔管理視窗">&times;</button>
       </div>
       <div class="l1s-card-body">
+        <!-- 轉移範圍選擇 -->
+        <div class="l1s-scope-box">
+          <label class="l1s-scope-label" for="l1s_acct_scope">🎯 選擇要匯出／產生轉移碼的帳號</label>
+          <select id="l1s_acct_scope" class="l1s-select"></select>
+          <div class="l1s-status-note" id="l1s_scope_note">選「指定帳號」時只打包該帳號與名下角色；套用至新裝置時會「合併」過去，不會蓋掉新裝置原有的其他帳號。</div>
+        </div>
+
         <!-- 雲端轉移碼 -->
         <div class="l1s-section-title">🔑 快速搬家（免傳檔案代碼同步）</div>
         <div class="l1s-desc">換手機或電腦時，先按「產生轉移碼」取得代碼，到新裝置輸入該代碼即可秒級同步角色存檔（區分大小寫）。</div>
         <div class="l1s-btn-group">
-          <button class="l1s-btn l1s-btn-primary" id="l1s_gen_code">產生轉移碼</button>
+          <button type="button" class="l1s-btn l1s-btn-primary" id="l1s_gen_code">產生轉移碼</button>
         </div>
         <div id="l1s_code_display" class="l1s-result-tag"></div>
         <div class="l1s-code-box">
-          <input type="text" id="l1s_code_input" class="l1s-input" placeholder="輸入轉移代碼 (區分大小寫)" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button class="l1s-btn" id="l1s_apply_code" style="flex:0 0 90px;">套用存檔</button>
+          <input type="text" id="l1s_code_input" class="l1s-input" aria-label="輸入轉移代碼" placeholder="輸入轉移代碼 (區分大小寫)" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="l1s-btn" id="l1s_apply_code" style="flex:0 0 90px;">套用存檔</button>
         </div>
         <div class="l1s-status-note" id="l1s_tip_text">※ 提示：必須先在遊戲內建立帳號與角色，才會有存檔可供轉移。</div>
 
@@ -216,10 +279,10 @@
 
         <!-- 本地檔案備份 -->
         <div class="l1s-section-title">📂 本機檔案備份與還原</div>
-        <div class="l1s-desc">完全離線，將整份存檔下載成 .json 檔案永久保存，不怕清理快取或換瀏覽器。</div>
+        <div class="l1s-desc">完全離線，依上方所選帳號（全部或指定帳號）下載成 .json 檔案永久保存，不怕清理快取或換瀏覽器。</div>
         <div class="l1s-btn-group" style="margin-bottom:0;">
-          <button class="l1s-btn" id="l1s_export_file">📤 匯出存檔檔案</button>
-          <button class="l1s-btn" id="l1s_import_file">📥 匯入存檔檔案</button>
+          <button type="button" class="l1s-btn" id="l1s_export_file">📤 匯出存檔檔案</button>
+          <button type="button" class="l1s-btn" id="l1s_import_file">📥 匯入存檔檔案</button>
         </div>
         <input type="file" id="l1s_file_picker" accept=".json" style="display:none;">
 
@@ -229,17 +292,98 @@
         <div class="l1s-section-title">🔄 圖片／資源快取修復（保留存檔）</div>
         <div class="l1s-desc">若手機或瀏覽器遇到圖片缺圖或剛更新網站未生效，點此強制重抓最新素材與程式，不會刪除角色存檔。</div>
         <div class="l1s-btn-group" style="margin-bottom:0;">
-          <button class="l1s-btn" id="l1s_force_refresh">🔄 強制重讀快取</button>
+          <button type="button" class="l1s-btn" id="l1s_force_refresh">🔄 強制重讀快取</button>
         </div>
       </div>
     </div>
   `;
   document.body.appendChild(modal);
 
+  // Light-dismiss fallback for browsers without <dialog closedby="any">
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const card = modal.querySelector('.l1s-card');
+      const r = (card || modal).getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    modal.addEventListener('pointerdown', (e) => { pressedOutside = modal.open && outside(e); });
+    modal.addEventListener('pointerup', (e) => { if (modal.open && pressedOutside && outside(e)) modal.close(); });
+  }
+
+  function getAccountsMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('l1s_accts') || '{}');
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getAccountPwsMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('l1s_acctpws') || '{}');
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  const scopeSelect = document.getElementById('l1s_acct_scope');
+  const scopeNote = document.getElementById('l1s_scope_note');
+
+  function refreshScopeOptions() {
+    const accts = getAccountsMap();
+    const acctIds = Object.keys(accts);
+    const prevVal = scopeSelect.value;
+    let totalChars = 0;
+    for (const id of acctIds) {
+      if (accts[id] && Array.isArray(accts[id].chars)) totalChars += accts[id].chars.length;
+    }
+
+    scopeSelect.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = acctIds.length
+      ? `全部帳號（整機完整備份，共 ${acctIds.length} 個帳號 / ${totalChars} 個角色）`
+      : '全部帳號（目前本機尚無帳號）';
+    scopeSelect.appendChild(allOpt);
+
+    for (const id of acctIds) {
+      const chars = (accts[id] && Array.isArray(accts[id].chars)) ? accts[id].chars : [];
+      const names = chars.map(c => c && c.name).filter(Boolean);
+      const preview = names.length ? `：${names.slice(0, 3).join('、')}${names.length > 3 ? '…' : ''}` : '';
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = `僅帳號「${id}」（${chars.length} 個角色${preview}）`;
+      scopeSelect.appendChild(opt);
+    }
+
+    if (prevVal && acctIds.includes(prevVal)) {
+      scopeSelect.value = prevVal;
+    } else {
+      scopeSelect.value = '';
+    }
+    updateScopeNote();
+  }
+
+  function updateScopeNote() {
+    const sel = scopeSelect.value;
+    if (!sel) {
+      scopeNote.textContent = '目前為「全部帳號」：匯出整台裝置存檔；套用到新裝置時會覆蓋該裝置現有全部存檔。';
+    } else {
+      scopeNote.textContent = `目前僅轉移帳號「${sel}」：只會打包這個帳號與其角色倉庫；套用至新裝置時會「合併」進去，不會刪除其他帳號。`;
+    }
+  }
+
+  scopeSelect.onchange = updateScopeNote;
+
   // 事件綁定
-  btn.onclick = () => modal.classList.add('active');
-  document.getElementById('l1s_close_modal').onclick = () => modal.classList.remove('active');
-  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('active'); };
+  btn.onclick = () => {
+    refreshScopeOptions();
+    modal.showModal();
+  };
+  document.getElementById('l1s_close_modal').onclick = () => modal.close();
 
   // 僅在登入相關畫面顯示「存檔管理」，進入遊戲後隱藏（避免遮住右上角座標與小地圖）
   try {
@@ -252,21 +396,81 @@
   syncSaveBtnVisibility();
   setInterval(syncSaveBtnVisibility, 400);
 
+  function isAccountKey(key, acctId) {
+    if (!key || !acctId) return false;
+    const mid = '@' + acctId + '@';
+    const end = '@' + acctId;
+    return key.includes(mid) || key.endsWith(end);
+  }
+
   // 3. 存檔打包與驗證
-  function buildSavePack() {
+  function buildSavePack(targetAcct) {
+    const acctFilter = (typeof targetAcct === 'string' && targetAcct.trim()) ? targetAcct.trim() : '';
     const data = {};
+
+    if (!acctFilter) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('l1s_') || k.startsWith('save_'))) {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+      return {
+        format: FORMAT,
+        schema: SCHEMA,
+        time: new Date().toISOString(),
+        keysCount: Object.keys(data).length,
+        data: data
+      };
+    }
+
+    const accts = getAccountsMap();
+    const acctEntry = accts[acctFilter];
+    if (!acctEntry) {
+      return {
+        format: FORMAT,
+        schema: SCHEMA,
+        accountScope: acctFilter,
+        time: new Date().toISOString(),
+        keysCount: 0,
+        data: {}
+      };
+    }
+
+    data['l1s_accts'] = JSON.stringify({ [acctFilter]: acctEntry });
+    const pws = getAccountPwsMap();
+    if (typeof pws[acctFilter] === 'string') {
+      data['l1s_acctpws'] = JSON.stringify({ [acctFilter]: pws[acctFilter] });
+    }
+    const charNames = new Set(
+      (Array.isArray(acctEntry.chars) ? acctEntry.chars : [])
+        .map(c => c && c.name)
+        .filter(Boolean)
+    );
+
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith('l1s_') || k.startsWith('save_'))) {
+      if (!k) continue;
+      if (isAccountKey(k, acctFilter)) {
+        data[k] = localStorage.getItem(k);
+      } else if (k.startsWith('l1s_save2_') && charNames.has(k.slice('l1s_save2_'.length))) {
         data[k] = localStorage.getItem(k);
       }
     }
-    const count = Object.keys(data).length;
+
+    data['l1s_lastacct'] = acctFilter;
+    if (typeof pws[acctFilter] === 'string') {
+      data['l1s_lastpw'] = pws[acctFilter];
+    } else if (localStorage.getItem('l1s_lastacct') === acctFilter && localStorage.getItem('l1s_lastpw')) {
+      data['l1s_lastpw'] = localStorage.getItem('l1s_lastpw');
+    }
+
     return {
       format: FORMAT,
       schema: SCHEMA,
+      accountScope: acctFilter,
       time: new Date().toISOString(),
-      keysCount: count,
+      keysCount: Object.keys(data).length,
       data: data
     };
   }
@@ -288,19 +492,87 @@
       return;
     }
 
-    // 計算角色數
-    let charCount = 0;
+    let srcAccts = {};
     try {
-      const accts = JSON.parse(data['l1s_accts'] || '{}');
-      for (const a in accts) {
-        if (Array.isArray(accts[a].chars)) charCount += accts[a].chars.length;
-      }
+      srcAccts = JSON.parse(data['l1s_accts'] || '{}') || {};
     } catch (e) {}
 
-    const msg = `⚠️ 準備套用存檔：\n包含 ${Object.keys(data).length} 筆資料 (共約 ${charCount} 個角色)。\n\n確定要覆蓋這台裝置現有的遊戲存檔嗎？`;
+    // 指定單一帳號匯入：只合併該帳號，不動本機其他帳號
+    const scopedAcct = (typeof pack.accountScope === 'string' && pack.accountScope.trim())
+      ? pack.accountScope.trim()
+      : '';
+
+    if (scopedAcct) {
+      const targetEntry = srcAccts[scopedAcct];
+      if (!targetEntry || typeof targetEntry !== 'object') {
+        alert(`❌ 找不到指定帳號「${scopedAcct}」的帳號資料！`);
+        return;
+      }
+      const charCount = Array.isArray(targetEntry.chars) ? targetEntry.chars.length : 0;
+      const curAccts = getAccountsMap();
+      const existsLocally = !!curAccts[scopedAcct];
+      const msg =
+        `⚠️ 準備匯入「指定帳號：${scopedAcct}」：\n` +
+        `包含 ${Object.keys(data).length} 筆資料（共 ${charCount} 個角色）。\n\n` +
+        (existsLocally
+          ? `本機已存在帳號「${scopedAcct}」，將會更新覆蓋該帳號資料（其他帳號會完整保留）。`
+          : `將會把帳號「${scopedAcct}」合併加入這台裝置（不會覆蓋現有其他帳號）。`) +
+        `\n\n確定要套用嗎？`;
+      if (!confirm(msg)) return;
+
+      // 先清掉本機同帳號的舊 key，避免殘留同名/舊角色碎片
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && isAccountKey(k, scopedAcct)) toRemove.push(k);
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+
+      const scopedChars = new Set(
+        (Array.isArray(targetEntry.chars) ? targetEntry.chars : [])
+          .map(c => c && c.name)
+          .filter(Boolean)
+      );
+      for (const k in data) {
+        if (!Object.prototype.hasOwnProperty.call(data, k)) continue;
+        if (isAccountKey(k, scopedAcct) || (k.startsWith('l1s_save2_') && scopedChars.has(k.slice('l1s_save2_'.length)))) {
+          localStorage.setItem(k, data[k]);
+        }
+      }
+
+      curAccts[scopedAcct] = targetEntry;
+      localStorage.setItem('l1s_accts', JSON.stringify(curAccts));
+
+      try {
+        const srcPws = JSON.parse(data['l1s_acctpws'] || '{}') || {};
+        if (typeof srcPws[scopedAcct] === 'string') {
+          const curPws = getAccountPwsMap();
+          curPws[scopedAcct] = srcPws[scopedAcct];
+          localStorage.setItem('l1s_acctpws', JSON.stringify(curPws));
+        }
+      } catch (e) {}
+
+      localStorage.setItem('l1s_lastacct', scopedAcct);
+      if (typeof data['l1s_lastpw'] === 'string') {
+        localStorage.setItem('l1s_lastpw', data['l1s_lastpw']);
+      } else {
+        localStorage.removeItem('l1s_lastpw');
+      }
+
+      alert(`✅ 帳號「${scopedAcct}」已合併匯入成功！點擊確定重新載入遊戲。`);
+      location.reload();
+      return;
+    }
+
+    // 整機存檔還原：計算角色數並覆蓋全部 l1s_/save_ 資料
+    let charCount = 0;
+    for (const a in srcAccts) {
+      if (srcAccts[a] && Array.isArray(srcAccts[a].chars)) charCount += srcAccts[a].chars.length;
+    }
+
+    const msg = `⚠️ 準備套用全部帳號存檔：\n包含 ${Object.keys(data).length} 筆資料 (共約 ${charCount} 個角色)。\n\n確定要覆蓋這台裝置現有的全部遊戲存檔嗎？`;
     if (!confirm(msg)) return;
 
-    // 清除舊存檔並還原
     const toRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -309,7 +581,9 @@
     toRemove.forEach(k => localStorage.removeItem(k));
 
     for (const k in data) {
-      localStorage.setItem(k, data[k]);
+      if (Object.prototype.hasOwnProperty.call(data, k)) {
+        localStorage.setItem(k, data[k]);
+      }
     }
     alert('✅ 存檔還原成功！點擊確定重新載入遊戲。');
     location.reload();
@@ -317,9 +591,10 @@
 
   // 4. 本地檔案匯出／匯入
   document.getElementById('l1s_export_file').onclick = () => {
-    const pack = buildSavePack();
+    const selAcct = scopeSelect.value;
+    const pack = buildSavePack(selAcct);
     if (pack.keysCount === 0) {
-      alert('⚠️ 目前本機還沒有任何角色存檔！\n請先在遊戲中建立帳號與角色後，再進行備份。');
+      alert('⚠️ 選定的目標目前沒有任何角色存檔！\n請先在遊戲中建立帳號與角色後，再進行備份。');
       return;
     }
     const str = JSON.stringify(pack, null, 2);
@@ -327,8 +602,9 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const safeTag = selAcct ? ('_' + selAcct.replace(/[^a-zA-Z0-9_\-\u4e00-\u9fff]/g, '_')) : '';
     a.href = url;
-    a.download = `l1s_save_${date}.json`;
+    a.download = `l1s_save${safeTag}_${date}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -379,9 +655,10 @@
   }
 
   genBtn.onclick = async () => {
-    const pack = buildSavePack();
+    const selAcct = scopeSelect.value;
+    const pack = buildSavePack(selAcct);
     if (pack.keysCount === 0) {
-      alert('⚠️ 目前本機還沒有任何遊戲存檔！\n請先在遊戲內建立帳號與角色，有存檔後才能產生轉移碼。');
+      alert('⚠️ 選定的目標目前沒有任何遊戲存檔！\n請先在遊戲內建立帳號與角色，有存檔後才能產生轉移碼。');
       return;
     }
 
@@ -436,23 +713,33 @@
 
       await copyText(code);
 
+      const scopeBadge = selAcct ? `僅帳號「${selAcct}」` : '全部帳號';
       codeDisplay.style.display = 'block';
-      codeDisplay.innerHTML = `
-        <div style="font-size:12px;margin-bottom:4px;">
-          轉移代碼：<b style="font-size:20px;letter-spacing:2px;color:#34d399;font-family:monospace;">${code}</b>
-          <button id="l1s_manual_copy_btn" style="margin-left:8px;padding:3px 8px;font-size:11px;cursor:pointer;border-radius:4px;border:1px solid #34d399;background:#059669;color:#fff;">複製代碼</button>
-        </div>
-        <div style="font-size:11px;color:#a7f3d0;">（代碼已複製到剪貼簿，請至新裝置輸入此代碼套用）</div>
-      `;
+      codeDisplay.innerHTML = '';
+      const row1 = document.createElement('div');
+      row1.style.cssText = 'font-size:12px;margin-bottom:4px;';
+      row1.appendChild(document.createTextNode(`${scopeBadge} 轉移代碼：`));
+      const bCode = document.createElement('b');
+      bCode.style.cssText = 'font-size:20px;letter-spacing:2px;color:#34d399;font-family:monospace;';
+      bCode.textContent = code;
+      row1.appendChild(bCode);
+      const manualCopy = document.createElement('button');
+      manualCopy.type = 'button';
+      manualCopy.id = 'l1s_manual_copy_btn';
+      manualCopy.textContent = '複製代碼';
+      manualCopy.style.cssText = 'margin-left:8px;padding:3px 8px;font-size:11px;cursor:pointer;border-radius:4px;border:1px solid #34d399;background:#059669;color:#fff;';
+      row1.appendChild(manualCopy);
+      const row2 = document.createElement('div');
+      row2.style.cssText = 'font-size:11px;color:#a7f3d0;';
+      row2.textContent = '（代碼已複製到剪貼簿，請至新裝置輸入此代碼套用）';
+      codeDisplay.appendChild(row1);
+      codeDisplay.appendChild(row2);
 
-      const manualCopy = document.getElementById('l1s_manual_copy_btn');
-      if (manualCopy) {
-        manualCopy.onclick = async () => {
-          await copyText(code);
-          manualCopy.textContent = '已複製！';
-          setTimeout(() => { manualCopy.textContent = '複製代碼'; }, 1500);
-        };
-      }
+      manualCopy.onclick = async () => {
+        await copyText(code);
+        manualCopy.textContent = '已複製！';
+        setTimeout(() => { manualCopy.textContent = '複製代碼'; }, 1500);
+      };
     } catch (err) {
       alert('❌ 產生轉移碼失敗：' + (err.message || '網路問題') + '\n建議改用下方【匯出存檔檔案】。');
     } finally {
