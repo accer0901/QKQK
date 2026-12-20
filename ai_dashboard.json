@@ -1,15 +1,15 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-19T23:06:57.049080+00:00",
+  "updatedAt": "2026-12-20T00:04:05.238286+00:00",
   "characters": [
     {
       "slotId": "AI-01",
       "charName": "123",
       "cls": "elf",
       "clsLabel": "妖精",
-      "permLevel": 27,
-      "permExp": 209073,
-      "gold": 13108251,
+      "permLevel": 28,
+      "permExp": 177112,
+      "gold": 17003442,
       "stats": {
         "str": 11,
         "dex": 18,
@@ -65,11 +65,11 @@
           "eq": "pants"
         }
       ],
-      "invCount": 49,
+      "invCount": 50,
       "bagPreview": [
         {
           "id": 40011,
-          "n": 60,
+          "n": 38,
           "ench": 0
         },
         {
@@ -79,7 +79,7 @@
         },
         {
           "id": 40012,
-          "n": 39,
+          "n": 61,
           "ench": 0
         },
         {
@@ -114,7 +114,7 @@
         },
         {
           "id": 40089,
-          "n": 6,
+          "n": 5,
           "ench": 0
         },
         {
@@ -202,6 +202,15 @@
           }
         },
         {
+          "id": 148,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "q": 1,
+            "f": 27600
+          }
+        },
+        {
           "id": 354,
           "n": 1,
           "ench": 0,
@@ -216,7 +225,7 @@
         },
         {
           "id": 88,
-          "n": 4,
+          "n": 5,
           "ench": 0
         },
         {
@@ -226,7 +235,7 @@
         },
         {
           "id": 40045,
-          "n": 188,
+          "n": 227,
           "ench": 0
         },
         {
@@ -236,7 +245,7 @@
         },
         {
           "id": 40047,
-          "n": 316,
+          "n": 433,
           "ench": 0
         },
         {
@@ -246,22 +255,22 @@
         },
         {
           "id": 40049,
-          "n": 212,
+          "n": 275,
           "ench": 0
         },
         {
           "id": 40051,
-          "n": 117,
+          "n": 154,
           "ench": 0
         },
         {
           "id": 40053,
-          "n": 58,
+          "n": 69,
           "ench": 0
         },
         {
           "id": 40055,
-          "n": 24,
+          "n": 27,
           "ench": 0
         },
         {
@@ -281,7 +290,7 @@
         },
         {
           "id": 40496,
-          "n": 113,
+          "n": 114,
           "ench": 0
         },
         {
@@ -291,7 +300,7 @@
         },
         {
           "id": 40515,
-          "n": 1,
+          "n": 2,
           "ench": 0
         },
         {
@@ -314,10 +323,10 @@
         "int": 4,
         "mv": 2
       },
-      "talentUsed": 45,
+      "talentUsed": 46,
       "dollsCount": 3,
       "mcardsCount": 46,
-      "updatedAt": "2026-12-19T22:46:23.012+00:00"
+      "updatedAt": "2026-12-19T23:42:42.127+00:00"
     },
     {
       "slotId": "AI-02",
@@ -2001,6 +2010,855 @@
     }
   ],
   "runs": [
+    {
+      "id": 170,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "普通",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1110,
+      "battleLv": 100,
+      "permLvBefore": 28,
+      "permLvAfter": 28,
+      "kills": 27010,
+      "eliteKills": 2121,
+      "bossKills": 3,
+      "goldGain": 2559883,
+      "dpsAvg": 27163,
+      "dodge": 25,
+      "hpIn": 1037,
+      "shieldIn": 503,
+      "hpHealed": 1129,
+      "potsUsed": 13,
+      "reviveUsed": true,
+      "aiLevel": 5,
+      "aiMode": "herd_kite",
+      "buildPreset": "暴擊攻速",
+      "topSkills": [
+        [
+          "普通攻擊",
+          16282077
+        ],
+        [
+          "閃電箭矢",
+          10918702
+        ],
+        [
+          "爆炸箭矢",
+          2442404
+        ],
+        [
+          "極光雷電",
+          104868
+        ]
+      ],
+      "hurtBy": [
+        [
+          "強化巨蟻",
+          822,
+          56
+        ],
+        [
+          "巨大兵蟻",
+          264,
+          14
+        ],
+        [
+          "強化巨蟻（菁英）",
+          191,
+          11
+        ],
+        [
+          "瘟疫",
+          87,
+          13
+        ],
+        [
+          "掃除蟻",
+          56,
+          9
+        ],
+        [
+          "巨蟻",
+          56,
+          6
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "強力箭矢",
+          "count": 8
+        },
+        {
+          "name": "疾風步",
+          "count": 8
+        },
+        {
+          "name": "光箭",
+          "count": 5
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 5
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "召喚：水之精靈",
+          "count": 5
+        },
+        {
+          "name": "遠射",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "風之神射",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 10
+        },
+        {
+          "name": "火箭",
+          "count": 5
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 5
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "變身：神話妖精男",
+          "count": 1
+        },
+        {
+          "name": "暴風神射",
+          "count": 5
+        },
+        {
+          "name": "多重矢",
+          "count": 3
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 3
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 1
+        },
+        {
+          "name": "極光雷電",
+          "count": 5
+        },
+        {
+          "name": "生命的祝福",
+          "count": 3
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 1
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "巨斧": 5,
+        "金幣": 2559883,
+        "紅寶石": 32,
+        "綠寶石": 78,
+        "雙手劍": 1,
+        "勇敢藥水": 48,
+        "普通寶箱": 99,
+        "稀有寶箱": 1,
+        "金屬盔甲": 4,
+        "青銅盔甲": 12,
+        "首領寶箱": 3,
+        "品質紅寶石": 48,
+        "品質綠寶石": 29,
+        "力量魔法頭盔": 5,
+        "敏捷魔法頭盔": 6,
+        "治癒魔法頭盔": 7,
+        "自我加速藥水": 57,
+        "高品質紅寶石": 8,
+        "高品質綠寶石": 2,
+        "強化 自我加速藥水": 30
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 370,
+          "fightSec": 10,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 740,
+          "fightSec": 10,
+          "spawnSec": 730
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1110,
+          "fightSec": 10,
+          "spawnSec": 1100
+        }
+      ],
+      "hpMin": 16,
+      "shieldMin": 0,
+      "dodgeEva": 0,
+      "dodgeBlk": 0,
+      "dodgeZone": 25,
+      "autoPotPct": 80,
+      "potsLeft": 185,
+      "reviveAtSec": 43,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-15)",
+      "lastHits": [
+        [
+          "巨蟻",
+          16,
+          135
+        ],
+        [
+          "瘟疫",
+          8,
+          301
+        ],
+        [
+          "瘟疫",
+          8,
+          302
+        ],
+        [
+          "瘟疫",
+          8,
+          912
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          13,
+          1079
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 204,
+            "wx": {
+              "a": [
+                [
+                  "mpTR",
+                  5
+                ]
+              ],
+              "r": 1,
+              "t": [
+                [
+                  "每秒回魔",
+                  "+5"
+                ]
+              ]
+            },
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 1
+              },
+              {
+                "m": 45392,
+                "s": 1
+              },
+              {
+                "m": 97290,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20011,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 1,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45008,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20110,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45157,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20163,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45122,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 4,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45130,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 330005,
+            "ench": 4,
+            "slot": "pants",
+            "sock": [
+              {
+                "m": 45107,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 47,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "c1": 3,
+            "c2": 1,
+            "g1": 5,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5,
+            "t2": 6,
+            "t3": 6
+          },
+          "total": 47
+        },
+        "upg": {
+          "hp": 4,
+          "mp": 2,
+          "mv": 2,
+          "atk": 1,
+          "int": 4,
+          "mag": 1,
+          "spd": 5
+        },
+        "doll": "55062",
+        "pots0": 198,
+        "stats": {
+          "cha": 9,
+          "con": 19,
+          "dex": 24,
+          "int": 12,
+          "str": 11,
+          "wis": 12
+        },
+        "combat": {
+          "ac": -76,
+          "dr": 0,
+          "mr": 20,
+          "sp": 0,
+          "dmg": 0,
+          "hit": 1,
+          "maxHp": 969,
+          "bowDmg": 21,
+          "bowHit": 10,
+          "maxShield": 249
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [],
+        "mcardOwnCount": 46
+      },
+      "createdAt": "2026-12-19T23:41:44.103657+00:00"
+    },
+    {
+      "id": 169,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "普通",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1206,
+      "battleLv": 94,
+      "permLvBefore": 27,
+      "permLvAfter": 28,
+      "kills": 11795,
+      "eliteKills": 966,
+      "bossKills": 3,
+      "goldGain": 1102451,
+      "dpsAvg": 8559,
+      "dodge": 178,
+      "hpIn": 836,
+      "shieldIn": 2272,
+      "hpHealed": 1026,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "herd_kite",
+      "buildPreset": "暴擊攻速",
+      "topSkills": [
+        [
+          "普通攻擊",
+          2919450
+        ],
+        [
+          "召喚：火之精靈",
+          2787085
+        ],
+        [
+          "爆炸箭矢",
+          2096790
+        ],
+        [
+          "閃電箭矢",
+          1316077
+        ]
+      ],
+      "hurtBy": [
+        [
+          "瘟疫",
+          655,
+          92
+        ],
+        [
+          "強化巨蟻",
+          539,
+          25
+        ],
+        [
+          "強化巨蟻（菁英）的反彈",
+          509,
+          85
+        ],
+        [
+          "巨大突擊螞蟻（菁英）的反彈",
+          262,
+          18
+        ],
+        [
+          "巨大白螞蟻（菁英）的反彈",
+          244,
+          37
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          225,
+          14
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "疾風步",
+          "count": 8
+        },
+        {
+          "name": "光箭",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 4
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 4
+        },
+        {
+          "name": "強健體魄",
+          "count": 3
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "火箭",
+          "count": 4
+        },
+        {
+          "name": "強力箭矢",
+          "count": 8
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 5
+        },
+        {
+          "name": "暴風神射",
+          "count": 4
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 4
+        },
+        {
+          "name": "遠射",
+          "count": 5
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 3
+        },
+        {
+          "name": "生命的祝福",
+          "count": 2
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "風之神射",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 3
+        },
+        {
+          "name": "極光雷電",
+          "count": 5
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 3
+        },
+        {
+          "name": "召喚：火之精靈",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 1
+        },
+        {
+          "name": "多重矢",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "巨斧": 1,
+        "金幣": 1102451,
+        "紅寶石": 7,
+        "綠寶石": 39,
+        "雙手劍": 1,
+        "勇敢藥水": 19,
+        "普通寶箱": 49,
+        "金屬盔甲": 3,
+        "青銅盔甲": 1,
+        "首領寶箱": 3,
+        "品質紅寶石": 14,
+        "品質綠寶石": 8,
+        "力量魔法頭盔": 2,
+        "敏捷魔法頭盔": 3,
+        "治癒魔法頭盔": 2,
+        "自我加速藥水": 21,
+        "高品質紅寶石": 3,
+        "高品質綠寶石": 1,
+        "強化 自我加速藥水": 16
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 421,
+          "fightSec": 61,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 827,
+          "fightSec": 46,
+          "spawnSec": 781
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1206,
+          "fightSec": 19,
+          "spawnSec": 1187
+        }
+      ],
+      "hpMin": 728,
+      "shieldMin": 0,
+      "dodgeEva": 0,
+      "dodgeBlk": 0,
+      "dodgeZone": 178,
+      "autoPotPct": 80,
+      "potsLeft": 198,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-15)",
+      "lastHits": [
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          20,
+          1182
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          16,
+          1182
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          19,
+          1182
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          28,
+          1185
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          27,
+          1185
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 204,
+            "wx": {
+              "a": [
+                [
+                  "mpTR",
+                  5
+                ]
+              ],
+              "r": 1,
+              "t": [
+                [
+                  "每秒回魔",
+                  "+5"
+                ]
+              ]
+            },
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 1
+              },
+              {
+                "m": 45392,
+                "s": 1
+              },
+              {
+                "m": 97290,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20011,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 1,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45008,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20110,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45157,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20163,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45122,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 4,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45130,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 330005,
+            "ench": 4,
+            "slot": "pants",
+            "sock": [
+              {
+                "m": 45107,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 46,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "c1": 3,
+            "c2": 1,
+            "g1": 5,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5,
+            "t2": 6,
+            "t3": 5
+          },
+          "total": 47
+        },
+        "upg": {
+          "hp": 4,
+          "mp": 2,
+          "mv": 2,
+          "atk": 1,
+          "int": 4,
+          "mag": 1,
+          "spd": 5
+        },
+        "doll": "55062",
+        "pots0": 198,
+        "stats": {
+          "cha": 9,
+          "con": 18,
+          "dex": 24,
+          "int": 12,
+          "str": 11,
+          "wis": 12
+        },
+        "combat": {
+          "ac": -56,
+          "dr": 0,
+          "mr": 20,
+          "sp": 0,
+          "dmg": 0,
+          "hit": 1,
+          "maxHp": 921,
+          "bowDmg": 20,
+          "bowHit": 12,
+          "maxShield": 249
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [
+          "有 1 點永久天賦未分配"
+        ],
+        "mcardOwnCount": 46
+      },
+      "createdAt": "2026-12-19T23:16:03.635916+00:00"
+    },
     {
       "id": 168,
       "slotId": "AI-01",
@@ -53065,6 +53923,66 @@
   ],
   "marketDaily": [],
   "worldTicks": [
+    {
+      "tick": 190,
+      "worldVer": "sim_00190",
+      "avgLv": 29.3,
+      "avgGold": 4434471,
+      "totalListings": 647,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 338,
+        "armor": 99,
+        "mcard": 0,
+        "scroll": 29,
+        "weapon": 181
+      },
+      "dailyEvent": {
+        "title": "⚖️【奇岩商會減稅日】",
+        "key": null,
+        "taxRate": 0.03
+      },
+      "aiMacro": {
+        "boxMood": 0.6,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 3.0,
+          "armor": 0.3,
+          "weapon": 0.3
+        },
+        "gambleMood": 0.6,
+        "enchantMood": 1.2,
+        "midBatchMax": 55,
+        "sellUrgency": 1.15,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "nightmare",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 3.9,
+          "40495": 3.2,
+          "40497": 1.8,
+          "40502": 0.3,
+          "40508": 0.25,
+          "40509": 0.25,
+          "40520": 2.5,
+          "40521": 4.0
+        }
+      },
+      "aiDirector": {
+        "tier": "paid",
+        "model": "gemini-3.8-flash",
+        "applied": 18,
+        "priceAdj": 7,
+        "purged": 4
+      },
+      "createdAt": "2026-12-20T00:04:01.452743+00:00"
+    },
     {
       "tick": 186,
       "worldVer": "sim_00186",
