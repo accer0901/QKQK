@@ -238,13 +238,14 @@ WX_DEFS_PY: list[tuple[str, str, int, int, int, str, str]] = [
     ("sumD", "召喚與幻象傷害", 2, 10, 30, "%", "+"),
     ("leech", "攻擊吸血", 2, 1, 4, "%", "+"),
     ("drain", "攻擊吸護盾", 2, 1, 4, "%", "+"),
-    ("tGold", "金幣袋強化", 2, 1, 3, "階", "+"),
-    ("tBlue", "藍寶／掉落加權", 2, 1, 3, "階", "+"),
+    # 【特別版限定】已將錯名詞條 tGold／tBlue／ltTouch 改名並對齊實際功能符號
+    ("tGold", "升級金卡權重", 2, 1, 3, "階", "+"),
+    ("tBlue", "升級藍卡權重", 2, 1, 3, "階", "+"),
     ("tForm", "變身效益加成", 2, 10, 25, "%", "+"),
     ("rzRes", "毒圈傷害抗性", 2, 10, 30, "%", "+"),
     ("fsRes", "首領紅霧抗性", 2, 10, 30, "%", "+"),
     ("dbRes", "異常狀態抗性", 2, 10, 35, "%", "+"),
-    ("ltTouch", "觸碰閃電反擊", 2, 10, 30, "%", "+"),
+    ("ltTouch", "碰撞傷害減免", 2, 10, 30, "%", "-"),
     ("ltLow", "低血狂暴增傷", 3, 18, 45, "%", "+"),
     ("ltFirst", "滿血首擊必殺", 3, 18, 45, "%", "+"),
     ("ltRev", "瀕死反撲傷害", 3, 20, 50, "%", "+"),
@@ -1905,6 +1906,7 @@ def _stat_mr(w: int) -> int:
     return 65
 
 
+_BASE_MR_CLS = {"royal": 5, "knight": 0, "elf": 15, "mage": 25, "darkelf": 15, "dk": 5, "ill": 20}  # 【特別版限定】各職業基底 MR
 def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
     """依 game.js recalcActor + stats.js 精確計算 NPC 面板防禦 (ac)、魔防 (mr)、物理減傷 (dr)"""
     cls = str(npc.get("cls") or "elf")
@@ -1916,7 +1918,7 @@ def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
     dex = base_dex
     wis = base_wis
     ac = 10
-    mr = 0
+    mr = _BASE_MR_CLS.get(cls, 0)
     dr = 0
 
     tal = npc.get("tal") or {}

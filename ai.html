@@ -1087,7 +1087,9 @@
         const pt = (c && c.pots) || {};
         const baseDex = Number(st.dex ?? 12), baseWis = Number(st.wis ?? 12);
         let dex = baseDex + Number(pt.dex || 0), wis = baseWis + Number(pt.wis || 0);
-        let ac = 10, mr = 0, dr = 0;
+        // 【特別版限定】各職業天生基底魔防（MR %）
+        const BASE_MR = { royal: 5, knight: 0, elf: 15, mage: 25, darkelf: 15, dk: 5, ill: 20 };
+        let ac = 10, mr = BASE_MR[c && c.cls] || 0, dr = 0;
         const eq = Array.isArray(c && c.equipped) ? c.equipped : [];
         for (const it of eq) {
           if (!it || it.id == null) continue;

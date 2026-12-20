@@ -1970,6 +1970,8 @@
       function _statMr(w) {
         return w <= 14 ? 0 : w <= 16 ? 3 : w === 17 ? 6 : w === 18 ? 10 : w === 19 ? 15 : w === 20 ? 21 : w === 21 ? 28 : w === 22 ? 37 : w === 23 ? 47 : w <= 29 ? 50 : w <= 34 ? 52 : w <= 39 ? 55 : w <= 43 ? 59 : w <= 46 ? 62 : w <= 49 ? 64 : 65;
       }
+      // 【特別版限定】各職業天生基底魔防（MR %）
+      const _BASE_MR_CLS = { royal: 5, knight: 0, elf: 15, mage: 25, darkelf: 15, dk: 5, ill: 20 };
       function computeNpcDefStats(n, rawNpc) {
         if (n && n.ac != null && n.mr != null) return { ac: Number(n.ac), mr: Number(n.mr), dr: Number(n.dr || 0) };
         const ci = _CLS_ORD[n && n.cls] != null ? _CLS_ORD[n.cls] : 2;
@@ -1977,7 +1979,7 @@
         const st = (n && n.stats) || {};
         const baseDex = Number(st.dex || 12);
         const baseWis = Number(st.wis || 12);
-        let dex = baseDex, wis = baseWis, ac = 10, mr = 0, dr = 0;
+        let dex = baseDex, wis = baseWis, ac = 10, mr = _BASE_MR_CLS[n && n.cls] || 0, dr = 0;
         const talN = (rawNpc && rawNpc.tal && rawNpc.tal.n) || {};
         dex += Number(talN.t2 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);
         wis += Number(talN.t5 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);

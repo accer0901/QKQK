@@ -185,7 +185,7 @@ def calc_char_def_stats(
     dex = base_dex + int(pt.get("dex") or 0)
     wis = base_wis + int(pt.get("wis") or 0)
     ac = 10
-    mr = 0
+    mr = {"royal": 5, "knight": 0, "elf": 15, "mage": 25, "darkelf": 15, "dk": 5, "ill": 20}.get(cls, 0)  # 【特別版限定】各職業基底 MR
     dr = 0
     for it in equipped:
         if not isinstance(it, dict) or it.get("id") is None:
