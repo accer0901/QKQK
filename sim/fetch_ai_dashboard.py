@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -29,6 +30,204 @@ CLS_LABELS = {
     "dk": "龍騎士",
     "ill": "幻術士",
 }
+
+_CLS_ORD = {"royal": 0, "knight": 1, "elf": 2, "mage": 3, "darkelf": 4, "dk": 5, "ill": 6}
+_ORIG_AC_TBL = [
+    [(12, 14, 1), (15, 15, 2), (16, 16, 2), (17, 999, 3)],
+    [(13, 13, 1), (14, 14, 1), (15, 999, 3)],
+    [(15, 17, 1), (18, 18, 2)],
+    [(8, 8, 1), (9, 9, 1), (10, 999, 2)],
+    [(17, 999, 1)],
+    [(12, 12, 1), (13, 13, 1), (14, 999, 2)],
+    [(11, 11, 1), (12, 12, 1), (13, 999, 2)],
+]
+_ORIG_MR_TBL = [
+    [(12, 12, 1), (13, 13, 1), (14, 999, 2)],
+    [(10, 10, 1), (11, 11, 1), (12, 999, 2)],
+    [(13, 15, 1), (16, 999, 2)],
+    [(15, 999, 1)],
+    [(11, 13, 1), (14, 14, 2), (15, 15, 3), (16, 999, 4)],
+    [(14, 999, 2)],
+    [(15, 17, 2), (18, 18, 4)],
+]
+_EXTRA_ARMORS: dict[int, dict[str, Any]] = {
+    20017: {"kind": "armor", "ac": -4, "mdef": 0, "dr": 4, "add": {"dex": 2}},
+    20074: {"kind": "armor", "ac": -2, "mdef": 15, "dr": 0, "add": {}},
+    20107: {"kind": "armor", "ac": -7, "mdef": 0, "dr": 0, "add": {}},
+    20110: {"kind": "armor", "ac": -5, "mdef": 4, "dr": 0, "add": {}},
+    20128: {"kind": "armor", "ac": -8, "mdef": 0, "dr": 0, "add": {}},
+    20313: {"kind": "armor", "ac": -1, "mdef": 0, "dr": 0, "add": {"dex": 3}},
+}
+_DADD_DEF: dict[int, dict[str, int]] = {
+    26: {"dex": 5},
+    151: {"ac": -5},
+    168: {"ac": -7},
+    68: {"dr": 3},
+}
+_DEF_DB_CACHE: tuple[dict[int, dict[str, Any]], dict[str, list[Any]]] | None = None
+
+
+def _orig_lookup(tbl: list[list[tuple[int, int, int]]], cls_ord: int, val: int) -> int:
+    for lo, hi, bonus in tbl[cls_ord] if 0 <= cls_ord < len(tbl) else []:
+        if lo <= val <= hi:
+            return bonus
+    return 0
+
+
+def _stat_mr(wis: int) -> int:
+    if wis <= 14:
+        return 0
+    if wis <= 16:
+        return 3
+    if wis == 17:
+        return 6
+    if wis == 18:
+        return 10
+    if wis == 19:
+        return 15
+    if wis == 20:
+        return 21
+    if wis == 21:
+        return 28
+    if wis == 22:
+        return 37
+    if wis == 23:
+        return 47
+    if wis <= 29:
+        return 50
+    if wis <= 34:
+        return 52
+    if wis <= 39:
+        return 55
+    if wis <= 43:
+        return 59
+    if wis <= 46:
+        return 62
+    if wis <= 49:
+        return 64
+    return 65
+
+
+def _stat_ac_dex(dex: int, lv: int) -> int:
+    n = 8 if dex <= 9 else 7 if dex <= 12 else 6 if dex <= 15 else 5 if dex <= 17 else 4
+    return (lv or 0) // n
+
+
+def _load_def_db() -> tuple[dict[int, dict[str, Any]], dict[str, list[Any]]]:
+    global _DEF_DB_CACHE
+    if _DEF_DB_CACHE is not None:
+        return _DEF_DB_CACHE
+    items: dict[int, dict[str, Any]] = {k: dict(v) for k, v in _EXTRA_ARMORS.items()}
+    dolls: dict[str, list[Any]] = {}
+    data_dir = Path(__file__).resolve().parent / "data"
+    dec = json.JSONDecoder()
+    for fname in ("items.js", "items2.js", "items3.js"):
+        p = data_dir / fname
+        if not p.exists():
+            continue
+        raw = p.read_text(encoding="utf-8", errors="ignore")
+        idx = raw.find("{")
+        if idx >= 0:
+            try:
+                obj, _ = dec.raw_decode(raw[idx:])
+                if isinstance(obj, dict):
+                    for k, v in obj.items():
+                        if isinstance(v, dict):
+                            items[int(k)] = v
+            except Exception:
+                pass
+    craft_p = data_dir / "craftdb.js"
+    if craft_p.exists():
+        raw = craft_p.read_text(encoding="utf-8", errors="ignore")
+        idx = raw.find("{")
+        if idx >= 0:
+            try:
+                obj, _ = dec.raw_decode(raw[idx:])
+                extra = obj.get("extraItems") if isinstance(obj, dict) else None
+                if isinstance(extra, dict):
+                    for k, v in extra.items():
+                        if isinstance(v, dict):
+                            items[int(k)] = v
+            except Exception:
+                pass
+    for k, v in _EXTRA_ARMORS.items():
+        items[k] = dict(v)
+    doll_p = data_dir / "dolls.js"
+    if doll_p.exists():
+        raw = doll_p.read_text(encoding="utf-8", errors="ignore")
+        idx = raw.find("[")
+        if idx >= 0:
+            try:
+                arr, _ = dec.raw_decode(raw[idx:])
+                if isinstance(arr, list):
+                    for d in arr:
+                        if isinstance(d, dict) and d.get("id") is not None:
+                            dolls[str(d["id"])] = d.get("pw") if isinstance(d.get("pw"), list) else []
+            except Exception:
+                pass
+    _DEF_DB_CACHE = (items, dolls)
+    return _DEF_DB_CACHE
+
+
+def calc_char_def_stats(
+    cls: str,
+    stats: dict[str, int],
+    perm_lv: int,
+    equipped: list[dict[str, Any]],
+    doll_id: str | None = None,
+    pots: dict[str, int] | None = None,
+) -> dict[str, int]:
+    """Mirror recalcActor(P) AC/MR/DR calculation from 1_完整版/game.js + stats.js."""
+    items, dolls = _load_def_db()
+    pt = pots if isinstance(pots, dict) else {}
+    base_dex = int(stats.get("dex", 12))
+    base_wis = int(stats.get("wis", 12))
+    dex = base_dex + int(pt.get("dex") or 0)
+    wis = base_wis + int(pt.get("wis") or 0)
+    ac = 10
+    mr = 0
+    dr = 0
+    for it in equipped:
+        if not isinstance(it, dict) or it.get("id") is None:
+            continue
+        d = items.get(int(it["id"]))
+        if not isinstance(d, dict):
+            continue
+        ench = int(it.get("ench") or 0)
+        if d.get("kind") == "armor":
+            ac += int(d.get("ac") or 0) - ench
+            mr += int(d.get("mdef") or 0)
+            dr += int(d.get("dr") or 0)
+        add = d.get("add")
+        if isinstance(add, dict):
+            dex += int(add.get("dex") or 0)
+            wis += int(add.get("wis") or 0)
+    if doll_id and str(doll_id) in dolls:
+        for row in dolls[str(doll_id)]:
+            if not isinstance(row, (list, tuple)) or len(row) < 2:
+                continue
+            code, val = row[0], int(row[1] or 0)
+            if code == "Doll_Ac":
+                ac += val
+            elif code == "Doll_Mr":
+                mr += val
+            elif code == "Doll_DmgDown":
+                dr += val
+            elif code == "Doll_Stat_Dex":
+                dex += val
+            elif code == "Doll_Stat_Wis":
+                wis += val
+            elif code == "Doll_Add_Skill" and val in _DADD_DEF:
+                bonus = _DADD_DEF[val]
+                ac += int(bonus.get("ac") or 0)
+                dr += int(bonus.get("dr") or 0)
+                dex += int(bonus.get("dex") or 0)
+    cls_ord = _CLS_ORD.get(cls, 2)
+    ac -= _orig_lookup(_ORIG_AC_TBL, cls_ord, base_dex)
+    mr += _orig_lookup(_ORIG_MR_TBL, cls_ord, base_wis)
+    mr += _stat_mr(wis)
+    ac -= _stat_ac_dex(dex, int(perm_lv or 1))
+    return {"ac": ac, "mr": mr, "dr": dr}
 
 
 def sb_get(base_url: str, service_key: str, path: str) -> Any:
@@ -166,6 +365,16 @@ def sanitize_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
     dolls_data = find_char_kv(kv, "l1s_dolls", acct, char_name)
     dolls_count = len(dolls_data) if isinstance(dolls_data, (list, dict)) else 0
 
+    doll_raw = find_char_kv(kv, "l1s_doll", acct, char_name)
+    doll_id = str(doll_raw).strip() if doll_raw is not None and str(doll_raw).strip() not in ("", "0", "None", "null") else None
+
+    pots_raw = find_char_kv(kv, "l1s_pots", acct, char_name)
+    safe_pots = (
+        {k: int(pots_raw[k]) for k in ("str", "dex", "con", "wis", "cha", "int") if k in pots_raw and isinstance(pots_raw[k], (int, float))}
+        if isinstance(pots_raw, dict)
+        else {}
+    )
+
     mcards_data = find_char_kv(kv, "l1s_mcard", acct, char_name)
     mcards_count = len(mcards_data) if isinstance(mcards_data, (list, dict)) else 0
 
@@ -173,12 +382,15 @@ def sanitize_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
     if gold is None:
         gold = gold_from_inv
 
-    return {
+    perm_lv_int = int(perm_lv) if perm_lv is not None else 1
+    combat = calc_char_def_stats(cls, safe_stats, perm_lv_int, equipped, doll_id=doll_id, pots=safe_pots)
+
+    out: dict[str, Any] = {
         "slotId": slot_id,
         "charName": char_name or slot_id,
         "cls": cls,
         "clsLabel": CLS_LABELS.get(cls, cls),
-        "permLevel": int(perm_lv) if perm_lv is not None else 1,
+        "permLevel": perm_lv_int,
         "permExp": perm_exp,
         "gold": int(gold) if gold is not None else 0,
         "stats": safe_stats,
@@ -189,8 +401,14 @@ def sanitize_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
         "talentUsed": talent_used,
         "dollsCount": dolls_count,
         "mcardsCount": mcards_count,
+        "combat": combat,
         "updatedAt": row.get("updated_at"),
     }
+    if doll_id:
+        out["dollId"] = doll_id
+    if any(safe_pots.values()):
+        out["pots"] = safe_pots
+    return out
 
 
 def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any]:
@@ -472,6 +690,26 @@ def main() -> int:
     for row in runs_raw:
         if isinstance(row, dict):
             runs.append(sanitize_run(row, slot_map))
+
+    # 若存檔 kv 未含 l1s_doll，改用該角色最新一筆戰報的 buildSnapshot.doll 補算娃娃 AC/MR/DR
+    latest_doll_by_slot: dict[str, str] = {}
+    for r in runs:
+        sid = r.get("slotId")
+        bs = r.get("buildSnapshot")
+        if sid and sid not in latest_doll_by_slot and isinstance(bs, dict) and bs.get("doll"):
+            latest_doll_by_slot[sid] = str(bs["doll"])
+    for c in characters:
+        if not c.get("dollId") and c.get("slotId") in latest_doll_by_slot:
+            d_id = latest_doll_by_slot[c["slotId"]]
+            c["dollId"] = d_id
+            c["combat"] = calc_char_def_stats(
+                c.get("cls", "elf"),
+                c.get("stats") or {},
+                int(c.get("permLevel") or 1),
+                c.get("equipped") or [],
+                doll_id=d_id,
+                pots=c.get("pots"),
+            )
 
     trades: list[dict[str, Any]] = []
     for row in trades_raw:

@@ -730,6 +730,14 @@
       .table-wrapper td:nth-child(7)::before {
         content: var(--label-7) ": ";
       }
+
+      .table-wrapper td:nth-child(8)::before {
+        content: var(--label-8) ": ";
+      }
+
+      .table-wrapper td:nth-child(9)::before {
+        content: var(--label-9) ": ";
+      }
     }
 
     /* Modal Dialog */
@@ -1332,6 +1340,8 @@
         <select id="sNpc" aria-label="冒險者排序方式">
           <option value="2:descending">排序：等級 高→低</option>
           <option value="2:ascending">排序：等級 低→高</option>
+          <option value="7:ascending">排序：防禦 AC 最硬(低→高)</option>
+          <option value="8:descending">排序：魔防 MR 高→低</option>
           <option value="3:descending">排序：金幣 多→少</option>
           <option value="4:descending">排序：貨架件數 多→少</option>
           <option value="5:descending">排序：背包種數 多→少</option>
@@ -1341,7 +1351,7 @@
       </div>
       <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-npcs">
         <table id="tblNpcs"
-          style="--label-1:'冒險者';--label-2:'職業 / 身分';--label-3:'等級';--label-4:'持有金幣';--label-5:'貨架';--label-6:'背包';--label-7:'狀態 / 主武';">
+          style="--label-1:'冒險者';--label-2:'職業 / 身分';--label-3:'等級';--label-4:'持有金幣';--label-5:'貨架';--label-6:'背包';--label-7:'狀態 / 主武';--label-8:'防禦 AC';--label-9:'魔防 MR';">
           <caption id="cap-npcs" class="sr-only-caption">70 位冒險者清單</caption>
           <thead>
             <tr>
@@ -1360,6 +1370,10 @@
                   command="--sort"><span>背包</span><span class="sort-ind" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="text"><button type="button" commandfor="tblNpcs" command="--sort"><span>狀態 /
                     主武</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="number" data-align="end"><button type="button" commandfor="tblNpcs"
+                  command="--sort"><span>防禦 AC</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="number" data-align="end"><button type="button" commandfor="tblNpcs"
+                  command="--sort"><span>魔防 MR</span><span class="sort-ind" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody id="tbNpcs"></tbody>
@@ -1700,13 +1714,13 @@
         619: { name: '虛空．萬象奇古獸', kind: 'weapon', type: 'kiringku' },
         620: { name: '夢魘織者的奇古獸', kind: 'weapon', type: 'kiringku' },
         621: { name: '千面幻主奇古獸', kind: 'weapon', type: 'kiringku' },
-        20017: { name: '木乃伊王的王冠', kind: 'armor', type: 'helm' },
+        20017: { name: '木乃伊王的王冠', kind: 'armor', type: 'helm', ac: -4, mdef: 0, dr: 4, add: { dex: 2 } },
         20035: { name: '精靈皮盔', kind: 'armor', type: 'helm' },
-        20074: { name: '銀光斗篷', kind: 'armor', type: 'cloak' },
+        20074: { name: '銀光斗篷', kind: 'armor', type: 'cloak', ac: -2, mdef: 15, dr: 0 },
         20097: { name: '木甲', kind: 'armor', type: 'armor' },
-        20107: { name: '巫妖斗篷', kind: 'armor', type: 'armor' },
-        20110: { name: '抗魔法鏈甲', kind: 'armor', type: 'armor' },
-        20128: { name: '水晶盔甲', kind: 'armor', type: 'armor' },
+        20107: { name: '巫妖斗篷', kind: 'armor', type: 'armor', ac: -7, mdef: 0, dr: 0 },
+        20110: { name: '抗魔法鏈甲', kind: 'armor', type: 'armor', ac: -5, mdef: 4, dr: 0 },
+        20128: { name: '水晶盔甲', kind: 'armor', type: 'armor', ac: -8, mdef: 0, dr: 0 },
         20137: { name: '精靈鏈甲', kind: 'armor', type: 'armor' },
         20138: { name: '精靈金屬盔甲', kind: 'armor', type: 'armor' },
         20139: { name: '精靈護胸金屬板', kind: 'armor', type: 'armor' },
@@ -1719,7 +1733,7 @@
         20300: { name: '地靈戒指', kind: 'armor', type: 'ring' },
         20302: { name: '風靈戒指', kind: 'armor', type: 'ring' },
         20304: { name: '火靈戒指', kind: 'armor', type: 'ring' },
-        20313: { name: '黑暗腰帶', kind: 'armor', type: 'belt' },
+        20313: { name: '黑暗腰帶', kind: 'armor', type: 'belt', ac: -1, mdef: 0, dr: 0, add: { dex: 3 } },
         20319: { name: '精神腰帶', kind: 'armor', type: 'belt' },
         20320: { name: '泰坦皮帶', kind: 'armor', type: 'belt' },
         40001: { name: '燈', kind: 'etc', type: 'etc' },
@@ -1933,6 +1947,100 @@
       const DOLL_DEF_MAP = {};
       if (typeof DOLLS !== 'undefined' && Array.isArray(DOLLS)) {
         for (const d of DOLLS) DOLL_DEF_MAP[String(d.id)] = d;
+      }
+      const _CLS_ORD = { royal: 0, knight: 1, elf: 2, mage: 3, darkelf: 4, dk: 5, ill: 6 };
+      const _ORIG_AC = [
+        [[12, 14, 1], [15, 15, 2], [16, 16, 2], [17, 999, 3]],
+        [[13, 13, 1], [14, 14, 1], [15, 999, 3]],
+        [[15, 17, 1], [18, 18, 2]],
+        [[8, 8, 1], [9, 9, 1], [10, 999, 2]],
+        [[17, 999, 1]],
+        [[12, 12, 1], [13, 13, 1], [14, 999, 2]],
+        [[11, 11, 1], [12, 12, 1], [13, 999, 2]],
+      ];
+      const _ORIG_MR = [
+        [[12, 12, 1], [13, 13, 1], [14, 999, 2]],
+        [[10, 10, 1], [11, 11, 1], [12, 999, 2]],
+        [[13, 15, 1], [16, 999, 2]],
+        [[15, 999, 1]],
+        [[11, 13, 1], [14, 14, 2], [15, 15, 3], [16, 999, 4]],
+        [[14, 999, 2]],
+        [[15, 17, 2], [18, 18, 4]],
+      ];
+      function _statMr(w) {
+        return w <= 14 ? 0 : w <= 16 ? 3 : w === 17 ? 6 : w === 18 ? 10 : w === 19 ? 15 : w === 20 ? 21 : w === 21 ? 28 : w === 22 ? 37 : w === 23 ? 47 : w <= 29 ? 50 : w <= 34 ? 52 : w <= 39 ? 55 : w <= 43 ? 59 : w <= 46 ? 62 : w <= 49 ? 64 : 65;
+      }
+      function computeNpcDefStats(n, rawNpc) {
+        if (n && n.ac != null && n.mr != null) return { ac: Number(n.ac), mr: Number(n.mr), dr: Number(n.dr || 0) };
+        const ci = _CLS_ORD[n && n.cls] != null ? _CLS_ORD[n.cls] : 2;
+        const lv = Math.max(1, Number(n && n.lv) || 1);
+        const st = (n && n.stats) || {};
+        const baseDex = Number(st.dex || 12);
+        const baseWis = Number(st.wis || 12);
+        let dex = baseDex, wis = baseWis, ac = 10, mr = 0, dr = 0;
+        const talN = (rawNpc && rawNpc.tal && rawNpc.tal.n) || {};
+        dex += Number(talN.t2 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);
+        wis += Number(talN.t5 || 0) + (Number(talN.t7 || 0) > 0 ? 2 : 0) + (Number(talN.t8 || 0) > 0 ? 3 : 0);
+        const eqArr = Array.isArray(n && n.eq) ? n.eq : [];
+        for (const it of eqArr) {
+          if (!it || it.id == null) continue;
+          const d = itemDef(it.id) || {};
+          const ench = Number(it.ench || 0);
+          if (d.kind === 'armor') {
+            ac += Number(d.ac || 0) - ench;
+            mr += Number(d.mdef || 0);
+            dr += Number(d.dr || 0);
+          }
+          if (d.add) {
+            ac += Number(d.add.ac || 0);
+            mr += Number(d.add.mr || 0);
+            dr += Number(d.add.dr || 0);
+            dex += Number(d.add.dex || 0);
+            wis += Number(d.add.wis || 0);
+          }
+          const wx = it.wx;
+          if (wx && typeof wx === 'object' && !wx.q && Array.isArray(wx.a)) {
+            for (const pair of wx.a) {
+              if (!Array.isArray(pair)) continue;
+              const k = pair[0], v = Number(pair[1] || 0);
+              if (k === 'ac') ac -= v;
+              else if (k === 'mr') mr += v;
+              else if (k === 'dr') dr += v;
+              else if (k === 'dex') dex += v;
+              else if (k === 'wis') wis += v;
+            }
+          }
+        }
+        const dollId = rawNpc && rawNpc.dolls && rawNpc.dolls.sel ? String(rawNpc.dolls.sel) : '';
+        const dollDef = dollId ? DOLL_DEF_MAP[dollId] : null;
+        if (dollDef && Array.isArray(dollDef.pw)) {
+          const dadd = { 26: { dex: 5 }, 151: { ac: -5 }, 168: { ac: -7 }, 68: { dr: 3 } };
+          for (const pw of dollDef.pw) {
+            if (!Array.isArray(pw)) continue;
+            const c = pw[0], v = Number(pw[1] || 0);
+            if (c === 'Doll_Ac') ac += v;
+            else if (c === 'Doll_Mr') mr += v;
+            else if (c === 'Doll_DmgDown') dr += v;
+            else if (c === 'Doll_Stat_Dex') dex += v;
+            else if (c === 'Doll_Stat_Wis') wis += v;
+            else if (c === 'Doll_Add_Skill' && dadd[v]) {
+              const a = dadd[v];
+              if (a.ac) ac += a.ac;
+              if (a.dr) dr += a.dr;
+              if (a.dex) dex += a.dex;
+            }
+          }
+        }
+        for (const [lo, hi, v] of _ORIG_AC[ci]) if (baseDex >= lo && baseDex <= hi) { ac -= v; break; }
+        for (const [lo, hi, v] of _ORIG_MR[ci]) if (baseWis >= lo && baseWis <= hi) { mr += v; break; }
+        const acN = dex <= 9 ? 8 : dex <= 12 ? 7 : dex <= 15 ? 6 : dex <= 17 ? 5 : 4;
+        ac -= Math.floor(lv / acN);
+        mr += _statMr(wis);
+        const card = CARD_MAP.get(n && n.id) || (n && n.card) || null;
+        if (card && (card.tier === 'red' || card.tier === 'purple' || card.tier === 'gold')) {
+          ac += { red: -8, purple: -10, gold: -15 }[card.tier];
+        }
+        return { ac: Math.round(ac), mr: Math.round(mr), dr: Math.round(dr) };
       }
       function mcardDisp(mid, star) {
         const nm = MON_NAME_MAP[Number(mid)] || ('怪物卡 #' + mid);
@@ -2236,6 +2344,7 @@
 
         const st = n.stats || {};
         const rawNpc = RAW_NPC_MAP.get(n.id) || null;
+        const defSt = computeNpcDefStats(n, rawNpc);
         const tal = n.tal || null;
         const rawTal = rawNpc && rawNpc.tal ? rawNpc.tal : null;
         const talRouteTxt = rawTal && Array.isArray(rawTal.route) ? rawTal.route.join('→') : '';
@@ -2292,7 +2401,7 @@
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
           wrHtml + aiTitleHtml + talHtml + dollHtml + revHtml + upgHtml + coinHtml + dqHtml +
-          '<div class="dlg-stats"><span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
+          '<div class="dlg-stats"><span style="color:var(--accent);font-weight:700">防禦 AC ' + defSt.ac + '</span><span style="color:#7fd8ff;font-weight:700">魔防 MR ' + defSt.mr + '%</span>' + (defSt.dr > 0 ? ('<span style="color:var(--ok);font-weight:700">減傷 DR ' + defSt.dr + '</span>') : '') + '<span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
           extraDetailHtml +
           (n.shout || n.talk ? '<p style="margin:4px 0 10px;padding:7px 11px;border-radius:8px;background:var(--surface-2);font-size:0.88rem">💬「' + esc(n.shout || n.talk) + '」</p>' : '') +
@@ -2415,6 +2524,12 @@
           return true;
         });
         const s = SORT_STATE.tblNpcs;
+        const defCache = new Map();
+        const getDef = (n) => {
+          let v = defCache.get(n.id);
+          if (!v) { v = computeNpcDefStats(n, RAW_NPC_MAP.get(n.id) || null); defCache.set(n.id, v); }
+          return v;
+        };
         const keySpec = [
           [n => n.name, 'text'],
           [n => CLS_ZH[n.cls] || n.cls, 'text'],
@@ -2423,11 +2538,14 @@
           [n => (n.shop || []).length, 'number'],
           [n => (BAG_MAP.get(n.id) ? BAG_MAP.get(n.id).items.length : 0), 'number'],
           [n => (n.state === 'village' ? '村莊' : '練功'), 'text'],
+          [n => getDef(n).ac, 'number'],
+          [n => getDef(n).mr, 'number'],
         ][s.idx] || [n => n.lv, 'number'];
         const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
         const pg = paginateSlice(sorted, 'npcs');
         document.getElementById('nNpc').textContent = '符合 ' + pg.total + ' / ' + WORLD.npcs.length + ' 人';
         document.getElementById('tbNpcs').innerHTML = pg.slice.map(n => {
+          const defSt = getDef(n);
           const w = n.weapon || {};
           const wd = itemDef(w.id);
           const wTxt = (w.ench > 0 ? '+' + w.ench + ' ' : '') + ((wd && wd.name) || '空手');
@@ -2458,6 +2576,8 @@
             '<td data-align="end" data-value="' + shopCnt + '"><span class="cell-val">' + shopCnt + ' 件</span></td>' +
             '<td data-align="end" data-value="' + bagTypes + '"><span class="cell-val">' + (bagInfo ? (bagTypes + ' 種') : '-') + '</span></td>' +
             '<td><div class="cell-val"><span class="badge ' + (n.state === 'village' ? 'village' : '') + '">' + (n.state === 'village' ? '村莊' : '練功') + '</span> ' + esc(wTxt) + (buildBadges.length ? ('<div class="npc-sub-badges">' + buildBadges.join('') + '</div>') : '') + '</div></td>' +
+            '<td data-align="end" data-value="' + defSt.ac + '"><div class="cell-val"><strong style="color:var(--accent)">' + defSt.ac + '</strong>' + (defSt.dr > 0 ? '<br><span style="color:var(--muted);font-size:0.76rem">DR +' + defSt.dr + '</span>' : '') + '</div></td>' +
+            '<td data-align="end" data-value="' + defSt.mr + '"><span class="cell-val"><strong style="color:#60a5fa">' + defSt.mr + '%</strong></span></td>' +
             '</tr>';
         }).join('');
         renderPager('pgNpcs', 'npcs', pg, renderNpcs);

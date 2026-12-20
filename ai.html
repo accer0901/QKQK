@@ -671,6 +671,7 @@
       .table-wrapper td:nth-of-type(7)::before { content: var(--label-8); }
       .table-wrapper td:nth-of-type(8)::before { content: var(--label-9); }
       .table-wrapper td:nth-of-type(9)::before { content: var(--label-10); }
+      .table-wrapper td:nth-of-type(10)::before { content: var(--label-11); }
     }
 
     @media (pointer: coarse) {
@@ -764,7 +765,7 @@
 
     <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-runs">
       <table id="tblRuns"
-        style="--label-2:'角色 / 職業';--label-3:'地圖 / 難度';--label-4:'結果 / 死因';--label-5:'存活';--label-6:'等級';--label-7:'擊殺';--label-8:'金幣進帳';--label-9:'DPS / 閃擋';--label-10:'詳細';">
+        style="--label-2:'角色 / 職業';--label-3:'地圖 / 難度';--label-4:'結果 / 死因';--label-5:'存活';--label-6:'等級';--label-7:'擊殺';--label-8:'金幣進帳';--label-9:'DPS / 閃擋';--label-10:'防禦 / 魔防';--label-11:'詳細';">
         <caption id="cap-runs" class="sr-only-caption">AI 實戰戰報紀錄表</caption>
         <thead>
           <tr>
@@ -777,6 +778,7 @@
             <th scope="col" class="num">擊殺 / 菁英 / 王</th>
             <th scope="col" class="num">金幣增減</th>
             <th scope="col" class="num">平均 DPS / 閃擋</th>
+            <th scope="col" class="num">防禦 / 魔防</th>
             <th scope="col">AI / 詳情</th>
           </tr>
         </thead>
@@ -1024,13 +1026,113 @@
         etc: '雜貨/其他'
       };
 
-      const DOLL_NAME_MAP = (() => {
-        const m = {};
-        if (typeof DOLLS !== 'undefined' && Array.isArray(DOLLS)) {
-          for (const d of DOLLS) if (d && d.id) m[String(d.id)] = d.name;
+      const DOLL_NAME_MAP = {};
+      const DOLL_OBJ_MAP = {};
+      if (typeof DOLLS !== 'undefined' && Array.isArray(DOLLS)) {
+        for (const d of DOLLS) if (d && d.id) {
+          const did = String(d.id);
+          DOLL_NAME_MAP[did] = d.name;
+          DOLL_OBJ_MAP[did] = d;
         }
-        return m;
-      })();
+      }
+
+      const EXTRA_ARMOR_STATS = {
+        20017: { kind: 'armor', ac: -4, mdef: 0, dr: 4, add: { dex: 2 } },
+        20074: { kind: 'armor', ac: -2, mdef: 15, dr: 0, add: {} },
+        20107: { kind: 'armor', ac: -7, mdef: 0, dr: 0, add: {} },
+        20110: { kind: 'armor', ac: -5, mdef: 4, dr: 0, add: {} },
+        20128: { kind: 'armor', ac: -8, mdef: 0, dr: 0, add: {} },
+        20313: { kind: 'armor', ac: -1, mdef: 0, dr: 0, add: { dex: 3 } }
+      };
+      const AI_CLS_ORD = { royal: 0, knight: 1, elf: 2, mage: 3, darkelf: 4, dk: 5, ill: 6 };
+      const AI_ORIG_AC = [
+        [[12, 14, 1], [15, 15, 2], [16, 16, 2], [17, 999, 3]],
+        [[13, 13, 1], [14, 14, 1], [15, 999, 3]],
+        [[15, 17, 1], [18, 18, 2]],
+        [[8, 8, 1], [9, 9, 1], [10, 999, 2]],
+        [[17, 999, 1]],
+        [[12, 12, 1], [13, 13, 1], [14, 999, 2]],
+        [[11, 11, 1], [12, 12, 1], [13, 999, 2]]
+      ];
+      const AI_ORIG_MR = [
+        [[12, 12, 1], [13, 13, 1], [14, 999, 2]],
+        [[10, 10, 1], [11, 11, 1], [12, 999, 2]],
+        [[13, 15, 1], [16, 999, 2]],
+        [[15, 999, 1]],
+        [[11, 13, 1], [14, 14, 2], [15, 15, 3], [16, 999, 4]],
+        [[14, 999, 2]],
+        [[15, 17, 2], [18, 18, 4]]
+      ];
+      const AI_DADD_DEF = { 26: { dex: 5 }, 151: { ac: -5 }, 168: { ac: -7 }, 68: { dr: 3 } };
+      function aiOrigBonus(tbl, ord, val) {
+        const list = tbl[ord] || [];
+        for (const [lo, hi, b] of list) if (val >= lo && val <= hi) return b;
+        return 0;
+      }
+      function aiStatMr(wis) {
+        if (wis <= 14) return 0; if (wis <= 16) return 3; if (wis === 17) return 6; if (wis === 18) return 10;
+        if (wis === 19) return 15; if (wis === 20) return 21; if (wis === 21) return 28; if (wis === 22) return 37;
+        if (wis === 23) return 47; if (wis <= 29) return 50; if (wis <= 34) return 52; if (wis <= 39) return 55;
+        if (wis <= 43) return 59; if (wis <= 46) return 62; if (wis <= 49) return 64; return 65;
+      }
+      function aiAcDex(dex, lv) {
+        const n = dex <= 9 ? 8 : dex <= 12 ? 7 : dex <= 15 ? 6 : dex <= 17 ? 5 : 4;
+        return Math.floor((lv || 0) / n);
+      }
+      function computeAiCharDef(c, myRuns) {
+        if (c && c.combat && c.combat.ac != null && c.combat.mr != null) {
+          return { ac: Number(c.combat.ac), mr: Number(c.combat.mr), dr: Number(c.combat.dr || 0) };
+        }
+        const st = (c && c.stats) || {};
+        const pt = (c && c.pots) || {};
+        const baseDex = Number(st.dex ?? 12), baseWis = Number(st.wis ?? 12);
+        let dex = baseDex + Number(pt.dex || 0), wis = baseWis + Number(pt.wis || 0);
+        let ac = 10, mr = 0, dr = 0;
+        const eq = Array.isArray(c && c.equipped) ? c.equipped : [];
+        for (const it of eq) {
+          if (!it || it.id == null) continue;
+          const d = ITEM_DB[it.id] || EXTRA_ARMOR_STATS[it.id];
+          if (!d) continue;
+          const ench = Number(it.ench || 0);
+          if (d.kind === 'armor') {
+            ac += Number(d.ac || 0) - ench;
+            mr += Number(d.mdef || 0);
+            dr += Number(d.dr || 0);
+          }
+          if (d.add) {
+            dex += Number(d.add.dex || 0);
+            wis += Number(d.add.wis || 0);
+          }
+        }
+        let dollId = (c && c.dollId) ? String(c.dollId) : null;
+        if (!dollId && Array.isArray(myRuns)) {
+          const hit = myRuns.find(r => r && r.buildSnapshot && r.buildSnapshot.doll);
+          if (hit) dollId = String(hit.buildSnapshot.doll);
+        }
+        const dObj = dollId ? DOLL_OBJ_MAP[dollId] : null;
+        if (dObj && Array.isArray(dObj.pw)) {
+          for (const [code, val] of dObj.pw) {
+            const v = Number(val || 0);
+            if (code === 'Doll_Ac') ac += v;
+            else if (code === 'Doll_Mr') mr += v;
+            else if (code === 'Doll_DmgDown') dr += v;
+            else if (code === 'Doll_Stat_Dex') dex += v;
+            else if (code === 'Doll_Stat_Wis') wis += v;
+            else if (code === 'Doll_Add_Skill' && AI_DADD_DEF[v]) {
+              const b = AI_DADD_DEF[v];
+              ac += Number(b.ac || 0);
+              dr += Number(b.dr || 0);
+              dex += Number(b.dex || 0);
+            }
+          }
+        }
+        const ord = AI_CLS_ORD[c && c.cls] ?? 2;
+        ac -= aiOrigBonus(AI_ORIG_AC, ord, baseDex);
+        mr += aiOrigBonus(AI_ORIG_MR, ord, baseWis);
+        mr += aiStatMr(wis);
+        ac -= aiAcDex(dex, Number((c && c.permLevel) || 1));
+        return { ac, mr, dr };
+      }
 
       const state = {
         data: { v: 1, updatedAt: null, characters: [], runs: [], trades: [], marketDaily: [], worldTicks: [] },
@@ -1171,6 +1273,7 @@
           const myRuns = runs.filter(r => r.slotId === c.slotId);
           const myWins = myRuns.filter(r => r.result === '通關').length;
           const st = c.stats || {};
+          const def = computeAiCharDef(c, myRuns);
           const eqList = Array.isArray(c.equipped) ? c.equipped : [];
           const eqHtml = eqList.slice(0, 5).map(it =>
             '<span class="chip">' + esc(formatItemBadge(it)) + '</span>'
@@ -1187,6 +1290,9 @@
               '<span class="badge ok">永久 Lv.' + esc(c.permLevel) + '</span>' +
             '</div>' +
             '<div class="stat-pills">' +
+              '<span>防禦 AC：<strong>' + esc(def.ac) + '</strong></span>' +
+              '<span>魔防 MR：<strong>' + esc(def.mr) + '%</strong></span>' +
+              (def.dr > 0 ? ('<span>減傷 DR：<strong>' + esc(def.dr) + '</strong></span>') : '') +
               '<span>金幣：<strong>' + fmtNum(c.gold) + '</strong></span>' +
               '<span>戰報：<strong>' + myRuns.length + '</strong> 場 (勝 ' + myWins + ')</span>' +
               '<span>天賦點：<strong>' + fmtNum(c.talentUsed || 0) + '</strong></span>' +
@@ -1263,7 +1369,7 @@
 
         const tbody = document.getElementById('tbRuns');
         if (!slice.length) {
-          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">目前沒有符合條件的戰報紀錄。</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px;">目前沒有符合條件的戰報紀錄。</td></tr>';
         } else {
           tbody.innerHTML = slice.map(r => {
             const lvPerm = (r.permLvBefore != null && r.permLvAfter != null)
@@ -1275,6 +1381,10 @@
             const dodgeTxt = (r.dodgeEva != null || r.dodgeBlk != null || r.dodgeZone != null)
               ? ('閃 ' + fmtNum(r.dodgeEva || 0) + ' / 擋 ' + fmtNum(r.dodgeBlk || 0) + ' / 走 ' + fmtNum(r.dodgeZone || 0))
               : ('閃擋 ' + fmtNum(r.dodge));
+            const cb = r.buildSnapshot && r.buildSnapshot.combat;
+            const defCell = (cb && cb.ac != null)
+              ? ('AC ' + esc(cb.ac) + '<span class="sub-txt">魔防 ' + esc(cb.mr ?? '-') + '%' + (cb.dr ? (' · DR ' + esc(cb.dr)) : '') + '</span>')
+              : '-';
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
               '<td><strong>' + esc(r.charName) + '</strong><span class="sub-txt">' + esc(r.slotId + ' · ' + r.clsLabel) + '</span></td>' +
@@ -1285,6 +1395,7 @@
               '<td class="num">' + fmtNum(r.kills) + '<span class="sub-txt">菁 ' + fmtNum(r.eliteKills) + ' / 王 ' + fmtNum(r.bossKills) + '</span></td>' +
               '<td class="num">+' + fmtNum(r.goldGain) + '</td>' +
               '<td class="num">' + fmtNum(r.dpsAvg) + '<span class="sub-txt">' + esc(dodgeTxt) + '</span></td>' +
+              '<td class="num">' + defCell + '</td>' +
               '<td><button type="button" class="link-btn" data-action="inspect-run" data-id="' + esc(r.id) + '">戰報詳情</button><span class="sub-txt">' + esc(aiDesc) + (extraDesc ? (' · ' + esc(extraDesc)) : '') + '</span></td>' +
             '</tr>';
           }).join('');
@@ -1304,6 +1415,13 @@
         const dlg = document.getElementById('detailDlg');
         document.getElementById('dlgTitle').textContent = c.slotId + ' · ' + c.charName + '（' + c.clsLabel + '）';
         const st = c.stats || {};
+        const myRuns = (state.data.runs || []).filter(r => r.slotId === c.slotId);
+        const def = computeAiCharDef(c, myRuns);
+        const latestCombat = myRuns.find(r => r && r.buildSnapshot && r.buildSnapshot.combat)?.buildSnapshot.combat || null;
+        const defVal = 'AC ' + esc(def.ac) + ' / MR ' + esc(def.mr) + '%' + (def.dr > 0 ? (' / DR ' + esc(def.dr)) : '');
+        const runDefSub = (latestCombat && (latestCombat.ac !== def.ac || latestCombat.mr !== def.mr || (latestCombat.dr || 0) !== def.dr))
+          ? ('<div style="font-size:11px;color:var(--muted);margin-top:2px;">最近實戰：AC ' + esc(latestCombat.ac) + ' / MR ' + esc(latestCombat.mr) + '%' + (latestCombat.dr ? (' / DR ' + esc(latestCombat.dr)) : '') + '</div>')
+          : '';
         const eq = Array.isArray(c.equipped) ? c.equipped : [];
         const up = c.upgrades || {};
         const bag = Array.isArray(c.bagPreview) ? c.bagPreview : [];
@@ -1323,6 +1441,7 @@
         document.getElementById('dlgBody').innerHTML =
           '<div class="dlg-grid">' +
             '<div class="dlg-kv"><div class="k">永久等級</div><div class="v">Lv.' + esc(c.permLevel) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">防禦 / 魔防</div><div class="v">' + defVal + '</div>' + runDefSub + '</div>' +
             '<div class="dlg-kv"><div class="k">持有金幣</div><div class="v">' + fmtNum(c.gold) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">天賦點數</div><div class="v">' + fmtNum(c.talentUsed || 0) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">背包格數</div><div class="v">' + fmtNum(c.invCount || 0) + '</div></div>' +

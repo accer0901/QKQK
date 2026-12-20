@@ -1865,6 +1865,133 @@ def npc_base_hp_mp(cls: str, lv: int, cs: dict[str, int]) -> tuple[int, int]:
     return max(0, hp_g), max(0, mp_g)
 
 
+_CLS_ORD = {"royal": 0, "knight": 1, "elf": 2, "mage": 3, "darkelf": 4, "dk": 5, "ill": 6}
+_ORIG_AC_TBL = [
+    [(12, 14, 1), (15, 15, 2), (16, 16, 2), (17, 999, 3)],
+    [(13, 13, 1), (14, 14, 1), (15, 999, 3)],
+    [(15, 17, 1), (18, 18, 2)],
+    [(8, 8, 1), (9, 9, 1), (10, 999, 2)],
+    [(17, 999, 1)],
+    [(12, 12, 1), (13, 13, 1), (14, 999, 2)],
+    [(11, 11, 1), (12, 12, 1), (13, 999, 2)],
+]
+_ORIG_MR_TBL = [
+    [(12, 12, 1), (13, 13, 1), (14, 999, 2)],
+    [(10, 10, 1), (11, 11, 1), (12, 999, 2)],
+    [(13, 15, 1), (16, 999, 2)],
+    [(15, 999, 1)],
+    [(11, 13, 1), (14, 14, 2), (15, 15, 3), (16, 999, 4)],
+    [(14, 999, 2)],
+    [(15, 17, 2), (18, 18, 4)],
+]
+
+
+def _stat_mr(w: int) -> int:
+    if w <= 14: return 0
+    if w <= 16: return 3
+    if w == 17: return 6
+    if w == 18: return 10
+    if w == 19: return 15
+    if w == 20: return 21
+    if w == 21: return 28
+    if w == 22: return 37
+    if w == 23: return 47
+    if w <= 29: return 50
+    if w <= 34: return 52
+    if w <= 39: return 55
+    if w <= 43: return 59
+    if w <= 46: return 62
+    if w <= 49: return 64
+    return 65
+
+
+def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
+    """依 game.js recalcActor + stats.js 精確計算 NPC 面板防禦 (ac)、魔防 (mr)、物理減傷 (dr)"""
+    cls = str(npc.get("cls") or "elf")
+    ci = _CLS_ORD.get(cls, 2)
+    lv = max(1, int(npc.get("lv") or 1))
+    cs = npc.get("stats") or {}
+    base_dex = int(cs.get("dex") or 12)
+    base_wis = int(cs.get("wis") or 12)
+    dex = base_dex
+    wis = base_wis
+    ac = 10
+    mr = 0
+    dr = 0
+
+    tal = npc.get("tal") or {}
+    tal_n = tal.get("n") if isinstance(tal.get("n"), dict) else {}
+    dex += int(tal_n.get("t2") or 0) + (2 if int(tal_n.get("t7") or 0) > 0 else 0) + (3 if int(tal_n.get("t8") or 0) > 0 else 0)
+    wis += int(tal_n.get("t5") or 0) + (2 if int(tal_n.get("t7") or 0) > 0 else 0) + (3 if int(tal_n.get("t8") or 0) > 0 else 0)
+
+    eq = npc.get("eq") or {}
+    eq_items = eq.values() if isinstance(eq, dict) else (eq if isinstance(eq, list) else [])
+    for item in eq_items:
+        if not isinstance(item, dict) or item.get("id") is None:
+            continue
+        it = db.items.get(int(item["id"])) or {}
+        ench = int(item.get("ench") or 0)
+        if it.get("kind") == "armor":
+            ac += int(it.get("ac") or 0) - ench
+            mr += int(it.get("mdef") or 0)
+            dr += int(it.get("dr") or 0)
+        add = it.get("add") or {}
+        if isinstance(add, dict):
+            ac += int(add.get("ac") or 0)
+            mr += int(add.get("mr") or 0)
+            dr += int(add.get("dr") or 0)
+            dex += int(add.get("dex") or 0)
+            wis += int(add.get("wis") or 0)
+        wx_o = item.get("wx")
+        if isinstance(wx_o, dict) and not wx_o.get("q"):
+            for wk, wv in (wx_o.get("a") or []):
+                val = int(wv or 0)
+                if wk == "ac": ac -= val
+                elif wk == "mr": mr += val
+                elif wk == "dr": dr += val
+                elif wk == "dex": dex += val
+                elif wk == "wis": wis += val
+
+    d_obj = npc.get("dolls") or {}
+    sel_id = str(d_obj.get("sel") or "") if isinstance(d_obj, dict) else ""
+    if sel_id and sel_id in db.dolls:
+        dadd = {26: {"dex": 5}, 151: {"ac": -5}, 168: {"ac": -7}, 68: {"dr": 3}}
+        for pw in (db.dolls[sel_id].get("pw") or []):
+            if not isinstance(pw, (list, tuple)) or len(pw) < 2:
+                continue
+            c, v = pw[0], int(pw[1] or 0)
+            if c == "Doll_Ac": ac += v
+            elif c == "Doll_Mr": mr += v
+            elif c == "Doll_DmgDown": dr += v
+            elif c == "Doll_Stat_Dex": dex += v
+            elif c == "Doll_Stat_Wis": wis += v
+            elif c == "Doll_Add_Skill" and v in dadd:
+                for ak, av in dadd[v].items():
+                    if ak == "ac": ac += av
+                    elif ak == "dr": dr += av
+                    elif ak == "dex": dex += av
+
+    for lo, hi, v in _ORIG_AC_TBL[ci]:
+        if lo <= base_dex <= hi:
+            ac -= v
+            break
+    for lo, hi, v in _ORIG_MR_TBL[ci]:
+        if lo <= base_wis <= hi:
+            mr += v
+            break
+
+    ac_n = 8 if dex <= 9 else 7 if dex <= 12 else 6 if dex <= 15 else 5 if dex <= 17 else 4
+    ac -= lv // ac_n
+    mr += _stat_mr(wis)
+
+    card_info = npc.get("card") or {}
+    c_tier = card_info.get("tier") if isinstance(card_info, dict) else None
+    if c_tier in ("red", "purple", "gold"):
+        ac += {"red": -8, "purple": -10, "gold": -15}[c_tier]
+
+    return {"ac": int(ac), "mr": int(mr), "dr": int(dr)}
+
+
 def pick_unused_name(
     used: set[str], rng: random.Random, tier: str = "regular", cls: str = "knight", sex: int = 0
 ) -> str:
@@ -6316,6 +6443,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
                 msock_pub[sk_slot] = [{"m": int(c["m"]), "s": int(c["s"])} for c in sk_list[: db.msock_slots[sk_slot]]]
         mc_sum = npc_mcard_summary(npc)
 
+        npc_def = calc_npc_def_stats(npc, db)
         npc_pub_row: dict[str, Any] = {
             "id": npc["id"],
             "name": npc["name"],
@@ -6323,6 +6451,9 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
             "sex": npc["sex"],
             "tier": npc["tier"],
             "lv": npc["lv"],
+            "ac": npc_def["ac"],
+            "mr": npc_def["mr"],
+            "dr": npc_def["dr"],
             "hpG": hp_g,
             "mpG": mp_g,
             "gold": npc["gold"],
