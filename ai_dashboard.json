@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-20T16:57:24.848034+00:00",
+  "updatedAt": "2026-12-20T17:05:04.036043+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -1227,8 +1227,8 @@
       "charName": "慕斯龍戰",
       "cls": "dk",
       "clsLabel": "龍騎士",
-      "permLevel": 21,
-      "permExp": 55939,
+      "permLevel": 22,
+      "permExp": 29156,
       "gold": 1039574,
       "stats": {
         "str": 18,
@@ -1409,7 +1409,7 @@
         "mr": 39,
         "dr": 0
       },
-      "updatedAt": "2026-12-20T16:18:29.434+00:00"
+      "updatedAt": "2026-12-20T17:01:39.004+00:00"
     },
     {
       "slotId": "AI-07",
@@ -69819,6 +69819,66 @@
   ],
   "marketDaily": [],
   "worldTicks": [
+    {
+      "tick": 266,
+      "worldVer": "sim_00266",
+      "avgLv": 30.3,
+      "avgGold": 6504004,
+      "totalListings": 634,
+      "onlineVillage": 30,
+      "onlineBattle": 40,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 316,
+        "armor": 95,
+        "mcard": 0,
+        "scroll": 25,
+        "weapon": 198
+      },
+      "dailyEvent": {
+        "title": "⚒️【鐵匠衝裝競賽週】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.6,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.8,
+          "armor": 0.25,
+          "weapon": 0.2
+        },
+        "gambleMood": 0.4,
+        "enchantMood": 1.0,
+        "midBatchMax": 80,
+        "sellUrgency": 1.0,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "nightmare",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 1.2,
+          "40495": 0.8,
+          "40497": 0.8,
+          "40502": 1.5,
+          "40508": 0.5,
+          "40509": 0.2,
+          "40520": 6.0,
+          "40521": 6.5
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 22,
+        "priceAdj": 4,
+        "purged": 1
+      },
+      "createdAt": "2026-12-20T17:04:58.558239+00:00"
+    },
     {
       "tick": 262,
       "worldVer": "sim_00262",
