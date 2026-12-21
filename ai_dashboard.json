@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T08:57:34.499040+00:00",
+  "updatedAt": "2026-12-21T09:09:29.297056+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -173,8 +173,8 @@
       "charName": "騎士王",
       "cls": "knight",
       "clsLabel": "騎士",
-      "permLevel": 27,
-      "permExp": 272905,
+      "permLevel": 28,
+      "permExp": 6577,
       "gold": 19553923,
       "stats": {
         "str": 20,
@@ -483,11 +483,11 @@
       "dollsCount": 9,
       "mcardsCount": 42,
       "combat": {
-        "ac": -25,
+        "ac": -26,
         "mr": 18,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T08:43:51.528+00:00",
+      "updatedAt": "2026-12-21T08:57:51.547+00:00",
       "dollId": "55008"
     },
     {
@@ -90295,6 +90295,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 362,
+      "worldVer": "sim_00362",
+      "avgLv": 32.8,
+      "avgGold": 7309128,
+      "totalListings": 618,
+      "onlineVillage": 37,
+      "onlineBattle": 33,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 313,
+        "armor": 63,
+        "mcard": 0,
+        "scroll": 39,
+        "weapon": 203
+      },
+      "dailyEvent": {
+        "title": "🧪【新手補給救濟日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.25,
+          "armor": 0.65,
+          "weapon": 0.1
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 160,
+        "sellUrgency": 0.7,
+        "scalperBuyMax": 0.85,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.01,
+          "40495": 1.0,
+          "40497": 0.01,
+          "40502": 1.2,
+          "40503": 0.5,
+          "40504": 0.5,
+          "40505": 1.0,
+          "40508": 0.01,
+          "40509": 0.01,
+          "40520": 8.0,
+          "40521": 8.0
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.5-flash-lite",
+        "applied": 6,
+        "priceAdj": 2,
+        "purged": 0
+      },
+      "createdAt": "2026-12-21T09:09:25.077207+00:00"
+    },
+    {
       "tick": 358,
       "worldVer": "sim_00358",
       "avgLv": 32.8,
@@ -93140,66 +93203,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-19T20:04:36.779734+00:00"
-    },
-    {
-      "tick": 170,
-      "worldVer": "sim_00170",
-      "avgLv": 29.0,
-      "avgGold": 4168959,
-      "totalListings": 626,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 363,
-        "armor": 79,
-        "mcard": 0,
-        "scroll": 32,
-        "weapon": 152
-      },
-      "dailyEvent": {
-        "title": "⚖️【奇岩商會減稅日】",
-        "key": null,
-        "taxRate": 0.03
-      },
-      "aiMacro": {
-        "boxMood": 0.6,
-        "upgMood": 1.5,
-        "craftBias": {
-          "mid": 3.5,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.5,
-        "enchantMood": 1.3,
-        "midBatchMax": 60,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "nightmare",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 4.0,
-          "40495": 4.0,
-          "40497": 3.0,
-          "40502": 0.2,
-          "40508": 0.2,
-          "40509": 0.2,
-          "40520": 4.0,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 9,
-        "purged": 3
-      },
-      "createdAt": "2026-12-19T19:55:47.923608+00:00"
     }
   ]
 }
