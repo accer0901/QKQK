@@ -2666,7 +2666,7 @@
             return '<span class="fl-chip ' + cls + '">' + esc(f.m) + (verbose ? ' ' : ' (') + mobTxt + (verbose ? ' (' : '') + detail + ')</span>';
           }).join('');
         }
-        if (r.mode === 'headless') {
+        if (r.mode === 'headless' || r.mode === 'cached') {
           const chips = [];
           const fls = Array.isArray(r.flSplits) ? r.flSplits : [];
           if (fls.length) {
@@ -2681,7 +2681,8 @@
           } else if (r.map && r.map !== r.seg) {
             chips.push('<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">' + esc((r.win ? '通關 ' : '止步 ') + r.map) + '</span>');
           }
-          chips.push('<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">實戰 ' + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>');
+          const runLbl = r.mode === 'cached' ? '複用實戰 ' : '實戰 ';
+          chips.push('<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">' + runLbl + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>');
           const skList = Array.isArray(r.topSk) ? r.topSk.slice(0, verbose ? 3 : 2) : [];
           for (const sk of skList) {
             if (!sk) continue;

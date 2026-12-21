@@ -4062,6 +4062,8 @@ def _replay_headless_from_cache(
         "ok": True,
         "cached": True,
         "why": "win",
+        "map": str(tpl.get("map") or ""),
+        "floorSplits": tpl.get("floorSplits") or [],
         "sec": max(1, int(tpl.get("sec", 300) * rng.uniform(0.95, 1.05))),
         "dps": max(1, int(tpl.get("dps", 50) * luck)),
         "dodge": max(0, int(tpl.get("dodge", 0) * luck)),
