@@ -1939,6 +1939,7 @@
         40519: { name: '潘的鬃毛', kind: 'etc', type: 'material' },
         40520: { name: '精靈粉末', kind: 'etc', type: 'material' },
         40521: { name: '精靈羽翼', kind: 'etc', type: 'material' },
+        40405: { name: '皮革', kind: 'etc', type: 'material' },
         40737: { name: '普通寶箱', kind: 'etc', type: 'chest' },
         40738: { name: '銀飛刀', kind: 'etc', type: 'etc' },
         40740: { name: '重飛刀', kind: 'etc', type: 'etc' },
@@ -3416,7 +3417,7 @@
           }
           const matsEl = document.getElementById('aiMacroMats');
           if (matsEl) {
-            const KEY_MATS = [40496, 40494, 40508, 40495, 40497, 40519, 40515, 40520, 40521];
+            const KEY_MATS = [40496, 40494, 40508, 40495, 40497, 40519, 40515, 40520, 40521, 40405];
             const matTxt = KEY_MATS.map(mid => {
               const nm = dispName(mid, 0, null);
               const bgQ = BAG_SUPPLY.get(String(mid)) || 0;
