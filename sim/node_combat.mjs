@@ -179,6 +179,9 @@ function makeElement(tagName = 'div', id = '', ctx2d = null) {
         child.parentNode = el;
         el.children.push(child);
         el.childNodes.push(child);
+        if (child.tagName === 'SCRIPT' && child.src && typeof globalThis.__nodeOnAppendScript === 'function') {
+          globalThis.__nodeOnAppendScript(child);
+        }
       }
       return child;
     },
@@ -489,6 +492,14 @@ async function initGameContext(clientDir) {
     loadedFiles.add(norm);
     const code = fs.readFileSync(full, 'utf8');
     vm.runInThisContext(code, { filename: norm });
+  };
+  ctx.__nodeOnAppendScript = (child) => {
+    const clean = String(child && child.src ? child.src : '').split('?')[0].split('#')[0].replace(/^\.\//, '');
+    if (!clean || /^https?:\/\//i.test(clean)) return;
+    runFile(clean);
+    if (typeof child.onload === 'function') {
+      try { child.onload(); } catch (_) {}
+    }
   };
 
   // Extract map table T & HOOK from the inline script in index.html if present
