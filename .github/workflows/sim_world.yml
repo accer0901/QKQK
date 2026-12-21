@@ -192,7 +192,7 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           T_SYNC_START=$(date +%s.%N)
-          python sim/fetch_ai_dashboard.py --out ai_dashboard.json
+          python sim/fetch_ai_dashboard.py --out ai_dashboard.json --party-out ai_party.json
           T_SYNC_END=$(date +%s.%N)
           echo "WF_T_SYNC=$(awk "BEGIN{printf \"%.1f\", $T_SYNC_END - $T_SYNC_START}")" >> "$GITHUB_ENV"
 
@@ -201,7 +201,7 @@ jobs:
           T_PUSH_START=$(date +%s.%N)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add world_state.json sim/npc_state.json ai_dashboard.json
+          git add world_state.json sim/npc_state.json ai_dashboard.json ai_party.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(sim): update world_state & ai_dashboard"
             git push

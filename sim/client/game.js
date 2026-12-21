@@ -8301,14 +8301,103 @@ function hv(m,dt,d){
       talk: '暗影突襲與雙刀已在手。需要前排突進撕裂敵陣的話，帶上我吧！'
     }
   ];
+  const AI_PARTY_ACCT = '__ai_party__';
+  const AI_PARTY_REMOTE_URL = 'https://accer0901.github.io/QKQK/ai_party.json';
+  const AI_PARTY_CACHE_KEY = 'l1s_ai_party_v1';
+  const AI_PARTY_DOG_OFFS = [[-4, -4], [-6, -1], [0, -3], [-4, 1], [-8, -2], [-9, 1], [-11, -2]];
+  const AI_PARTY_TALKS = {
+    elf: '風精靈與長弓隨時待機，要開團打王或刷圖都可以喊我！',
+    knight: '前排坦度與反擊已就緒，想穩穩推高難度副本就帶上我吧。',
+    royal: '王族光環隨時開啟，一起把戰局與收益拉滿！',
+    mage: '魔力與範圍法術已備妥，清怪節奏就交給我來撐。',
+    darkelf: '暗影突進與爆發輸出隨時上線，跟我組隊清圖超快！',
+    dk: '龍騎士血統與劍氣已經充能，需要前線火力隨時開口！',
+    ill: '幻術輔助與範圍控場在線中，歡迎帶我一起組隊冒險！',
+  };
+  const AI_PARTY_DEFAULT_CHARS = [{"slotId":"AI-01","name":"123","cls":"elf","sex":0,"stats":{"str":11,"dex":18,"con":13,"wis":12,"cha":9,"int":12},"pl":{"lv":30},"up":{"hp":4,"mp":2,"atk":1,"spd":5,"mag":1,"int":4,"mv":2},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":204,"n":1,"ench":6,"eq":"weapon","wx":{"r":1}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20163,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":330005,"n":1,"ench":4,"eq":"pants"},{"id":20063,"n":1,"ench":5,"eq":"cloak"}],"updatedAt":"2026-12-21T10:07:23.031+00:00","dollId":"80313"},{"slotId":"AI-02","name":"騎士王","cls":"knight","sex":0,"stats":{"str":20,"dex":12,"con":14,"wis":9,"cha":12,"int":8},"pl":{"lv":28},"up":{"hp":5,"mp":2,"atk":10,"spd":0,"mag":3,"int":0,"mv":3},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":52,"n":1,"ench":6,"eq":"weapon","wx":{"r":3}},{"id":20014,"n":1,"ench":5,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20154,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":5,"eq":"boots"}],"updatedAt":"2026-12-21T13:41:08.761+00:00","dollId":"55008"},{"slotId":"AI-03","name":"慕斯君主","cls":"royal","sex":0,"stats":{"str":18,"dex":10,"con":13,"wis":11,"cha":13,"int":10},"pl":{"lv":30},"up":{"hp":6,"mp":6,"atk":3,"spd":3,"mag":4,"int":6,"mv":5},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":139,"n":1,"ench":6,"eq":"weapon","wx":{"r":2}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20154,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":20242,"n":1,"ench":4,"eq":"shield"}],"updatedAt":"2026-12-20T08:05:05.335+00:00","dollId":"55043"},{"slotId":"AI-04","name":"慕斯魔導","cls":"mage","sex":0,"stats":{"str":8,"dex":7,"con":18,"wis":16,"cha":8,"int":18},"pl":{"lv":30},"up":{"hp":8,"mp":8,"atk":0,"spd":0,"mag":0,"int":8,"mv":6},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":131,"n":1,"ench":6,"eq":"weapon","wx":{"r":0}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20063,"n":1,"ench":6,"eq":"cloak"},{"id":20147,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-20T14:09:15.488+00:00","dollId":"240228"},{"slotId":"AI-05","name":"慕斯黑妖","cls":"darkelf","sex":0,"stats":{"str":18,"dex":15,"con":12,"wis":10,"cha":9,"int":11},"pl":{"lv":30},"up":{"hp":8,"mp":7,"atk":8,"spd":1,"mag":6,"int":0,"mv":7},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":41,"n":1,"ench":6,"eq":"weapon","wx":{"r":2}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":20242,"n":1,"ench":4,"eq":"shield"}],"updatedAt":"2026-12-21T03:46:31.922+00:00","dollId":"55045"},{"slotId":"AI-06","name":"慕斯龍戰","cls":"dk","sex":0,"stats":{"str":18,"dex":11,"con":15,"wis":12,"cha":8,"int":11},"pl":{"lv":27},"up":{"hp":9,"mp":7,"atk":9,"spd":0,"mag":6,"int":0,"mv":7},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":52,"n":1,"ench":15,"eq":"weapon","wx":{"r":3}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-21T13:35:28.922+00:00","dollId":"80311"},{"slotId":"AI-07","name":"慕斯幻靈","cls":"ill","sex":0,"stats":{"str":11,"dex":10,"con":16,"wis":12,"cha":8,"int":18},"pl":{"lv":26},"up":{"hp":3,"mp":0,"atk":0,"spd":0,"mag":2,"int":4,"mv":2},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":148,"n":1,"ench":6,"eq":"weapon"},{"id":20043,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20122,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":5,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-21T12:42:45.144+00:00"}];
+  function normalizeAiPartyList(chars) {
+    const src = Array.isArray(chars) && chars.length ? chars : AI_PARTY_DEFAULT_CHARS;
+    return src.slice(0, 7).map((c, idx) => {
+      const ck = c && c.cls ? String(c.cls) : 'elf';
+      const off = AI_PARTY_DOG_OFFS[idx % AI_PARTY_DOG_OFFS.length];
+      return {
+        acct: AI_PARTY_ACCT,
+        isFixedNpc: true,
+        isAiCloudNpc: true,
+        slotId: String((c && c.slotId) || ('AI-0' + (idx + 1))),
+        name: String((c && c.name) || ('AI-' + (idx + 1))),
+        cls: ck,
+        sex: (c && c.sex) ? 1 : 0,
+        stats: Object.assign({ str: 10, dex: 10, con: 10, wis: 10, cha: 10, int: 10 }, (c && c.stats) || {}),
+        pl: Object.assign({ lv: 1 }, (c && c.pl) || {}),
+        up: Object.assign({ hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, (c && c.up) || {}),
+        pots: Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, (c && c.pots) || {}),
+        tal: (c && c.tal && typeof c.tal === 'object') ? c.tal : { n: {}, fk: [], bx: 0 },
+        eq: Array.isArray(c && c.eq) ? c.eq : [],
+        dollId: (c && c.dollId) ? String(c.dollId) : null,
+        dogOff: off,
+        talk: AI_PARTY_TALKS[ck] || '正在賽西賽狗場旁散步休息，需要組隊打寶隨時找我！'
+      };
+    });
+  }
+  let AI_PARTY_NPCS = (() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(AI_PARTY_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.characters) && cached.characters.length) {
+        return normalizeAiPartyList(cached.characters);
+      }
+    } catch (_) {}
+    return normalizeAiPartyList(AI_PARTY_DEFAULT_CHARS);
+  })();
+  let _aiPartyLoading = false, _aiPartyFetchedAt = 0, _aiPartySig = '';
+  async function refreshAiParty(force) {
+    if ((typeof HEADLESS_SIM !== 'undefined' && HEADLESS_SIM) || SRV() || typeof fetch !== 'function') return null;
+    if (typeof location !== 'undefined' && !/^https?:$/.test(location.protocol)) return null;
+    const now = Date.now();
+    if (_aiPartyLoading || (!force && _aiPartyFetchedAt > 0 && now - _aiPartyFetchedAt < 600000)) return null;
+    _aiPartyLoading = true;
+    try {
+      const urls = [AI_PARTY_REMOTE_URL + '?v=' + now, 'ai_party.json?v=' + now];
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp || !resp.ok) continue;
+          const data = await resp.json();
+          if (data && Array.isArray(data.characters) && data.characters.length) {
+            _aiPartyFetchedAt = Date.now();
+            const nextSig = String(data.updatedAt || '') + '|' + data.characters.map(x => (x.name || '') + ':' + ((x.pl && x.pl.lv) || 1)).join(',');
+            AI_PARTY_NPCS = normalizeAiPartyList(data.characters);
+            try { localStorage.setItem(AI_PARTY_CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || null, characters: data.characters })); } catch (_) {}
+            if (_aiPartySig !== nextSig) {
+              _aiPartySig = nextSig;
+              if (village && !SRV() && P && !npcOpen && typeof isInspectOpen === 'function' && !isInspectOpen() && typeof isVillageRaid === 'function' && !isVillageRaid() && typeof initVillageAlts === 'function') {
+                initVillageAlts();
+              }
+            }
+            return data;
+          }
+        } catch (_) {}
+      }
+    } finally {
+      _aiPartyLoading = false;
+    }
+    return null;
+  }
   function findFixedPartyNpc(acct, name) {
-    if (acct !== FIXED_NPC_ACCT || !name) return null;
-    return FIXED_PARTY_NPCS.find(x => x.name === name) || null;
+    if (!name) return null;
+    if (acct === FIXED_NPC_ACCT) return FIXED_PARTY_NPCS.find(x => x.name === name) || null;
+    if (acct === AI_PARTY_ACCT) return AI_PARTY_NPCS.find(x => x.name === name) || null;
+    return null;
   }
   function partyCandidateFromFixed(f) {
-    const eq = f.eq.filter(o => o && ITEMS[o.id]).map(o => ({ id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq }));
+    const eq = f.eq.filter(o => o && ITEMS[o.id]).map(o => {
+      const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+      if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
+      if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
+      return row;
+    });
     const w = eq.find(x => x.eq === 'weapon') || { id: (typeof STARTW !== 'undefined' && STARTW[f.cls]) || 172, n: 1, ench: 0, eq: 'weapon' };
-    return { acct: f.acct, sameAcct: false, isFixedNpc: true, name: f.name, cls: f.cls, sex: f.sex, stats: f.stats, lv: f.pl.lv, eq, weapon: w, gateOff: f.gateOff, talk: f.talk };
+    return { acct: f.acct, sameAcct: false, isFixedNpc: true, isAiCloudNpc: !!f.isAiCloudNpc, name: f.name, cls: f.cls, sex: f.sex, stats: f.stats, lv: (f.pl && f.pl.lv) || 1, eq, weapon: w, gateOff: f.gateOff, dogOff: f.dogOff, talk: f.talk };
   }
   function curAcctName() {
     return { a: curTabAcct(), n: curTabName() };
@@ -8333,7 +8422,9 @@ function hv(m,dt,d){
     return out;
   }
   function listAllPartyCandidates() {
-    const base = listLocalPartyCandidates().concat(FIXED_PARTY_NPCS.map(partyCandidateFromFixed));
+    const base = listLocalPartyCandidates()
+      .concat(FIXED_PARTY_NPCS.map(partyCandidateFromFixed))
+      .concat(AI_PARTY_NPCS.map(partyCandidateFromFixed));
     if (window.SIM_WORLD && window.SIM_WORLD.ready) {
       const roster = window.SIM_WORLD.getActiveRoster();
       const seen = new Set(roster.map(n => n.name));
@@ -8421,11 +8512,19 @@ function hv(m,dt,d){
     if (fn) {
       ck = fn.cls || 'elf'; sex = fn.sex ? 1 : 0;
       cs = Object.assign({ str: 8, dex: 12, con: 12, wis: 12, int: 12, cha: 9 }, fn.stats || {});
-      pl = { lv: fn.pl.lv, hpG: fn.pl.hpG, mpG: fn.pl.mpG };
+      pl = (fn.pl && fn.pl.hpG != null && fn.pl.mpG != null)
+        ? { lv: fn.pl.lv, hpG: fn.pl.hpG, mpG: fn.pl.mpG, lawful: fn.pl.lawful | 0 }
+        : partyReadPl(sKey, ck, cs, (fn.pl && fn.pl.lv) || 1);
       uUpg = Object.assign({ hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, fn.up || {});
       uPots = Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, fn.pots || {});
       uTm = talModsOf(talCalcObj(fn.tal, pl.lv), false);
-      for (const o of (fn.eq || [])) if (o && ITEMS[o.id]) uInv.push({ id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq });
+      if (fn.dollId && typeof DOLLBY === 'object' && DOLLBY && DOLLBY[fn.dollId]) uDoll = DOLLBY[fn.dollId];
+      for (const o of (fn.eq || [])) if (o && ITEMS[o.id]) {
+        const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+        if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
+        if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
+        uInv.push(row);
+      }
     } else if (sim) {
       ck = sim.cls || 'elf'; sex = sim.sex ? 1 : 0;
       cs = Object.assign({ str: 8, dex: 12, con: 12, wis: 12, int: 12, cha: 9 }, sim.stats || {});
@@ -8475,7 +8574,7 @@ function hv(m,dt,d){
     const px = P ? P.x + Math.cos(ang) * 72 : 0, py = P ? P.y + Math.sin(ang) * 44 : 0;
     const pos = (!dryRun && HAVE_MAP && !walkable(px, py)) ? { x: P ? P.x : 0, y: P ? P.y : 0 } : { x: px, y: py };
     const u = {
-      isAlly: true, isFixedNpc: !!fn, aid: sKey, acct, name, ck, sex, cs, lawful: (pl && pl.lawful) || 0,
+      isAlly: true, isFixedNpc: !!fn, isAiCloudNpc: !!(fn && fn.isAiCloudNpc), aid: sKey, acct, name, ck, sex, cs, lawful: (pl && pl.lawful) || 0,
       upg: uUpg, pots: uPots, tm: uTm, pl, inv: uInv, cardOwn: uCards, doll: uDoll, msock: uMsock, msockBySu: uMsockBySu, mcSum: uMcSum,
       spr: dryRun ? null : spriteForActor(ck, sex), sum: [], picks: [],
       x: pos.x, y: pos.y, dir: P ? P.dir : 5, hp: 100, maxhp: 100, mp: 40, maxmp: 40,
@@ -9329,6 +9428,20 @@ function hv(m,dt,d){
       }
       if (placed) pushVillageChar(c, px, py, { isFixedNpc: true, talk: c.talk });
     }
+    // 7 隻雲端 AI 冒險者（由靜態 ai_party.json 每小時同步）：安置在賽西賽狗場左側並微走動
+    const dogNpc = VNPC.find(n => n.id === 70035) || { x: 33449, y: 32802 };
+    for (let i = 0; i < AI_PARTY_NPCS.length; i++) {
+      const c = partyCandidateFromFixed(AI_PARTY_NPCS[i]);
+      const off = c.dogOff || AI_PARTY_DOG_OFFS[i % AI_PARTY_DOG_OFFS.length];
+      const base = cellToXY((dogNpc.x + off[0]) - VILL.minx, (dogNpc.y + off[1]) - VILL.miny);
+      let px = base.x, py = base.y, placed = okPt(base.x, base.y, 52, 48, 155);
+      for (let t = 0; t < 24 && !placed; t++) {
+        const a = t * 0.78, r = 28 + Math.floor(t / 8) * 26;
+        const qx = base.x + Math.cos(a) * r, qy = base.y + Math.sin(a) * r * 0.7;
+        if (okPt(qx, qy, 50, 44, 150)) { px = qx; py = qy; placed = true; }
+      }
+      if (placed) pushVillageChar(c, px, py, { isFixedNpc: true, isAiCloudNpc: true, talk: c.talk, wanderMin: 12, wanderMax: 28, waitT: rnd(2.0, 5.0) });
+    }
     // 模擬世界輪替玩家（桌機 12 位／手機 6 位防發燙）：平均分散在整個奇岩廣場走動、定點停 5 秒方便點擊交易／組隊
     if (window.SIM_WORLD && window.SIM_WORLD.ready) {
       const keep = [];
@@ -9534,7 +9647,7 @@ function hv(m,dt,d){
               cx = p.x; cy = p.y;
               if (Math.hypot(cx - v.x, cy - v.y) < 75) continue;
             } else {
-              const a = Math.random() * 6.283, r = v.isFixedNpc ? rnd(18, 42) : rnd(28, 66);
+              const a = Math.random() * 6.283, r = v.isFixedNpc ? (v.wanderMax ? rnd(v.wanderMin || 12, v.wanderMax) : rnd(18, 42)) : rnd(28, 66);
               cx = v.ax + Math.cos(a) * r;
               cy = v.ay + Math.sin(a) * r * 0.65;
             }
@@ -9549,7 +9662,7 @@ function hv(m,dt,d){
               let hitAlt = false;
               for (const o of VILLAGE_ALTS) {
                 if (o === v) continue;
-                if (v.isFixedNpc && o.isFixedNpc) continue;
+                if (v.isFixedNpc && o.isFixedNpc && !v.isAiCloudNpc && !o.isAiCloudNpc) continue;
                 if (Math.hypot(cx - o.x, cy - o.y) < altGap || (o.moving && Math.hypot(cx - o.tx, cy - o.ty) < altGap * 0.85)) {
                   hitAlt = true; break;
                 }
@@ -10326,13 +10439,13 @@ function hv(m,dt,d){
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     v.dir = dirFromVec(P.x - v.x, P.y - v.y);
-    $id('dgT').textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + ' · 固定隊友）';
+    $id('dgT').textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + (v.isAiCloudNpc ? ' · AI 冒險者' : ' · 固定隊友') + '）';
     skinDlg(null);
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
     const p1 = document.createElement('div'); p1.className = 'dgp'; p1.textContent = v.talk || '你好，需要組隊出征嗎？'; B.appendChild(p1);
     const u = buildPartyActor(v.acct, v.name, 0, true), st = (u && u.st) || {};
     const p2 = document.createElement('div'); p2.className = 'dgp'; p2.style.cssText = 'color:#9fdcff;font-size:13px';
-    p2.textContent = '固定數值：HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0);
+    p2.textContent = (v.isAiCloudNpc ? '機體數值：' : '固定數值：') + 'HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0);
     B.appendChild(p2);
     const inP = isInParty(v.acct, v.name), cnt = loadPartyCfg().length;
     const opts = [
@@ -11080,7 +11193,7 @@ function hv(m,dt,d){
         const GOLD = '#e8c878', NUM = '#ffecaa';
         const hpNow = liveAlly ? Math.max(0, Math.round(liveAlly.hp)) : (u.maxhp | 0);
         const mpNow = liveAlly ? Math.max(0, Math.round(liveAlly.mp)) : (u.maxmp | 0);
-        const roleTag = simObj && window.SIM_WORLD && window.SIM_WORLD.TIER_LABEL ? (' · ' + (window.SIM_WORLD.TIER_LABEL[simObj.tier] || '冒險者')) : (acct === FIXED_NPC_ACCT ? ' · 固定NPC' : '');
+        const roleTag = simObj && window.SIM_WORLD && window.SIM_WORLD.TIER_LABEL ? (' · ' + (window.SIM_WORLD.TIER_LABEL[simObj.tier] || '冒險者')) : (acct === AI_PARTY_ACCT ? ' · AI 冒險者' : (acct === FIXED_NPC_ACCT ? ' · 固定NPC' : ''));
         { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:' + (18 * K) + 'px;top:' + (36 * K) + 'px;width:' + (224 * K) + 'px;height:' + (13 * K) + 'px;background:linear-gradient(#5c8a4a,#2e4a24);opacity:.55;border-radius:' + (3 * K) + 'px;pointer-events:none'; el.appendChild(bar); }
         const _insLf = simObj ? (simObj.lawful | 0) : (typeof u.lawful === 'number' ? u.lawful : (pl.lawful | 0));
         const _insCol = (simObj || typeof u.lawful === 'number') ? lawfulColor(_insLf) : '#fff2b8';
@@ -12330,6 +12443,9 @@ function hv(m,dt,d){
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; sarrows = []; fxs = []; gems = []; gitems = []; PARTY.length = 0;
     setMap(4100); const sp = cellToXY(VILL.spawn[0], VILL.spawn[1]); P.x = sp.x; P.y = sp.y;
     P.hp = P.maxhp; P.mp = P.maxmp;
+    if (!SRV()) {
+      refreshAiParty(false).catch(() => { });
+    }
     if (!SRV() && window.SIM_WORLD) {
       updateOfflineAnnStrip();
       window.SIM_WORLD.refresh(false).then(w => {
@@ -16639,15 +16755,22 @@ function hv(m,dt,d){
           rows.push({ name: '【已編入隊友 ' + cfg.length + ' / ' + PARTY_MAX_ALLY + '】', info: '點擊移出隊伍', off: true });
           for (const m of cfg) {
             const c = cands.find(x => x.acct === m.acct && x.name === m.name);
-            rows.push({ icon: wIcon(c), name: '★ ' + m.name + (c && c.isFixedNpc ? ' [NPC]' : (c && !c.sameAcct ? ' (' + c.acct + ')' : '')), info: (c ? (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv : '') + ' · 點擊移出隊伍', fn: () => { togglePartyMember(m.acct, m.name); window.__openParty(); } });
+            rows.push({ icon: wIcon(c), name: '★ ' + m.name + (c && c.isAiCloudNpc ? ' [AI]' : (c && c.isFixedNpc ? ' [NPC]' : (c && !c.sameAcct ? ' (' + c.acct + ')' : ''))), info: (c ? (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv : '') + ' · 點擊移出隊伍', fn: () => { togglePartyMember(m.acct, m.name); window.__openParty(); } });
           }
         }
-        const fixedList = cands.filter(c => c.isFixedNpc), sameList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && c.sameAcct), otherList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && !c.sameAcct), simList = cands.filter(c => c.isSimNpc);
+        const fixedList = cands.filter(c => c.isFixedNpc && !c.isAiCloudNpc), aiPartyList = cands.filter(c => c.isAiCloudNpc), sameList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && c.sameAcct), otherList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && !c.sameAcct), simList = cands.filter(c => c.isSimNpc);
         if (fixedList.length) {
           rows.push({ name: '【奇岩固定 NPC 隊友（轉移碼 52NLz）】', info: '點擊加入或移出', off: true });
           for (const c of fixedList) {
             const inP = isInParty(c.acct, c.name);
             rows.push({ icon: wIcon(c), name: (inP ? '✓ ' : '+ ') + c.name + ' [NPC]', info: (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv + (inP ? ' · 已在隊伍' : ' · 點擊加入'), fn: () => { togglePartyMember(c.acct, c.name); window.__openParty(); } });
+          }
+        }
+        if (aiPartyList.length) {
+          rows.push({ name: '【賽狗場 AI 冒險者（每小時同步）】', info: '點擊加入或移出', off: true });
+          for (const c of aiPartyList) {
+            const inP = isInParty(c.acct, c.name);
+            rows.push({ icon: wIcon(c), name: (inP ? '✓ ' : '+ ') + c.name + ' [AI]', info: (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv + (inP ? ' · 已在隊伍' : ' · 點擊加入'), fn: () => { togglePartyMember(c.acct, c.name); window.__openParty(); } });
           }
         }
         if (sameList.length) {

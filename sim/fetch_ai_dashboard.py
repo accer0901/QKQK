@@ -405,10 +405,118 @@ def sanitize_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
         "combat": combat,
         "updatedAt": row.get("updated_at"),
     }
-    if doll_id:
-        out["dollId"] = doll_id
+    if Doll_id := doll_id:
+        out["dollId"] = Doll_id
     if any(safe_pots.values()):
         out["pots"] = safe_pots
+    return out
+
+
+def build_party_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
+    """Build lightweight public teammate profile (no runs, trades, bag, or credentials)."""
+    acct = str(row.get("account") or "")
+    blob = row.get("save_blob") if isinstance(row.get("save_blob"), dict) else {}
+    chars = blob.get("chars") if isinstance(blob.get("chars"), list) else []
+    kv = blob.get("kv") if isinstance(blob.get("kv"), dict) else {}
+
+    char_name = str(row.get("char_name") or "").strip()
+    lead = None
+    for c in chars:
+        if isinstance(c, dict) and str(c.get("name") or "").strip() == char_name:
+            lead = c
+            break
+    if lead is None and chars and isinstance(chars[0], dict):
+        lead = chars[0]
+        if not char_name:
+            char_name = str(lead.get("name") or "").strip()
+
+    cls = str(row.get("cls") or (lead.get("cls") if lead else "") or "elf").strip()
+    sex = 1 if (isinstance(lead, dict) and lead.get("sex")) else 0
+    stats = (lead.get("stats") if isinstance(lead, dict) and isinstance(lead.get("stats"), dict) else {})
+    safe_stats = {
+        k: int(stats[k])
+        for k in ("str", "dex", "con", "wis", "cha", "int")
+        if k in stats and isinstance(stats[k], (int, float))
+    }
+
+    msock_raw = find_char_kv(kv, "l1s_msock", acct, char_name)
+    msock_map = msock_raw if isinstance(msock_raw, dict) else {}
+    save2 = find_char_kv(kv, "l1s_save2", acct, char_name)
+    inv_raw = save2.get("inv") if isinstance(save2, dict) and isinstance(save2.get("inv"), list) else []
+    eq_list: list[dict[str, Any]] = []
+    for item in inv_raw:
+        if not isinstance(item, dict) or not item.get("eq"):
+            continue
+        clean = sanitize_item_entry(item)
+        if not clean or clean["id"] == 40308:
+            continue
+        su = item.get("u") or item.get("su")
+        if isinstance(su, str) and isinstance(msock_map.get(su), list) and msock_map[su]:
+            clean["msock"] = [
+                {"m": int(c["m"]), "s": int(c.get("s") or 1)}
+                for c in msock_map[su][:6]
+                if isinstance(c, dict) and c.get("m") is not None
+            ]
+        eq_list.append(clean)
+
+    pl_data = find_char_kv(kv, "l1s_pl", acct, char_name)
+    perm_lv = row.get("perm_level")
+    if perm_lv is None and isinstance(pl_data, dict) and isinstance(pl_data.get("lv"), (int, float)):
+        perm_lv = int(pl_data["lv"])
+    if perm_lv is None and isinstance(lead, dict) and isinstance(lead.get("lv"), (int, float)):
+        perm_lv = int(lead["lv"])
+    safe_pl: dict[str, Any] = {"lv": max(1, int(perm_lv or 1))}
+    if isinstance(pl_data, dict):
+        for pk in ("hpG", "mpG", "lawful"):
+            if isinstance(pl_data.get(pk), (int, float)):
+                safe_pl[pk] = int(pl_data[pk])
+
+    up_data = find_char_kv(kv, "l1s_up", acct, char_name)
+    safe_up = {
+        str(uk): int(uv)
+        for uk, uv in (up_data or {}).items()
+        if isinstance(uk, str) and len(uk) <= 24 and isinstance(uv, (int, float))
+    } if isinstance(up_data, dict) else {}
+
+    pots_raw = find_char_kv(kv, "l1s_pots", acct, char_name)
+    safe_pots = {
+        k: int(pots_raw[k])
+        for k in ("str", "dex", "con", "wis", "cha", "int")
+        if isinstance(pots_raw, dict) and k in pots_raw and isinstance(pots_raw[k], (int, float))
+    }
+
+    tal_raw = find_char_kv(kv, "l1s_tal", acct, char_name)
+    safe_tal: dict[str, Any] = {"n": {}, "fk": [], "bx": 0}
+    if isinstance(tal_raw, dict):
+        if isinstance(tal_raw.get("n"), dict):
+            safe_tal["n"] = {
+                str(tk): int(tv)
+                for tk, tv in tal_raw["n"].items()
+                if isinstance(tk, str) and len(tk) <= 24 and isinstance(tv, (int, float)) and int(tv) > 0
+            }
+        if isinstance(tal_raw.get("fk"), list):
+            safe_tal["fk"] = [int(x) for x in tal_raw["fk"] if isinstance(x, (int, float))]
+        if isinstance(tal_raw.get("bx"), (int, float)):
+            safe_tal["bx"] = int(tal_raw["bx"])
+
+    doll_raw = find_char_kv(kv, "l1s_doll", acct, char_name)
+    doll_id = str(doll_raw).strip() if doll_raw is not None and str(doll_raw).strip() not in ("", "0", "None", "null") else None
+
+    out: dict[str, Any] = {
+        "slotId": slot_id,
+        "name": char_name or slot_id,
+        "cls": cls,
+        "sex": sex,
+        "stats": safe_stats,
+        "pl": safe_pl,
+        "up": safe_up,
+        "pots": safe_pots,
+        "tal": safe_tal,
+        "eq": eq_list,
+        "updatedAt": row.get("updated_at"),
+    }
+    if doll_id:
+        out["dollId"] = doll_id
     return out
 
 
@@ -566,10 +674,12 @@ def sanitize_world_tick(row: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch sanitized Supabase AI dashboard data.")
     parser.add_argument("--out", default="ai_dashboard.json", help="Output JSON path")
+    parser.add_argument("--party-out", default="", help="Optional lightweight teammate JSON path (e.g. ai_party.json)")
     parser.add_argument("--runs-limit", type=int, default=1000, help="Max runs to fetch")
     args = parser.parse_args()
 
     out_path = Path(args.out)
+    party_out_path = Path(args.party_out) if str(args.party_out or "").strip() else None
     sb_url = (os.environ.get("SUPABASE_URL") or "").strip()
     sb_key = (os.environ.get("SUPABASE_SERVICE_KEY") or "").strip()
 
@@ -586,6 +696,11 @@ def main() -> int:
                 "worldTicks": [],
             }
             out_path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if party_out_path and not party_out_path.exists():
+            party_out_path.write_text(
+                json.dumps({"v": 1, "updatedAt": None, "characters": []}, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
         return 0
 
     try:
@@ -646,6 +761,7 @@ def main() -> int:
 
     slot_map: dict[str, str] = {}
     characters: list[dict[str, Any]] = []
+    party_chars: list[dict[str, Any]] = []
     for idx, row in enumerate(saves_raw, start=1):
         if not isinstance(row, dict):
             continue
@@ -653,6 +769,8 @@ def main() -> int:
         slot_id = f"AI-{idx:02d}"
         slot_map[acct] = slot_id
         characters.append(sanitize_character(row, slot_id))
+        if party_out_path:
+            party_chars.append(build_party_character(row, slot_id))
 
     trades_raw: list[Any] = []
     try:
@@ -740,6 +858,9 @@ def main() -> int:
                 doll_id=d_id,
                 pots=c.get("pots"),
             )
+    for pc in party_chars:
+        if not pc.get("dollId") and pc.get("slotId") in latest_doll_by_slot:
+            pc["dollId"] = latest_doll_by_slot[pc["slotId"]]
 
     trades: list[dict[str, Any]] = []
     for row in trades_raw:
@@ -756,9 +877,10 @@ def main() -> int:
         if isinstance(row, dict):
             world_ticks.append(sanitize_world_tick(row))
 
+    now_iso = datetime.now(timezone.utc).isoformat()
     payload = {
         "v": 1,
-        "updatedAt": datetime.now(timezone.utc).isoformat(),
+        "updatedAt": now_iso,
         "characters": characters,
         "runs": runs,
         "trades": trades,
@@ -767,6 +889,16 @@ def main() -> int:
     }
     serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     out_path.write_text(serialized, encoding="utf-8")
+    if party_out_path:
+        party_payload = {
+            "v": 1,
+            "updatedAt": now_iso,
+            "characters": party_chars,
+        }
+        party_out_path.write_text(
+            json.dumps(party_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
     print(
         f"[ai-dashboard] Synced {len(characters)} characters, {len(runs)} runs, "
         f"{len(trades)} trades, {len(market_daily)} daily, {len(world_ticks)} ticks -> {out_path}"
