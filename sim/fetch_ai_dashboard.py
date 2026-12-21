@@ -291,11 +291,32 @@ def sanitize_item_entry(it: Any) -> dict[str, Any] | None:
         out["eq"] = str(it["eq"])[:24]
     if it.get("lk"):
         out["lk"] = 1
+    aff_v = it.get("aff")
+    if isinstance(aff_v, str) and aff_v.strip():
+        out["aff"] = aff_v.strip()[:24]
+    elif isinstance(aff_v, dict) and aff_v.get("k"):
+        out["aff"] = str(aff_v["k"])[:24]
     if isinstance(it.get("wx"), dict):
-        wx_clean = {}
+        wx_clean: dict[str, Any] = {}
         for wk, wv in it["wx"].items():
-            if isinstance(wk, str) and len(wk) <= 24 and isinstance(wv, (int, float, str)):
+            if not isinstance(wk, str) or len(wk) > 24:
+                continue
+            if isinstance(wv, (int, float, str)):
                 wx_clean[wk] = wv
+            elif wk == "a" and isinstance(wv, list):
+                pairs_a = []
+                for p in wv[:12]:
+                    if isinstance(p, (list, tuple)) and len(p) >= 2 and isinstance(p[0], str) and isinstance(p[1], (int, float)):
+                        pairs_a.append([p[0][:24], p[1]])
+                if pairs_a:
+                    wx_clean["a"] = pairs_a
+            elif wk == "t" and isinstance(wv, list):
+                pairs_t = []
+                for p in wv[:12]:
+                    if isinstance(p, (list, tuple)) and len(p) >= 2:
+                        pairs_t.append([str(p[0])[:32], str(p[1])[:32]])
+                if pairs_t:
+                    wx_clean["t"] = pairs_t
         if wx_clean:
             out["wx"] = wx_clean
     return out
@@ -502,6 +523,31 @@ def build_party_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
     doll_raw = find_char_kv(kv, "l1s_doll", acct, char_name)
     doll_id = str(doll_raw).strip() if doll_raw is not None and str(doll_raw).strip() not in ("", "0", "None", "null") else None
 
+    cards_raw = find_char_kv(kv, "l1s_cards", acct, char_name)
+    safe_cards = (
+        [str(ck) for ck, cv in cards_raw.items() if cv]
+        if isinstance(cards_raw, dict)
+        else ([str(ck) for ck in cards_raw if ck] if isinstance(cards_raw, list) else [])
+    )
+
+    mcards_raw = find_char_kv(kv, "l1s_mcard", acct, char_name)
+    mc_sum: dict[str, int] | None = None
+    if isinstance(mcards_raw, dict) and mcards_raw:
+        g = s = n = 0
+        for mv in mcards_raw.values():
+            if isinstance(mv, (list, tuple)) and len(mv) >= 3:
+                if int(mv[2] or 0) > 0:
+                    g += 1
+                elif int(mv[1] or 0) > 0:
+                    s += 1
+                elif int(mv[0] or 0) > 0:
+                    n += 1
+            elif isinstance(mv, (int, float)) and int(mv) > 0:
+                n += 1
+        tot_mc = g + s + n
+        if tot_mc > 0:
+            mc_sum = {"t": tot_mc, "g": g, "s": s, "n": n}
+
     out: dict[str, Any] = {
         "slotId": slot_id,
         "name": char_name or slot_id,
@@ -515,6 +561,10 @@ def build_party_character(row: dict[str, Any], slot_id: str) -> dict[str, Any]:
         "eq": eq_list,
         "updatedAt": row.get("updated_at"),
     }
+    if safe_cards:
+        out["cards"] = safe_cards
+    if mc_sum:
+        out["mcSum"] = mc_sum
     if doll_id:
         out["dollId"] = doll_id
     return out

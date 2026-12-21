@@ -2052,6 +2052,17 @@
     mcardSockStats(st, T);
     if (isL && typeof collStats === 'function') collStats(st);
     if (isL && typeof wxRunPre === 'function') wxRunPre(st, WX);
+    else if (!isL && typeof wxApplyMap === 'function') {
+      const allyWx = {};
+      for (const it of actInv(T)) {
+        if (!it || !it.eq || !it.wx || it.wx.q || !Array.isArray(it.wx.a)) continue;
+        for (const [k, v] of it.wx.a) {
+          if (k === 'orCrit') { const iv = v | 0; if (iv > 0) allyWx.orCrit = allyWx.orCrit ? Math.min(allyWx.orCrit, iv) : iv; }
+          else allyWx[k] = (allyWx[k] || 0) + (+v || 0);
+        }
+      }
+      wxApplyMap(st, WX, allyWx);
+    }
     st.wLeech = WX.leech || 0; st.wDrain = WX.drain || 0; st.fxMag = WX.mag || 0; st.tGold = WX.tGold || 0; st.tBlue = WX.tBlue || 0; st.tForm = WX.tForm || 0; st.rzRes = Math.min(.9, WX.rzRes || 0); st.fsRes = Math.min(.9, WX.fsRes || 0); st.dbRes = Math.min(.9, WX.dbRes || 0); st.dr += WX.dr || 0; T.dx.expMul *= 1 + (WX.exp || 0); T.dx.spd *= 1 + (WX.spd || 0); T.dx.hpTR += WX.hpTR || 0; T.dx.mpTR += WX.mpTR || 0;   // 高階裝備特效
     for (const k of LTK) st[k] = WX[k] || 0; st.ltAny = LTK.some(k => st[k] > 0);
     T.dx.eva += OR.er;
@@ -8334,6 +8345,8 @@ function hv(m,dt,d){
         pots: Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, (c && c.pots) || {}),
         tal: (c && c.tal && typeof c.tal === 'object') ? c.tal : { n: {}, fk: [], bx: 0 },
         eq: Array.isArray(c && c.eq) ? c.eq : [],
+        cards: (c && (Array.isArray(c.cards) || (c.cards && typeof c.cards === 'object'))) ? c.cards : {},
+        mcSum: (c && c.mcSum && typeof c.mcSum === 'object') ? c.mcSum : null,
         dollId: (c && c.dollId) ? String(c.dollId) : null,
         dogOff: off,
         talk: AI_PARTY_TALKS[ck] || '正在賽西賽狗場旁散步休息，需要組隊打寶隨時找我！'
@@ -8392,6 +8405,7 @@ function hv(m,dt,d){
   function partyCandidateFromFixed(f) {
     const eq = f.eq.filter(o => o && ITEMS[o.id]).map(o => {
       const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+      if (o.aff) row.aff = o.aff;
       if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
       if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
       return row;
@@ -8518,9 +8532,13 @@ function hv(m,dt,d){
       uUpg = Object.assign({ hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, fn.up || {});
       uPots = Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, fn.pots || {});
       uTm = talModsOf(talCalcObj(fn.tal, pl.lv), false);
+      if (Array.isArray(fn.cards)) { for (const cid of fn.cards) uCards[cid] = 1; }
+      else if (fn.cards && typeof fn.cards === 'object') uCards = Object.assign({}, fn.cards);
+      uMcSum = fn.mcSum || null;
       if (fn.dollId && typeof DOLLBY === 'object' && DOLLBY && DOLLBY[fn.dollId]) uDoll = DOLLBY[fn.dollId];
       for (const o of (fn.eq || [])) if (o && ITEMS[o.id]) {
         const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+        if (o.aff) row.aff = o.aff;
         if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
         if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
         uInv.push(row);
@@ -10445,7 +10463,8 @@ function hv(m,dt,d){
     const p1 = document.createElement('div'); p1.className = 'dgp'; p1.textContent = v.talk || '你好，需要組隊出征嗎？'; B.appendChild(p1);
     const u = buildPartyActor(v.acct, v.name, 0, true), st = (u && u.st) || {};
     const p2 = document.createElement('div'); p2.className = 'dgp'; p2.style.cssText = 'color:#9fdcff;font-size:13px';
-    p2.textContent = (v.isAiCloudNpc ? '機體數值：' : '固定數值：') + 'HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0);
+    const dollTxt = (u && u.doll && u.doll.name) ? ('｜娃娃：' + u.doll.name) : '';
+    p2.textContent = (v.isAiCloudNpc ? '機體數值：' : '固定數值：') + 'HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0) + dollTxt;
     B.appendChild(p2);
     const inP = isInParty(v.acct, v.name), cnt = loadPartyCfg().length;
     const opts = [
@@ -11250,6 +11269,11 @@ function hv(m,dt,d){
             const mcLine = document.createElement('div'); mcLine.className = 'ins-mc';
             mcLine.textContent = '🎴 怪卡：插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
             meta.appendChild(mcLine);
+          }
+          if (u.doll && u.doll.name) {
+            const dlLine = document.createElement('div'); dlLine.className = 'ins-mc';
+            dlLine.textContent = '🧸 魔法娃娃：' + u.doll.name;
+            meta.appendChild(dlLine);
           }
           if (simObj && simObj.talk) {
             const tq = document.createElement('div'); tq.className = 'ins-talk';
@@ -15662,13 +15686,17 @@ function hv(m,dt,d){
   var WXRUN = null, _axC = 0;
   function axV(k) { return (WXRUN && +WXRUN[k]) || 0; }
   function wxRunSet(w) { WXRUN = (w && typeof w === 'object' && Object.keys(w).length) ? w : null; try { if (P) P._wxRev = 0; } catch (e) { } try { talApply(); } catch (e) { } }
-  function wxRunPre(st, WX) {
-    if (!WXRUN) return; const a = axV, p = k => a(k) / 100;
+  function wxApplyMap(st, WX, map) {
+    if (!map || typeof map !== 'object') return;
+    const a = k => (+map[k]) || 0, p = k => a(k) / 100;
     st.hit += a('hit'); st.dmg += a('dmg'); st.hp += a('hp'); st.ac -= a('ac'); st.mr += a('mr'); st.sp += a('sp');
     for (const k of ['str', 'dex', 'int', 'wis', 'con']) st[k] += a(k);
     const add = (k, v) => { if (v) WX[k] = (WX[k] || 0) + v; };
     add('leech', p('leech')); add('drain', p('drain')); add('mag', p('mag')); add('tGold', a('tGold')); add('tBlue', a('tBlue')); add('tForm', p('tForm'));
     add('rzRes', p('rzRes')); add('fsRes', p('fsRes')); add('dbRes', p('dbRes')); add('dr', a('dr')); add('exp', p('exp')); add('spd', p('spd')); add('hpTR', a('hpTR')); add('mpTR', a('mpTR')); add('ltTouch', p('ltTouch'));
+  }
+  function wxRunPre(st, WX) {
+    wxApplyMap(st, WX, WXRUN);
   }
   function axHit(m, d) {
     if (!m || !WXRUN) return d; let k = 1; const a = axV;
