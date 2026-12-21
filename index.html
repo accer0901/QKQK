@@ -2677,15 +2677,27 @@
         const q = document.getElementById('qCombat').value.trim().toLowerCase();
         const resF = document.getElementById('fCombatRes').value;
         const diffF = document.getElementById('fCombatDiff').value;
-        const filtered = ALL_COMBAT.filter(r => {
-          if (resF === 'win' && !r.win) return false;
-          if (resF === 'wipe' && r.win) return false;
+        const baseFiltered = ALL_COMBAT.filter(r => {
           if (diffF !== 'all' && r.diff !== diffF) return false;
           if (q && !r.searchText.includes(q)) return false;
           return true;
         });
+        const filtered = baseFiltered.filter(r => {
+          if (resF === 'win' && !r.win) return false;
+          if (resF === 'wipe' && r.win) return false;
+          return true;
+        });
         const winCnt = filtered.filter(r => r.win).length;
         const winPct = filtered.length ? Math.round(winCnt * 100 / filtered.length) : 0;
+        const schedLen = Math.max(1, Number((WORLD && WORLD.ticksPerHour) || 4));
+        const maxTick = Number((WORLD && WORLD.tick) || (baseFiltered[0] && baseFiltered[0].t) || 0);
+        const curStart = Math.max(1, maxTick - schedLen + 1);
+        const prevEnd = curStart - 1;
+        const prevStart = Math.max(1, prevEnd - schedLen + 1);
+        const curBatch = baseFiltered.filter(r => Number(r.t || 0) >= curStart && Number(r.t || 0) <= maxTick);
+        const prevBatch = prevEnd >= 1 ? baseFiltered.filter(r => Number(r.t || 0) >= prevStart && Number(r.t || 0) <= prevEnd) : [];
+        const curWinPct = curBatch.length ? Math.round(curBatch.filter(r => r.win).length * 100 / curBatch.length) : null;
+        const prevWinPct = prevBatch.length ? Math.round(prevBatch.filter(r => r.win).length * 100 / prevBatch.length) : null;
         const s = SORT_STATE.tblCombat;
         const keySpec = [
           [r => r.t, 'number'], [r => r.npcName, 'text'], [r => r.seg, 'text'],
@@ -2693,7 +2705,14 @@
         ][s.idx] || [r => r.t, 'number'];
         const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
         const pg = paginateSlice(sorted, 'combat');
-        document.getElementById('nCombat').textContent = '符合 ' + fmtNum(pg.total) + ' 場（通關率 ' + winPct + '%）';
+        let schedNote = '';
+        if (curWinPct !== null) {
+          schedNote += '｜最近排程(' + schedLen + 'tick #' + curStart + '~#' + maxTick + ') 通關率 ' + curWinPct + '% (' + curBatch.length + '場)';
+        }
+        if (prevWinPct !== null) {
+          schedNote += '｜前輪(#' + prevStart + '~#' + prevEnd + ') ' + prevWinPct + '%';
+        }
+        document.getElementById('nCombat').textContent = '符合 ' + fmtNum(pg.total) + ' 場（通關率 ' + winPct + '%' + schedNote + '）';
         document.getElementById('tbCombat').innerHTML = pg.slice.map(r => {
           const flHtml = renderCombatFloorsHtml(r, true);
           const drTxt = (r.dr || []).slice(0, 5).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';

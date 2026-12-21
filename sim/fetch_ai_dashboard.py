@@ -551,7 +551,7 @@ def sanitize_world_tick(row: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch sanitized Supabase AI dashboard data.")
     parser.add_argument("--out", default="ai_dashboard.json", help="Output JSON path")
-    parser.add_argument("--runs-limit", type=int, default=200, help="Max runs to fetch")
+    parser.add_argument("--runs-limit", type=int, default=1000, help="Max runs to fetch")
     args = parser.parse_args()
 
     out_path = Path(args.out)
@@ -579,7 +579,7 @@ def main() -> int:
             sb_key,
             "ai_saves?select=account,char_name,cls,perm_level,gold,save_blob,updated_at&order=account.asc&limit=50",
         )
-        run_limit = max(1, min(500, args.runs_limit))
+        run_limit = max(1, min(1000, args.runs_limit))
         try:
             runs_raw = sb_get(
                 sb_url,
