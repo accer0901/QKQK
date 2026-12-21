@@ -40,6 +40,24 @@ on:
         required: false
         default: false
         type: boolean
+      llm_tier:
+        description: '【手動專用】AI 總監計費模式（auto=先免費後付費 / free=僅免費 / paid=直接用付費）'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - free
+          - paid
+      llm_model:
+        description: '【手動專用】AI 總監模型（自動排程固定預設 gemini-3.8-flash）'
+        required: false
+        default: 'gemini-3.8-flash'
+        type: choice
+        options:
+          - gemini-3.8-flash
+          - gemini-3.6-flash
+          - gemini-3.5-flash-lite
 
 permissions:
   contents: write
@@ -95,7 +113,8 @@ jobs:
           # 優先使用免費版 GEMINI_API_KEY；若限流/失效自動改用付費備援 GEMINI_API_KEY_PAID
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_PAID: ${{ secrets.GEMINI_API_KEY_PAID }}
-          GEMINI_DIRECTOR_MODEL: gemini-3.8-flash
+          GEMINI_TIER_MODE: ${{ inputs.source == 'worker' && 'auto' || (inputs.llm_tier || 'auto') }}
+          GEMINI_DIRECTOR_MODEL: ${{ inputs.source == 'worker' && 'gemini-3.8-flash' || (inputs.llm_model || 'gemini-3.8-flash') }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SIM_PERF_FILE: ${{ runner.temp }}/sim_perf.json

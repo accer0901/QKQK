@@ -6900,7 +6900,10 @@ def _read_dotenv_value(env_path: Path, key_name: str) -> str:
 
 
 def _resolve_gemini_api_keys() -> list[tuple[str, str]]:
-    """依序回傳 [(tier, key)]：優先 Free Tier (GEMINI_API_KEY)，失效再改用 Paid 備援 (GEMINI_API_KEY_PAID / ai_player/.env)。"""
+    """依序回傳 [(tier, key)]：支援 GEMINI_TIER_MODE=auto|free|paid（預設 auto：先 Free 再 Paid 備援）。"""
+    tier_mode = (os.environ.get("GEMINI_TIER_MODE") or "auto").strip().lower()
+    if tier_mode not in ("auto", "free", "paid"):
+        tier_mode = "auto"
     sim_dir = Path(__file__).resolve().parent
     raw_cands = [
         ("free", (os.environ.get("GEMINI_API_KEY") or "").strip()),
@@ -6913,6 +6916,10 @@ def _resolve_gemini_api_keys() -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     seen: set[str] = set()
     for tier, val in raw_cands:
+        if tier_mode == "free" and tier != "free":
+            continue
+        if tier_mode == "paid" and tier != "paid":
+            continue
         if val and val not in seen:
             seen.add(val)
             out.append((tier, val))
