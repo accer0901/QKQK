@@ -156,6 +156,49 @@ CARD_TIERS: dict[str, dict[str, Any]] = {
     "purple": {"rank": 4, "zh": "紫卡", "dmg": 1.50, "aspd": 1.22, "aoe": 4.30, "hp": 110, "ac": -10, "names": ["傳說戰神", "傳說追風", "傳說大魔導"]},
     "gold":   {"rank": 5, "zh": "金卡", "dmg": 1.82, "aspd": 1.28, "aoe": 5.50, "hp": 160, "ac": -15, "names": ["神話君王", "神話精靈", "神話法皇", "神話龍騎"]},
 }
+
+# 道具圖鑑 (對齊 game.js COLL_LOCAL_DEF)
+COLL_LOCAL_DEF: dict[str, tuple[str, int, str, int]] = {
+    "sword":       ("單手劍", 1, "dmg", 3),
+    "tohandsword": ("雙手劍", 1, "dmg", 4),
+    "dagger":      ("匕首",   1, "dmg", 2),
+    "bow":         ("弓",     1, "dmg", 3),
+    "staff":       ("魔杖",   1, "mp",  20),
+    "blunt":       ("單手錘斧", 1, "hp", 40),
+    "tohandblunt": ("雙手錘斧", 1, "dmg", 3),
+    "spear":       ("長矛",   1, "hp",  45),
+    "singlespear": ("單手矛", 1, "dmg", 2),
+    "edoryu":      ("雙刀",   1, "dmg", 3),
+    "claw":        ("鋼爪",   1, "dmg", 3),
+    "chainsword":  ("鎖鏈劍", 1, "dmg", 4),
+    "kiringku":    ("奇古獸", 1, "mp",  25),
+    "helm":        ("頭盔",   0, "hp",  60),
+    "armor":       ("盔甲",   0, "dr",  2),
+    "cloak":       ("斗篷",   0, "mr",  5),
+    "glove":       ("手套",   0, "dmg", 2),
+    "boots":       ("長靴",   0, "hp",  40),
+    "shield":      ("盾牌",   0, "ac",  2),
+    "pants":       ("脛甲／褲子", 0, "hpr", 2),
+    "guarder":     ("臂甲",   0, "dr",  1),
+    "amulet":      ("項鍊",   0, "mpr", 2),
+    "ring":        ("戒指",   0, "hp",  35),
+    "earring":     ("耳環",   0, "mr",  4),
+    "belt":        ("腰帶",   0, "hp",  30),
+    "shirt":       ("內衣／T恤", 0, "ac", 1),
+}
+
+# 輔助藥水 (各項最多攜帶 10 瓶；商店錨價對齊 VNPC 70033)
+BUFF_POTION_MAX_CARRY = 10
+BUFF_VENDOR_FALLBACK: dict[int, int] = {
+    40013: 3000,   # 自我加速藥水（綠水，5分鐘）
+    40018: 56925,  # 強化自我加速藥水（強化綠水，30分鐘）
+    40015: 4500,   # 護盾藥水（藍水）
+    40014: 12000,  # 勇敢藥水（近戰二段）
+    40016: 9000,   # 慎重藥水（法系二段）
+    40068: 10000,  # 精靈餅乾（妖精二段，製作/掉落取得為主）
+}
+BUFF_POTION_IDS = (40013, 40018, 40015, 40014, 40016, 40068)
+_GEAR_ITEM_IDS: set[int] = set()
 # 武器對群係數（對應 levelup.js 穿透／擴散／範圍魔法設計）
 WEAPON_AOE: dict[str, float] = {
     "staff": 1.75, "tohandstaff": 1.85, "kiringku": 1.80,
@@ -536,6 +579,8 @@ class GameDatabase:
         self.chest_mats: list[int] = list(CHEST_MATS)
         self.box_pool: list[int] = []
         self.shop_anchor: dict[int, int] = {}
+        self.vnpc_shop: dict[int, int] = {}
+        self.coll_groups: list[dict[str, Any]] = []
         self.market_base: dict[int, int] = {}
         self.dolls: dict[str, dict[str, Any]] = {}
         self.mcards_cat: list[dict[str, Any]] = []
@@ -736,6 +781,7 @@ class GameDatabase:
             except Exception as e:
                 print(f"[WARN] 解析 dolls.js 失敗: {e}", file=sys.stderr)
         self._compute_all_base_prices()
+        self._build_coll_groups()
 
         # 曼孟隨機裝備箱獎池（以 GEARCATS 與有效裝備動態建構，未來加新裝自動進池）
         dyn_box = [iid for iid in self.gear_prices if self.items.get(iid, {}).get("kind") in ("weapon", "armor") and iid != 172 and not self.items.get(iid, {}).get("lg")]
@@ -845,8 +891,45 @@ class GameDatabase:
         for sm in re.finditer(r"shop:\s*\[([^\n;]+)\]", game_txt):
             for iid_s, pr_s in re.findall(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", sm.group(1)):
                 iid, pr = int(iid_s), int(pr_s)
+                if iid not in self.vnpc_shop or pr < self.vnpc_shop[iid]:
+                    self.vnpc_shop[iid] = pr
                 if iid not in self.shop_anchor or pr < self.shop_anchor[iid]:
                     self.shop_anchor[iid] = pr
+        # 強化綠水 (40018) 在 VNPC 70033 實售價為 56,925（避免 SHOPSELL 誤 anchor 成 3,795）
+        if 40018 in self.vnpc_shop:
+            self.shop_anchor[40018] = self.vnpc_shop[40018]
+
+    def _build_coll_groups(self) -> None:
+        grp: dict[str, list[int]] = {}
+        gear_ids: set[int] = set()
+        for iid, it in self.items.items():
+            kind = it.get("kind")
+            if kind not in ("weapon", "armor"):
+                continue
+            gear_ids.add(int(iid))
+            gk = str(it.get("type") or "weapon") if kind == "weapon" else str(it.get("slot") or it.get("type") or "armor")
+            grp.setdefault(gk, []).append(int(iid))
+        _GEAR_ITEM_IDS.clear()
+        _GEAR_ITEM_IDS.update(gear_ids)
+        order = list(COLL_LOCAL_DEF.keys()) + [k for k in grp if k not in COLL_LOCAL_DEF]
+        groups: list[dict[str, Any]] = []
+        for gk in order:
+            ids = sorted(grp.get(gk) or [])
+            if not ids:
+                continue
+            is_w = self.items[ids[0]].get("kind") == "weapon"
+            c_def = COLL_LOCAL_DEF.get(gk, (gk, 1 if is_w else 0, "hp", 20))
+            groups.append({
+                "k": gk,
+                "n": c_def[0],
+                "w": bool(c_def[1]),
+                "stat": c_def[2],
+                "val": int(c_def[3]),
+                "ids": set(ids),
+                "total": len(ids),
+                "grant": len(ids) > 1,
+            })
+        self.coll_groups = groups
 
     def _parse_stages(self, game_txt: str) -> None:
         # 建立怪物名稱索引，方便解析 byNames / byNamesX
@@ -2028,11 +2111,11 @@ def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
                     elif ak == "dex": dex += av
 
     for lo, hi, v in _ORIG_AC_TBL[ci]:
-        if lo <= base_dex <= hi:
+        if lo <= int(cs.get("dex") or 12) <= hi:
             ac -= v
             break
     for lo, hi, v in _ORIG_MR_TBL[ci]:
-        if lo <= base_wis <= hi:
+        if lo <= int(cs.get("wis") or 12) <= hi:
             mr += v
             break
 
@@ -2040,10 +2123,21 @@ def calc_npc_def_stats(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
     ac -= lv // ac_n
     mr += _stat_mr(wis)
 
-    card_info = npc.get("card") or {}
-    c_tier = card_info.get("tier") if isinstance(card_info, dict) else None
-    if c_tier in ("red", "purple", "gold"):
-        ac += {"red": -8, "purple": -10, "gold": -15}[c_tier]
+    cb_n = int((npc.get("cardCodex") or {}).get("bonus") or 0)
+    if cb_n > 0:
+        ac -= cb_n
+        mr += cb_n
+        dr += cb_n
+    else:
+        card_info = npc.get("card") or {}
+        c_tier = card_info.get("tier") if isinstance(card_info, dict) else None
+        if c_tier in ("red", "purple", "gold"):
+            ac += {"red": -8, "purple": -10, "gold": -15}[c_tier]
+
+    coll_b = npc_coll_bonuses(npc, db)
+    ac -= int(coll_b.get("ac") or 0)
+    mr += int(coll_b.get("mr") or 0)
+    dr += int(coll_b.get("dr") or 0)
 
     return {"ac": int(ac), "mr": int(mr), "dr": int(dr)}
 
@@ -2562,6 +2656,93 @@ def ensure_npc_mcards(npc: dict[str, Any], db: GameDatabase, rng: random.Random)
     return mc
 
 
+def ensure_npc_coll(npc: dict[str, Any], db: GameDatabase, rng: random.Random) -> list[int]:
+    """記錄 NPC 曾經擁有過的武器/防具 ID 作為道具圖鑑（賣掉不消失）。"""
+    raw = npc.get("collSeen")
+    had_coll = isinstance(raw, list)
+    seen: set[int] = set()
+    if had_coll:
+        for x in raw:
+            try:
+                ix = int(x)
+            except Exception:
+                continue
+            if (db.items.get(ix) or {}).get("kind") in ("weapon", "armor"):
+                seen.add(ix)
+
+    # 舊存檔首次啟用道具圖鑑時，依等級與階層補齊已累積過的低階裝備收藏
+    if not had_coll:
+        lv = int(npc.get("lv", 1))
+        runs = int(npc.get("runs", 0))
+        tier = npc.get("tier", "regular")
+        if lv > 1 or runs > 0:
+            price_cap = (350_000 if tier == "whale" else 180_000 if tier in ("regular", "scalper") else 90_000) * min(3.0, 0.4 + lv / 25.0)
+            collect_p = 0.72 if tier == "whale" else 0.55 if tier == "regular" else 0.48 if tier == "scalper" else 0.35
+            for iid, it in db.items.items():
+                if it.get("kind") not in ("weapon", "armor") or it.get("lg"):
+                    continue
+                if db.market_base.get(iid, 0) <= price_cap and rng.random() < collect_p:
+                    seen.add(int(iid))
+
+    for obj in (npc.get("eq") or {}).values():
+        if isinstance(obj, dict) and obj.get("id") is not None:
+            ix = int(obj["id"])
+            if (db.items.get(ix) or {}).get("kind") in ("weapon", "armor"):
+                seen.add(ix)
+    for k in (npc.get("bag") or {}):
+        ix = bag_key_parse(k)[0]
+        if (db.items.get(ix) or {}).get("kind") in ("weapon", "armor"):
+            seen.add(ix)
+    for lst in (npc.get("shop") or []):
+        if "item" in lst:
+            ix = int(lst["item"])
+            if (db.items.get(ix) or {}).get("kind") in ("weapon", "armor"):
+                seen.add(ix)
+
+    out = sorted(seen)
+    npc["collSeen"] = out
+    return out
+
+
+def npc_coll_bonuses(npc: dict[str, Any], db: GameDatabase) -> dict[str, int]:
+    seen_raw = npc.get("collSeen")
+    if not isinstance(seen_raw, list) or not seen_raw or not db.coll_groups:
+        return {}
+    seen = {int(x) for x in seen_raw if isinstance(x, (int, float)) or str(x).isdigit()}
+    bonus: dict[str, int] = {}
+    for g in db.coll_groups:
+        if g["grant"] and g["ids"].issubset(seen):
+            st_k = g["stat"]
+            bonus[st_k] = bonus.get(st_k, 0) + int(g["val"])
+    return bonus
+
+
+def npc_coll_summary(npc: dict[str, Any], db: GameDatabase) -> dict[str, Any]:
+    seen_raw = npc.get("collSeen") or []
+    seen = {int(x) for x in seen_raw if isinstance(x, (int, float)) or str(x).isdigit()}
+    done = sum(1 for g in db.coll_groups if g["grant"] and g["ids"].issubset(seen))
+    total = len(db.coll_groups)
+    return {"d": done, "t": total, "s": len(seen), "b": npc_coll_bonuses(npc, db)}
+
+
+def ensure_npc_card_codex(npc: dict[str, Any]) -> dict[str, Any]:
+    """同步 NPC 變身圖鑑卡階與全卡蒐集進度，換算進入實戰的 cardCodex 加成。"""
+    card = npc.get("card") or {}
+    c_tier = card.get("tier") if card.get("tier") in CARD_TIERS else "white"
+    rank = int(CARD_TIERS[c_tier]["rank"])
+    lv = int(npc.get("lv", 1))
+    tier = npc.get("tier", "regular")
+    # 依持有最高卡階與冒險資歷換算平衡後的全能力圖鑑加成（1~16）
+    tier_base = (1, 2, 4, 7, 10, 14)[rank]
+    exp_part = 2 if (lv >= 38 and tier in ("whale", "regular")) else 1 if lv >= 20 else 0
+    bonus = min(16, tier_base + exp_part)
+    own_est = min(24, max(rank + 1, rank * 3 + (1 if tier == "whale" else 0) + min(4, lv // 12)))
+    sets_done = [t for t in CARD_ORDER[:rank]]
+    codex = {"own": own_est, "sets": sets_done, "bonus": bonus}
+    npc["cardCodex"] = codex
+    return codex
+
+
 def make_npc_roster(db: GameDatabase, rng: random.Random) -> list[dict[str, Any]]:
     # 7 職業各 10 位，總計 70 位；重課肝帝 (7 位) 保障每職業固定 1 位，其餘 63 席由一般/新手/商人均勻打散
     other_tiers: list[str] = []
@@ -2688,20 +2869,22 @@ def npc_combat_profile(npc: dict[str, Any], db: GameDatabase) -> dict[str, float
         w_aoe += 0.35
 
     mc_b = npc_mcard_bonuses(npc, db)
+    coll_b = npc_coll_bonuses(npc, db)
+    cb_bonus = int((npc.get("cardCodex") or {}).get("bonus") or 0)
     skill_mult = 1.16 if tier == "whale" else 1.00 if tier == "regular" else 0.96 if tier == "scalper" else 0.88
     # 對群目標數：武器/職業對群 × 變身卡擴散倍率 × 局內升級技能成長
     aoe_cap = w_aoe * c_def["aoe"] * (0.92 + lv * 0.015)
 
-    # 1) 單體輸出（吃等級、武器、攻撃詞綴、變身卡增傷與攻速、V082火屬性傷害%/風屬性命中）
-    mc_off_mul = (1.0 + mc_b["dmgpct"] / 100.0) * (1.0 + min(0.18, mc_b["hit"] * 0.008))
-    single_dps = (lv * 1.45 + w_pts * 0.65 + a_pts * 0.06 + aff_off * 3.0 + 6.5) * c_def["dmg"] * c_def["aspd"] * skill_mult * mc_off_mul
+    # 1) 單體輸出（吃等級、武器、攻撃詞綴、變身卡增傷與攻速、V082火屬性傷害%/風屬性命中、道具圖鑑、變身圖鑑）
+    mc_off_mul = (1.0 + mc_b["dmgpct"] / 100.0) * (1.0 + min(0.18, (mc_b["hit"] + cb_bonus) * 0.008))
+    single_dps = (lv * 1.45 + w_pts * 0.65 + a_pts * 0.06 + aff_off * 3.0 + coll_b.get("dmg", 0) * 0.8 + cb_bonus * 0.75 + 6.5) * c_def["dmg"] * c_def["aspd"] * skill_mult * mc_off_mul
 
     # 2) 對群清場產能（單體 × 對群擴散的 0.72 次方平滑，反映從 1 隻到 8 隻的清怪差距）
     aoe_power = single_dps * (min(9.5, max(1.0, aoe_cap)) ** 0.72) * 0.90
 
-    # 3) 血防坦度（防具積分＋基礎HP成長＋變身卡 HP/AC＋V082地HP/水護盾＋吸血/減傷詞綴）
+    # 3) 血防坦度（防具積分＋基礎HP成長＋變身卡 HP/AC＋V082地HP/水護盾＋道具圖鑑＋吸血/減傷詞綴）
     hp_g, _ = npc_base_hp_mp(cls, lv, npc.get("stats") or CLASS_BASE_STATS[cls])
-    tank_power = (lv * 1.15 + a_pts * 0.28 + (hp_g + mc_b["hp"]) * 0.022 + mc_b["shield"] * 0.028 + c_def["hp"] * 0.08 + abs(c_def["ac"]) * 0.70 + aff_def * 3.5 + 7.0) * skill_mult
+    tank_power = (lv * 1.15 + a_pts * 0.28 + (hp_g + mc_b["hp"] + coll_b.get("hp", 0)) * 0.022 + (mc_b["shield"] + coll_b.get("mp", 0)) * 0.028 + c_def["hp"] * 0.08 + (abs(c_def["ac"]) + coll_b.get("ac", 0) + cb_bonus) * 0.70 + (coll_b.get("dr", 0) + cb_bonus) * 0.65 + aff_def * 3.5 + 7.0) * skill_mult
 
     return {
         "single_dps": single_dps,
@@ -3564,8 +3747,15 @@ def npc_upg_cost(lv: int) -> int:
 
 
 def ensure_npc_upg(npc: dict[str, Any]) -> dict[str, int]:
-    raw = npc.get("upg") if isinstance(npc.get("upg"), dict) else {}
-    clean = {k: max(0, min(UPG_MAX, int(raw.get(k, 0) or 0))) for k in UPG_KEYS}
+    raw = npc.get("upg")
+    clean = {
+        k: max(0, min(UPG_MAX, int((raw.get(k, 0) if isinstance(raw, dict) else 0) or 0)))
+        for k in UPG_KEYS
+    }
+    if isinstance(raw, dict):
+        raw.clear()
+        raw.update(clean)
+        return raw
     npc["upg"] = clean
     return clean
 
@@ -3580,8 +3770,8 @@ def npc_upgrade_base_abilities(
     ai_dir = npc.get("aiDir") or {}
     if ai_dir.get("upgAllow") is False or upg_mood <= 0.02:
         return
-    upg = ensure_npc_upg(npc)
     sanitize_npc_upg_focus(npc)
+    upg = ensure_npc_upg(npc)
     tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
     spec = _upg_class_spec(cls)
@@ -3747,9 +3937,11 @@ def _npc_build_sig(npc: dict[str, Any], diff_idx: int, doll_id: str, carry_reviv
     upg_sum = sum(ensure_npc_upg(npc).values()) // 4
     tal_used = tal_summary(npc)["used"] // 5
     card_t = (npc.get("card") or {}).get("tier", "white")
+    coll_b = len(npc.get("collSeen") or []) // 10
+    cb_n = int((npc.get("cardCodex") or {}).get("bonus") or 0) // 3
     return (
         f"{int(npc.get('lv', 1)) // 5}|{wpn.get('id', 0)}+{int(wpn.get('ench', 0)) // 2}"
-        f"|{len(eq)}:{eq_sum}|{card_t}|{upg_sum}|{tal_used}|{1 if doll_id else 0}|{diff_idx}|{1 if carry_revive else 0}"
+        f"|{len(eq)}:{eq_sum}|{card_t}:{cb_n}|{upg_sum}|{tal_used}|{coll_b}|{1 if doll_id else 0}|{diff_idx}|{1 if carry_revive else 0}"
     )
 
 
@@ -3761,6 +3953,7 @@ def _can_reuse_headless_cache(
     carry_revive: bool,
     db: GameDatabase,
     rng: random.Random,
+    tac_sig: str = "",
 ) -> tuple[str, str, float, dict[str, Any] | None]:
     c_key = f"{seg['label']}|{int(diff['idx'])}"
     sig = _npc_build_sig(npc, int(diff["idx"]), doll_id, carry_revive)
@@ -3773,6 +3966,8 @@ def _can_reuse_headless_cache(
         return c_key, sig, cur_pwr, None
     # 若上次通關有帶娃娃、這次沒帶娃娃，必須重跑實戰確認
     if int(ent.get("doll", 0)) > (1 if doll_id else 0):
+        return c_key, sig, cur_pwr, None
+    if tac_sig and ent.get("tacSig") != tac_sig:
         return c_key, sig, cur_pwr, None
     ent_pwr = float(ent.get("pwr") or 0.0)
     if ent_pwr > 0:
@@ -3884,10 +4079,275 @@ def _replay_headless_from_cache(
     }
 
 
+# ---- AI 玩家對齊設定：走位等級(2~5)、職業推薦走位(AI_CLASS_REC)、選卡流派(AI_BUILD_PRESETS) 與藥水門檻 ----
+AI_BUILD_PRESETS: dict[str, tuple[str, ...]] = {
+    "bal": (),
+    "swd": ("劍氣", "吸血", "攻速", "劍術"),
+    "crt": ("暴擊", "攻速", "傷害", "疾風"),
+    "tnk": ("防禦", "減傷", "生命", "回血"),
+    "mag": ("範圍", "冷卻", "冰", "火", "電"),
+}
+AI_PRESET_ZH: dict[str, str] = {
+    "bal": "均衡",
+    "swd": "劍氣吸血",
+    "crt": "暴擊攻速",
+    "tnk": "坦度減傷",
+    "mag": "法術範圍",
+}
+AI_PRESET_ALIASES: dict[str, str] = {
+    **{k: k for k in AI_BUILD_PRESETS},
+    **{v: k for k, v in AI_PRESET_ZH.items()},
+}
+AI_CLASS_REC: dict[str, dict[str, Any]] = {
+    "elf": {
+        "moves": ("herd_kite", "orbit_kite"),
+        "allowed": ("herd_kite", "orbit_kite"),
+        "builds": ("crt", "bal"),
+        "kd": (200, 240),
+    },
+    "mage": {
+        "moves": ("herd_kite", "orbit_kite"),
+        "allowed": ("herd_kite", "orbit_kite"),
+        "builds": ("mag", "tnk"),
+        "kd": (195, 235),
+    },
+    "ill": {
+        "moves": ("herd_kite", "orbit_kite"),
+        "allowed": ("herd_kite", "orbit_kite"),
+        "builds": ("mag", "bal"),
+        "kd": (185, 225),
+    },
+    "knight": {
+        "moves": ("orbit_kite", "snipe_ranged"),
+        "allowed": ("orbit_kite", "snipe_ranged", "chase"),
+        "builds": ("swd", "tnk"),
+        "kd": (130, 175),
+    },
+    "dk": {
+        "moves": ("chase", "snipe_ranged"),
+        "allowed": ("chase", "snipe_ranged"),
+        "builds": ("swd", "crt"),
+        "kd": (110, 145),
+    },
+    "darkelf": {
+        "moves": ("snipe_ranged", "chase"),
+        "allowed": ("snipe_ranged", "chase"),
+        "builds": ("crt", "swd"),
+        "kd": (110, 145),
+    },
+    "royal": {
+        "moves": ("herd_kite", "chase"),
+        "allowed": ("herd_kite", "chase", "snipe_ranged", "orbit_kite"),
+        "builds": ("tnk", "bal"),
+        "kd": (145, 190),
+    },
+}
+TIER_AI_LEVEL = {"casual": 2, "scalper": 3, "regular": 4, "whale": 5}
+TIER_POT_PCT = {"casual": 70, "scalper": 75, "regular": 80, "whale": 85}
+TIER_POT_RANGE = {"casual": (25, 45), "scalper": (45, 70), "regular": (60, 85), "whale": (75, 100)}
+POT_TIER_IDS = {"red": 40010, "orange": 40011, "white": 40012}
+POT_ID_TO_TIER = {40010: "red", 40011: "orange", 40012: "white"}
+
+
+def _ai_lv_to_dodge_prio(ai_lv: int) -> int:
+    if ai_lv <= 1:
+        return 0
+    if ai_lv <= 3:
+        return 1
+    if ai_lv == 4:
+        return 2
+    return 3
+
+
+def _normalize_preset_id(raw: Any) -> str | None:
+    if not raw:
+        return None
+    s = str(raw).strip()
+    return AI_PRESET_ALIASES.get(s) or AI_PRESET_ALIASES.get(s.lower())
+
+
+def _normalize_pot_tier(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    s = str(raw).strip().lower()
+    mapping = {
+        "auto": "auto", "自動": "auto",
+        "red": "red", "40010": "red", "紅": "red", "紅水": "red",
+        "orange": "orange", "40011": "orange", "橙": "orange", "橙水": "orange",
+        "white": "white", "40012": "white", "白": "white", "白水": "white",
+    }
+    return mapping.get(s)
+
+
+def _clamp_npc_mode_for_cls(cls: str, mode: Any) -> str | None:
+    spec = AI_CLASS_REC.get(cls) or AI_CLASS_REC["knight"]
+    m = str(mode or "").strip()
+    if m in spec["allowed"]:
+        return m
+    if m in ("herd_kite", "orbit_kite", "chase", "snipe_ranged"):
+        return spec["moves"][0]
+    return None
+
+
+def sanitize_npc_ai_tactics(npc: dict[str, Any]) -> None:
+    """清理不符職業配對的走位模式與越界 AI 戰術欄位（含歷史存檔遷移）。"""
+    ai_dir = npc.get("aiDir")
+    if not isinstance(ai_dir, dict):
+        return
+    cls = npc.get("cls", "knight")
+    if ai_dir.get("mode"):
+        fixed_mode = _clamp_npc_mode_for_cls(cls, ai_dir.get("mode"))
+        if fixed_mode:
+            ai_dir["mode"] = fixed_mode
+        else:
+            ai_dir.pop("mode", None)
+    if "aiLevel" in ai_dir:
+        try:
+            ai_dir["aiLevel"] = max(2, min(5, int(round(float(ai_dir["aiLevel"])))))
+        except Exception:
+            ai_dir.pop("aiLevel", None)
+    if "buildPreset" in ai_dir:
+        pid = _normalize_preset_id(ai_dir.get("buildPreset"))
+        if pid:
+            ai_dir["buildPreset"] = pid
+        else:
+            ai_dir.pop("buildPreset", None)
+    if "pots" in ai_dir:
+        try:
+            ai_dir["pots"] = max(25, min(100, int(round(float(ai_dir["pots"])))))
+        except Exception:
+            ai_dir.pop("pots", None)
+    if "potTier" in ai_dir:
+        pt = _normalize_pot_tier(ai_dir.get("potTier"))
+        if pt:
+            ai_dir["potTier"] = pt
+        else:
+            ai_dir.pop("potTier", None)
+    if "autoPotPct" in ai_dir:
+        try:
+            ai_dir["autoPotPct"] = max(70, min(90, int(round(float(ai_dir["autoPotPct"])))))
+        except Exception:
+            ai_dir.pop("autoPotPct", None)
+
+
+def choose_npc_heal_potion(
+    npc: dict[str, Any],
+    db: GameDatabase,
+    pots: int,
+) -> tuple[int, str]:
+    """依 NPC 金幣餘額與 aiDir.potTier 決定攜帶紅水(40010)/橙水(40011)/白水(40012)。"""
+    gold = max(0, int(npc.get("gold", 0)))
+    p_red = db.shop_anchor.get(40010, 370)
+    p_ora = db.shop_anchor.get(40011, 1850)
+    p_wht = db.shop_anchor.get(40012, 4160)
+    pref = _normalize_pot_tier((npc.get("aiDir") or {}).get("potTier")) or "auto"
+
+    if pref == "white":
+        if gold >= pots * p_wht:
+            return 40012, "white"
+        if gold >= pots * p_ora:
+            return 40011, "orange"
+        return 40010, "red"
+    if pref == "orange":
+        if gold >= pots * p_ora:
+            return 40011, "orange"
+        return 40010, "red"
+    if pref == "red":
+        return 40010, "red"
+
+    if gold >= max(800_000, pots * p_wht * 2):
+        return 40012, "white"
+    if gold >= max(150_000, pots * p_ora * 2):
+        return 40011, "orange"
+    return 40010, "red"
+
+
+def _npc_sec_pot_id(cls: str) -> int:
+    return 40068 if cls == "elf" else (40016 if cls in ("mage", "ill") else 40014)
+
+
+def _vendor_pot_price(db: GameDatabase, iid: int) -> int:
+    if iid in BUFF_VENDOR_FALLBACK:
+        return int(db.vnpc_shop.get(iid) or db.shop_anchor.get(iid) or BUFF_VENDOR_FALLBACK[iid])
+    return int(db.shop_anchor.get(iid) or BUFF_VENDOR_FALLBACK.get(iid, 2000))
+
+
+def _npc_target_buff_stocks(npc: dict[str, Any], diff_idx: int = 1) -> dict[int, int]:
+    """回傳此 NPC 理想自備輔助藥水數量（綠水/強化綠水/專職二段/護盾藍水，各項上限 10 瓶）。"""
+    tier = npc.get("tier", "regular")
+    cls = npc.get("cls", "knight")
+    lv = int(npc.get("lv", 1))
+    gold = int(npc.get("gold", 0))
+    sec_id = _npc_sec_pot_id(cls)
+    targets: dict[int, int] = {40013: 0, 40018: 0, sec_id: 0, 40015: 0}
+
+    # 1) 一段加速綠水 (40013) 與 強化綠水 (40018)
+    if tier == "whale":
+        targets[40013] = 8 if diff_idx >= 2 else 5
+        if lv >= 12 and gold >= 4_000_000:
+            targets[40018] = 5 if diff_idx >= 2 else 3
+    elif tier == "regular":
+        if lv >= 6:
+            targets[40013] = 6 if diff_idx >= 2 else 4
+        if lv >= 20 and gold >= 8_000_000:
+            targets[40018] = 3
+    elif tier == "scalper":
+        if lv >= 8:
+            targets[40013] = 4
+        if lv >= 24 and gold >= 12_000_000:
+            targets[40018] = 2
+    else:
+        if lv >= 10:
+            targets[40013] = 3
+
+    # 2) 二段加速 (40014 勇水 / 40016 慎水 / 40068 精靈餅乾)
+    if tier == "whale" and lv >= 5:
+        targets[sec_id] = 8 if diff_idx >= 2 else 5
+    elif tier == "regular" and lv >= 12:
+        targets[sec_id] = 5 if diff_idx >= 2 else 3
+    elif tier == "scalper" and lv >= 14:
+        targets[sec_id] = 3
+    elif tier == "casual" and lv >= 18:
+        targets[sec_id] = 2
+
+    # 3) 護盾藥水 (40015 藍水：法/幻/妖/騎等依護盾技能或高等級補給)
+    shield_cls = cls in ("mage", "ill", "elf", "dk", "knight")
+    if tier == "whale" and lv >= 8:
+        targets[40015] = 6 if shield_cls else 3
+    elif tier == "regular" and lv >= 14 and shield_cls:
+        targets[40015] = 4 if diff_idx >= 2 else 2
+    elif tier in ("scalper", "casual") and lv >= 20 and shield_cls:
+        targets[40015] = 2
+
+    bag = npc.get("bag") or {}
+    for pid in list(targets.keys()):
+        targets[pid] = max(min(BUFF_POTION_MAX_CARRY, int(bag.get(f"{pid}:0:", 0) or 0)), min(BUFF_POTION_MAX_CARRY, targets[pid]))
+    return targets
+
+
+def _consume_bag_or_gold(
+    npc: dict[str, Any], iid: int, used: int, unit_gold: int
+) -> int:
+    """優先扣除背包內的藥水庫存，不足的部分才以 NPC 商店單價扣金幣。"""
+    if used <= 0:
+        return 0
+    bag = npc.setdefault("bag", {})
+    key = f"{iid}:0:"
+    have = int(bag.get(key, 0) or 0)
+    from_bag = min(have, used)
+    if from_bag > 0:
+        bag[key] = have - from_bag
+        if bag[key] <= 0:
+            del bag[key]
+    shortfall = used - from_bag
+    return shortfall * max(0, int(unit_gold))
+
+
 def build_headless_match_cfg(
     npc: dict[str, Any],
     seg: dict[str, Any],
     diff: dict[str, Any],
+    db: GameDatabase,
     rng: random.Random,
     doll_id: str = "",
     carry_revive: bool = False,
@@ -3895,35 +4355,78 @@ def build_headless_match_cfg(
     tier = npc["tier"]
     cls = npc["cls"]
     lv = int(npc.get("lv", 1))
+    d_idx = int(diff.get("idx", 1))
     ai_dir = npc.get("aiDir") or {}
-    if tier == "whale":
-        mode = "herd_kite"
-        kite_dist, dodge_prio, pick_noise, pot_pct, pots = 185, 2, 0, 55, 60
-        use_haste, use_second = True, (lv >= 5)
-        focus_tags = ["攻速", "傷害", "暴擊", "吸血", "數量"]
-    elif tier == "casual":
-        mode = rng.choice(["orbit_kite", "chase", "herd_kite"])
-        kite_dist, dodge_prio, pick_noise, pot_pct, pots = 125, 0, 1200, 40, 25
-        use_haste, use_second = False, False
-        focus_tags = []
-    elif tier == "scalper":
-        mode = "herd_kite"
-        kite_dist, dodge_prio, pick_noise, pot_pct, pots = 195, 1, 120, 55, 40
-        use_haste, use_second = (lv >= 10), False
-        focus_tags = ["拾取", "範圍", "金", "防禦"]
-    else:
-        mode = rng.choice(["herd_kite", "herd_kite", "orbit_kite"])
-        kite_dist, dodge_prio, pick_noise, pot_pct, pots = 175, 1, 180, 50, 40
-        use_haste, use_second = (lv >= 8), False
-        focus_tags = []
+    cls_rec = AI_CLASS_REC.get(cls) or AI_CLASS_REC["knight"]
 
-    if ai_dir.get("mode") in ("herd_kite", "orbit_kite", "chase", "snipe_ranged"):
-        mode = str(ai_dir["mode"])
+    # 1) 走位等級：引用 AI 玩家等級 2~5（可由 LLM aiDir.aiLevel 覆蓋）
+    ai_level = TIER_AI_LEVEL.get(tier, 3)
+    if isinstance(ai_dir.get("aiLevel"), (int, float)):
+        ai_level = max(2, min(5, int(round(float(ai_dir["aiLevel"])))))
+    dodge_prio = _ai_lv_to_dodge_prio(ai_level)
+
+    # 2) 職業走位配對：引用 AI_CLASS_REC（嚴禁遠程職走切後排／貼臉）
+    mode_cand = _clamp_npc_mode_for_cls(cls, ai_dir.get("mode"))
+    if mode_cand:
+        mode = mode_cand
+    elif cls == "royal" and lv < 12:
+        mode = "chase"
+    else:
+        mode = rng.choice(cls_rec["moves"])
+
+    kd_lo, kd_hi = cls_rec["kd"]
     if isinstance(ai_dir.get("kiteDist"), (int, float)):
         kite_dist = max(80, min(260, int(ai_dir["kiteDist"])))
+    else:
+        kite_dist = rng.randint(kd_lo, kd_hi)
+
+    # 3) 選卡流派：完全比照 AI 玩家 (pickNoise=0 + AI_BUILD_PRESETS + aiScoreCard/reroll)
+    preset_id = _normalize_preset_id(ai_dir.get("buildPreset"))
+    if not preset_id:
+        builds = cls_rec["builds"]
+        preset_id = builds[0] if (tier in ("whale", "regular") or rng.random() < 0.78) else builds[-1]
+    focus_tags = list(AI_BUILD_PRESETS.get(preset_id, ()))
+    pick_noise = 0
+
+    # 4) 補血藥水：25~100 瓶、依金錢選紅/橙/白水、喝水線 70~90%
+    p_lo, p_hi = TIER_POT_RANGE.get(tier, (45, 75))
+    if isinstance(ai_dir.get("pots"), (int, float)):
+        pots = max(25, min(100, int(round(float(ai_dir["pots"])))))
+    else:
+        pots = max(25, min(100, rng.randint(p_lo, p_hi) + (15 if d_idx >= 2 else 0)))
+
+    pot_id, _pot_tier = choose_npc_heal_potion(npc, db, pots)
+
+    if isinstance(ai_dir.get("autoPotPct"), (int, float)):
+        pot_pct = max(70, min(90, int(round(float(ai_dir["autoPotPct"])))))
+    else:
+        pot_pct = max(70, min(90, TIER_POT_PCT.get(tier, 75) + (5 if d_idx >= 2 else 0)))
+
+    # 5) 輔助藥水：根據背包優先多帶，各品項最多 10 瓶（含強化綠水 40018 與藍水 40015），金幣足夠才向村莊 NPC 補齊
+    sec_id = _npc_sec_pot_id(cls)
+    targets = _npc_target_buff_stocks(npc, d_idx)
+    bag = npc.get("bag") or {}
+    gold_avail = max(0, int(npc.get("gold", 0)))
+
+    def _plan_buff(pid: int) -> int:
+        in_bag = min(BUFF_POTION_MAX_CARRY, int(bag.get(f"{pid}:0:", 0) or 0))
+        want_t = min(BUFF_POTION_MAX_CARRY, int(targets.get(pid, 0)))
+        if want_t <= in_bag:
+            return in_bag
+        need_buy = want_t - in_bag
+        vp = _vendor_pot_price(db, pid)
+        afford = min(need_buy, gold_avail // max(1, vp)) if vp > 0 else need_buy
+        return min(BUFF_POTION_MAX_CARRY, in_bag + max(0, afford))
+
+    haste_cnt = _plan_buff(40013)
+    adv_haste_cnt = _plan_buff(40018)
+    sec_cnt = _plan_buff(sec_id)
+    blue_cnt = _plan_buff(40015)
 
     tal = npc.get("tal") or {"n": {}, "fk": []}
     dolls = npc.get("dolls") or {"own": [], "tok": 0}
+    coll_seen = npc.get("collSeen") if isinstance(npc.get("collSeen"), list) else []
+    card_codex = npc.get("cardCodex") if isinstance(npc.get("cardCodex"), dict) else {"bonus": 0}
     stages = seg.get("stages") or []
     s_map = stages[0]["mapId"] if stages else 0
     e_map = stages[-1]["mapId"] if stages else 0
@@ -3934,6 +4437,9 @@ def build_headless_match_cfg(
         "exp": int(npc.get("exp", 0)),
         "stats": npc.get("stats") or {},
         "upg": ensure_npc_upg(npc),
+        "collOn": True,
+        "collSeen": coll_seen,
+        "cardCodex": card_codex,
         "eq": npc.get("eq") or {},
         "mcards": npc.get("mcards") or {},
         "tal": {"n": tal.get("n") or {}, "fk": tal.get("fk") or []},
@@ -3944,15 +4450,22 @@ def build_headless_match_cfg(
         "label": seg["label"],
         "sMapId": s_map,
         "eMapId": e_map,
-        "diff": int(diff["idx"]),
+        "diff": d_idx,
+        "potId": pot_id,
         "pots": pots,
-        "useHaste": use_haste,
-        "useSecond": use_second,
+        "haste": haste_cnt,
+        "advHaste": adv_haste_cnt,
+        "sec": sec_cnt,
+        "blue": blue_cnt,
+        "useHaste": haste_cnt > 0 or adv_haste_cnt > 0,
+        "useSecond": sec_cnt > 0,
+        "_tacSig": f"{mode}|{ai_level}|{preset_id}|{pot_id}|{pot_pct}|b{1 if haste_cnt else 0}{1 if adv_haste_cnt else 0}{1 if sec_cnt else 0}{1 if blue_cnt else 0}",
         "tactic": {
             "mode": mode,
             "kiteDist": kite_dist,
+            "aiLevel": ai_level,
             "dodgePriority": dodge_prio,
-            "autoUlt": "off" if (tier == "casual" and rng.random() < 0.35) else "smart",
+            "autoUlt": "smart",
             "autoPotPct": pot_pct,
             "pickNoise": pick_noise,
             "focusTags": focus_tags,
@@ -4034,10 +4547,20 @@ def _apply_headless_run_result(
             if npc["bag"][rev_k] <= 0:
                 del npc["bag"][rev_k]
 
-    pot_p = db.shop_anchor.get(40010, 120)
-    haste_p = db.shop_anchor.get(40013, 1000) if mcfg["useHaste"] else 0
-    sec_p = db.shop_anchor.get(40014, 5000) if mcfg["useSecond"] else 0
-    pot_cost = int(hres.get("potsUsed", 0)) * pot_p + haste_p + sec_p
+    pot_id = int(mcfg.get("potId") or 40010)
+    pot_p = db.shop_anchor.get(pot_id, 370 if pot_id == 40010 else 1850 if pot_id == 40011 else 4160)
+    sec_id = int(hres.get("secId") or _npc_sec_pot_id(cls))
+    haste_used = int(hres["hasteUsed"]) if "hasteUsed" in hres else (1 if mcfg.get("haste", 0) > 0 or mcfg.get("useHaste") else 0)
+    adv_haste_used = int(hres.get("advHasteUsed", 0))
+    sec_used = int(hres["secUsed"]) if "secUsed" in hres else (1 if mcfg.get("sec", 0) > 0 or mcfg.get("useSecond") else 0)
+    blue_used = int(hres.get("blueUsed", 0))
+    pot_cost = (
+        _consume_bag_or_gold(npc, pot_id, int(hres.get("potsUsed", 0)), pot_p)
+        + _consume_bag_or_gold(npc, 40013, haste_used, _vendor_pot_price(db, 40013))
+        + _consume_bag_or_gold(npc, 40018, adv_haste_used, _vendor_pot_price(db, 40018))
+        + _consume_bag_or_gold(npc, sec_id, sec_used, _vendor_pot_price(db, sec_id))
+        + _consume_bag_or_gold(npc, 40015, blue_used, _vendor_pot_price(db, 40015))
+    )
     run_gold_acc = int(hres.get("goldGained", 0)) - pot_cost
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
     cur_lf = int(npc.get("lawful", 0))
@@ -4090,6 +4613,8 @@ def _apply_headless_run_result(
         "sec": int(hres.get("sec", 0)),
         "dps": int(hres.get("dps", 0)),
         "dodge": int(hres.get("dodge", 0)),
+        "pots": int(hres.get("potsUsed", 0)),
+        "potsCap": int(mcfg.get("pots", 0)),
         "topSk": hres.get("topSk") or [],
         "hurtBy": hres.get("hurtBy") or [],
         "doll": (db.dolls.get(doll_id) or {}).get("name", "") if hres.get("dollUsed") else "",
@@ -4118,6 +4643,7 @@ def _apply_headless_run_result(
             prev_streak = int(prev_ent.get("streak", 0)) + 1
             sim_cache[c_key] = {
                 "sig": c_sig,
+                "tacSig": str(mcfg.get("_tacSig") or ""),
                 "pwr": c_pwr,
                 "doll": 1 if doll_id else 0,
                 "streak": prev_streak,
@@ -4145,6 +4671,7 @@ def _apply_headless_run_result(
 
     old_ct = npc["card"]["tier"]
     maybe_upgrade_npc_card(npc, rng, boost=(1.45 if not wiped else 0.65))
+    ensure_npc_card_codex(npc)
     if npc["card"]["tier"] != old_ct:
         prof = npc_combat_profile(npc, db)
         new_events.append(f"抽到新變身卡【{npc['card']['zh']}·{npc['card']['name']}】！")
@@ -4210,6 +4737,9 @@ def simulate_tick(
         new_events: list[str] = []
         if not isinstance(npc.get("card"), dict) or npc["card"].get("tier") not in CARD_TIERS:
             npc["card"] = init_npc_card(tier, npc["lv"], rng)
+        npc.pop("pana", None)
+        ensure_npc_card_codex(npc)
+        ensure_npc_coll(npc, db, rng)
         ensure_npc_mcards(npc, db, rng)
         ensure_npc_tal(npc, rng)
         allocate_npc_talents(npc, rng)
@@ -4241,8 +4771,10 @@ def simulate_tick(
                 seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
-                c_key, c_sig, c_pwr, cached_tpl = _can_reuse_headless_cache(npc, seg, diff, doll_id, carry_rev, db, rng)
-                mcfg = build_headless_match_cfg(npc, seg, diff, rng, doll_id=doll_id, carry_revive=carry_rev)
+                mcfg = build_headless_match_cfg(npc, seg, diff, db, rng, doll_id=doll_id, carry_revive=carry_rev)
+                c_key, c_sig, c_pwr, cached_tpl = _can_reuse_headless_cache(
+                    npc, seg, diff, doll_id, carry_rev, db, rng, tac_sig=str(mcfg.get("_tacSig") or "")
+                )
                 mcfg["_cacheKey"] = c_key
                 mcfg["_cacheSig"] = c_sig
                 mcfg["_cachePwr"] = c_pwr
@@ -4620,6 +5152,7 @@ def simulate_tick(
             # 過關或打完一場有機會進階變身圖鑑卡，並即時重算戰鬥體質
             old_ct = npc["card"]["tier"]
             maybe_upgrade_npc_card(npc, rng, boost=(1.45 if not wiped else 0.65))
+            ensure_npc_card_codex(npc)
             if npc["card"]["tier"] != old_ct:
                 prof = npc_combat_profile(npc, db)
                 new_events.append(f"抽到新變身卡【{npc['card']['zh']}·{npc['card']['name']}】！")
@@ -4821,8 +5354,8 @@ def simulate_tick(
         npc["talk"] = talk
         npc["shout"] = shout
 
-    if len(ticker) > 40:
-        state["ticker"] = ticker[-40:]
+    if len(ticker) > 100:
+        state["ticker"] = ticker[-100:]
 
     return state
 
@@ -4839,6 +5372,10 @@ def self_bag_add(
     key = bag_key_build(iid, ench, aff_k, wx)
     bag = npc["bag"]
     bag[key] = bag.get(key, 0) + qty
+    if iid in _GEAR_ITEM_IDS:
+        coll = npc.setdefault("collSeen", [])
+        if iid not in coll:
+            coll.append(int(iid))
 
 
 def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
@@ -5705,12 +6242,30 @@ def restock_npc_shop(
             pool = [20, 50, 100, 200] if avail_n >= 100 else [2, 5, 10, 25, 50, 100, 200]
             return min(avail_n, rng.choice(pool))
 
-        # 藥水、卷軸、材料、寶石（含配方原料）無論高低單價皆套用大量批發上架；強化捲課長／一般／千萬身家商人仍自留 1~2 張
+        # 藥水、卷軸、材料、寶石（含配方原料）無論高低單價皆套用合理批發上架；
+        # 強化捲保留 1~2 張自用；輔助藥水自留最多 10 瓶備戰（非本職二段藥水全數上架賣掉）
         keep_scroll_npc = npc["tier"] in ("whale", "regular") or (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
+        sec_self_id = _npc_sec_pot_id(npc["cls"])
         if iid in (SCROLL_ARMOR_NORMAL, SCROLL_WEAPON_NORMAL, SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED) and keep_scroll_npc:
             if cnt <= 2:
                 continue
             sell_n = _pick_stack_sell(cnt - 2)
+        elif iid in (40013, 40018, 40015, sec_self_id):
+            keep_buf = 5 if (iid == 40018 and npc["tier"] in ("casual", "scalper")) else BUFF_POTION_MAX_CARRY
+            if cnt <= keep_buf:
+                continue
+            surplus_b = cnt - keep_buf
+            b_pool = [5, 10, 20, 50] if surplus_b >= 20 else [1, 2, 5, 10]
+            sell_n = min(surplus_b, rng.choice(b_pool))
+        elif iid in (40014, 40016, 40068):
+            # 非本職二段加速直接上架賣給有需要的 NPC
+            s_pool = [5, 10, 20] if cnt >= 20 else [1, 2, 5, 10]
+            sell_n = min(cnt, rng.choice(s_pool))
+        elif iid in (40010, 40011, 40012):
+            keep_heal = 30 if npc["tier"] == "scalper" else 60
+            if cnt <= keep_heal:
+                continue
+            sell_n = min(cnt - keep_heal, rng.choice([5, 10, 20, 50]))
         elif it.get("kind") != "etc":
             sell_n = 1
         elif it.get("type") in ("potion", "scroll", "material", "gem") or iid in db.recipe_inputs:
@@ -5835,6 +6390,75 @@ def run_npc_market_clearing(
 
     rng.shuffle(npcs)
     sold_ids: set[str] = set()
+    collectible_gear_ids = {iid_g for g in db.coll_groups if g.get("grant") for iid_g in g.get("ids", ())}
+
+    def _record_market_trade(
+        buyer: dict[str, Any],
+        seller: dict[str, Any],
+        iid_t: int,
+        nm_t: str,
+        ench_t: int,
+        qty_t: int,
+        price_t: int,
+        ratio_t: float,
+        aff_name: str | None = None,
+        wx_tag_t: str | None = None,
+        aff_mul_t: float | None = None,
+        mcard_id: int | None = None,
+        mcard_star: int | None = None,
+    ) -> None:
+        net_get = int(price_t * (1.0 - tax_rate))
+        tax_paid = max(0, price_t - net_get)
+        buyer["gold"] -= price_t
+        seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
+        if state is None:
+            return
+        row: dict[str, Any] = {
+            "t": int(state.get("tick", 0)),
+            "bId": buyer["id"],
+            "b": buyer["name"],
+            "bt": buyer["tier"],
+            "sId": seller["id"],
+            "s": seller["name"],
+            "st": seller["tier"],
+            "id": iid_t,
+            "nm": nm_t,
+            "e": ench_t,
+            "n": qty_t,
+            "aff": aff_name,
+            "wx": wx_tag_t,
+            "affMul": aff_mul_t,
+            "p": price_t,
+            "tax": tax_paid,
+            "r": round(ratio_t, 2),
+        }
+        if mcard_id is not None:
+            row["mcard"] = mcard_id
+            row["star"] = mcard_star
+        state.setdefault("tradeLog", []).append(row)
+
+    def _can_buy_coll_gear(
+        buyer: dict[str, Any],
+        iid_c: int,
+        ench_c: int,
+        cost_c: int,
+        ratio_c: float,
+        wx_c: Any,
+        seen_set: set[int],
+    ) -> bool:
+        if iid_c not in collectible_gear_ids or iid_c in seen_set or ench_c > 2 or ratio_c > 1.25:
+            return False
+        if isinstance(wx_c, dict) and (wx_c.get("q") or int(wx_c.get("r", 0) or 0) >= 2):
+            return False
+        t_c = buyer["tier"]
+        g_c = int(buyer.get("gold", 0))
+        if t_c == "whale":
+            return cost_c <= 1_500_000 and g_c >= cost_c + 3_000_000
+        if t_c == "regular":
+            return cost_c <= 600_000 and g_c >= cost_c + 1_000_000
+        if t_c == "scalper":
+            return cost_c <= 400_000 and g_c >= cost_c + 10_000_000
+        return cost_c <= 150_000 and g_c >= cost_c + 300_000
 
     for buyer in npcs[:35]:  # 每輪約半數活躍買家逛街
         tier = buyer["tier"]
@@ -5876,37 +6500,16 @@ def run_npc_market_clearing(
                         want = rng.random() < 0.35
 
                 if want:
-                    buyer["gold"] -= cost
-                    net_get = int(cost * (1.0 - tax_rate))
-                    tax_paid = max(0, cost - net_get)
-                    seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)
                     own_b = buyer.setdefault("mcards", {"own": {}, "sock": {}}).setdefault("own", {})
                     arr_b = own_b.setdefault(str(mid), [0, 0, 0])
                     arr_b[star - 1] = int(arr_b[star - 1]) + qty_mc
                     sold_ids.add(lst["id"])
                     seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
                     disp_mc, _ = _listing_display(db, lst)
-                    if state is not None:
-                        tick_now = int(state.get("tick", 0))
-                        state.setdefault("tradeLog", []).append({
-                            "t": tick_now,
-                            "bId": buyer["id"],
-                            "b": buyer["name"],
-                            "bt": buyer["tier"],
-                            "sId": seller["id"],
-                            "s": seller["name"],
-                            "st": seller["tier"],
-                            "id": mid,
-                            "mcard": mid,
-                            "star": star,
-                            "nm": disp_mc,
-                            "e": 0,
-                            "n": qty_mc,
-                            "aff": None,
-                            "p": cost,
-                            "tax": tax_paid,
-                            "r": round(ratio, 2),
-                        })
+                    _record_market_trade(
+                        buyer, seller, mid, disp_mc, 0, qty_mc, cost, ratio,
+                        mcard_id=mid, mcard_star=star,
+                    )
                     if cost >= 400_000:
                         ticker.append(f"🃏【怪卡成交】「{buyer['name']}」向「{seller['name']}」買下【{disp_mc}】({cost:,}金)！")
                     bought_here += 1
@@ -5958,47 +6561,163 @@ def run_npc_market_clearing(
             elif tier == "casual" and ratio <= 0.85 and cost <= max(500_000, buyer["gold"] // 5):
                 want = rng.random() < 0.25
 
+            if not want:
+                it_col = db.items.get(iid, {})
+                if it_col.get("kind") in ("weapon", "armor"):
+                    buyer_seen = set(buyer.get("collSeen") or [])
+                    if _can_buy_coll_gear(buyer, iid, ench, cost, ratio, lst.get("wx"), buyer_seen) and rng.random() < 0.85:
+                        want = True
+
             if want:
-                buyer["gold"] -= cost
-                net_get = int(cost * (1.0 - tax_rate))
-                tax_paid = max(0, cost - net_get)
-                seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
                 self_bag_add(buyer, iid, ench, lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 sold_ids.add(lst["id"])
                 seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
                 wx_tag_t = _wx_short_tag(lst.get("wx"))
-                if state is not None:
-                    tick_now = int(state.get("tick", 0))
-                    nm_t = db.items.get(iid, {}).get("name", f"#{iid}")
-                    aff_obj = lst.get("aff")
-                    state.setdefault("tradeLog", []).append({
-                        "t": tick_now,
-                        "bId": buyer["id"],
-                        "b": buyer["name"],
-                        "bt": buyer["tier"],
-                        "sId": seller["id"],
-                        "s": seller["name"],
-                        "st": seller["tier"],
-                        "id": iid,
-                        "nm": nm_t,
-                        "e": ench,
-                        "n": lst.get("n", 1),
-                        "aff": aff_obj.get("name") if isinstance(aff_obj, dict) else None,
-                        "wx": wx_tag_t,
-                        "affMul": round(aff_mult_l, 2) if aff_mult_l != 1.0 else None,
-                        "p": cost,
-                        "tax": tax_paid,
-                        "r": round(ratio, 2),
-                    })
+                nm_t = db.items.get(iid, {}).get("name", f"#{iid}")
+                aff_obj = lst.get("aff")
+                _record_market_trade(
+                    buyer, seller, iid, nm_t, ench, lst.get("n", 1), cost, ratio,
+                    aff_name=aff_obj.get("name") if isinstance(aff_obj, dict) else None,
+                    wx_tag_t=wx_tag_t,
+                    aff_mul_t=round(aff_mult_l, 2) if aff_mult_l != 1.0 else None,
+                )
                 # 寫入大額成交快報
                 if cost >= 400_000:
-                    nm = db.items.get(iid, {}).get("name", f"#{iid}")
-                    disp = f"+{ench} {nm}" if ench > 0 else nm
+                    disp = f"+{ench} {nm_t}" if ench > 0 else nm_t
                     if wx_tag_t:
                         disp = f"{disp}·{wx_tag_t}"
                     ticker.append(f"💰【市集成交】「{buyer['name']}」向「{seller['name']}」買下【{disp}】({cost:,}金)！")
                 bought_here += 1
                 if bought_here >= max_buys:
+                    break
+
+    # 第二波：實戰冒險者針對「多瓶輔助藥水 / 治療藥水 / 復活捲」向其他 NPC 商店精準掃貨補齊
+    pot_buyers = [n for n in npcs if n["tier"] != "scalper" or n["gold"] >= 8_000_000]
+    rng.shuffle(pot_buyers)
+    buff_shop_index: dict[int, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    watch_ids = {40010, 40011, 40012, 40013, 40018, 40015, 40014, 40016, 40068, 40089}
+    for seller in npcs:
+        for lst in seller.get("shop", []):
+            if "mcard" in lst or lst["id"] in sold_ids:
+                continue
+            iid_l = int(lst.get("item", 0))
+            if iid_l in watch_ids and int(lst.get("n", 0)) > 0:
+                buff_shop_index.setdefault(iid_l, []).append((seller, lst))
+
+    for buyer in pot_buyers[:45]:
+        tier_b = buyer["tier"]
+        bag_b = buyer.setdefault("bag", {})
+        targets_b = _npc_target_buff_stocks(buyer, diff_idx=2 if tier_b in ("whale", "regular") else 1)
+        need_map: dict[int, int] = {}
+        for pid, tgt_n in targets_b.items():
+            have_n = int(bag_b.get(f"{pid}:0:", 0) or 0)
+            if have_n < min(BUFF_POTION_MAX_CARRY, tgt_n):
+                need_map[pid] = min(BUFF_POTION_MAX_CARRY, tgt_n) - have_n
+        # 若有缺復活捲也一併納入採買
+        if int(bag_b.get("40089:0:", 0) or 0) < 2 and buyer["gold"] >= 200_000:
+            need_map[40089] = 2 - int(bag_b.get("40089:0:", 0) or 0)
+
+        if not need_map:
+            continue
+        buys_p = 0
+        gold_floor = 500_000 if tier_b == "scalper" else 20_000
+        for pid, want_n in need_map.items():
+            cands = buff_shop_index.get(pid)
+            if not cands or want_n <= 0:
+                continue
+            ref_p = _vendor_pot_price(db, pid) if pid in BUFF_VENDOR_FALLBACK else calc_live_price(db, pid, 0, market, state or {})
+            max_unit = int(ref_p * (0.96 if pid in BUFF_VENDOR_FALLBACK else 1.15))
+            # 依單價由低到高挑便宜的攤位買
+            cands_sorted = sorted(
+                cands,
+                key=lambda x: x[1]["price"] / max(1, int(x[1].get("n", 1))),
+            )
+            for seller, lst in cands_sorted:
+                if want_n <= 0 or seller["id"] == buyer["id"] or lst["id"] in sold_ids:
+                    continue
+                lst_n = int(lst.get("n", 1))
+                if lst_n <= 0:
+                    continue
+                unit_p = max(1, lst["price"] // lst_n)
+                if unit_p > max_unit:
+                    continue
+                take_n = min(want_n, lst_n)
+                sub_cost = unit_p * take_n if take_n < lst_n else int(lst["price"])
+                if buyer["gold"] < sub_cost + gold_floor:
+                    continue
+                self_bag_add(buyer, pid, 0, take_n, None)
+                if take_n >= lst_n:
+                    sold_ids.add(lst["id"])
+                    seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
+                else:
+                    lst["n"] = lst_n - take_n
+                    lst["price"] = max(1, int(lst["price"]) - sub_cost)
+                nm_t = db.items.get(pid, {}).get("name", f"#{pid}")
+                _record_market_trade(
+                    buyer, seller, pid, nm_t, 0, take_n, sub_cost, unit_p / max(1, ref_p),
+                )
+                want_n -= take_n
+                buys_p += 1
+                if buys_p >= 3:
+                    break
+            if buys_p >= 3:
+                break
+
+    # 第三波：冒險者順手補齊缺漏的低階「道具圖鑑」裝備（每輪最多買 2 件，且不重複買已收錄裝備）
+    coll_listings: list[tuple[dict[str, Any], dict[str, Any], int, int, int, float]] = []
+    for seller in npcs:
+        for lst in seller.get("shop", []):
+            if "mcard" in lst or lst["id"] in sold_ids:
+                continue
+            iid_c = int(lst.get("item", 0))
+            ench_c = int(lst.get("ench", 0))
+            if iid_c not in collectible_gear_ids or ench_c > 2 or int(lst.get("n", 1)) != 1:
+                continue
+            cost_c = int(lst.get("price", 0))
+            if cost_c > 1_500_000:
+                continue
+            est_c = max(1, int(calc_live_price(db, iid_c, ench_c, market, state or {}) * _listing_aff_mult(lst)))
+            ratio_c = cost_c / est_c
+            if ratio_c <= 1.25:
+                coll_listings.append((seller, lst, iid_c, ench_c, cost_c, ratio_c))
+    if coll_listings:
+        coll_listings.sort(key=lambda x: x[4])  # 先看便宜的低階裝
+        coll_buyers = [n for n in npcs if int(n.get("gold", 0)) >= 350_000]
+        rng.shuffle(coll_buyers)
+        for buyer in coll_buyers[:28]:
+            seen_b = set(buyer.get("collSeen") or [])
+            # 統計已經接近湊齊的類別優先補買
+            near_complete_ids: set[int] = set()
+            for g in db.coll_groups:
+                if not g.get("grant"):
+                    continue
+                miss = g["ids"] - seen_b
+                if 0 < len(miss) <= 4:
+                    near_complete_ids.update(miss)
+            c_buys = 0
+            # 先掃幾乎湊齊的類別，再掃一般缺漏低價裝
+            ordered_cands = sorted(
+                coll_listings,
+                key=lambda x: (0 if x[2] in near_complete_ids else 1, x[4]),
+            )
+            for seller, lst, iid_c, ench_c, cost_c, ratio_c in ordered_cands:
+                if seller["id"] == buyer["id"] or lst["id"] in sold_ids:
+                    continue
+                if not _can_buy_coll_gear(buyer, iid_c, ench_c, cost_c, ratio_c, lst.get("wx"), seen_b):
+                    continue
+                self_bag_add(buyer, iid_c, ench_c, 1, lst.get("aff"), lst.get("wx"))
+                seen_b.add(iid_c)
+                sold_ids.add(lst["id"])
+                seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
+                nm_c = db.items.get(iid_c, {}).get("name", f"#{iid_c}")
+                aff_c = lst.get("aff")
+                _record_market_trade(
+                    buyer, seller, iid_c, nm_c, ench_c, 1, cost_c, ratio_c,
+                    aff_name=aff_c.get("name") if isinstance(aff_c, dict) else None,
+                    wx_tag_t=_wx_short_tag(lst.get("wx")),
+                )
+                c_buys += 1
+                if c_buys >= 2:
                     break
 
     if state is not None and state.get("tradeLog"):
@@ -6272,7 +6991,47 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         )
         mw_cur = float(mat_bias_now.get(str(mid_out), 1.0))
         ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_by_iid.get(mid_out, 0)},w={mw_cur:.2f})<-[{in_txt}]")
+    # 統計農料與特殊模式人數、急缺素材預警（供 LLM 第一眼決策）
+    farm_cnt: dict[str, int] = {"elf_mat": 0, "gold": 0, "push": 0, "safe": 0}
+    for npc_f in npcs:
+        fm_f = str((npc_f.get("aiDir") or {}).get("farmMode") or "normal").lower()
+        if fm_f in farm_cnt:
+            farm_cnt[fm_f] += 1
+
+    urgent_items: list[str] = []
+    # 核心精靈素材與關鍵中間料庫存警戒線：(iid, 名稱, 低標總量)
+    for chk_id, chk_nm, chk_min in (
+        (40515, "元素石", 25),
+        (40520, "精靈粉末", 80),
+        (40521, "精靈羽翼", 8),
+        (40495, "米索莉線", 40),
+        (40494, "純粹的米索莉塊", 30),
+        (40507, "安特的樹枝", 60),
+    ):
+        tot_have = bag_by_iid.get(chk_id, 0) + sup_by_iid.get(chk_id, 0)
+        if tot_have < chk_min:
+            urgent_items.append(f"{chk_id}:{chk_nm}(背{bag_by_iid.get(chk_id, 0)}/架{sup_by_iid.get(chk_id, 0)}<{chk_min})")
+    elf_short = any(
+        (bag_by_iid.get(x_id, 0) + sup_by_iid.get(x_id, 0)) < x_min
+        for x_id, x_min in ((40515, 25), (40520, 80), (40521, 8))
+    )
+    scarce_equip_zero = [
+        f"{sid}:{(db.items.get(sid) or {}).get('name', sid)}"
+        for sid in sorted(PRIORITY_SCARCE_EQUIP_IDS)
+        if sup_by_iid.get(sid, 0) == 0
+    ]
+    alert_parts: list[str] = []
+    if urgent_items:
+        alert_parts.append("素材急缺: " + "、".join(urgent_items))
+    if elf_short and farm_cnt["elf_mat"] < 3:
+        alert_parts.append(f"目前農精靈料(elf_mat)僅{farm_cnt['elf_mat']}人，建議從【穩定組】挑2~4位戰力足夠者設farmMode:\"elf_mat\"")
+    if scarce_equip_zero:
+        alert_parts.append("核心裝架上缺貨: " + "、".join(scarce_equip_zero[:6]))
+    urgent_banner = ("⚠️【急缺預警】" + " ｜ ".join(alert_parts) + "\n") if alert_parts else ""
+
     market_diag = (
+        urgent_banner +
+        f"農圖模式人數：elf_mat={farm_cnt['elf_mat']} / gold={farm_cnt['gold']} / push={farm_cnt['push']} / safe={farm_cnt['safe']}\n"
         "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
         "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") + "\n"
         f"素材兌換供需(現行midBatchMax={int(cur_macro.get('midBatchMax', 12))}): " + " | ".join(ex_lines) +
@@ -6280,7 +7039,47 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         (", ".join(purged_desc_list) if purged_desc_list else "無")
     )
 
-    lines: list[str] = []
+    def _summarize_npc_combat_diag(clog_arr: list[dict[str, Any]]) -> tuple[str, bool, int]:
+        """回傳 (精準戰鬥摘要字串, 是否需要異常關注, 連敗數)。"""
+        if not clog_arr:
+            return "尚未出戰", False, 0
+        recent = clog_arr[-6:]
+        wins = sum(1 for c in recent if c.get("win"))
+        losses = len(recent) - wins
+        streak = 0
+        for c in reversed(recent):
+            if c.get("win"):
+                break
+            streak += 1
+        last_c = recent[-1]
+        hb_arr = last_c.get("hurtBy") or []
+        top_hb = ""
+        if hb_arr and isinstance(hb_arr[0], dict):
+            top_hb = f"{hb_arr[0].get('name', '')}({hb_arr[0].get('pct', 0)}%)"
+        last_win = bool(last_c.get("win"))
+        wr_txt = f"近{len(recent)}場{wins}勝{losses}敗" + (f"(連敗{streak})" if streak >= 2 else "")
+        if last_win:
+            fail_diag = ""
+        else:
+            stop_s = str(last_c.get("stop") or "")
+            sec_v = int(last_c.get("sec") or 0)
+            pots_u = int(last_c.get("pots") or 0)
+            pots_c = int(last_c.get("potsCap") or 0)
+            if "超時" in stop_s:
+                reason_tag = "因[超時/輸出不足]"
+            elif pots_c > 0 and pots_u >= int(pots_c * 0.85):
+                reason_tag = f"因[乾水耗盡{pots_u}/{pots_c}]"
+            elif 0 < sec_v < 150:
+                reason_tag = f"因[暴斃{sec_v}s/{stop_s}]"
+            else:
+                reason_tag = f"因[{stop_s or '擊倒'}]"
+            fail_diag = f" {reason_tag}" + (f" 主傷:{top_hb}" if top_hb else "")
+        need_attn = (not last_win) or (streak >= 1) or (len(recent) >= 3 and wins * 2 < len(recent))
+        res_txt = f"{last_c.get('seg', '')}[{last_c.get('diff', '')}] {'勝' if last_win else '敗'}{fail_diag} ({wr_txt},dps={last_c.get('dps', 0)})"
+        return res_txt, need_attn, streak
+
+    focus_lines: list[tuple[int, str]] = []
+    stable_lines: list[tuple[int, str]] = []
     npc_by_id: dict[str, dict[str, Any]] = {}
     for npc in npcs:
         nid = str(npc["id"])
@@ -6288,8 +7087,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         t_sum = tal_summary(npc)
         br_str = "/".join(f"{k}{v}" for k, v in t_sum["br"].items() if v > 0) or "無"
         upg_sum = sum(ensure_npc_upg(npc).values())
+        upg_core_ready = npc_upg_core_ready(npc)
         upg_flag = ""
-        if npc_upg_core_ready(npc):
+        if upg_core_ready:
             upg_flag = "/已解鎖" if (npc.get("aiDir") or {}).get("upgUnlockOff") else "/核心滿可解鎖"
         dolls = ensure_npc_dolls(npc)
         bag_now = npc.get("bag") or {}
@@ -6298,15 +7098,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         dq_obj = ensure_npc_dq(npc, tick_now, rng)
         dq_done = sum(1 for q in dq_obj.get("list") or [] if q.get("got"))
         clog = npc.get("combatLog") or []
-        last_c = clog[-1] if clog else None
-        if last_c:
-            hb_arr = last_c.get("hurtBy") or []
-            hb_txt = ""
-            if hb_arr and isinstance(hb_arr[0], dict):
-                hb_txt = f" 傷:{hb_arr[0].get('name', '')}({hb_arr[0].get('pct', 0)}%)"
-            res_txt = f"{last_c.get('seg', '')}[{last_c.get('diff', '')}] {'勝' if last_c.get('win') else '敗:' + str(last_c.get('stop', ''))} dps={last_c.get('dps', 0)}{hb_txt}"
-        else:
-            res_txt = "尚未出戰"
+        res_txt, combat_attn, loss_streak = _summarize_npc_combat_diag(clog)
         ad_npc = npc.get("aiDir") or {}
         ctrl_tags: list[str] = []
         du_val = _normalize_diff_unlock(ad_npc.get("diffUnlock"))
@@ -6319,6 +7111,15 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         if ad_npc.get("mode"):
             kd_s = str(int(ad_npc["kiteDist"])) if isinstance(ad_npc.get("kiteDist"), (int, float)) else ""
             ctrl_tags.append(f"{ad_npc['mode'][:5]}{kd_s}")
+        if ad_npc.get("aiLevel"):
+            ctrl_tags.append(f"AI{int(ad_npc['aiLevel'])}")
+        if ad_npc.get("buildPreset"):
+            ctrl_tags.append(f"流:{AI_PRESET_ZH.get(str(ad_npc['buildPreset']), str(ad_npc['buildPreset']))}")
+        if ad_npc.get("potTier") or ad_npc.get("pots") or ad_npc.get("autoPotPct"):
+            pt_lbl = {"red": "紅", "orange": "橙", "white": "白", "auto": "自"}.get(str(ad_npc.get("potTier") or "auto"), "自")
+            pn_lbl = str(int(ad_npc["pots"])) if isinstance(ad_npc.get("pots"), (int, float)) else ""
+            pp_lbl = f"@{int(ad_npc['autoPotPct'])}%" if isinstance(ad_npc.get("autoPotPct"), (int, float)) else ""
+            ctrl_tags.append(f"水:{pt_lbl}{pn_lbl}{pp_lbl}")
         if ad_npc.get("shopBias") and ad_npc["shopBias"] != "normal":
             ctrl_tags.append(str(ad_npc["shopBias"]))
         if ad_npc.get("gamble"):
@@ -6334,11 +7135,36 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         if ad_npc.get("avoidSeg") and int(ad_npc.get("avoidUntil", 0) or 0) > tick_now:
             ctrl_tags.append(f"避{str(ad_npc['avoidSeg'])[:4]}")
         ctrl_txt = "|控[" + "/".join(ctrl_tags) + "]" if ctrl_tags else ""
-        lines.append(
-            f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
-            f"|賦{t_sum['used']}/{t_sum['total']}({br_str})路{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
-            f"|娃{len(dolls['own'])}/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{ctrl_txt}|{res_txt}"
-        )
+
+        no_wpn = "weapon" not in (npc.get("eq") or {})
+        low_gold = int(npc.get("gold", 0)) < 150_000
+        can_unlock_upg = upg_core_ready and not bool(ad_npc.get("upgUnlockOff"))
+        has_special_farm = str(ad_npc.get("farmMode") or "normal") not in ("normal", "")
+        is_abnormal = combat_attn or no_wpn or low_gold or can_unlock_upg or has_special_farm
+        if is_abnormal:
+            prio_s = loss_streak * 10 + (8 if no_wpn else 0) + (6 if low_gold else 0) + (4 if combat_attn else 0) + (2 if can_unlock_upg else 0)
+            focus_lines.append((
+                prio_s,
+                f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold']:,}(基{upg_sum}{upg_flag}/幣{coin_cnt}/任{dq_done}/4)"
+                f"|賦{t_sum['used']}/{t_sum['total']}({br_str})路{''.join((npc.get('tal') or {}).get('route', [])[:3])}"
+                f"|娃{len(dolls['own'])}/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{ctrl_txt}|{res_txt}"
+            ))
+        else:
+            last_seg_s = (clog[-1].get("seg", "") + "[" + clog[-1].get("diff", "") + "]") if clog else "待出戰"
+            coll_s = len(npc.get("collSeen") or [])
+            stable_lines.append((
+                int(npc.get("lv", 1)),
+                f"{nid}|{npc['name']}|{npc['cls']}/{npc['tier']}/Lv{npc['lv']}|金{npc['gold'] // 10000}萬|圖{coll_s}{ctrl_txt}|{last_seg_s}"
+            ))
+
+    focus_lines.sort(key=lambda x: x[0], reverse=True)
+    stable_lines.sort(key=lambda x: x[0], reverse=True)
+    npc_report_block = (
+        f"【異常／調控優先候選（{len(focus_lines)}位，按嚴重度排序，建議優先用orders處理）】\n"
+        + ("\n".join(x[1] for x in focus_lines) if focus_lines else "（目前無戰敗／破產／卡關異常成員）")
+        + f"\n【穩定運作名單（{len(stable_lines)}位精簡摘要，僅供缺料時抽調設farmMode:\"elf_mat\"或解鎖難度用）】\n"
+        + ("\n".join(x[1] for x in stable_lines) if stable_lines else "（無）")
+    )
 
     scarce_protect_txt = ",".join(str(x) for x in sorted(PRIORITY_SCARCE_EQUIP_IDS))
     prompt = (
@@ -6350,13 +7176,13 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
         '  "unpurgeIds": [],\n'
         '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "farmMode": "normal|push|safe|gold|elf_mat", "avoidLastFail": false, "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
+        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "farmMode": "normal|push|safe|gold|elf_mat", "avoidLastFail": false, "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "aiLevel": 2~5, "buildPreset": "bal|swd|crt|tnk|mag", "pots": 25~100, "potTier": "auto|red|orange|white", "autoPotPct": 70~90, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
         "  ]\n"
         "}\n"
-        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；若全服缺元素石(40515)／精靈粉末／羽翼／潘鬃毛，可對數名戰力足夠的NPC設farmMode:\"elf_mat\"去妖精森林／眠龍農料，缺金幣設\"gold\"，想衝高層設\"push\"，常翻車改\"safe\"並設avoidLastFail:true暫時避開剛失敗的地圖(12t，底層仍受實戰戰力保護不會派去送死)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖/需農特定素材」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
+        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；若全服缺元素石(40515)／精靈粉末／羽翼／潘鬃毛，可對數名戰力足夠的NPC設farmMode:\"elf_mat\"去妖精森林／眠龍農料，缺金幣設\"gold\"，想衝高層設\"push\"，常翻車改\"safe\"並設avoidLastFail:true暫時避開剛失敗的地圖(12t，底層仍受實戰戰力保護不會派去送死)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖/需農特定素材」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；aiLevel=2(新手偶閃)~5(極限神走位)，mode須合職業配對：elf/mage/ill僅用herd_kite或orbit_kite(嚴禁snipe_ranged/chase)，knight用orbit_kite|snipe_ranged|chase，dk用chase|snipe_ranged，darkelf用snipe_ranged|chase，royal用herd_kite|chase；buildPreset流派：bal均衡/swd劍氣吸血(騎龍)/crt暴擊攻速(妖黑)/tnk坦度減傷(王)/mag法術範圍(法幻)；藥水pots(25~100瓶)、potTier(auto依金幣/red紅/orange橙/white白)、autoPotPct(70~90%)；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
         f"{macro_summary}\n"
         f"{market_diag}\n"
-        f"第{tick_now}小時70人戰報：\n" + "\n".join(lines)
+        f"第{tick_now}小時70人戰報：\n{npc_report_block}"
     )
 
     try:
@@ -6653,11 +7479,33 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 elif du_n == "lock":
                     act_parts.append("維持性格難度")
             if od.get("mode") in ("herd_kite", "orbit_kite", "chase", "snipe_ranged"):
-                ai_dir["mode"] = str(od["mode"])
-                kd_val = f"/{max(100, min(250, int(od['kiteDist'])))}" if isinstance(od.get("kiteDist"), (int, float)) else ""
-                act_parts.append(f"走位:{ai_dir['mode']}{kd_val}")
+                fixed_m = _clamp_npc_mode_for_cls(npc.get("cls", "knight"), od.get("mode"))
+                if fixed_m:
+                    ai_dir["mode"] = fixed_m
+                    kd_val = f"/{max(100, min(250, int(od['kiteDist'])))}" if isinstance(od.get("kiteDist"), (int, float)) else ""
+                    act_parts.append(f"走位:{ai_dir['mode']}{kd_val}")
             if isinstance(od.get("kiteDist"), (int, float)):
                 ai_dir["kiteDist"] = max(100, min(250, int(od["kiteDist"])))
+            if isinstance(od.get("aiLevel"), (int, float)):
+                ai_lv_v = max(2, min(5, int(round(float(od["aiLevel"])))))
+                ai_dir["aiLevel"] = ai_lv_v
+                act_parts.append(f"AI等級:Lv.{ai_lv_v}")
+            bp_v = _normalize_preset_id(od.get("buildPreset"))
+            if bp_v:
+                ai_dir["buildPreset"] = bp_v
+                act_parts.append(f"流派:{AI_PRESET_ZH.get(bp_v, bp_v)}")
+            if isinstance(od.get("pots"), (int, float)):
+                pots_v = max(25, min(100, int(round(float(od["pots"])))))
+                ai_dir["pots"] = pots_v
+                act_parts.append(f"帶水:{pots_v}")
+            pt_v = _normalize_pot_tier(od.get("potTier"))
+            if pt_v:
+                ai_dir["potTier"] = pt_v
+                act_parts.append(f"水種:{pt_v}")
+            if isinstance(od.get("autoPotPct"), (int, float)):
+                ap_v = max(70, min(90, int(round(float(od["autoPotPct"])))))
+                ai_dir["autoPotPct"] = ap_v
+                act_parts.append(f"喝水:{ap_v}%")
             sb = str(od.get("shopBias", "")).lower()
             if sb in ("dump", "hoard", "normal"):
                 ai_dir["shopBias"] = sb
@@ -6725,8 +7573,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             news_list = [str(x).strip() for x in news[:2] if str(x).strip()]
             for line in reversed(news_list):
                 ticker.append(f"🗞️【奇岩日報】{line}")
-            if len(ticker) > 40:
-                state["ticker"] = ticker[-40:]
+            if len(ticker) > 100:
+                state["ticker"] = ticker[-100:]
 
         ai_hist = state.setdefault("aiHistory", [])
         ai_hist.append({
@@ -6873,6 +7721,12 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         upg_d = ensure_npc_upg(npc)
         if sum(upg_d.values()) > 0:
             npc_pub_row["upg"] = upg_d
+        coll_sum = npc_coll_summary(npc, db)
+        if coll_sum.get("s", 0) > 0:
+            npc_pub_row["coll"] = coll_sum
+        cb_d = npc.get("cardCodex") if isinstance(npc.get("cardCodex"), dict) else None
+        if cb_d and cb_d.get("bonus", 0) > 0:
+            npc_pub_row["cardCodex"] = cb_d
         coin_c = int((npc.get("bag") or {}).get(f"{SCROLL_GOLD_COIN}:0:", 0))
         if coin_c > 0:
             npc_pub_row["coin"] = coin_c
@@ -6915,7 +7769,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
         "npcs": npcs_pub,
-        "ticker": list(reversed(state.get("ticker", [])[-40:])),
+        "ticker": list(reversed(state.get("ticker", [])[-100:])),
     }
     return world
 
@@ -7030,6 +7884,7 @@ def main() -> None:
             sanitize_npc_upg_focus(_npc)
             ensure_npc_dolls(_npc)
             sanitize_npc_two_hand(_npc, db)
+            sanitize_npc_ai_tactics(_npc)
         ensure_whale_retire_elites(state.get("npcs", []))
         _sanitize_purged_shop_ids(state, db)
         if not args.offline:

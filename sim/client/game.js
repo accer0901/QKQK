@@ -2035,7 +2035,13 @@
     if (ck === 'knight') st.dmg += KNIGHT_BASE_DMG;   // 騎士起始傷害 +25（加上武器、力量、強化）
     st.mr += STAT.mr(st.wis); st.ac -= STAT.acDex(st.dex, PLI.lv);   // 精神→抗魔、敏捷→防禦（隨等級）
     if (T.form) { st.hp += formHp(T.form, T); st.ac += formAc(T.form, T); }
-    cardStats(st, T.cardOwn); if (ck === 'darkelf') st.ac -= actCkLv(T, 'e_armor'); if (ck === 'dk') { st.ac -= DK.arm * actCkLv(T, 'k2_arm'); st.hp += DK.hp * actCkLv(T, 'k2_hp'); } if (ck === 'ill') { st.ac -= IL.arm * actCkLv(T, 'i2_arm'); st.hp += IL.php * actCkLv(T, 'i2_php'); }
+    cardStats(st, T.cardOwn);
+    if (T._cardCodexBonus > 0) {
+      const _kb = T._cardCodexBonus;
+      for (const _a of ['str', 'dex', 'con', 'int', 'wis', 'cha', 'hp', 'mp', 'hpr', 'mpr', 'dmg', 'bowDmg', 'hit', 'bowHit', 'dr', 'mr']) st[_a] = (st[_a] || 0) + _kb;
+      st.ac -= _kb;
+    }
+    if (ck === 'darkelf') st.ac -= actCkLv(T, 'e_armor'); if (ck === 'dk') { st.ac -= DK.arm * actCkLv(T, 'k2_arm'); st.hp += DK.hp * actCkLv(T, 'k2_hp'); } if (ck === 'ill') { st.ac -= IL.arm * actCkLv(T, 'i2_arm'); st.hp += IL.php * actCkLv(T, 'i2_php'); }
     dollStats(st, T);
     T.dx.affAtk = _affAtk; T.dx.affSpd = _affSpd; T.dx.affCrit = _affCrit;
     mcardSockStats(st, T);
@@ -5013,6 +5019,12 @@ function hv(m,dt,d){
       const _scorer = _useGmAuto ? (x => scoreCardAuto(x, P)) : aiScoreCard;
       let u = pick[0], bs = _scorer(u);
       for (let i = 1; i < pick.length; i++) { const s = _scorer(pick[i]); if (s > bs) { bs = s; u = pick[i]; } }
+      const _rerollLeft = (!fixedPick && !_useGmAuto) ? ((TM.reroll || 0) + ((RCH && RCH.reroll) || 0) - (P.rerolled || 0)) : 0;
+      if (_rerollLeft > 0 && bs < 150) {
+        P.rerolled = (P.rerolled || 0) + 1;
+        showLevelUp();
+        return;
+      }
       if (AI_MET && AI_MET.pickedLog) AI_MET.pickedLog[u.name] = (AI_MET.pickedLog[u.name] || 0) + 1;
       u.fx(P); P.ups[u.key] = u.have + 1; recalc(); pendingLv--;
       if (!fixedPick && RCH && RCH.lucky > 0) { RCH.lucky--; rcHud(); }
@@ -12507,7 +12519,7 @@ function hv(m,dt,d){
     shop: [['購買物品', n => shopBuy(n)], ['賣出物品', n => shopSell(n)]],
     gate: [['選擇樓層傳送（每次 2 枚倖存者金幣）', n => floorMenu(n)], ['出發冒險（說話之島）', n => renderGate(n)], ['出發冒險（古魯丁）', n => renderGateGL(n)], ['出發冒險（沙漠）', n => renderGateDS(n)], ['出發冒險（奇岩）', n => renderGateGI(n)], ['出發冒險（龍之谷）', n => renderGateDV(n)], ['出發冒險（龍之谷地監）', n => renderGateDD(n)]],
     wh: [['存入物品', n => whIn(n)], ['取出物品', n => whOut(n)]],
-    up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')]],
+    up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')], ['武器／裝備收藏加成（GM測試）', n => collOpen(n)]],
     clan: [['血盟（創立／加入／管理）', n => clanMenu(n)]],
     duel: [['登記決鬥／取消登記', n => duelRegToggle(false)], ['挑戰對手（登記名單）', n => duelNpcList(n)], ['輸入名字挑戰', n => duelNpcName(n)], ['決鬥規則', n => duelRules(n)]],
     get auc() {
@@ -19388,14 +19400,27 @@ function hv(m,dt,d){
         localStorage.removeItem(ckey('l1s_dolls'));
         localStorage.removeItem(ckey('l1s_doll'));
         localStorage.removeItem(ckey('l1s_dtok'));
+        localStorage.removeItem(ckey('l1s_pots'));
+        localStorage.removeItem(ckey('l1s_coll_seen'));
+        localStorage.removeItem(ckey('l1s_collb'));
       } catch (_) {}
 
+      const _prevGmmColl = !!GMM.coll;
       resetGame(false);
       PARTY.length = 0;
       if (typeof upg === 'object' && upg) {
         for (const k in upg) upg[k] = 0;
         if (c.upg && typeof c.upg === 'object') {
           for (const k in c.upg) if (k in upg) upg[k] = Math.max(0, Math.min(UPMAX, c.upg[k] | 0));
+        }
+      }
+      pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
+      if (c.pana && typeof c.pana === 'object') {
+        let _panaLeft = PANA_TOTAL_MAX;
+        for (const k of ['str', 'con', 'dex', 'int', 'wis', 'cha']) {
+          const pv = Math.max(0, Math.min(PANA_STAT_MAX, Math.min(_panaLeft, (c.pana[k] | 0))));
+          pots[k] = pv;
+          _panaLeft -= pv;
         }
       }
       P.baseSpeed = 125 + 3 * (upg.mv || 0); P.speed = P.baseSpeed; P.magnet = 60 + 8 * (upg.mag || 0);
@@ -19415,14 +19440,19 @@ function hv(m,dt,d){
         }
       }
 
+      const potId = ([40010, 40011, 40012].includes(c.potId | 0) && ITEMS[c.potId | 0]) ? (c.potId | 0) : 40010;
       const initPots = Math.max(0, c.pots != null ? (c.pots | 0) : 35);
-      const initHaste = c.useHaste ? 1 : 0;
+      const initHaste = Math.max(0, Math.min(10, c.haste != null ? (c.haste | 0) : (c.useHaste ? 1 : 0)));
+      const initAdvHaste = Math.max(0, Math.min(10, c.advHaste != null ? (c.advHaste | 0) : 0));
       const secId = (c.cls === 'elf') ? 40068 : (['mage', 'ill'].includes(c.cls) ? 40016 : 40014);
-      const initSec = c.useSecond ? 1 : 0;
+      const initSec = Math.max(0, Math.min(10, c.sec != null ? (c.sec | 0) : (c.useSecond ? 1 : 0)));
+      const initBlue = Math.max(0, Math.min(10, c.blue != null ? (c.blue | 0) : 0));
       const initRevive = c.reviveScrolls ? 1 : 0;
-      if (initPots > 0 && ITEMS[40010]) addItem(40010, initPots);
+      if (initPots > 0 && ITEMS[potId]) addItem(potId, initPots);
       if (initHaste > 0 && ITEMS[40013]) addItem(40013, initHaste);
+      if (initAdvHaste > 0 && ITEMS[40018]) addItem(40018, initAdvHaste);
       if (initSec > 0 && ITEMS[secId]) addItem(secId, initSec);
+      if (initBlue > 0 && ITEMS[40015]) addItem(40015, initBlue);
       if (initRevive > 0 && ITEMS[40089]) addItem(40089, initRevive);
 
       PL.setLv(c.lv || 1);
@@ -19447,6 +19477,21 @@ function hv(m,dt,d){
         P.dollE = null;
       }
       const _afterSpendDollTok = dollTok;
+
+      P._cardCodexBonus = Math.max(0, Math.min(30, Number((c.cardCodex && c.cardCodex.bonus != null) ? c.cardCodex.bonus : (c.cardBonus || 0))));
+      GMM.coll = (c.collOn != null) ? !!c.collOn : (Array.isArray(c.collSeen) && c.collSeen.length > 0);
+      if (GMM.coll && typeof collRebuildLocal === 'function') {
+        COLL_SEEN = new Set((Array.isArray(c.collSeen) ? c.collSeen : []).map(Number).filter(Boolean));
+        for (const it of inv) {
+          if (!it) continue;
+          const d = ITEMS[it.id];
+          if (d && (d.kind === 'weapon' || d.kind === 'armor')) COLL_SEEN.add(it.id | 0);
+        }
+        collRebuildLocal();
+      } else {
+        COLL_SEEN = null;
+        MCOLL = { bonus: {}, cats: [] };
+      }
 
       if (c.mcards && typeof c.mcards === 'object') mcardApply(c.mcards.own || {}, _simSock);
       if (typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
@@ -19474,7 +19519,7 @@ function hv(m,dt,d){
       AP._k = ckey('l1s_ap');
       AP.on = initPots > 0;
       AP.pct = tac.autoPotPct != null ? tac.autoPotPct : 50;
-      AP.buf = { haste: initHaste, second: initSec };
+      AP.buf = { haste: (initHaste > 0 || initAdvHaste > 0) ? 1 : 0, second: initSec > 0 ? 1 : 0, blue: initBlue > 0 ? 1 : 0 };
       AP.t = 0; AP.bt = 0; AP.warnT = -99;
 
       SCR_REV = 0;
@@ -19521,12 +19566,24 @@ function hv(m,dt,d){
       const why = (over && P.hp <= 0) ? 'dead' : (_stageClearedWait ? 'win' : (over ? 'end' : 'timeout'));
       const stat = aiCompactRunStat(buildRunRecord(why));
       const goldGained = gold();
-      const potsLeft = countItem(40010);
+      const potsLeft = countItem(potId);
       const potsUsed = Math.max(0, initPots - potsLeft);
+      const hasteLeft = countItem(40013);
+      const advHasteLeft = countItem(40018);
+      const secLeft = countItem(secId);
+      const blueLeft = countItem(40015);
+      const hasteUsed = Math.max(0, initHaste - hasteLeft);
+      const advHasteUsed = Math.max(0, initAdvHaste - advHasteLeft);
+      const secUsed = Math.max(0, initSec - secLeft);
+      const blueUsed = Math.max(0, initBlue - blueLeft);
       const reviveUsed = SCR_REV ? 1 : 0;
       const revLeftInBag = Math.max(0, initRevive - reviveUsed);
-      const skipCons = { 40010: potsLeft, 40013: countItem(40013) };
-      if (initSec > 0) skipCons[secId] = countItem(secId);
+      const skipCons = {};
+      if (initPots > 0) skipCons[potId] = Math.min(potsLeft, initPots);
+      if (initHaste > 0) skipCons[40013] = Math.min(hasteLeft, initHaste);
+      if (initAdvHaste > 0) skipCons[40018] = Math.min(advHasteLeft, initAdvHaste);
+      if (initSec > 0) skipCons[secId] = Math.min(secLeft, initSec);
+      if (initBlue > 0) skipCons[40015] = Math.min(blueLeft, initBlue);
       if (revLeftInBag > 0) skipCons[40089] = Math.min(countItem(40089), revLeftInBag);
 
       const drops = [];
@@ -19552,8 +19609,10 @@ function hv(m,dt,d){
       const talReviveUsed = (P && P._tlRev) ? 1 : 0;
 
       over = true; running = false; RUNSEGE = -1; NEXTSEG = null; AI_TAC.on = false; AI_TAC.aiLevel = 3; AI_TAC.dodgePriority = 1; AI_TAC._pickNoise = 0;
-      PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
+      PARTY.length = 0; P.doll = null; P.dollE = null; P._cardCodexBonus = 0; SCR_REV = 0;
       if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
+      pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
+      GMM.coll = _prevGmmColl; COLL_SEEN = null; MCOLL = { bonus: {}, cats: [] };
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
       try { localStorage.removeItem(ckey('l1s_tal')); } catch (_) {}
       mons = []; hidMons = []; gems = []; gitems = [];
@@ -19573,7 +19632,13 @@ function hv(m,dt,d){
         ek: BSTAT.ek | 0,
         bk: BSTAT.bk | 0,
         goldGained,
+        potId,
         potsUsed,
+        hasteUsed,
+        advHasteUsed,
+        secId,
+        secUsed,
+        blueUsed,
         reviveUsed,
         talReviveUsed,
         dollUsed: _usedDollId,

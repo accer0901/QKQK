@@ -229,6 +229,32 @@
       font-size: 0.9rem;
     }
 
+    .ticker-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ticker-tab {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ticker-tab[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
     .tier-intro-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1243,14 +1269,10 @@
     </details>
 
     <details class="ticker-box" open>
-      <summary>奇岩世界近期快報（顯示 <span id="cTicker">0</span> 則）</summary>
-      <div class="controls" style="margin-top:8px;margin-bottom:8px;">
-        <select id="fTicker" aria-label="篩選世界快報">
-          <option value="all">全部世界快報</option>
-          <option value="cloud">☁️ 僅看雲端 AI 玩家快報</option>
-        </select>
-      </div>
+      <summary>奇岩世界近期快報（顯示 <span id="cTicker">0</span> 則，最多 100 則）</summary>
+      <div class="ticker-tabs" id="tickerTabs" role="group" aria-label="篩選世界快報分類"></div>
       <ul class="ticker-list" id="tickerList"></ul>
+      <div class="pager" id="pgTicker" aria-label="世界快報分頁"></div>
     </details>
 
     <div class="tablist" role="tablist" aria-label="資料分頁">
@@ -2114,6 +2136,7 @@
       const sortStatus = document.getElementById('sortStatus');
       const TABLE_SORT_SELECT = { tblShops: 'sShop', tblNpcs: 'sNpc', tblMarket: 'sMarket', tblCombat: 'sCombat', tblTrades: 'sTrades', tblActions: 'sActions', tblAi: 'sAi' };
       const PAGE_STATE = {
+        ticker:  { page: 1, size: 10 },
         shops:   { page: 1, size: 20 },
         npcs:    { page: 1, size: 15 },
         market:  { page: 1, size: 25 },
@@ -2174,7 +2197,7 @@
           '<div class="pager-info">顯示第 <strong>' + fmtNum(from) + ' ~ ' + fmtNum(to) + '</strong> 筆（共 ' + fmtNum(total) + ' 筆 · 第 ' + page + ' / ' + pages + ' 頁）</div>' +
           '<div class="pager-btns">' +
           '<label style="display:inline-flex;align-items:center;gap:4px">每頁 <select data-psize="' + key + '">' +
-          [15, 20, 25, 50, 100].map(n => '<option value="' + n + '"' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') +
+          [10, 15, 20, 25, 50, 100].map(n => '<option value="' + n + '"' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') +
           '</select> 筆</label>' +
           '<button type="button" data-pg="' + key + '" data-to="1"' + (page <= 1 ? ' disabled' : '') + '>« 首頁</button>' +
           '<button type="button" data-pg="' + key + '" data-to="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>‹ 上一頁</button>' +
@@ -2687,18 +2710,64 @@
         renderPager('pgCombat', 'combat', pg, renderCombat);
       }
 
+      let TICKER_CAT = 'all';
+      const TICKER_CATS = [
+        { k: 'all', lbl: '全部' },
+        { k: 'trade', lbl: '💰 市集交易' },
+        { k: 'combat', lbl: '💎 戰報掉寶' },
+        { k: 'craft', lbl: '⚒️ 衝裝鍛造' },
+        { k: 'gamble', lbl: '🎲 賭坊商會' },
+        { k: 'news', lbl: '🗞️ 日報事件' },
+        { k: 'cloud', lbl: '☁️ 雲端 AI' },
+      ];
+      function classifyTickerCat(txt) {
+        const s = String(txt || '');
+        if (/【市集成交】|【怪卡成交】|【雲端市集】|【雲端收購】|【總監復刻】|【經典復刻】|【總監下架】/.test(s)) return 'trade';
+        if (/【實戰傳奇】|【惡夢傳奇】|【實戰掉寶】|【打王掉寶】|【實戰娃娃】|【屠龍捷報】|【滿級賀電】|【挑戰失利】|【怪物金卡】|【傳承交棒】/.test(s)) return 'combat';
+        if (/【巧手鍛造】|【防具神話】|【化為光影】|【商人加工】|【加工成灰】|【武器強化】|【神兵現世】|【基礎鍛鍊】|強化成功|武器神話/.test(s)) return 'craft';
+        if (/【奇岩賭坊】|【賭場風雲】|【賽西賽狗場】|【賽狗翻車】|【商會豪賭】|【豪賭成灰】|【商會鉅虧】/.test(s)) return 'gamble';
+        return 'news';
+      }
+      function isCloudTicker(txt) {
+        const s = String(txt || '');
+        return s.includes('【雲端市集】') || s.includes('【雲端收購】');
+      }
       function renderTicker() {
-        const rawList = (WORLD && Array.isArray(WORLD.ticker)) ? WORLD.ticker : [];
-        const f = document.getElementById('fTicker') ? document.getElementById('fTicker').value : 'all';
-        const tkList = f === 'cloud'
-          ? rawList.filter(t => String(t || '').includes('【雲端市集】') || String(t || '').includes('【雲端收購】'))
-          : rawList;
+        const rawList = (WORLD && Array.isArray(WORLD.ticker)) ? WORLD.ticker.slice(0, 100) : [];
+        const counts = { all: rawList.length, trade: 0, combat: 0, craft: 0, gamble: 0, news: 0, cloud: 0 };
+        for (const t of rawList) {
+          counts[classifyTickerCat(t)]++;
+          if (isCloudTicker(t)) counts.cloud++;
+        }
+        const tabsEl = document.getElementById('tickerTabs');
+        if (tabsEl) {
+          tabsEl.innerHTML = TICKER_CATS.map(c =>
+            '<button type="button" class="ticker-tab" data-tkcat="' + c.k + '" aria-pressed="' + (TICKER_CAT === c.k ? 'true' : 'false') + '">' +
+            esc(c.lbl) + ' (' + fmtNum(counts[c.k] || 0) + ')</button>'
+          ).join('');
+          tabsEl.querySelectorAll('button[data-tkcat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              TICKER_CAT = btn.dataset.tkcat || 'all';
+              PAGE_STATE.ticker.page = 1;
+              renderTicker();
+            });
+          });
+        }
+        const tkList = TICKER_CAT === 'all'
+          ? rawList
+          : TICKER_CAT === 'cloud'
+            ? rawList.filter(isCloudTicker)
+            : rawList.filter(t => classifyTickerCat(t) === TICKER_CAT);
         const tkCntEl = document.getElementById('cTicker');
-        if (tkCntEl) tkCntEl.textContent = tkList.length;
-        const emptyMsg = f === 'cloud'
+        if (tkCntEl) tkCntEl.textContent = fmtNum(tkList.length);
+        const pg = paginateSlice(tkList, 'ticker');
+        const emptyMsg = TICKER_CAT === 'cloud'
           ? '近期尚無雲端 AI 玩家的高額市集快報（購買 ≥ 5 萬或售出 ≥ 8 萬會登上快報）'
-          : '開服初期尚無重大快報，隨定時推進會持續產生！';
-        document.getElementById('tickerList').innerHTML = tkList.map(t => '<li>' + esc(t) + '</li>').join('') || ('<li style="color:var(--muted)">' + emptyMsg + '</li>');
+          : TICKER_CAT === 'all'
+            ? '開服初期尚無重大快報，隨定時推進會持續產生！'
+            : '此分類近期尚無快報！';
+        document.getElementById('tickerList').innerHTML = pg.slice.map(t => '<li>' + esc(t) + '</li>').join('') || ('<li style="color:var(--muted)">' + emptyMsg + '</li>');
+        renderPager('pgTicker', 'ticker', pg, renderTicker);
       }
 
       function renderTrades() {
@@ -2877,7 +2946,6 @@
       for (const id of ['qNpc', 'fNpcTier', 'fNpcState']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.npcs.page = 1; renderNpcs(); });
       for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
       for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
-      document.getElementById('fTicker').addEventListener('change', renderTicker);
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
       for (const id of ['qActions', 'fActionCat', 'fActionTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
       for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
