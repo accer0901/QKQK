@@ -3882,8 +3882,10 @@ def npc_gamble_dice_and_dog(
                 ticker.append(f"🎲【奇岩賭坊】「{npc['name']}」擲骰押{label}（{dice[0]}+{dice[1]}+{dice[2]}）淨賺 {net:,} 金幣！")
             else:
                 ticker.append(f"🎲【賭場風雲】「{npc['name']}」骰子押{label}失手，慘輸 {-net:,} 金幣！")
-        elif net > 0:
+        if net > 0:
             new_events.append(f"去骰子莊家押{label}贏了 {net:,} 金幣！")
+        else:
+            new_events.append(f"去骰子莊家押{label}輸了 {-net:,} 金幣！")
     else:
         # 賽西賽狗場（game.js：10選5＋天氣＋狀態＋臨場狀況＋90% RTP 賠率）
         runners = rng.sample(DOG_FIELD, 5)
@@ -3919,8 +3921,10 @@ def npc_gamble_dice_and_dog(
                 ticker.append(f"🐕【賽西賽狗場】「{npc['name']}」看準{wea[0]}相中【{dog_nm}】({odds[pick_idx]:.1f}倍) 爆贏 {net:,} 金幣！")
             else:
                 ticker.append(f"🐕【賽狗翻車】「{npc['name']}」重注押【{dog_nm}】落馬，賠掉 {-net:,} 金幣！")
-        elif net > 0:
-            new_events.append(f"賽狗押中「{dog_nm}」贏得 {net:,} 金幣！")
+        if net > 0:
+            new_events.append(f"賽狗押中「{dog_nm}」({odds[pick_idx]:.1f}倍) 贏得 {net:,} 金幣！")
+        else:
+            new_events.append(f"賽狗押「{dog_nm}」({odds[pick_idx]:.1f}倍) 落敗，輸了 {-net:,} 金幣！")
 
 
 def survival_prob(eff_power: float, req: float) -> float:

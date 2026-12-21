@@ -2952,7 +2952,7 @@
         if (s.includes('基礎能力')) return { cat: 'base', label: '💪 基礎強化', cls: 'whale' };
         if (s.includes('每日任務') || s.includes('升上 Lv')) return { cat: 'base', label: '⭐ 成長／任務', cls: 'res-win' };
         if (s.includes('兌換提煉') || s.includes('工匠做出')) return { cat: 'craft', label: '⚒️ 鍛造／兌換', cls: '' };
-        if (s.includes('骰子') || s.includes('賽狗')) return { cat: 'gamble', label: '🎲 賭坊／賽狗', cls: s.includes('贏') ? 'res-win' : '' };
+        if (s.includes('骰子') || s.includes('賽狗')) return { cat: 'gamble', label: '🎲 賭坊／賽狗', cls: (s.includes('輸') || s.includes('賠')) ? 'res-wipe' : (s.includes('贏') ? 'res-win' : '') };
         if (s.includes('變身卡') || s.includes('娃娃')) return { cat: 'card', label: '🃏 變身卡／娃娃', cls: 'whale' };
         if (s.includes('實戰通關')) return { cat: 'combat', label: '⚔️ 實戰通關', cls: 'res-win' };
         if (s.includes('擊倒') || s.includes('挑戰')) return { cat: 'combat', label: '💀 實戰戰敗', cls: 'res-wipe' };
