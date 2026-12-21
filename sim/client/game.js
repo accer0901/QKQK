@@ -18787,9 +18787,9 @@ function hv(m,dt,d){
     } catch (_) {}
     return null;
   }
-  function aiGearScore(it) {
+  function aiGearScore(it, enchOv) {
     if (!it) return -9999;
-    const d = idef(it), ench = it.ench || 0;
+    const d = idef(it), ench = enchOv != null ? Math.max(0, enchOv | 0) : (it.ench || 0);
     let sc = ench * 4 + (d.lg ? 150 : 0);
     if (d.kind === 'weapon') {
       sc += (((d.dmgS || 0) + (d.dmgL || 0)) * 0.5 + (d.dmg || 0)) * 3 + (d.hit || 0) * 2 + ench * 3;
@@ -18803,6 +18803,13 @@ function hv(m,dt,d){
     if (it.wx && it.wx.r) sc += it.wx.r * 12;
     return Math.round(sc);
   }
+  function aiGearPotentialScore(it) {
+    if (!it) return -9999;
+    const d = idef(it), ench = it.ench || 0;
+    const defSafe = d.kind === 'weapon' ? 6 : (d.kind === 'armor' ? 4 : 0);
+    const safe = Math.max(0, d.safe < 0 ? 0 : (d.safe != null ? (d.safe | 0) : defSafe));
+    return aiGearScore(it, Math.max(ench, safe));
+  }
   function aiAutoEquipBest() {
     const equipped = [];
     for (let i = 0; i < inv.length; i++) {
@@ -18813,12 +18820,16 @@ function hv(m,dt,d){
       const sl = slotFor(it);
       if (!sl) continue;
       const cur = eqOf(sl);
-      let baseSc = cur ? aiGearScore(cur) : -1;
-      if (sl === 'weapon' && TWOH.has(d.type)) {
-        const sh = eqOf('shield');
-        if (sh) baseSc = Math.max(baseSc, (cur ? aiGearScore(cur) : 0) + aiGearScore(sh));
-      }
-      if (aiGearScore(it) > baseSc && equipItem(it)) equipped.push(iname(it));
+      const sh = (sl === 'weapon' && TWOH.has(d.type)) ? eqOf('shield') : null;
+      const basePot = sh
+        ? Math.max(cur ? aiGearPotentialScore(cur) : 0, (cur ? aiGearPotentialScore(cur) : 0) + aiGearPotentialScore(sh))
+        : (cur ? aiGearPotentialScore(cur) : -1);
+      const baseAct = sh
+        ? Math.max(cur ? aiGearScore(cur) : 0, (cur ? aiGearScore(cur) : 0) + aiGearScore(sh))
+        : (cur ? aiGearScore(cur) : -1);
+      const candPot = aiGearPotentialScore(it);
+      const better = candPot > basePot || (candPot === basePot && aiGearScore(it) > baseAct);
+      if (better && equipItem(it)) equipped.push(iname(it));
     }
     return { ok: true, equipped, count: equipped.length };
   }
@@ -19140,6 +19151,48 @@ function hv(m,dt,d){
       }
       if (scrollsUsed > 0) { invDirty = true; saveSave(); }
       return { ok: true, count: upgraded.length, scrollsUsed, upgraded };
+    },
+    async identifyAllUnid() {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      const targets = typeof wxList === 'function'
+        ? wxList()
+        : inv.filter(it => it && it.wx && it.wx.q && (it.su || !SRV()));
+      if (!targets.length) return { ok: true, count: 0, total: 0, spent: 0, skippedGold: 0, results: [] };
+      let count = 0, spent = 0, skippedGold = 0, hitAffix = false;
+      const results = [];
+      for (const it of targets) {
+        if (!it || !it.wx || !it.wx.q) continue;
+        const d = idef(it);
+        const fee = (it.wx && it.wx.f) || (typeof wxFee === 'function' ? wxFee(it) : 10000);
+        if (gold() < fee) { skippedGold++; continue; }
+        let rv = null;
+        if (SRV()) {
+          if (!it.su || !window.CLOUD || typeof CLOUD.op !== 'function') continue;
+          try {
+            const r = await CLOUD.op('wxIdent', { u: it.su });
+            rv = r && r.wx && r.wx.view ? r.wx.view : null;
+          } catch (_) {
+            break;
+          }
+        } else {
+          takeItem(40308, fee);
+          rv = typeof wxRollLocal === 'function' ? wxRollLocal() : { a: [], t: [], r: 0 };
+          it.wx = rv;
+          if (it.eq && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
+        }
+        count++;
+        spent += fee;
+        const hasA = rv && Array.isArray(rv.a) && rv.a.length > 0;
+        if (hasA) hitAffix = true;
+        const tierNm = (hasA && typeof WXRN === 'object' && WXRN[rv.r | 0]) ? (WXRN[rv.r | 0][0] + '×' + rv.a.length) : '無詞條';
+        results.push({ name: d ? d.name : ('#' + it.id), ench: it.ench || 0, tier: tierNm });
+      }
+      if (count > 0) {
+        if (hitAffix) { try { enwSnd('405'); } catch (_) { } }
+        if (!SRV()) { invDirty = true; saveSave(); }
+        try { addChat('一鍵鑑定完成 ' + count + ' 把武器（耗費 ' + spent.toLocaleString() + ' 金幣）：' + results.slice(0, 4).map(x => x.name + '[' + x.tier + ']').join('、'), hitAffix ? 'loot' : 'sys'); } catch (_) { }
+      }
+      return { ok: true, count, total: targets.length, spent, skippedGold, results };
     },
     upgradeBaseStat(statKey) {
       if (!village) return { ok: false, error: 'not_in_village' };
@@ -20139,7 +20192,7 @@ function hv(m,dt,d){
       cleanExcess += Math.max(0, (cntUnl(40012) + cntUnl(40011) + cntUnl(40010)) - 198);
       const aiGuide = [];
       if (talLeftN > 0) aiGuide.push({ id: 'spend_talents', priority: 1, title: '有 ' + talLeftN + ' 點天賦尚未分配', action: '點 #aiNpcBtn_70906 → 點 #dgB .dgo[data-opt-i="0"] 開啟天賦樹' });
-      if (unid > 0) aiGuide.push({ id: 'identify_weapons', priority: 2, title: '有 ' + unid + ' 把未鑑定武器', action: '點 #aiNpcBtn_70911 → 點 #dgB .dgo[data-opt-i="0"] 鑑定' });
+      if (unid > 0) aiGuide.push({ id: 'identify_weapons', priority: 2, title: '有 ' + unid + ' 把未鑑定武器', action: '點 #aiBtnIdentify 一鍵鑑定全部（或點 #aiNpcBtn_70911 打開鑑定視窗）' });
       if (dailySum && (dailySum.claimableCount > 0 || dailySum.bonusReady)) aiGuide.push({ id: 'claim_daily', priority: 3, title: '每日任務有 ' + (dailySum.claimableCount + (dailySum.bonusReady ? 1 : 0)) + ' 項獎勵可領', action: '點 #aiNpcBtn_70905 → 點 #dgB .dgo[data-opt-i="0"] 領取' });
       if (chests > 0 || aiCountPots() < 35 || gear.length > 0) aiGuide.push({ id: 'housekeeping', priority: 4, title: '整裝／開箱／換裝（寶箱' + chests + ' 裝備' + gear.length + '）', action: '點 #aiBtnHousekeep（自動開箱→先穿最佳裝→賣+0廢裝→補紅水）' });
       if (cleanExcess > 0) aiGuide.push({ id: 'clean_bag', priority: 5, title: '背包有多餘水／傳送卷／黑色血痕等雜物（共 ' + cleanExcess + ' 個）', action: '點 #aiBtnCleanBag 一鍵賣給系統商店清理背包' });
@@ -20159,6 +20212,7 @@ function hv(m,dt,d){
           '#aiBtnCleanBag': '一鍵清理背包：先穿最佳裝，將過多藥水(大水優先留198)/他職二段/所有地圖與傳送卷(70xxx/40100/40124)/黑色血痕(40524)/+0白裝賣給系統商店並整理堆疊',
           '#aiBtnSafeEnchant': '以一般武防卷安全強化穿戴裝備至安定值（100%不爆裝）',
           '#aiBtnOpenEnw': '開啟裝備強化視窗 #enw（手動／祝福卷過安定衝裝）',
+          '#aiBtnIdentify': '一鍵鑑定背包內所有未鑑定武器（依鑑定費扣除金幣）',
           '#aiBtnAllSimShops': '瀏覽在場70NPC與AI玩家個人商店並購買',
           '#aiBtnSellToNpc': '把未保護白裝與材料隨機兜售給70NPC（保護強化/五行/傳奇/未鑑定）',
           '#aiBtnRunHist': '查看近5場詳細戰報與系統自動診斷建議',
@@ -20649,8 +20703,8 @@ function hv(m,dt,d){
       '<button id="aiBtnSellToNpc" aria-label="向70NPC一鍵最高價兜售物品">💰 賣給70NPC</button>' +
       '</div>' +
       '<div class="ag">' +
+      '<button id="aiBtnIdentify">🔍 一鍵鑑定</button>' +
       '<button id="aiBtnRunHist">📊 近5場戰績</button>' +
-      '<button id="aiBtnCopyLink" style="display:none">🔑 複製 7 天免密連結</button>' +
       '</div>' +
       '<div class="ag3" id="aiNpcBtns">' +
       [[50035, '傳送師'], [70033, '莫瑞塔'], [70039, '溫諾'], [70040, '曼孟'], [70906, '天賦'], [70905, '每日任務'], [70911, '鑑定師'], [70838, '娜魯帕'], [60008, '倉庫']]
@@ -20784,24 +20838,32 @@ function hv(m,dt,d){
       openBestNpcSell();
       refresh();
     };
+    $id('aiBtnIdentify').onclick = async () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「一鍵鑑定」'; AI_TAC._btnThought = true; refresh(); return; }
+      const btnId = $id('aiBtnIdentify');
+      if (btnId && btnId.disabled) return;
+      if (btnId) btnId.disabled = true;
+      try {
+        const r = await window.__AI_BRIDGE__.identifyAllUnid();
+        if (r && r.count > 0) {
+          AI_TAC.thought = '一鍵鑑定 ' + r.count + ' 把（' + r.spent.toLocaleString() + 'G）：' + r.results.slice(0, 3).map(x => x.name + '[' + x.tier + ']').join('、') + (r.skippedGold > 0 ? ('｜金幣不足略過' + r.skippedGold + '把') : '');
+        } else if (r && r.skippedGold > 0) {
+          AI_TAC.thought = '金幣不足，無法鑑定身上 ' + r.skippedGold + ' 把未鑑定武器';
+        } else {
+          AI_TAC.thought = '背包內沒有未鑑定武器';
+        }
+      } catch (e) {
+        AI_TAC.thought = '一鍵鑑定失敗：' + ((e && e.message) || e || '');
+      } finally {
+        if (btnId) btnId.disabled = false;
+      }
+      AI_TAC._btnThought = true;
+      refresh();
+    };
     $id('aiBtnRunHist').onclick = () => {
       if (typeof window.__l1sOpenTab === 'function') window.__l1sOpenTab('hist');
       else { AI_TAC.thought = '無法開啟戰績視窗'; AI_TAC._btnThought = true; }
       refresh();
-    };
-    $id('aiBtnCopyLink').onclick = () => {
-      if (typeof window.__aiCopyMagicLink !== 'function') return;
-      window.__aiCopyMagicLink((ok, url, ac) => {
-        if (ok) {
-          addChat('已複製「' + ac + '」7 天免密登入連結！', 'sys');
-          AI_TAC.thought = '已複製 ' + ac + ' 的 7 天免密連結';
-        } else if (url) {
-          try { prompt('複製「' + ac + '」7 天免密登入連結：', url); } catch (_) { }
-          AI_TAC.thought = '已產生 ' + ac + ' 免密連結';
-        }
-        AI_TAC._btnThought = true;
-        refresh();
-      });
     };
     p.querySelectorAll('#aiNpcBtns button').forEach(b => {
       b.onclick = () => {
@@ -20823,8 +20885,6 @@ function hv(m,dt,d){
       }
       const vt = $id('aiVilTools');
       if (vt) vt.style.display = (village && !over && window.__inGame) ? 'flex' : 'none';
-      const clb = $id('aiBtnCopyLink');
-      if (clb) clb.style.display = (village && !over && aiCloudSession()) ? '' : 'none';
       if (P && !over && !HEADLESS_SIM && $id('hpT') && typeof updateUI === 'function') { try { updateUI(); } catch (_) { } }
       const tg = $id('aiTacToggle');
       if (tg) { tg.textContent = '自動走位：' + (AI_TAC.on ? '開' : '關'); tg.classList.toggle('on', !!AI_TAC.on); }

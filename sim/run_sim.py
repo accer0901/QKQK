@@ -1538,6 +1538,18 @@ class GameDatabase:
             )
         return 0.0
 
+    def item_potential_score(self, cls: str, iid: int, ench: int = 0, extra_steps: int | None = None) -> float:
+        """以（現有強化 vs 安全值上限）潛力計算裝備評分；用於穿裝與市集比價，避免 +0 高階裝被 +7/+8 基礎裝壓死。"""
+        it = self.items.get(iid)
+        if not it:
+            return -1.0
+        kind = it.get("kind")
+        default_safe = 6 if kind == "weapon" else 4 if kind == "armor" else 0
+        safe = max(0, int(it.get("safe", default_safe)))
+        cur_e = max(0, int(ench))
+        target = max(cur_e, safe) if extra_steps is None else max(cur_e, min(safe, cur_e + max(0, int(extra_steps))))
+        return self.item_power_score(cls, iid, target)
+
 
 def _expected_ench_price(db: GameDatabase, iid: int, ench: int) -> int:
     base = db.market_base.get(iid, 1000)
@@ -3555,6 +3567,56 @@ def spend_gold_and_coins(npc: dict[str, Any], gold_need: int, coin_need: int, db
     return True
 
 
+def _append_npc_act_log(npc: dict[str, Any], tick_id: int, msg: str) -> None:
+    alog = npc.setdefault("actLog", [])
+    alog.append({"t": tick_id, "msg": str(msg)[:120]})
+    cutoff = tick_id - 66
+    npc["actLog"] = [x for x in alog if int(x.get("t", 0)) >= cutoff][-66:]
+
+
+def _redistribute_excess_coins(
+    npcs: list[dict[str, Any]], rng: random.Random, tick_id: int, ticker: list[str]
+) -> dict[str, int]:
+    """背包倖存幣 (49100) 超過 20 枚的 NPC，把超出的數量隨機分給持有量倒數 25% 以下的 NPC。"""
+    ckey = f"{SCROLL_GOLD_COIN}:0:"
+    counts: list[tuple[int, dict[str, Any]]] = [
+        (max(0, int((n.get("bag") or {}).get(ckey, 0))), n) for n in npcs
+    ]
+    donors = [(c, n) for c, n in counts if c > 20]
+    if not donors or len(counts) < 2:
+        return {"shared": 0, "donors": 0, "receivers": 0}
+    counts_sorted = sorted(counts, key=lambda x: x[0])
+    bottom_k = max(1, len(counts_sorted) // 4)
+    cutoff = counts_sorted[bottom_k - 1][0]
+    receivers = [n for c, n in counts_sorted if c <= cutoff and c <= 20]
+    if not receivers:
+        return {"shared": 0, "donors": 0, "receivers": 0}
+
+    total_shared = 0
+    recv_got: dict[str, int] = {}
+    recv_by_id = {str(n["id"]): n for n in receivers}
+    for c_have, donor in donors:
+        excess = c_have - 20
+        if excess <= 0:
+            continue
+        donor["bag"][ckey] = 20
+        total_shared += excess
+        for _ in range(excess):
+            pick = rng.choice(receivers)
+            pick_bag = pick.setdefault("bag", {})
+            pick_bag[ckey] = int(pick_bag.get(ckey, 0)) + 1
+            pid = str(pick["id"])
+            recv_got[pid] = recv_got.get(pid, 0) + 1
+        _append_npc_act_log(donor, tick_id, f"🤝【倖存幣共享】將超過上限的多餘 {excess} 枚倖存幣分給缺幣冒險者")
+    for pid, q_got in recv_got.items():
+        r_npc = recv_by_id.get(pid)
+        if r_npc is not None:
+            _append_npc_act_log(r_npc, tick_id, f"🎁【倖存幣受贈】收到冒險者分享的 {q_got} 枚倖存幣")
+    if total_shared > 0:
+        ticker.append(f"🪙【倖存幣共濟】持有超過 20 枚的大戶分享共 {total_shared} 枚倖存幣給倒數 25% 缺幣冒險者！")
+    return {"shared": total_shared, "donors": len(donors), "receivers": len(recv_got)}
+
+
 DQ_POOL_SIM: tuple[dict[str, Any], ...] = (
     {"cat": "A", "type": "k", "t": 100, "g": 5_000, "c": 1},
     {"cat": "A", "type": "k", "t": 300, "g": 20_000, "c": 2},
@@ -5407,6 +5469,9 @@ def simulate_tick(
 
     state["retiredCount"] = retired_total
 
+    # --- 5b. 倖存幣 (49100) 超過 20 枚的 NPC 將多餘數量隨機分給持有量倒數 25% 以下者 ---
+    _redistribute_excess_coins(npcs, rng, tick_id, ticker)
+
     # --- 6. 動態調整物價市場基準（結合真實成交價回饋＋AI 基準倍率）+ 全服通膨檢查 ---
     update_market_prices(npcs, db, market, state)
 
@@ -5845,6 +5910,15 @@ def upgrade_npc_gear_and_enchant(
     eq = npc["eq"]
     bag = npc["bag"]
 
+    w_scr = f"{SCROLL_WEAPON_NORMAL}:0:"
+    bw_scr = f"{SCROLL_WEAPON_BLESSED}:0:"
+    a_scr = f"{SCROLL_ARMOR_NORMAL}:0:"
+    ba_scr = f"{SCROLL_ARMOR_BLESSED}:0:"
+
+    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
+    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
+    gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
+
     def _slot_matches(it_d: dict[str, Any], target_slot: str) -> bool:
         sl = "weapon" if it_d["kind"] == "weapon" else it_d.get("slot", "armor")
         if sl == "ring":
@@ -5866,8 +5940,11 @@ def upgrade_npc_gear_and_enchant(
         return False
 
     def _equip_best_from_bag(slot_filter: set[str] | None = None) -> list[str]:
-        """從背包挑更好的裝備換上；可選擇只檢查指定部位，回傳有新換上的部位清單。"""
+        """從背包挑更好的裝備換上（以可安全點到的安定值潛力比對）；可只檢查指定部位。"""
         equipped_slots: list[str] = []
+        avail_gold = max(0, int(npc.get("gold", 0)) - gold_reserve)
+        extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // 85_000
+        extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // 41_000
         for key in list(bag.keys()):
             if bag.get(key, 0) <= 0:
                 continue
@@ -5894,10 +5971,23 @@ def upgrade_npc_gear_and_enchant(
             if wx_o and wx_o.get("q") and npc["gold"] >= 35_000:
                 npc["gold"] -= 25_000
                 wx_o = wx_roll_py(rng)
-            new_score = db.item_power_score(cls, iid, ench) + (2.5 if aff_k else 0.0) + wx_power_bonus(wx_o)
+                avail_gold = max(0, int(npc.get("gold", 0)) - gold_reserve)
+                extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // 85_000
+                extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // 41_000
+            extra_steps = extra_w if it["kind"] == "weapon" else extra_a
+            bonus_new = (2.5 if aff_k else 0.0) + wx_power_bonus(wx_o)
+            new_actual = db.item_power_score(cls, iid, ench) + bonus_new
+            new_pot = db.item_potential_score(cls, iid, ench, extra_steps=extra_steps) + bonus_new
             cur = eq.get(slot)
-            cur_score = (db.item_power_score(cls, cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
-            if new_score > cur_score + 0.5:
+            if cur:
+                bonus_cur = (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))
+                cur_actual = db.item_power_score(cls, cur["id"], cur.get("ench", 0)) + bonus_cur
+                cur_pot = db.item_potential_score(cls, cur["id"], cur.get("ench", 0)) + bonus_cur
+            else:
+                cur_actual = -1.0
+                cur_pot = -1.0
+            should_swap = (new_pot > cur_pot + 0.5) or (abs(new_pot - cur_pot) <= 0.5 and new_actual > cur_actual + 0.5)
+            if should_swap:
                 bag[key] -= 1
                 if bag[key] <= 0:
                     del bag[key]
@@ -5932,14 +6022,6 @@ def upgrade_npc_gear_and_enchant(
     _equip_best_from_bag()
 
     # B. 用打到/買到的卷軸衝裝：所有階層全身安定值以內皆一次補滿；過安定維持每 tick 各 1 次高風險衝裝
-    w_scr = f"{SCROLL_WEAPON_NORMAL}:0:"
-    bw_scr = f"{SCROLL_WEAPON_BLESSED}:0:"
-    a_scr = f"{SCROLL_ARMOR_NORMAL}:0:"
-    ba_scr = f"{SCROLL_ARMOR_BLESSED}:0:"
-
-    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
-    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
-    gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
 
     def _take_or_buy_pre_safe_scroll(kind: str) -> tuple[bool, bool]:
         n_k = w_scr if kind == "weapon" else a_scr
@@ -6700,16 +6782,16 @@ def run_npc_market_clearing(
                             cur_s = 1e9
                         elif slot == "ring":
                             r1, r2 = buyer["eq"].get("ring1"), buyer["eq"].get("ring2")
-                            s1 = (db.item_power_score(buyer["cls"], r1["id"], r1.get("ench", 0)) + (2.5 if r1.get("aff") else 0.0) + wx_power_bonus(r1.get("wx"))) if r1 else -1.0
-                            s2 = (db.item_power_score(buyer["cls"], r2["id"], r2.get("ench", 0)) + (2.5 if r2.get("aff") else 0.0) + wx_power_bonus(r2.get("wx"))) if r2 else -1.0
+                            s1 = (db.item_potential_score(buyer["cls"], r1["id"], r1.get("ench", 0)) + (2.5 if r1.get("aff") else 0.0) + wx_power_bonus(r1.get("wx"))) if r1 else -1.0
+                            s2 = (db.item_potential_score(buyer["cls"], r2["id"], r2.get("ench", 0)) + (2.5 if r2.get("aff") else 0.0) + wx_power_bonus(r2.get("wx"))) if r2 else -1.0
                             cur = r1 if s1 <= s2 else r2
                             cur_s = min(s1, s2)
                         else:
                             cur = buyer["eq"].get(slot)
-                            cur_s = (db.item_power_score(buyer["cls"], cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
+                            cur_s = (db.item_potential_score(buyer["cls"], cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
                         lst_wx = lst.get("wx")
                         wx_b = (3.5 if (isinstance(lst_wx, dict) and lst_wx.get("q")) else wx_power_bonus(lst_wx))
-                        cand_s = db.item_power_score(buyer["cls"], iid, ench) + (2.5 if lst.get("aff") else 0.0) + wx_b
+                        cand_s = db.item_potential_score(buyer["cls"], iid, ench) + (2.5 if lst.get("aff") else 0.0) + wx_b
                         if cur is None and iid in (20281, 20288):
                             cand_s = max(cand_s, 3.0)
                         if slot and cand_s > cur_s + (0.5 if cur is None else 2.0):
@@ -7806,11 +7888,11 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     reset_done = False
                     if od.get("talReset") is True:
                         used_pts = tal_summary(npc)["used"]
-                        if used_pts > 0 and spend_gold_and_coins(npc, 0, used_pts, db):
+                        if used_pts > 0:
                             tal["n"] = {}
                             reset_done = True
                             state.setdefault("ticker", []).append(
-                                f"🔄【天賦洗點】「{npc['name']}」花費 {used_pts} 枚倖存幣重塑路線，改走 {''.join(valid_br[:2])} 流！"
+                                f"🔄【天賦洗點】「{npc['name']}」免費重置天賦路線，改走 {''.join(valid_br[:2])} 流！"
                             )
                     allocate_npc_talents(npc, rng)
                     act_parts.append(f"路線{''.join(valid_br[:3])}" + ("(洗點)" if reset_done else ""))

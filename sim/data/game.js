@@ -17459,9 +17459,9 @@ function hv(m,dt,d){
     } catch (_) {}
     return null;
   }
-  function aiGearScore(it) {
+  function aiGearScore(it, enchOv) {
     if (!it) return -9999;
-    const d = idef(it), ench = it.ench || 0;
+    const d = idef(it), ench = enchOv != null ? Math.max(0, enchOv | 0) : (it.ench || 0);
     let sc = ench * 4 + (d.lg ? 150 : 0);
     if (d.kind === 'weapon') {
       sc += (((d.dmgS || 0) + (d.dmgL || 0)) * 0.5 + (d.dmg || 0)) * 3 + (d.hit || 0) * 2 + ench * 3;
@@ -17475,6 +17475,13 @@ function hv(m,dt,d){
     if (it.wx && it.wx.r) sc += it.wx.r * 12;
     return Math.round(sc);
   }
+  function aiGearPotentialScore(it) {
+    if (!it) return -9999;
+    const d = idef(it), ench = it.ench || 0;
+    const defSafe = d.kind === 'weapon' ? 6 : (d.kind === 'armor' ? 4 : 0);
+    const safe = Math.max(0, d.safe < 0 ? 0 : (d.safe != null ? (d.safe | 0) : defSafe));
+    return aiGearScore(it, Math.max(ench, safe));
+  }
   function aiAutoEquipBest() {
     const equipped = [];
     for (let i = 0; i < inv.length; i++) {
@@ -17485,12 +17492,16 @@ function hv(m,dt,d){
       const sl = slotFor(it);
       if (!sl) continue;
       const cur = eqOf(sl);
-      let baseSc = cur ? aiGearScore(cur) : -1;
-      if (sl === 'weapon' && TWOH.has(d.type)) {
-        const sh = eqOf('shield');
-        if (sh) baseSc = Math.max(baseSc, (cur ? aiGearScore(cur) : 0) + aiGearScore(sh));
-      }
-      if (aiGearScore(it) > baseSc && equipItem(it)) equipped.push(iname(it));
+      const sh = (sl === 'weapon' && TWOH.has(d.type)) ? eqOf('shield') : null;
+      const basePot = sh
+        ? Math.max(cur ? aiGearPotentialScore(cur) : 0, (cur ? aiGearPotentialScore(cur) : 0) + aiGearPotentialScore(sh))
+        : (cur ? aiGearPotentialScore(cur) : -1);
+      const baseAct = sh
+        ? Math.max(cur ? aiGearScore(cur) : 0, (cur ? aiGearScore(cur) : 0) + aiGearScore(sh))
+        : (cur ? aiGearScore(cur) : -1);
+      const candPot = aiGearPotentialScore(it);
+      const better = candPot > basePot || (candPot === basePot && aiGearScore(it) > baseAct);
+      if (better && equipItem(it)) equipped.push(iname(it));
     }
     return { ok: true, equipped, count: equipped.length };
   }
