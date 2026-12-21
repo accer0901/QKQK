@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T02:08:45.215749+00:00",
+  "updatedAt": "2026-12-21T02:45:48.092563+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -1046,7 +1046,7 @@
       "cls": "darkelf",
       "clsLabel": "黑暗妖精",
       "permLevel": 29,
-      "permExp": 361446,
+      "permExp": 384248,
       "gold": 1540397,
       "stats": {
         "str": 18,
@@ -1190,14 +1190,14 @@
         "mv": 7
       },
       "talentUsed": 34,
-      "dollsCount": 9,
+      "dollsCount": 10,
       "mcardsCount": 26,
       "combat": {
         "ac": -27,
         "mr": 54,
         "dr": 17
       },
-      "updatedAt": "2026-12-21T01:54:00.212+00:00",
+      "updatedAt": "2026-12-21T02:28:40.757+00:00",
       "dollId": "55045"
     },
     {
@@ -1206,7 +1206,7 @@
       "cls": "dk",
       "clsLabel": "龍騎士",
       "permLevel": 25,
-      "permExp": 101316,
+      "permExp": 119263,
       "gold": 3177866,
       "stats": {
         "str": 18,
@@ -1441,7 +1441,7 @@
         "mr": 39,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T02:05:00.576+00:00"
+      "updatedAt": "2026-12-21T02:22:40.16+00:00"
     },
     {
       "slotId": "AI-07",
@@ -73230,6 +73230,66 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 310,
+      "worldVer": "sim_00310",
+      "avgLv": 31.6,
+      "avgGold": 10537751,
+      "totalListings": 614,
+      "onlineVillage": 32,
+      "onlineBattle": 38,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 285,
+        "armor": 76,
+        "mcard": 0,
+        "scroll": 57,
+        "weapon": 196
+      },
+      "dailyEvent": {
+        "title": "❄️【冷清縮手拋售日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.3,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.5,
+          "armor": 0.05,
+          "weapon": 0.05
+        },
+        "gambleMood": 0.2,
+        "enchantMood": 0.8,
+        "midBatchMax": 150,
+        "sellUrgency": 0.9,
+        "scalperBuyMax": 0.8,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 4.0,
+          "40497": 0.01,
+          "40502": 2.0,
+          "40508": 0.02,
+          "40509": 0.01,
+          "40520": 8.0,
+          "40521": 8.0
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 14,
+        "priceAdj": 9,
+        "purged": 2
+      },
+      "createdAt": "2026-12-21T02:45:43.935814+00:00"
+    },
+    {
       "tick": 306,
       "worldVer": "sim_00306",
       "avgLv": 31.5,
@@ -76045,65 +76105,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-19T09:17:09.633724+00:00"
-    },
-    {
-      "tick": 118,
-      "worldVer": "sim_00118",
-      "avgLv": 27.8,
-      "avgGold": 4254228,
-      "totalListings": 626,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 300,
-        "armor": 128,
-        "mcard": 0,
-        "scroll": 33,
-        "weapon": 165
-      },
-      "dailyEvent": {
-        "title": "🧪【新手補給救濟日】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.65,
-        "upgMood": 1.45,
-        "craftBias": {
-          "mid": 3.0,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.5,
-        "enchantMood": 1.1,
-        "midBatchMax": 55,
-        "sellUrgency": 1.12,
-        "scalperBuyMax": 0.82,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "hard"
-        },
-        "matExchangeBias": {
-          "40494": 2.2,
-          "40495": 3.2,
-          "40502": 0.2,
-          "40508": 0.3,
-          "40509": 0.3,
-          "40520": 3.8,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 7,
-        "purged": 4
-      },
-      "createdAt": "2026-12-19T08:50:35.802896+00:00"
     }
   ]
 }
