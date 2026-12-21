@@ -4607,6 +4607,8 @@ def _apply_headless_run_result(
         "lv": npc["lv"],
         "mode": "cached" if hres.get("cached") else "headless",
         "seg": seg["label"],
+        "map": str(hres.get("map") or ""),
+        "flSplits": hres.get("floorSplits") or [],
         "diff": diff["name"],
         "card": npc["card"]["zh"],
         "aoe": round(prof["aoe_cap"], 2),
@@ -4629,8 +4631,9 @@ def _apply_headless_run_result(
             for (iid_r, e_r), q_r in sorted_drops
         ],
     })
+    fail_fl_txt = f"({hres['map']})" if hres.get("map") and str(hres.get("map")) != str(seg["label"]) else ""
     if wiped and (diff["idx"] >= 2 or first_rec >= 25):
-        new_events.append(f"挑戰{diff['name']}【{seg['label']}】遭{stop_reason}擊倒")
+        new_events.append(f"挑戰{diff['name']}【{seg['label']}】{fail_fl_txt}遭{stop_reason}擊倒")
     elif not wiped and (hres.get("bk", 0) > 0):
         new_events.append(f"實戰通關{diff['name']}「{seg['label']}」（秒傷 {hres.get('dps', 0):,}）")
     if not hres.get("cached") and mcfg.get("_cacheKey"):
@@ -4650,6 +4653,8 @@ def _apply_headless_run_result(
                 "t": tick_id,
                 "tpl": {
                     "why": "win",
+                    "map": str(hres.get("map") or ""),
+                    "floorSplits": hres.get("floorSplits") or [],
                     "sec": int(hres.get("sec", 0)),
                     "dps": int(hres.get("dps", 0)),
                     "dodge": int(hres.get("dodge", 0)),
@@ -5134,6 +5139,7 @@ def simulate_tick(
                 "t": tick_id,
                 "lv": npc["lv"],
                 "seg": seg["label"],
+                "map": str(run_floors[-1].get("m") or "") if run_floors else "",
                 "diff": diff["name"],
                 "card": npc["card"]["zh"],
                 "aoe": round(prof["aoe_cap"], 2),
@@ -7075,7 +7081,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 reason_tag = f"因[{stop_s or '擊倒'}]"
             fail_diag = f" {reason_tag}" + (f" 主傷:{top_hb}" if top_hb else "")
         need_attn = (not last_win) or (streak >= 1) or (len(recent) >= 3 and wins * 2 < len(recent))
-        res_txt = f"{last_c.get('seg', '')}[{last_c.get('diff', '')}] {'勝' if last_win else '敗'}{fail_diag} ({wr_txt},dps={last_c.get('dps', 0)})"
+        seg_s = str(last_c.get("seg") or "")
+        map_s = str(last_c.get("map") or "")
+        loc_s = f"{seg_s}@{map_s}" if (map_s and map_s != seg_s) else seg_s
+        res_txt = f"{loc_s}[{last_c.get('diff', '')}] {'勝' if last_win else '敗'}{fail_diag} ({wr_txt},dps={last_c.get('dps', 0)})"
         return res_txt, need_attn, streak
 
     focus_lines: list[tuple[int, str]] = []
@@ -7150,7 +7159,14 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 f"|娃{len(dolls['own'])}/符{dolls['tok']}|復{rev_cnt}|賣{len(npc.get('shop') or [])}{ctrl_txt}|{res_txt}"
             ))
         else:
-            last_seg_s = (clog[-1].get("seg", "") + "[" + clog[-1].get("diff", "") + "]") if clog else "待出戰"
+            if clog:
+                lc_s = clog[-1]
+                lc_seg = str(lc_s.get("seg") or "")
+                lc_map = str(lc_s.get("map") or "")
+                lc_loc = f"{lc_seg}@{lc_map}" if (lc_map and lc_map != lc_seg) else lc_seg
+                last_seg_s = f"{lc_loc}[{lc_s.get('diff', '')}]"
+            else:
+                last_seg_s = "待出戰"
             coll_s = len(npc.get("collSeen") or [])
             stable_lines.append((
                 int(npc.get("lv", 1)),
@@ -7159,41 +7175,153 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
     focus_lines.sort(key=lambda x: x[0], reverse=True)
     stable_lines.sort(key=lambda x: x[0], reverse=True)
-    npc_report_block = (
-        f"【異常／調控優先候選（{len(focus_lines)}位，按嚴重度排序，建議優先用orders處理）】\n"
-        + ("\n".join(x[1] for x in focus_lines) if focus_lines else "（目前無戰敗／破產／卡關異常成員）")
-        + f"\n【穩定運作名單（{len(stable_lines)}位精簡摘要，僅供缺料時抽調設farmMode:\"elf_mat\"或解鎖難度用）】\n"
-        + ("\n".join(x[1] for x in stable_lines) if stable_lines else "（無）")
-    )
 
     scarce_protect_txt = ",".join(str(x) for x in sorted(PRIORITY_SCARCE_EQUIP_IDS))
-    prompt = (
-        "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請檢視全服供需與戰報，輸出純JSON決定下小時整體權重與「真正需要調整」的NPC：\n"
-        "欄位規格：{\n"
-        '  "news": ["2條奇岩廣場老玩家口吻快報"],\n'
-        '  "macro": {"craftBias": {"mid": 0.01~5.0, "weapon": 0.01~5.0, "armor": 0.01~5.0}, "midBatchMax": 1~200, "matExchangeBias": {"40494": 0.01~8.0}, "tierDiffUnlock": {"casual": "none|hard|nightmare", "scalper": "none|hard|nightmare", "regular": "none|hard|nightmare", "whale": "none|hard|nightmare"}, "sellUrgency": 0.50~1.50, "scalperBuyMax": 0.50~0.98, "gambleMood": 0.01~3.0, "upgMood": 0.0~3.0, "enchantMood": 0.01~3.0, "boxMood": 0.01~3.0},\n'
-        '  "priceAdjust": [{"id": 170, "scale": 0.10~5.0, "reason": "8字內原因"}],\n'
-        '  "purgeItems": [{"id": 170, "maxEnch": 0, "reason": "後期過剩基礎裝下架刪除"}],\n'
-        '  "unpurgeIds": [],\n'
-        '  "orders": [\n'
-        '    {"id": "npc_01", "talRoute": ["S","C","A","G","T"], "talReset": false, "useDoll": "push|always|save", "diffBias": -1|0|1|2, "diffUnlock": "none|hard|nightmare|lock", "farmMode": "normal|push|safe|gold|elf_mat", "avoidLastFail": false, "mode": "herd_kite|orbit_kite|chase|snipe_ranged", "kiteDist": 120~240, "aiLevel": 2~5, "buildPreset": "bal|swd|crt|tnk|mag", "pots": 25~100, "potTier": "auto|red|orange|white", "autoPotPct": 70~90, "shopBias": "dump|hoard|normal", "gamble": "skip|play|high", "upgFocus": "hp|mp|atk|spd|int|mag|mv", "upgAllow": true|false, "upgUnlockOff": false, "title": "選填6字內人設稱號(禁填原名)", "note": "12字內原因"}\n'
-        "  ]\n"
-        "}\n"
-        f"規則：某類裝貨架過多時調降craftBias/sellUrgency清倉；模擬器已支援「遞迴展開製作＋高批量上架」(缺精靈羽翼會直接展開消耗精靈粉末與元素石)，不需因粉末分散而硬拉高craftBias.mid，只需針對過剩／短缺品調matExchangeBias(0.01~8.0，設0.01~0.02即停製該料)；若全服缺元素石(40515)／精靈粉末／羽翼／潘鬃毛，可對數名戰力足夠的NPC設farmMode:\"elf_mat\"去妖精森林／眠龍農料，缺金幣設\"gold\"，想衝高層設\"push\"，常翻車改\"safe\"並設avoidLastFail:true暫時避開剛失敗的地圖(12t，底層仍受實戰戰力保護不會派去送死)；四大性格預設對中後期有限制難度，戰力足夠卻卡普通可設macro.tierDiffUnlock或個別diffUnlock/diffBias；priceAdjust(0.10~5.0)不要對已壓到底(如倍0.10~0.25)且無新成交的品項重複降價；purgeItems(maxEnch 0~5，嚴禁停產etc/製作材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內的ID)；當新手(≤Lv18)增加、退坑或貨源不足時填入unpurgeIds復出；orders最多40人，只挑選「常死/卡關/超時/破產/核心滿可解鎖/需農特定素材」且需改設定的NPC，對照現行控[...]狀態，沒變動的欄位直接省略不填(禁止重複洗已相同的設定、禁止title填NPC本名)；常卡死可talReset:true改走S流；aiLevel=2(新手偶閃)~5(極限神走位)，mode須合職業配對：elf/mage/ill僅用herd_kite或orbit_kite(嚴禁snipe_ranged/chase)，knight用orbit_kite|snipe_ranged|chase，dk用chase|snipe_ranged，darkelf用snipe_ranged|chase，royal用herd_kite|chase；buildPreset流派：bal均衡/swd劍氣吸血(騎龍)/crt暴擊攻速(妖黑)/tnk坦度減傷(王)/mag法術範圍(法幻)；藥水pots(25~100瓶)、potTier(auto依金幣/red紅/orange橙/white白)、autoPotPct(70~90%)；upgFocus含義：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設upgUnlockOff:true；priceAdjust最多25件，purgeItems最多12件。\n"
-        f"{macro_summary}\n"
-        f"{market_diag}\n"
-        f"第{tick_now}小時70人戰報：\n{npc_report_block}"
+    system_instruction_txt = (
+        "你是《天堂倖存者》70位NPC與全服經濟的幕後總監。請嚴格依據數據輸出純JSON，決定下小時全服權重、物價、清場與「真正需要調整」的NPC指令。\n"
+        "【核心鐵則（務必遵守，禁猜測或幻覺）】\n"
+        "1. 僅調整數據確實反映異常或供需失衡的項目：orders 最多 40 人，只挑選「常死/卡關/超時/破產/核心滿可解鎖/需農特定素材」且確實需改設定的 NPC；對照現行控[...]狀態，沒變動的欄位一律省略不填（嚴禁重複輸出相同設定、嚴禁 title 填 NPC 本名）。\n"
+        "2. 職業走位 mode 硬性配對（嚴禁跨界）：elf/mage/ill 僅可用 herd_kite 或 orbit_kite（嚴禁 snipe_ranged/chase）；knight 用 orbit_kite|snipe_ranged|chase；dk 用 chase|snipe_ranged；darkelf 用 snipe_ranged|chase；royal 用 herd_kite|chase。\n"
+        "3. buildPreset 流派：bal均衡 / swd劍氣吸血(騎龍) / crt暴擊攻速(妖黑) / tnk坦度減傷(王) / mag法術範圍(法幻)；aiLevel=2(偶閃)~5(極限神走位)；藥水 pots(25~100)、potTier(auto/red/orange/white)、autoPotPct(70~90)。\n"
+        "4. upgFocus 專精：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設 upgUnlockOff:true；常卡死可 talReset:true 改走 S 流。\n"
+        "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應針對過剩/短缺品調 matExchangeBias(0.01~8.0，設0.01~0.02即停製)；缺元素石(40515)/精靈粉末/羽翼/潘鬃毛時，從【穩定組】挑戰力足夠者設 farmMode:\"elf_mat\"；缺金幣設 \"gold\"、想衝層設 \"push\"、常翻車改 \"safe\" 並可設 avoidLastFail:true 避圖 12t；戰力足夠卡普通可設 macro.tierDiffUnlock 或個別 diffUnlock/diffBias。\n"
+        f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
+        "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績）。"
     )
+    prompt = (
+        f"=== 第 {tick_now} 小時全服決策摘要（重點置前） ===\n"
+        f"{urgent_banner}"
+        f"{macro_summary}\n"
+        f"【異常／調控優先候選（{len(focus_lines)}位，按嚴重度排序，建議優先處理）】\n"
+        + ("\n".join(x[1] for x in focus_lines) if focus_lines else "（目前無戰敗／破產／卡關異常成員）")
+        + "\n=== 市場供需與原料行情 ===\n"
+        + f"{market_diag}\n"
+        + f"=== 穩定運作名單（{len(stable_lines)}位精簡摘要，僅供缺料抽調 farmMode:\"elf_mat\" 或解鎖難度用） ===\n"
+        + ("\n".join(x[1] for x in stable_lines) if stable_lines else "（無）")
+        + "\n=== 輸出提醒 ===\n"
+        "請先完成 macro、priceAdjust、purgeItems、unpurgeIds、orders 的精準調控，最後再於 news 欄位附上剛好 5 條老玩家口吻的奇岩廣場快報。"
+    )
+
+    director_schema = {
+        "type": "object",
+        "properties": {
+            "macro": {
+                "type": "object",
+                "properties": {
+                    "craftBias": {
+                        "type": "object",
+                        "properties": {
+                            "mid": {"type": "number", "minimum": 0.01, "maximum": 5.0},
+                            "weapon": {"type": "number", "minimum": 0.01, "maximum": 5.0},
+                            "armor": {"type": "number", "minimum": 0.01, "maximum": 5.0},
+                        },
+                    },
+                    "midBatchMax": {"type": "integer", "minimum": 1, "maximum": 200},
+                    "matExchangeBias": {
+                        "type": "object",
+                        "properties": {
+                            str(mid_k): {"type": "number", "minimum": 0.01, "maximum": 8.0}
+                            for mid_k in EXCHANGE_MAT_IDS
+                        },
+                    },
+                    "tierDiffUnlock": {
+                        "type": "object",
+                        "properties": {
+                            tk: {"type": "string", "enum": ["none", "hard", "nightmare"]}
+                            for tk in ("casual", "scalper", "regular", "whale")
+                        },
+                    },
+                    "sellUrgency": {"type": "number", "minimum": 0.50, "maximum": 1.50},
+                    "scalperBuyMax": {"type": "number", "minimum": 0.50, "maximum": 0.98},
+                    "gambleMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
+                    "upgMood": {"type": "number", "minimum": 0.0, "maximum": 3.0},
+                    "enchantMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
+                    "boxMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
+                },
+            },
+            "priceAdjust": {
+                "type": "array",
+                "maxItems": 25,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "scale": {"type": "number", "minimum": 0.10, "maximum": 5.0},
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["id", "scale"],
+                },
+            },
+            "purgeItems": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "maxEnch": {"type": "integer", "minimum": 0, "maximum": 5},
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["id", "maxEnch"],
+                },
+            },
+            "unpurgeIds": {
+                "type": "array",
+                "items": {"type": "integer"},
+            },
+            "orders": {
+                "type": "array",
+                "maxItems": 40,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "talRoute": {"type": "array", "items": {"type": "string", "enum": ["S", "C", "A", "G", "T"]}},
+                        "talReset": {"type": "boolean"},
+                        "useDoll": {"type": "string", "enum": ["push", "always", "save"]},
+                        "diffBias": {"type": "integer", "minimum": -1, "maximum": 2},
+                        "diffUnlock": {"type": "string", "enum": ["none", "hard", "nightmare", "lock"]},
+                        "farmMode": {"type": "string", "enum": ["normal", "push", "safe", "gold", "elf_mat"]},
+                        "avoidLastFail": {"type": "boolean"},
+                        "mode": {"type": "string", "enum": ["herd_kite", "orbit_kite", "chase", "snipe_ranged"]},
+                        "kiteDist": {"type": "integer", "minimum": 100, "maximum": 250},
+                        "aiLevel": {"type": "integer", "minimum": 2, "maximum": 5},
+                        "buildPreset": {"type": "string", "enum": ["bal", "swd", "crt", "tnk", "mag"]},
+                        "pots": {"type": "integer", "minimum": 25, "maximum": 100},
+                        "potTier": {"type": "string", "enum": ["auto", "red", "orange", "white"]},
+                        "autoPotPct": {"type": "integer", "minimum": 70, "maximum": 90},
+                        "shopBias": {"type": "string", "enum": ["dump", "hoard", "normal"]},
+                        "gamble": {"type": "string", "enum": ["skip", "play", "high"]},
+                        "upgFocus": {"type": "string", "enum": ["hp", "mp", "atk", "spd", "int", "mag", "mv"]},
+                        "upgAllow": {"type": "boolean"},
+                        "upgUnlockOff": {"type": "boolean"},
+                        "title": {"type": "string"},
+                        "note": {"type": "string"},
+                    },
+                    "required": ["id"],
+                },
+            },
+            "news": {
+                "type": "array",
+                "minItems": 5,
+                "maxItems": 5,
+                "items": {"type": "string"},
+            },
+        },
+        "required": ["macro", "orders", "news"],
+    }
 
     try:
         import urllib.error
 
         payload = {
+            "systemInstruction": {"parts": [{"text": system_instruction_txt}]},
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": 0.35,
+                "temperature": 0.15,
                 "maxOutputTokens": 8192,
                 "responseMimeType": "application/json",
+                "responseSchema": director_schema,
                 "thinkingConfig": {"thinkingLevel": "low"},
             },
         }
@@ -7206,13 +7334,13 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         free_note = "ok" if any(t == "free" for t, _ in key_cands) else "未設定 GEMINI_API_KEY"
         free_errs: list[str] = []
 
-        # Free Key 遇到 503/429/逾時時不再原地連打 3 次同一模型耗盡 RPD，改依序換免費模型池，全過不了才切 Paid 兜底
+        # 主模型 gemini-3.8-flash 拉高逾時至 120s 並允許暫時性錯誤重試 1 次，仍不行再依序降階備援
         attempt_plan: list[tuple[str, str, str, int]] = []
         for cand_tier, cand_key in key_cands:
             if cand_tier == "free":
                 free_models = [director_model] + [m for m in GEMINI_FREE_FALLBACK_MODELS if m != director_model]
                 for fm in free_models:
-                    attempt_plan.append((cand_tier, fm, cand_key, 1))
+                    attempt_plan.append((cand_tier, fm, cand_key, 2 if fm == director_model else 1))
             else:
                 attempt_plan.append((cand_tier, director_model, cand_key, 2))
 
@@ -7227,7 +7355,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                         headers={"Content-Type": "application/json", "x-goog-api-key": cand_key},
                         method="POST",
                     )
-                    with urllib.request.urlopen(req, timeout=65) as resp:
+                    with urllib.request.urlopen(req, timeout=120) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
                     txt = data["candidates"][0]["content"]["parts"][0]["text"]
                     m = re.search(r"\{.*\}", txt, re.S)
@@ -7253,9 +7381,14 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 except Exception as exc_try:
                     last_err = exc_try
                     parsed = None
+                    if _attempt + 1 < max_tries:
+                        import time as _t_mod
+
+                        _t_mod.sleep(3 * (_attempt + 1))
             if isinstance(parsed, dict):
                 if cand_tier == "free" and cand_model != director_model:
-                    free_note = f"free 改用 {cand_model} 成功"
+                    reason_tag = free_errs[0] if free_errs else "fallback"
+                    free_note = f"free 改用 {cand_model} 成功 ({reason_tag})"[:160]
                 break
             if cand_tier == "free":
                 free_errs.append(f"{cand_model}:{str(last_err)[:60]}")
@@ -7570,7 +7703,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         news_list: list[str] = []
         if isinstance(news, list):
             ticker = state.setdefault("ticker", [])
-            news_list = [str(x).strip() for x in news[:2] if str(x).strip()]
+            news_list = [str(x).strip() for x in news[:5] if str(x).strip()]
             for line in reversed(news_list):
                 ticker.append(f"🗞️【奇岩日報】{line}")
             if len(ticker) > 100:

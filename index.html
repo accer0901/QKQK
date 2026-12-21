@@ -1472,6 +1472,13 @@
           <option value="困難">困難</option>
           <option value="惡夢">惡夢</option>
         </select>
+        <select id="fCombatTier" aria-label="篩選生態角色">
+          <option value="all">全部生態角色</option>
+          <option value="whale">重課肝帝</option>
+          <option value="regular">一般冒險者</option>
+          <option value="scalper">奇岩商人</option>
+          <option value="casual">新手探險家</option>
+        </select>
         <select id="sCombat" aria-label="戰鬥紀錄排序">
           <option value="0:descending">排序：時間 (新→舊)</option>
           <option value="0:ascending">排序：時間 (舊→新)</option>
@@ -2339,9 +2346,12 @@
         const combatRows = cSlice.map(r => {
           const flHtml = renderCombatFloorsHtml(r, false);
           const drTxt = (r.dr || []).slice(0, 4).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';
+          const mapBadge = (r.map && r.map !== r.seg)
+            ? (' <span class="badge">' + (r.win ? '' : '止步 ') + esc(r.map) + '</span>')
+            : '';
           return '<tr>' +
             '<td data-align="end">#' + r.t + '</td>' +
-            '<td><strong>' + esc(r.seg) + '</strong> <span class="badge">' + esc(r.diff) + '</span> ' +
+            '<td><strong>' + esc(r.seg) + '</strong>' + mapBadge + ' <span class="badge">' + esc(r.diff) + '</span> ' +
             '<span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span>' +
             '<div class="combat-floors">' + flHtml + '</div></td>' +
             '<td data-align="end">' + fmtNum(r.k) + ' 隻<br><span style="color:var(--accent)">' + fmtNum(r.g) + ' 金</span></td>' +
@@ -2656,7 +2666,21 @@
           }).join('');
         }
         if (r.mode === 'headless') {
-          const chips = ['<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">實戰 ' + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>'];
+          const chips = [];
+          const fls = Array.isArray(r.flSplits) ? r.flSplits : [];
+          if (fls.length) {
+            fls.forEach((f, idx) => {
+              if (!f || !f.map) return;
+              const isLast = idx === fls.length - 1;
+              const cls = (isLast && !r.win) ? 'fail' : 'ok';
+              const tag = (isLast && !r.win) ? ('止步 ' + f.map) : f.map;
+              const dur = f.durSec != null ? (' ' + fmtNum(f.durSec) + 's') : '';
+              chips.push('<span class="fl-chip ' + cls + '">' + esc(tag + dur) + '</span>');
+            });
+          } else if (r.map && r.map !== r.seg) {
+            chips.push('<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">' + esc((r.win ? '通關 ' : '止步 ') + r.map) + '</span>');
+          }
+          chips.push('<span class="fl-chip ' + (r.win ? 'ok' : 'fail') + '">實戰 ' + fmtNum(r.sec || 0) + 's · 秒傷 ' + fmtNum(r.dps || 0) + '/s' + (r.dodge ? (' · 閃' + fmtNum(r.dodge)) : '') + '</span>');
           const skList = Array.isArray(r.topSk) ? r.topSk.slice(0, verbose ? 3 : 2) : [];
           for (const sk of skList) {
             if (!sk) continue;
@@ -2677,8 +2701,10 @@
         const q = document.getElementById('qCombat').value.trim().toLowerCase();
         const resF = document.getElementById('fCombatRes').value;
         const diffF = document.getElementById('fCombatDiff').value;
+        const tierF = document.getElementById('fCombatTier').value;
         const baseFiltered = ALL_COMBAT.filter(r => {
           if (diffF !== 'all' && r.diff !== diffF) return false;
+          if (tierF !== 'all' && r.tier !== tierF) return false;
           if (q && !r.searchText.includes(q)) return false;
           return true;
         });
@@ -2716,10 +2742,13 @@
         document.getElementById('tbCombat').innerHTML = pg.slice.map(r => {
           const flHtml = renderCombatFloorsHtml(r, true);
           const drTxt = (r.dr || []).slice(0, 5).map(d => (d.e > 0 ? '+' + d.e + ' ' : '') + d.nm + (d.n > 1 ? '×' + d.n : '')).join('、') || '-';
+          const mapSub = (r.map && r.map !== r.seg)
+            ? ('<span class="badge">' + (r.win ? '' : '止步 ') + esc(r.map) + '</span> ')
+            : '';
           return '<tr>' +
             '<td data-align="end" data-value="' + r.t + '"><span class="cell-val"><strong>#' + r.t + '</strong></span></td>' +
-            '<th scope="row" data-value="' + esc(r.npcName) + '"><div class="npc-cell"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '" style="color:' + lawfulColor(npcLawful(r.npcId)) + '">' + esc(r.npcName) + '</button><span class="badge">Lv.' + (r.lv || '-') + '</span></div><div><span class="badge card-' + esc(r.cardTier || 'white') + '">' + esc(r.cardZh || r.card || '白卡') + ' · 群×' + (r.aoe || 1) + '</span></div></div></th>' +
-            '<td data-value="' + esc(r.seg) + '"><div class="cell-val"><strong>' + esc(r.seg) + '</strong><br><span class="badge">' + esc(r.diff) + '</span> <span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span></div></td>' +
+            '<th scope="row" data-value="' + esc(r.npcName) + '"><div class="npc-cell"><div class="npc-cell-top"><button type="button" class="link-btn" data-npc="' + esc(r.npcId) + '" style="color:' + lawfulColor(npcLawful(r.npcId)) + '">' + esc(r.npcName) + '</button><span class="badge ' + esc(r.tier) + '">' + esc(TIER_ZH[r.tier] || '') + '</span><span class="badge">Lv.' + (r.lv || '-') + '</span></div><div><span class="badge card-' + esc(r.cardTier || 'white') + '">' + esc(r.cardZh || r.card || '白卡') + ' · 群×' + (r.aoe || 1) + '</span></div></div></th>' +
+            '<td data-value="' + esc(r.seg) + '"><div class="cell-val"><strong>' + esc(r.seg) + '</strong><br>' + mapSub + '<span class="badge">' + esc(r.diff) + '</span> <span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span></div></td>' +
             '<td><div class="cell-val"><div class="combat-floors">' + flHtml + '</div></div></td>' +
             '<td data-align="end" data-value="' + r.k + '"><div class="cell-val">' + fmtNum(r.k) + ' 隻<br><span style="color:var(--muted);font-size:0.78rem">EXP +' + fmtNum(r.exp) + '</span></div></td>' +
             '<td data-align="end" data-value="' + r.g + '"><span class="cell-val"><strong style="color:' + (r.g >= 0 ? 'var(--accent)' : 'var(--warn)') + '">' + fmtNum(r.g) + '</strong></span></td>' +
@@ -2964,7 +2993,7 @@
       for (const id of ['qShop', 'fShopCat']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.shops.page = 1; renderShops(); });
       for (const id of ['qNpc', 'fNpcTier', 'fNpcState']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.npcs.page = 1; renderNpcs(); });
       for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
-      for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
+      for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff', 'fCombatTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
       for (const id of ['qActions', 'fActionCat', 'fActionTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
       for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
@@ -3208,7 +3237,7 @@
                 });
               }
               for (const r of npcLogs) {
-                const flNames = (r.fl || []).map(f => f.m).join(' ');
+                const flNames = (r.fl || []).map(f => f.m).concat((r.flSplits || []).map(f => f.map || '')).join(' ');
                 const drNames = (r.dr || []).map(d => d.nm).join(' ');
                 ALL_COMBAT.push(Object.assign({}, r, {
                   npcId: rn.id,
@@ -3216,7 +3245,7 @@
                   tier: rn.tier,
                   cardTier: cTier,
                   cardZh: cZh,
-                  searchText: (rn.name + ' ' + r.seg + ' ' + r.diff + ' ' + cZh + ' ' + (r.stop || '') + ' ' + flNames + ' ' + drNames).toLowerCase(),
+                  searchText: (rn.name + ' ' + (TIER_ZH[rn.tier] || '') + ' ' + r.seg + ' ' + (r.map || '') + ' ' + r.diff + ' ' + cZh + ' ' + (r.stop || '') + ' ' + flNames + ' ' + drNames).toLowerCase(),
                 }));
               }
               const items = [];

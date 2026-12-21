@@ -695,7 +695,7 @@
         </div>
       </div>
       <div class="actions">
-        <button type="button" class="btn primary" id="btnReload">立即重讀</button>
+        <button type="button" class="btn primary" id="btnReload">立即重新抓取</button>
         <a class="btn" href="index.html">🏠 70-NPC 生態看板</a>
         <a class="btn" href="ai_dashboard.json" target="_blank" rel="noopener">公開 JSON</a>
       </div>
@@ -718,12 +718,12 @@
         <div class="kpi-sub" id="kClearRate">通關率 -</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">最高平均秒傷 (DPS)</div>
+        <div class="kpi-label">最高平均秒傷</div>
         <div class="kpi-val" id="kMaxDps">-</div>
         <div class="kpi-sub" id="kMaxDpsWho">-</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">戰報累計進帳金幣</div>
+        <div class="kpi-label">戰報累計淨賺金幣</div>
         <div class="kpi-val" id="kGoldGain">-</div>
         <div class="kpi-sub" id="kAvgTime">平均存活 -</div>
       </div>
@@ -739,7 +739,7 @@
       <h2>⚔️ 近期實戰戰報紀錄</h2>
     </div>
     <div class="controls">
-      <input type="search" id="qRun" placeholder="搜尋角色、地圖、死因、主力技、傷源、流派…" aria-label="搜尋戰報">
+      <input type="search" id="qRun" placeholder="搜尋角色、路線、樓層、死因、主力技、傷源、流派…" aria-label="搜尋戰報">
       <select id="fSlot" aria-label="篩選角色">
         <option value="all">全部角色</option>
       </select>
@@ -754,31 +754,31 @@
         <option value="all">全部難度</option>
       </select>
       <select id="sRun" aria-label="戰報排序">
-        <option value="timeDesc">排序：最新結算</option>
+        <option value="timeDesc">排序：時間 (新→舊)</option>
         <option value="dpsDesc">排序：秒傷 高→低</option>
-        <option value="goldDesc">排序：金幣 高→低</option>
+        <option value="goldDesc">排序：淨賺金幣 高→低</option>
         <option value="durDesc">排序：存活時間 長→短</option>
-        <option value="killsDesc">排序：擊殺數 多→少</option>
+        <option value="killsDesc">排序：殺怪數 多→少</option>
       </select>
       <span class="count-note" id="nRuns">顯示 0 筆</span>
     </div>
 
     <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-runs">
       <table id="tblRuns"
-        style="--label-2:'角色 / 職業';--label-3:'地圖 / 難度';--label-4:'結果 / 死因';--label-5:'存活';--label-6:'等級';--label-7:'擊殺';--label-8:'金幣進帳';--label-9:'DPS / 閃擋';--label-10:'防禦 / 魔防';--label-11:'詳細';">
+        style="--label-2:'角色 / 職業';--label-3:'路線 / 樓層 / 難度';--label-4:'結果 / 死因';--label-5:'存活';--label-6:'等級';--label-7:'殺怪數';--label-8:'淨賺金幣';--label-9:'平均秒傷 / 閃擋';--label-10:'防禦 AC / 魔防 MR';--label-11:'詳細';">
         <caption id="cap-runs" class="sr-only-caption">AI 實戰戰報紀錄表</caption>
         <thead>
           <tr>
             <th scope="col">結算時間</th>
             <th scope="col">角色 / 職業</th>
-            <th scope="col">地圖 / 難度</th>
+            <th scope="col">路線 / 樓層 / 難度</th>
             <th scope="col">結果 / 死因</th>
             <th scope="col" class="num">存活</th>
             <th scope="col" class="num">戰局 / 永久Lv</th>
-            <th scope="col" class="num">擊殺 / 菁英 / 王</th>
-            <th scope="col" class="num">金幣增減</th>
-            <th scope="col" class="num">平均 DPS / 閃擋</th>
-            <th scope="col" class="num">防禦 / 魔防</th>
+            <th scope="col" class="num">殺怪 / 菁英 / 王</th>
+            <th scope="col" class="num">淨賺金幣</th>
+            <th scope="col" class="num">平均秒傷 / 閃擋</th>
+            <th scope="col" class="num">防禦 AC / 魔防 MR</th>
             <th scope="col">AI / 詳情</th>
           </tr>
         </thead>
@@ -808,16 +808,16 @@
 
     <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-trades">
       <table id="tblTrades"
-        style="--label-2:'交易類型';--label-3:'AI 角色';--label-4:'70-NPC 對象';--label-5:'道具 / 怪物卡';--label-6:'金額 (金幣)';--label-7:'結算狀態';">
+        style="--label-2:'買賣類型';--label-3:'AI 角色';--label-4:'70-NPC 對象';--label-5:'物品 / 怪物變身卡';--label-6:'成交額 (金幣)';--label-7:'結算狀態';">
         <caption id="cap-trades" class="sr-only-caption">AI 玩家與 70-NPC 市集買賣紀錄</caption>
         <thead>
           <tr>
             <th scope="col">交易時間</th>
-            <th scope="col">交易類型</th>
+            <th scope="col">買賣類型</th>
             <th scope="col">AI 角色</th>
             <th scope="col">70-NPC 對象</th>
-            <th scope="col">道具 / 怪物卡</th>
-            <th scope="col" class="num">金額 (金幣)</th>
+            <th scope="col">物品 / 怪物變身卡</th>
+            <th scope="col" class="num">成交額 (金幣)</th>
             <th scope="col">結算狀態</th>
           </tr>
         </thead>
@@ -832,13 +832,13 @@
     </div>
     <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-daily">
       <table id="tblDaily"
-        style="--label-2:'交易方向';--label-3:'物品 / 怪物卡';--label-4:'分類';--label-5:'筆數 / 總量';--label-6:'成交總額';--label-7:'均價 / 區間 / 基準';">
+        style="--label-2:'交易方向';--label-3:'物品 / 怪物變身卡';--label-4:'分類';--label-5:'筆數 / 總量';--label-6:'成交總額';--label-7:'均價 / 區間 / 基準';">
         <caption id="cap-daily" class="sr-only-caption">70-NPC 與 AI 市集每日價量日結彙總表</caption>
         <thead>
           <tr>
             <th scope="col">日期</th>
             <th scope="col">交易方向</th>
-            <th scope="col">物品 / 怪物卡</th>
+            <th scope="col">物品 / 怪物變身卡</th>
             <th scope="col">分類</th>
             <th scope="col" class="num">筆數 / 總量</th>
             <th scope="col" class="num">成交總額</th>
@@ -861,7 +861,7 @@
           <tr>
             <th scope="col">世界 Tick</th>
             <th scope="col">同步時間</th>
-            <th scope="col" class="num">平均 Lv / 人均金幣</th>
+            <th scope="col" class="num">平均等級 / 人均金幣</th>
             <th scope="col" class="num">在籍 (村 / 戰 / 退坑)</th>
             <th scope="col">貨架分布 (武/防/卡/捲/料)</th>
             <th scope="col">每日市場事件</th>
@@ -978,10 +978,10 @@
 
       const SLOT_LABELS = {
         weapon: '武器', armor: '盔甲', helm: '頭盔', cloak: '斗篷', glove: '手套',
-        boots: '長靴', shield: '盾牌/臂甲', amulet: '項鍊', belt: '腰帶',
-        ring1: '戒指1', ring2: '戒指2', ring3: '戒指3', ring4: '戒指4',
+        boots: '長靴', shield: '盾牌', guarder: '臂甲', amulet: '項鍊', belt: '皮帶',
+        ring: '戒指', ring1: '戒指1', ring2: '戒指2', ring3: '戒指3', ring4: '戒指4',
         earring: '耳環', earring2: '耳環2', earring1: '耳環1', shirt: 'T恤',
-        gaiter: '脛甲', rune: '符石', emblem: '徽章'
+        gaiter: '脛甲', pants: '脛甲', rune: '符石', emblem: '徽章'
       };
 
       const UP_LABELS = {
@@ -1019,11 +1019,11 @@
       const KIND_LABELS = {
         weapon: '武器',
         armor: '防具',
-        scroll: '卷軸/魔法書',
+        scroll: '捲軸與魔法書',
         potion: '藥水',
-        material: '材料/寶石',
-        mcard: '怪物卡',
-        etc: '雜貨/其他'
+        material: '材料與寶石',
+        mcard: '怪物變身卡',
+        etc: '藥水／箭／其他'
       };
 
       const DOLL_NAME_MAP = {};
@@ -1296,10 +1296,10 @@
               '<span>防禦 AC：<strong>' + esc(def.ac) + '</strong></span>' +
               '<span>魔防 MR：<strong>' + esc(def.mr) + '%</strong></span>' +
               (def.dr > 0 ? ('<span>減傷 DR：<strong>' + esc(def.dr) + '</strong></span>') : '') +
-              '<span>金幣：<strong>' + fmtNum(c.gold) + '</strong></span>' +
+              '<span>持有金幣：<strong>' + fmtNum(c.gold) + '</strong></span>' +
               '<span>戰報：<strong>' + myRuns.length + '</strong> 場 (勝 ' + myWins + ')</span>' +
               '<span>天賦點：<strong>' + fmtNum(c.talentUsed || 0) + '</strong></span>' +
-              '<span>娃娃/怪卡：<strong>' + fmtNum(c.dollsCount || 0) + '/' + fmtNum(c.mcardsCount || 0) + '</strong></span>' +
+              '<span>魔法娃娃 / 怪物變身卡：<strong>' + fmtNum(c.dollsCount || 0) + '/' + fmtNum(c.mcardsCount || 0) + '</strong></span>' +
             '</div>' +
             '<div class="stat-pills">' +
               '<span>力 ' + (st.str ?? '-') + '</span>' +
@@ -1338,6 +1338,40 @@
           r.result, r.deathReason, r.aiMode, r.buildPreset, skillsText, hurtText
         ].join(' ').toLowerCase();
         return hay.includes(q);
+      }
+
+      function formatRunLocation(r) {
+        const routeTxt = String((r && r.route) || '').trim();
+        let mapTxt = String((r && r.map) || '').trim();
+        const floorNo = (r && r.floorNo != null) ? r.floorNo : (r && r.buildSnapshot && r.buildSnapshot.floorNo != null ? r.buildSnapshot.floorNo : null);
+        if (floorNo && mapTxt && !mapTxt.includes('第 ' + floorNo + ' 樓')) {
+          mapTxt = mapTxt + ' · 第 ' + floorNo + ' 樓';
+        }
+        const hasBoth = Boolean(routeTxt && mapTxt && routeTxt !== mapTxt);
+        const primary = routeTxt || mapTxt || '-';
+        const finalFloor = mapTxt || routeTxt || '-';
+        const fullLabel = hasBoth ? (routeTxt + ' → ' + mapTxt) : finalFloor;
+        return { routeTxt, mapTxt, hasBoth, primary, finalFloor, fullLabel };
+      }
+
+      function topHurtHint(r) {
+        const items = normalizeList(r && r.hurtBy);
+        if (!items.length) return '';
+        const x = items[0];
+        if (Array.isArray(x) && x[0]) return '主傷：' + String(x[0]);
+        if (x && typeof x === 'object' && (x.name || x.n)) {
+          const pct = (x.pct != null || x.p != null || x.percent != null) ? (' (' + Math.round(Number(x.pct ?? x.p ?? x.percent)) + '%)') : '';
+          return '主傷：' + String(x.name || x.n) + pct;
+        }
+        return '';
+      }
+
+      function formatDeathReasonWithFloor(r, loc) {
+        const dr = String((r && r.deathReason) || '').trim();
+        if (!dr) return '';
+        if (!loc || !loc.finalFloor || loc.finalFloor === '-') return dr;
+        if (dr.startsWith('[') || dr.includes(loc.finalFloor)) return dr;
+        return '[' + loc.finalFloor + '] ' + dr;
       }
 
       function renderRuns() {
@@ -1387,13 +1421,16 @@
               : ('閃擋 ' + fmtNum(r.dodge));
             const cb = r.buildSnapshot && r.buildSnapshot.combat;
             const defCell = (cb && cb.ac != null)
-              ? ('AC ' + esc(cb.ac) + '<span class="sub-txt">魔防 ' + esc(cb.mr ?? '-') + '%' + (cb.dr ? (' · DR ' + esc(cb.dr)) : '') + '</span>')
+              ? ('防禦 AC ' + esc(cb.ac) + '<span class="sub-txt">魔防 MR ' + esc(cb.mr ?? '-') + '%' + (cb.dr ? (' · 減傷 DR ' + esc(cb.dr)) : '') + '</span>')
               : '-';
+            const loc = formatRunLocation(r);
+            const locSub = (loc.hasBoth ? (loc.finalFloor + ' · ') : '') + (r.difficulty || '-');
+            const deathTxt = formatDeathReasonWithFloor(r, loc) || (r.result === '放棄' ? topHurtHint(r) : '');
             return '<tr>' +
               '<th scope="row">' + esc(fmtTime(r.createdAt)) + '</th>' +
               '<td><strong>' + esc(r.charName) + '</strong><span class="sub-txt">' + esc(r.slotId + ' · ' + r.clsLabel) + '</span></td>' +
-              '<td>' + esc(r.map || r.route || '-') + '<span class="sub-txt">' + esc(r.difficulty || '-') + '</span></td>' +
-              '<td>' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + (r.deathReason ? '<span class="sub-txt">' + esc(r.deathReason) + '</span>' : '') + '</td>' +
+              '<td>' + esc(loc.primary) + '<span class="sub-txt">' + esc(locSub) + '</span></td>' +
+              '<td>' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + (deathTxt ? '<span class="sub-txt">' + esc(deathTxt) + '</span>' : '') + '</td>' +
               '<td class="num">' + esc(fmtSec(r.timeSec)) + '</td>' +
               '<td class="num">Lv.' + esc(r.battleLv) + '<span class="sub-txt">' + esc(lvPerm) + '</span></td>' +
               '<td class="num">' + fmtNum(r.kills) + '<span class="sub-txt">菁 ' + fmtNum(r.eliteKills) + ' / 王 ' + fmtNum(r.bossKills) + '</span></td>' +
@@ -1445,15 +1482,15 @@
         document.getElementById('dlgBody').innerHTML =
           '<div class="dlg-grid">' +
             '<div class="dlg-kv"><div class="k">永久等級</div><div class="v">Lv.' + esc(c.permLevel) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">防禦 / 魔防</div><div class="v">' + defVal + '</div>' + runDefSub + '</div>' +
+            '<div class="dlg-kv"><div class="k">防禦 AC / 魔防 MR / 減傷 DR</div><div class="v">' + defVal + '</div>' + runDefSub + '</div>' +
             '<div class="dlg-kv"><div class="k">持有金幣</div><div class="v">' + fmtNum(c.gold) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">天賦點數</div><div class="v">' + fmtNum(c.talentUsed || 0) + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">背包格數</div><div class="v">' + fmtNum(c.invCount || 0) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">天賦點</div><div class="v">' + fmtNum(c.talentUsed || 0) + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">背包種數</div><div class="v">' + fmtNum(c.invCount || 0) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">基礎六圍</div><div class="v">力' + (st.str ?? '-') + ' 敏' + (st.dex ?? '-') + ' 體' + (st.con ?? '-') + ' 精' + (st.wis ?? '-') + ' 魅' + (st.cha ?? '-') + ' 智' + (st.int ?? '-') + '</div></div>' +
             '<div class="dlg-kv"><div class="k">最近雲端同步</div><div class="v">' + esc(fmtTime(c.updatedAt)) + '</div></div>' +
           '</div>' +
-          '<div class="dlg-sec"><h3>⚔️ 身上裝備</h3><div class="eq-chips">' + eqRows + '</div></div>' +
-          '<div class="dlg-sec"><h3>💪 基礎強化</h3><div class="eq-chips">' + upRows + '</div></div>' +
+          '<div class="dlg-sec"><h3>⚔️ 身上穿戴裝備</h3><div class="eq-chips">' + eqRows + '</div></div>' +
+          '<div class="dlg-sec"><h3>💪 基礎能力</h3><div class="eq-chips">' + upRows + '</div></div>' +
           '<div class="dlg-sec"><h3>🎒 背包物品摘要（非帳號個資）</h3><div class="eq-chips">' + bagRows + '</div></div>';
 
         dlg.showModal();
@@ -1508,21 +1545,69 @@
         const r = (state.data.runs || []).find(x => String(x.id) === String(runId));
         if (!r) return;
         const dlg = document.getElementById('detailDlg');
-        document.getElementById('dlgTitle').textContent = r.charName + ' · ' + (r.map || r.route || '-') + '（' + (r.difficulty || '-') + '）';
+        const loc = formatRunLocation(r);
+        document.getElementById('dlgTitle').textContent = r.charName + ' · ' + loc.fullLabel + '（' + (r.difficulty || '-') + '）';
 
         const splits = Array.isArray(r.bossSplits) ? r.bossSplits : [];
-        const splitsHtml = splits.length
-          ? '<div class="eq-chips">' + splits.map(sp => {
-              if (typeof sp !== 'object' || !sp) return '<span class="chip">' + esc(sp) + '</span>';
-              const floor = sp.floor || sp.stage || sp.map || '層';
+        const fSplits = Array.isArray(r.floorSplits) && r.floorSplits.length
+          ? r.floorSplits
+          : ((r.buildSnapshot && Array.isArray(r.buildSnapshot.floorSplits)) ? r.buildSnapshot.floorSplits : []);
+        const splitChips = [];
+        if (fSplits.length) {
+          const usedBossIdx = new Set();
+          fSplits.forEach((fl, idx) => {
+            if (!fl || typeof fl !== 'object') return;
+            const fmap = String(fl.map || fl.stage || '層');
+            const durTxt = fl.durSec != null ? ('停留 ' + fmtSec(fl.durSec)) : '';
+            const bIdx = splits.findIndex((sp, si) => !usedBossIdx.has(si) && sp && typeof sp === 'object' && (sp.map === fmap || sp.floor === fmap || sp.stage === fmap));
+            const isLastFail = (idx === fSplits.length - 1) && r.result && r.result !== '通關';
+            if (bIdx >= 0) {
+              usedBossIdx.add(bIdx);
+              const sp = splits[bIdx];
               const bname = sp.boss || sp.name || '首領';
               const dur = sp.fightSec ?? sp.durSec ?? sp.killDur ?? sp.sec;
               const ksec = sp.killSec;
-              const timeInfo = dur != null
-                ? (' (' + fmtSec(dur) + (ksec != null ? (' · 累計 ' + fmtSec(ksec)) : '') + ')')
-                : '';
-              return '<span class="chip">' + esc(floor + ' · ' + bname + timeInfo) + '</span>';
-            }).join('') + '</div>'
+              const timeInfo = dur != null ? (' (' + fmtSec(dur) + (ksec != null ? (' · 累計 ' + fmtSec(ksec)) : '') + ')') : '';
+              splitChips.push('<span class="chip">' + esc(fmap + ' · 👑 ' + bname + timeInfo) + '</span>');
+            } else if (isLastFail) {
+              splitChips.push('<span class="chip" style="border-color:var(--warn);color:var(--warn);">' + esc(fmap + ' · ' + r.result + ' @' + fmtSec(r.timeSec) + (durTxt ? (' (' + durTxt + ')') : '')) + '</span>');
+            } else {
+              splitChips.push('<span class="chip">' + esc(fmap + (durTxt ? (' (' + durTxt + ')') : '')) + '</span>');
+            }
+          });
+          splits.forEach((sp, si) => {
+            if (usedBossIdx.has(si) || !sp || typeof sp !== 'object') return;
+            const floor = sp.floor || sp.stage || sp.map || '層';
+            const bname = sp.boss || sp.name || '首領';
+            const dur = sp.fightSec ?? sp.durSec ?? sp.killDur ?? sp.sec;
+            const ksec = sp.killSec;
+            const timeInfo = dur != null ? (' (' + fmtSec(dur) + (ksec != null ? (' · 累計 ' + fmtSec(ksec)) : '') + ')') : '';
+            splitChips.push('<span class="chip">' + esc(floor + ' · 👑 ' + bname + timeInfo) + '</span>');
+          });
+        } else if (splits.length) {
+          splits.forEach(sp => {
+            if (typeof sp !== 'object' || !sp) { splitChips.push('<span class="chip">' + esc(sp) + '</span>'); return; }
+            const floor = sp.floor || sp.stage || sp.map || '層';
+            const bname = sp.boss || sp.name || '首領';
+            const dur = sp.fightSec ?? sp.durSec ?? sp.killDur ?? sp.sec;
+            const ksec = sp.killSec;
+            const timeInfo = dur != null
+              ? (' (' + fmtSec(dur) + (ksec != null ? (' · 累計 ' + fmtSec(ksec)) : '') + ')')
+              : '';
+            splitChips.push('<span class="chip">' + esc(floor + ' · ' + bname + timeInfo) + '</span>');
+          });
+          if (r.result && r.result !== '通關' && loc.finalFloor && loc.finalFloor !== '-') {
+            const lastSp = splits[splits.length - 1];
+            const lastSpFloor = lastSp && typeof lastSp === 'object' ? (lastSp.floor || lastSp.stage || lastSp.map || '') : '';
+            if (lastSpFloor !== loc.finalFloor) {
+              splitChips.push('<span class="chip" style="border-color:var(--warn);color:var(--warn);">' + esc(loc.finalFloor + ' · ' + r.result + ' @' + fmtSec(r.timeSec)) + '</span>');
+            }
+          }
+        } else if (r.result && r.result !== '通關' && loc.finalFloor && loc.finalFloor !== '-') {
+          splitChips.push('<span class="chip" style="border-color:var(--warn);color:var(--warn);">' + esc(loc.finalFloor + ' · ' + r.result + ' @' + fmtSec(r.timeSec)) + '</span>');
+        }
+        const splitsHtml = splitChips.length
+          ? '<div class="eq-chips">' + splitChips.join('') + '</div>'
           : '<span class="sub-txt">無分層紀錄</span>';
 
         const cards = Array.isArray(r.pickedCards) ? r.pickedCards : [];
@@ -1564,9 +1649,9 @@
           snapHtml =
             '<div class="dlg-grid" style="margin-bottom:8px;">' +
               '<div class="dlg-kv"><div class="k">當時六圍</div><div class="v">力' + (bs.str ?? '-') + ' 敏' + (bs.dex ?? '-') + ' 體' + (bs.con ?? '-') + ' 精' + (bs.wis ?? '-') + ' 魅' + (bs.cha ?? '-') + ' 智' + (bs.int ?? '-') + '</div></div>' +
-              '<div class="dlg-kv"><div class="k">面板防禦 / 抗魔 / 減傷</div><div class="v">AC ' + esc(cb.ac ?? '-') + ' / MR ' + esc(cb.mr ?? '-') + ' / DR ' + esc(cb.dr ?? '-') + '</div></div>' +
-              '<div class="dlg-kv"><div class="k">血盾上限 / 娃娃 / 怪卡數</div><div class="v">' + fmtNum(cb.maxHp || 0) + ' / ' + fmtNum(cb.maxShield || 0) + ' · ' + esc(dollNm) + ' (' + fmtNum(snap.mcardOwnCount || 0) + '卡)</div></div>' +
-              '<div class="dlg-kv"><div class="k">天賦 / 基礎強化</div><div class="v">天賦 ' + fmtNum((snap.tal && snap.tal.used) || 0) + '/' + fmtNum((snap.tal && snap.tal.total) || 0) + (upgList.length ? (' · ' + esc(upgList.join(' '))) : '') + '</div></div>' +
+              '<div class="dlg-kv"><div class="k">防禦 AC / 魔防 MR / 減傷 DR</div><div class="v">防禦 AC ' + esc(cb.ac ?? '-') + ' / 魔防 MR ' + esc(cb.mr ?? '-') + '% / 減傷 DR ' + esc(cb.dr ?? '-') + '</div></div>' +
+              '<div class="dlg-kv"><div class="k">血盾上限 / 魔法娃娃 / 怪物變身卡</div><div class="v">' + fmtNum(cb.maxHp || 0) + ' / ' + fmtNum(cb.maxShield || 0) + ' · ' + esc(dollNm) + ' (' + fmtNum(snap.mcardOwnCount || 0) + '卡)</div></div>' +
+              '<div class="dlg-kv"><div class="k">天賦點 / 基礎能力</div><div class="v">天賦 ' + fmtNum((snap.tal && snap.tal.used) || 0) + '/' + fmtNum((snap.tal && snap.tal.total) || 0) + (upgList.length ? (' · ' + esc(upgList.join(' '))) : '') + '</div></div>' +
             '</div>' +
             '<div class="eq-chips">' + eqChips + '</div>';
         }
@@ -1602,22 +1687,27 @@
             '</div></div>'
           : '';
 
+        const reasonLabel = formatDeathReasonWithFloor(r, loc);
+        const abandonReason = (!reasonLabel && r.result === '放棄')
+          ? ('放棄於 ' + loc.finalFloor + (topHurtHint(r) ? (' · ' + topHurtHint(r)) : ''))
+          : '';
         document.getElementById('dlgBody').innerHTML =
           '<div class="dlg-grid">' +
             '<div class="dlg-kv"><div class="k">結果 / 型態</div><div class="v">' + resultBadgeHtml(r.result) + (r.isResumed ? ' <span class="badge accent">續戰</span>' : '') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">' + (loc.hasBoth ? '挑戰路線 / 最終樓層' : '關卡樓層 / 難度') + '</div><div class="v">' + esc(loc.fullLabel) + '（' + esc(r.difficulty || '-') + '）</div></div>' +
             '<div class="dlg-kv"><div class="k">存活時間 / 版本</div><div class="v">' + esc(fmtSec(r.timeSec)) + (r.gameVer ? (' · ' + esc(r.gameVer)) : '') + '</div></div>' +
-            '<div class="dlg-kv"><div class="k">平均 DPS / 金幣 / 永久經驗</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + ' / ' + (r.pxp != null ? ('+' + fmtNum(r.pxp) + ' EXP') : '未記錄') + '</div></div>' +
+            '<div class="dlg-kv"><div class="k">平均秒傷 / 淨賺金幣 / 永久經驗</div><div class="v">' + fmtNum(r.dpsAvg) + ' / +' + fmtNum(r.goldGain) + ' / ' + (r.pxp != null ? ('+' + fmtNum(r.pxp) + ' EXP') : '未記錄') + '</div></div>' +
             '<div class="dlg-kv"><div class="k">最低血量 / 護盾</div><div class="v">' + esc(minVitalTxt) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">承傷 (血 / 盾)</div><div class="v">' + fmtNum(r.hpIn) + ' / ' + fmtNum(r.shieldIn) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">補血 / 喝水 / 門檻</div><div class="v">' + fmtNum(r.hpHealed) + ' / ' + fmtNum(r.potsUsed) + ' 瓶' + esc(potRemainTxt) + ' (' + esc(potModeTxt) + ')</div></div>' +
             '<div class="dlg-kv"><div class="k">閃擋 / 復活</div><div class="v">' + esc(dodgeDetailTxt) + ' / ' + esc(revTxt) + '</div></div>' +
             '<div class="dlg-kv"><div class="k">AI 設定 / 大絕招</div><div class="v">Lv' + esc(r.aiLevel ?? '-') + ' · ' + esc(fmtAiMode(r.aiMode) + ' / ' + (r.buildPreset || '-') + ' / ' + ultTxt + bufTxt) + '</div></div>' +
           '</div>' +
-          (r.deathReason ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(r.deathReason) + '</div></div>' : '') +
+          (reasonLabel ? '<div class="dlg-kv"><div class="k">陣亡原因</div><div class="v" style="color:var(--warn)">' + esc(reasonLabel) + '</div></div>' : (abandonReason ? '<div class="dlg-kv"><div class="k">放棄狀態</div><div class="v" style="color:var(--warn)">' + esc(abandonReason) + '</div></div>' : '')) +
           diagSecHtml +
           lhSecHtml +
           '<div class="dlg-sec"><h3>📸 當場機體與配裝快照</h3>' + snapHtml + '</div>' +
-          '<div class="dlg-sec"><h3>👑 各層首領擊殺節奏</h3>' + splitsHtml + '</div>' +
+          '<div class="dlg-sec"><h3>👑 各層進度與首領擊殺節奏</h3>' + splitsHtml + '</div>' +
           '<div class="dlg-sec"><h3>🔥 主力技能占比</h3>' + renderMetricBars(r.topSkills, 'name', false) + '</div>' +
           '<div class="dlg-sec"><h3>🩸 主要受傷來源</h3>' + renderMetricBars(r.hurtBy, 'name', true) + '</div>' +
           '<div class="dlg-sec"><h3>🃏 實戰選卡</h3>' + cardsHtml + '</div>' +

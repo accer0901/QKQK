@@ -419,6 +419,11 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         slot_id = f"AI-{len(slot_map) + 1:02d}"
         slot_map[acct] = slot_id
     cls = str(row.get("cls") or "elf")
+    snap = row.get("build_snapshot") if isinstance(row.get("build_snapshot"), dict) else None
+    raw_floor_splits = row.get("floor_splits")
+    if not isinstance(raw_floor_splits, list) and snap and isinstance(snap.get("floorSplits"), list):
+        raw_floor_splits = snap.get("floorSplits")
+    floor_no = (snap.get("floorNo") if snap and snap.get("floorNo") is not None else None)
     return {
         "id": row.get("id"),
         "slotId": slot_id,
@@ -427,6 +432,7 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         "clsLabel": CLS_LABELS.get(cls, cls),
         "route": row.get("route"),
         "map": row.get("map"),
+        "floorNo": floor_no,
         "difficulty": row.get("difficulty"),
         "result": row.get("result"),
         "deathReason": row.get("death_reason"),
@@ -453,6 +459,7 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         "pickedCards": row.get("picked_cards") if isinstance(row.get("picked_cards"), list) else [],
         "drops": row.get("drops") if isinstance(row.get("drops"), dict) else {},
         "bossSplits": row.get("boss_splits") if isinstance(row.get("boss_splits"), list) else [],
+        "floorSplits": raw_floor_splits if isinstance(raw_floor_splits, list) else [],
         "hpMin": row.get("hp_min"),
         "shieldMin": row.get("shield_min"),
         "dodgeEva": row.get("dodge_eva"),
