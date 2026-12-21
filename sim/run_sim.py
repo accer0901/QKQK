@@ -5303,7 +5303,7 @@ def simulate_tick(
 
         # --- 3c. 開啟任務/掉寶寶箱 → 整理背包 → 補進個人商店貨架 ---
         npc_open_chests(npc, tick_id, db, rng, new_events)
-        restock_npc_shop(npc, db, market, rng, tick_id, state)
+        restock_npc_shop(npc, db, market, rng, tick_id, state, new_events=new_events)
 
         if new_events:
             npc["lastEvent"] = new_events[-1]
@@ -6137,9 +6137,13 @@ def restock_npc_shop(
     rng: random.Random,
     tick_id: int,
     state: dict[str, Any],
+    new_events: list[str] | None = None,
 ) -> None:
     shop: list[dict[str, Any]] = npc.setdefault("shop", [])
     HIGH_VALUE_KEEP = 5_000_000
+    junk_sold: list[tuple[str, int]] = []
+    junk_gold = 0
+    discarded_items: list[tuple[str, int]] = []
     # 移除或處理掛太久沒賣掉的舊貨：
     # 1) 48~59 ticks 打 9 折促銷；
     # 2) 第 1 次滿 60 ticks 沒賣掉 → 打折 (65%，不破保底 55%) 重新上架；
@@ -6147,8 +6151,13 @@ def restock_npc_shop(
     kept: list[dict[str, Any]] = []
     for lst in shop:
         if "mcard" not in lst and _is_useless_etc_item(db, int(lst.get("item", 0))):
-            cash = _liquidate_useless_etc_gold(db, int(lst["item"]), int(lst.get("n", 1)), market)
+            _jid = int(lst["item"])
+            _jn = int(lst.get("n", 1))
+            cash = _liquidate_useless_etc_gold(db, _jid, _jn, market)
             npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + cash)
+            _jnm = (db.items.get(_jid) or {}).get("name", f"#{_jid}")
+            junk_sold.append((_jnm, _jn))
+            junk_gold += cash
             continue
         age = tick_id - lst.get("tick", tick_id)
         if age >= 48:
@@ -6182,6 +6191,13 @@ def restock_npc_shop(
                     # 估值未達 500 萬且重掛仍流拍：直接賣給遊戲商店回收換水錢
                     vendor_gold = max(25, int(est_l * 0.35))
                     npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + vendor_gold)
+                    if new_events is not None:
+                        _eiid = int(lst.get("item", 0))
+                        _eench = int(lst.get("ench", 0))
+                        _eqty = max(1, int(lst.get("n", 1)))
+                        _enm = (db.items.get(_eiid) or {}).get("name", f"#{_eiid}")
+                        _elbl = f"+{_eench} {_enm}" if _eench > 0 else _enm
+                        new_events.append(f"🏪【系統回收】流拍「{_elbl}」×{_eqty} 賣商店 (+{vendor_gold:,}金)")
         else:
             kept.append(lst)
     shop[:] = kept
@@ -6283,10 +6299,14 @@ def restock_npc_shop(
         iid, ench, aff_k, wx_o = bag_key_parse(key)
         it = db.items.get(iid)
         if not it or iid in db.no_sell or iid in db.no_drop:
+            if it and iid != GOLD_ID:
+                discarded_items.append((it.get("name", f"#{iid}"), cnt))
             bag.pop(key, None)
             continue
         purged_map = state.get("purgedShopIds") or {}
         if str(iid) in purged_map and ench <= int(purged_map[str(iid)]) and not wx_o and not it.get("lg") and not _is_lifesteal_gear(db, iid, wx_o):
+            _dlbl = f"+{ench} {it['name']}" if ench > 0 else it["name"]
+            discarded_items.append((_dlbl, cnt))
             del bag[key]
             continue
 
@@ -6294,7 +6314,10 @@ def restock_npc_shop(
         base_est = calc_expected_price(db, iid, ench, market)
         est = calc_live_price(db, iid, ench, market, state)
         if _is_useless_etc_item(db, iid) or (base_est < 300 and it.get("kind") == "etc" and it.get("type") not in ("material", "gem", "scroll", "spellbook", "arrow")):
-            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _liquidate_useless_etc_gold(db, iid, cnt, market))
+            _vcash = _liquidate_useless_etc_gold(db, iid, cnt, market)
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _vcash)
+            junk_sold.append((it.get("name", f"#{iid}"), cnt))
+            junk_gold += _vcash
             del bag[key]
             continue
 
@@ -6422,6 +6445,18 @@ def restock_npc_shop(
                 "price": unit_p,
                 "tick": tick_id,
             })
+
+    if new_events is not None:
+        if junk_sold:
+            _jtot = sum(q for _, q in junk_sold)
+            _jnames = "、".join(f"{nm}×{q}" for nm, q in junk_sold[:2])
+            _jmore = f"等{len(junk_sold)}樣" if len(junk_sold) > 2 else ""
+            new_events.append(f"🏪【系統回收】雜物「{_jnames}{_jmore}」共{_jtot}件賣商店 (+{junk_gold:,}金)")
+        if discarded_items:
+            _dtot = sum(q for _, q in discarded_items)
+            _dnames = "、".join(f"{nm}×{q}" for nm, q in discarded_items[:2])
+            _dmore = f"等{len(discarded_items)}樣" if len(discarded_items) > 2 else ""
+            new_events.append(f"🗑️【清倉丟棄】清理「{_dnames}{_dmore}」共{_dtot}件")
 
 
 def run_npc_market_clearing(
@@ -7613,9 +7648,12 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             for npc in npcs:
                 shop_l = npc.get("shop") or []
                 new_shop = []
+                removed_npc = 0
                 for lst in shop_l:
                     if "mcard" not in lst and int(lst.get("item", 0)) == iid_del and int(lst.get("ench", 0)) <= max_e and not lst.get("wx") and not _is_lifesteal_gear(db, iid_del, lst.get("wx")):
-                        removed_listings += int(lst.get("n", 1))
+                        _rn = int(lst.get("n", 1))
+                        removed_listings += _rn
+                        removed_npc += _rn
                         continue
                     new_shop.append(lst)
                 if len(new_shop) != len(shop_l):
@@ -7624,7 +7662,13 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                 for bk in list(bag_l.keys()):
                     bi, be, _, bwx = bag_key_parse(bk)
                     if bi == iid_del and be <= max_e and not bwx and not _is_lifesteal_gear(db, bi, bwx):
+                        removed_npc += max(1, int(bag_l.get(bk, 1) or 1))
                         del bag_l[bk]
+                if removed_npc > 0:
+                    _alog = npc.setdefault("actLog", [])
+                    _alog.append({"t": tick_now, "msg": f"🗑️【總監清場】下架／清理「{it_del['name']}」(≤+{max_e}) 共 {removed_npc} 件"[:120]})
+                    _cut = tick_now - 66
+                    npc["actLog"] = [x for x in _alog if int(x.get("t", 0)) >= _cut][-66:]
             purged_cnt += 1
             purge_logs.append({
                 "id": iid_del,
@@ -7948,13 +7992,18 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         npcs_pub.append(npc_pub_row)
 
     # 輸出全服部分關鍵物價行情給前端「向 NPC 兜售」查價用（已套用當日事件 × 股市 × 天氣倍率）
+    # +0 統一用 str(iid)（與 sim_world.js 查價相容且避免同時輸出 "40014" 與 "40014_0" 造成行情表重複）
     price_map: dict[str, int] = {}
     for iid in db.items:
         price_map[str(iid)] = calc_live_price(db, iid, 0, market, state)
     for mk, mv in market.items():
-        # 例如 "180_7"
-        iid_mk = int(mk.split("_")[0])
-        price_map[mk] = max(15, int(round(mv * item_event_mult(db, state, iid_mk) / 5.0) * 5))
+        # 例如 "180_7" 或 "40014_0"
+        parts_mk = mk.split("_")
+        iid_mk = int(parts_mk[0])
+        ench_mk = int(parts_mk[1]) if len(parts_mk) > 1 else 0
+        val_mk = max(15, int(round(mv * item_event_mult(db, state, iid_mk) / 5.0) * 5))
+        out_k = str(iid_mk) if ench_mk == 0 else mk
+        price_map[out_k] = val_mk
 
     now_iso = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="seconds")
     world = {

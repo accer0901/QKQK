@@ -1607,7 +1607,7 @@
     <!-- Panel 7: Global NPC Action Logs (all 70 NPCs actLog from sim/npc_state.json) -->
     <section role="tabpanel" id="panel-actions" aria-labelledby="tab-actions" hidden>
       <div class="controls">
-        <input type="search" id="qActions" placeholder="搜尋冒險者名稱或行動內容（衝裝、鍛造、兌換、賭坊、能力、通關…）…" aria-label="搜尋總行動紀錄">
+        <input type="search" id="qActions" placeholder="搜尋冒險者名稱或行動內容（衝裝、鍛造、兌換、賭坊、能力、通關、系統回收…）…" aria-label="搜尋總行動紀錄">
         <select id="fActionCat" aria-label="篩選行動類型">
           <option value="all">全部行動類型</option>
           <option value="enchant">🔥 衝裝成敗</option>
@@ -1617,6 +1617,7 @@
           <option value="combat">⚔️ 實戰勝敗</option>
           <option value="card">🃏 變身卡／娃娃</option>
           <option value="cloud">☁️ 雲端 AI 玩家交易</option>
+          <option value="recycle">🏪 系統回收／丟棄</option>
         </select>
         <select id="fActionTier" aria-label="篩選冒險者身分">
           <option value="all">全部身分</option>
@@ -2948,6 +2949,8 @@
       function classifyAction(msg) {
         const s = String(msg || '');
         if (s.includes('【雲端售出】') || s.includes('【雲端收購】')) return { cat: 'cloud', label: '☁️ 雲端 AI 交易', cls: 'whale' };
+        if (s.includes('【系統回收】')) return { cat: 'recycle', label: '🏪 系統回收', cls: '' };
+        if (s.includes('【清倉丟棄】') || s.includes('【總監清場】')) return { cat: 'recycle', label: '🗑️ 丟棄／清場', cls: 'res-wipe' };
         if (s.includes('衝到') || s.includes('爆了')) return { cat: 'enchant', label: s.includes('爆') ? '💥 衝裝爆掉' : '🔥 衝裝成功', cls: s.includes('爆') ? 'res-wipe' : 'whale' };
         if (s.includes('基礎能力')) return { cat: 'base', label: '💪 基礎強化', cls: 'whale' };
         if (s.includes('每日任務') || s.includes('升上 Lv')) return { cat: 'base', label: '⭐ 成長／任務', cls: 'res-win' };
@@ -3333,31 +3336,39 @@
             }
           }
 
-          // Build MarketRef list
-          ALL_MKT = [];
+          // Build MarketRef list (deduplicate bare "id" vs "id_0" keys so +0 items only appear once)
+          const mktByCanon = new Map();
           for (const k of Object.keys(mref)) {
             const parts = k.split('_');
             const id = Number(parts[0]);
             const ench = parts.length > 1 ? Number(parts[1]) : 0;
             if (!id || id === 40308) continue;
-            const d = itemDef(id);
-            const c = catOf(d);
-            const disp = dispName(id, ench, null);
-            const sup = SUPPLY_MAP.get(k) || 0;
-            const bsup = BAG_SUPPLY.get(k) || 0;
-            ALL_MKT.push({
-              key: k,
-              id,
-              ench,
-              disp,
-              catKey: c.key,
-              catLabel: c.label,
-              price: mref[k],
-              supply: sup,
-              bagSupply: bsup,
-              searchText: (disp + ' ' + id + ' ' + c.label).toLowerCase(),
-            });
+            const canonKey = id + '_' + ench;
+            const prev = mktByCanon.get(canonKey);
+            if (!prev || (!prev.hasUnder && k.includes('_'))) {
+              const d = itemDef(id);
+              const c = catOf(d);
+              const disp = dispName(id, ench, null);
+              const sup = SUPPLY_MAP.get(canonKey) || SUPPLY_MAP.get(k) || 0;
+              const bsup = BAG_SUPPLY.get(canonKey) || BAG_SUPPLY.get(k) || 0;
+              mktByCanon.set(canonKey, {
+                hasUnder: k.includes('_'),
+                row: {
+                  key: canonKey,
+                  id,
+                  ench,
+                  disp,
+                  catKey: c.key,
+                  catLabel: c.label,
+                  price: mref[k],
+                  supply: sup,
+                  bagSupply: bsup,
+                  searchText: (disp + ' ' + id + ' ' + c.label).toLowerCase(),
+                },
+              });
+            }
           }
+          ALL_MKT = Array.from(mktByCanon.values(), x => x.row);
           ALL_MKT.sort((a, b) => b.price - a.price);
 
           // Build AI Director Decision & Action Logs (prefer WORLD.aiLog / rawState.aiHistory, fallback to current snapshot)
