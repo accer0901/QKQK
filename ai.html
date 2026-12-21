@@ -101,6 +101,11 @@
       box-sizing: border-box;
     }
 
+    html, body {
+      max-inline-size: 100%;
+      overflow-x: clip;
+    }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -115,9 +120,11 @@
     }
 
     .wrap {
+      inline-size: 100%;
       max-inline-size: 1320px;
       margin-inline: auto;
       padding: clamp(12px, 2.5vw, 24px);
+      overflow-x: clip;
     }
 
     header.topbar {
@@ -293,6 +300,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      max-inline-size: 100%;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.75rem;
@@ -300,7 +308,8 @@
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .badge.ok {
@@ -335,12 +344,14 @@
 
     .chip {
       display: inline-block;
+      max-inline-size: 100%;
       padding: 2px 7px;
       border-radius: 6px;
       font-size: 0.74rem;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
+      overflow-wrap: anywhere;
     }
 
     .char-foot {
@@ -395,7 +406,6 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       background: var(--surface);
-      container-type: inline-size;
     }
 
     .table-wrapper table {
@@ -605,15 +615,18 @@
       border-radius: 10px;
     }
 
-    /* Stacked Mobile Card Layout via @container */
-    @container (width < 640px) {
+    /* Stacked Mobile Card Layout */
+    @media (max-width: 760px) {
       .table-wrapper {
         max-block-size: none;
         border: 0;
+        border-radius: 0;
         background: transparent;
+        overflow: visible;
       }
 
       .table-wrapper table {
+        inline-size: 100%;
         min-inline-size: 0;
       }
 
@@ -632,6 +645,8 @@
       .table-wrapper tr {
         display: flex;
         flex-direction: column;
+        inline-size: 100%;
+        min-inline-size: 0;
         margin-block-end: 12px;
         border: 1px solid var(--border);
         border-radius: 10px;
@@ -642,24 +657,38 @@
       .table-wrapper tbody th {
         position: static;
         inset-inline-start: auto;
+        inline-size: 100%;
+        min-inline-size: 0;
         border-inline-end: 0;
         background: var(--surface-2);
         border-block-end: 1px solid var(--border);
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
 
       .table-wrapper td {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
-        align-items: flex-start;
-        gap: 8px 12px;
+        align-items: baseline;
+        gap: 4px 10px;
+        inline-size: 100%;
+        min-inline-size: 0;
         text-align: end;
+        overflow-wrap: anywhere;
+      }
+
+      .table-wrapper td.num {
+        white-space: normal;
       }
 
       .table-wrapper td::before {
-        flex: 0 0 auto;
+        flex: 0 1 auto;
+        max-inline-size: 46%;
         color: var(--muted);
         font-weight: 600;
         text-align: start;
+        overflow-wrap: break-word;
       }
 
       .table-wrapper td:nth-of-type(1)::before { content: var(--label-2); }
@@ -676,7 +705,62 @@
 
     @media (pointer: coarse) {
       .btn, .controls input[type="search"], .controls select {
-        min-block-size: 44px;
+        min-block-size: 42px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .wrap {
+        padding: 10px 10px max(18px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .actions {
+        inline-size: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .actions .btn {
+        min-inline-size: 0;
+        padding: 8px;
+        font-size: 0.84rem;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .char-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .controls input[type="search"] {
+        flex: 1 1 100%;
+        max-inline-size: 100%;
+      }
+
+      .controls select {
+        flex: 1 1 calc(50% - 5px);
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      .count-note {
+        flex: 1 0 100%;
+        margin-inline-start: 0;
+      }
+
+      .pager {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+      }
+
+      .pager-btns {
+        justify-content: center;
+        flex-wrap: wrap;
       }
     }
   </style>

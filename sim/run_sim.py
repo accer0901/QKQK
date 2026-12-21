@@ -5845,56 +5845,91 @@ def upgrade_npc_gear_and_enchant(
     eq = npc["eq"]
     bag = npc["bag"]
 
-    # A. 從背包挑更好的裝備換上
-    for key in list(bag.keys()):
-        if bag.get(key, 0) <= 0:
-            continue
-        iid, ench, aff_k, wx_o = bag_key_parse(key)
-        if not db.can_equip(cls, iid):
-            continue
-        it = db.items[iid]
-        slot = "weapon" if it["kind"] == "weapon" else it.get("slot", "armor")
-        if slot == "ring":
-            slot = "ring1" if "ring1" not in eq else "ring2"
-        # 雙手武器不與盾共存
-        if slot == "shield" and "weapon" in eq and db.items[eq["weapon"]["id"]].get("type") in TWO_HAND_WEAPONS:
-            continue
+    def _slot_matches(it_d: dict[str, Any], target_slot: str) -> bool:
+        sl = "weapon" if it_d["kind"] == "weapon" else it_d.get("slot", "armor")
+        if sl == "ring":
+            return target_slot in ("ring1", "ring2")
+        return sl == target_slot
 
-        # 未鑑定武器自穿前先花金幣鑑定一次
-        if wx_o and wx_o.get("q") and npc["gold"] >= 35_000:
-            npc["gold"] -= 25_000
-            wx_o = wx_roll_py(rng)
-        new_score = db.item_power_score(cls, iid, ench) + (2.5 if aff_k else 0.0) + wx_power_bonus(wx_o)
-        cur = eq.get(slot)
-        cur_score = (db.item_power_score(cls, cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
-        if new_score > cur_score + 0.5:
-            # 穿新脫舊
-            bag[key] -= 1
-            if bag[key] <= 0:
-                del bag[key]
-            if cur:
-                # 若舊裝身上有怪物插卡，換裝時若付得出拔卡費則自動退回圖鑑
-                old_sk = ((npc.get("mcards") or {}).get("sock") or {}).pop(slot, None)
-                if old_sk:
-                    g_tot = sum(db.mcard_unsock.get(int(c.get("s", 1)), (100_000, 5))[0] for c in old_sk)
-                    c_tot = sum(db.mcard_unsock.get(int(c.get("s", 1)), (100_000, 5))[1] for c in old_sk)
-                    if spend_gold_and_coins(npc, g_tot, c_tot, db):
-                        own_mc = npc.setdefault("mcards", {"own": {}, "sock": {}}).setdefault("own", {})
-                        for c in old_sk:
-                            arr_mc = own_mc.setdefault(str(c["m"]), [0, 0, 0])
-                            arr_mc[max(0, min(2, int(c.get("s", 1)) - 1))] += 1
-                # 初始白武不再丟拍賣，直接回收
-                if cur["id"] != db.startw.get(cls, 172) or cur.get("ench", 0) > 0:
-                    cur_aff = {"k": cur["aff"]} if cur.get("aff") else None
-                    self_bag_add(npc, cur["id"], cur.get("ench", 0), 1, cur_aff, cur.get("wx"))
-            new_eq = {"id": iid, "ench": ench, "n": 1}
-            if aff_k:
-                new_eq["aff"] = aff_k
-            if wx_o and (wx_o.get("q") or wx_o.get("a")):
-                new_eq["wx"] = wx_o
-            eq[slot] = new_eq
-            if slot == "weapon" and it.get("type") in TWO_HAND_WEAPONS and "shield" in eq:
-                sanitize_npc_two_hand(npc, db)
+    def _has_bag_backup_for_slot(target_slot: str) -> bool:
+        has_2h = "weapon" in eq and db.items.get(eq["weapon"].get("id"), {}).get("type") in TWO_HAND_WEAPONS
+        if target_slot == "shield" and has_2h:
+            return False
+        for k_b, q_b in bag.items():
+            if int(q_b or 0) <= 0:
+                continue
+            iid_b, _, _, _ = bag_key_parse(k_b)
+            if not db.can_equip(cls, iid_b):
+                continue
+            if _slot_matches(db.items[iid_b], target_slot):
+                return True
+        return False
+
+    def _equip_best_from_bag(slot_filter: set[str] | None = None) -> list[str]:
+        """從背包挑更好的裝備換上；可選擇只檢查指定部位，回傳有新換上的部位清單。"""
+        equipped_slots: list[str] = []
+        for key in list(bag.keys()):
+            if bag.get(key, 0) <= 0:
+                continue
+            iid, ench, aff_k, wx_o = bag_key_parse(key)
+            if not db.can_equip(cls, iid):
+                continue
+            it = db.items[iid]
+            slot = "weapon" if it["kind"] == "weapon" else it.get("slot", "armor")
+            if slot == "ring":
+                if slot_filter:
+                    cand_rings = [rs for rs in ("ring1", "ring2") if rs in slot_filter]
+                    if not cand_rings:
+                        continue
+                    slot = next((rs for rs in cand_rings if rs not in eq), cand_rings[0])
+                else:
+                    slot = "ring1" if "ring1" not in eq else "ring2"
+            elif slot_filter and slot not in slot_filter:
+                continue
+            # 雙手武器不與盾共存
+            if slot == "shield" and "weapon" in eq and db.items[eq["weapon"]["id"]].get("type") in TWO_HAND_WEAPONS:
+                continue
+
+            # 未鑑定武器自穿前先花金幣鑑定一次
+            if wx_o and wx_o.get("q") and npc["gold"] >= 35_000:
+                npc["gold"] -= 25_000
+                wx_o = wx_roll_py(rng)
+            new_score = db.item_power_score(cls, iid, ench) + (2.5 if aff_k else 0.0) + wx_power_bonus(wx_o)
+            cur = eq.get(slot)
+            cur_score = (db.item_power_score(cls, cur["id"], cur.get("ench", 0)) + (2.5 if cur.get("aff") else 0.0) + wx_power_bonus(cur.get("wx"))) if cur else -1.0
+            if new_score > cur_score + 0.5:
+                bag[key] -= 1
+                if bag[key] <= 0:
+                    del bag[key]
+                if cur:
+                    # 若舊裝身上有怪物插卡，換裝時若付得出拔卡費則自動退回圖鑑
+                    old_sk = ((npc.get("mcards") or {}).get("sock") or {}).pop(slot, None)
+                    if old_sk:
+                        g_tot = sum(db.mcard_unsock.get(int(c.get("s", 1)), (100_000, 5))[0] for c in old_sk)
+                        c_tot = sum(db.mcard_unsock.get(int(c.get("s", 1)), (100_000, 5))[1] for c in old_sk)
+                        if spend_gold_and_coins(npc, g_tot, c_tot, db):
+                            own_mc = npc.setdefault("mcards", {"own": {}, "sock": {}}).setdefault("own", {})
+                            for c in old_sk:
+                                arr_mc = own_mc.setdefault(str(c["m"]), [0, 0, 0])
+                                arr_mc[max(0, min(2, int(c.get("s", 1)) - 1))] += 1
+                    # 初始白武不再丟拍賣，直接回收
+                    if cur["id"] != db.startw.get(cls, 172) or cur.get("ench", 0) > 0:
+                        cur_aff = {"k": cur["aff"]} if cur.get("aff") else None
+                        self_bag_add(npc, cur["id"], cur.get("ench", 0), 1, cur_aff, cur.get("wx"))
+                new_eq = {"id": iid, "ench": ench, "n": 1}
+                if aff_k:
+                    new_eq["aff"] = aff_k
+                if wx_o and (wx_o.get("q") or wx_o.get("a")):
+                    new_eq["wx"] = wx_o
+                eq[slot] = new_eq
+                if slot not in equipped_slots:
+                    equipped_slots.append(slot)
+                if slot == "weapon" and it.get("type") in TWO_HAND_WEAPONS and "shield" in eq:
+                    sanitize_npc_two_hand(npc, db)
+        return equipped_slots
+
+    # A. 從背包挑更好的裝備換上
+    _equip_best_from_bag()
 
     # B. 用打到/買到的卷軸衝裝：所有階層全身安定值以內皆一次補滿；過安定維持每 tick 各 1 次高風險衝裝
     w_scr = f"{SCROLL_WEAPON_NORMAL}:0:"
@@ -5998,8 +6033,18 @@ def upgrade_npc_gear_and_enchant(
                 new_events.append(f"剛衝 +{cur_e+1} {it['name']} 爆了，正在奇岩發呆療傷…")
                 eq["weapon"] = {"id": db.startw.get(cls, 172), "ench": 0, "n": 1}
             else:
+                arm_nm = it.get("name", "防具")
+                if cur_e >= 6:
+                    ticker.append(f"💥【化為光影】「{npc['name']}」衝 +{cur_e+1} {arm_nm} 失敗爆掉了……")
+                new_events.append(f"剛衝 +{cur_e+1} {arm_nm} 爆掉了…")
                 del eq[slot_key]
-            ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
+                ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
+                if _equip_best_from_bag({slot_key}) and slot_key in eq:
+                    _rep = eq[slot_key]
+                    _rsafe = max(0, int(db.items.get(_rep["id"], {}).get("safe", 4)))
+                    if _rsafe > 0:
+                        _enchant_to_safe(_rep, "armor", _rsafe)
+            return
 
     # B1. 先將身上武器與所有可安全強化防具補滿至安定值（全員皆點滿）
     w_obj = eq.get("weapon")
@@ -6017,6 +6062,7 @@ def upgrade_npc_gear_and_enchant(
             _enchant_to_safe(_a_obj, "armor", _asafe)
 
     # B2. 過安定高風險強化：武器 1 次＋從已達安定值且未滿上限的防具中挑 1 件衝過安定
+    # 防裸奔保底：該防具部位必須在背包有備用可穿同部位裝備，或持有金幣 >= 300 萬，才允許冒險衝過安定
     _try_oversafe_slot("weapon", "weapon")
     has_na = bag.get(a_scr, 0) > 0
     has_ba = bag.get(ba_scr, 0) > 0
@@ -6030,7 +6076,8 @@ def upgrade_npc_gear_and_enchant(
         _norm_amax = min(ENCH_MAX, _asafe + self_over + ench_bonus)
         _amax = max(_norm_amax, _bless_cap_for("armor")) if has_ba else _norm_amax
         if _asafe > 0 and _asafe <= _cur_ae < _amax and (_cur_ae < ENCH_MAX or has_ba):
-            over_arm_slots.append(_sl)
+            if npc["gold"] >= 3_000_000 or _has_bag_backup_for_slot(_sl):
+                over_arm_slots.append(_sl)
     if over_arm_slots and (has_na or has_ba):
         _try_oversafe_slot(rng.choice(over_arm_slots), "armor")
 
