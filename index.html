@@ -2374,13 +2374,15 @@
         const tSlice = tLogs.slice((_dlgPg.trade - 1) * DLG_PAGE_SIZE, _dlgPg.trade * DLG_PAGE_SIZE);
         const tradeRows = tSlice.map(tr => {
           const isBuy = tr.bId === n.id;
-          const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (tr.wx ? ' [' + tr.wx + ']' : '') + (tr.aff ? ' [' + tr.aff + ']' : '');
+          const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (tr.aff ? ' [' + tr.aff + ']' : '');
+          const wxTxt = tr.wx === '未鑑定神話' ? '未鑑定' : (tr.wx || '');
+          const wxSpan = wxTxt ? (' <span class="affix"' + (wxTxt === '未鑑定' ? ' style="color:var(--warn)"' : '') + '>[' + esc(wxTxt) + ']</span>') : '';
           const otherId = isBuy ? tr.sId : tr.bId;
           const otherNm = isBuy ? tr.s : tr.b;
           return '<tr>' +
             '<td data-align="end">#' + tr.t + '</td>' +
             '<td><span class="badge ' + (isBuy ? 'res-win' : 'whale') + '">' + (isBuy ? '買入' : '賣出') + '</span> <button type="button" class="link-btn" data-npc="' + esc(otherId) + '" style="color:' + lawfulColor(npcLawful(otherId)) + '">' + esc(otherNm) + '</button></td>' +
-            '<td><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.n > 1 ? ' ×' + tr.n : '') + '</span></span></td>' +
+            '<td><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + wxSpan + (tr.n > 1 ? ' ×' + tr.n : '') + '</span></span></td>' +
             '<td data-align="end"><strong style="color:var(--accent)">' + fmtNum(tr.p) + ' 金</strong> <span style="color:var(--muted);font-size:0.78rem">(' + Math.round((tr.r || 1) * 100) + '%)</span></td>' +
             '</tr>';
         }).join('');
@@ -2888,7 +2890,7 @@
             '<td data-align="end" data-value="' + tr.t + '"><span class="cell-val"><strong>#' + tr.t + '</strong></span></td>' +
             '<td data-value="' + esc(tr.b) + '"><div class="cell-val">' + actorCell(tr.bId, tr.b, tr.bt) + '</div></td>' +
             '<td data-value="' + esc(tr.s) + '"><div class="cell-val">' + actorCell(tr.sId, tr.s, tr.st) + '</div></td>' +
-            '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.wx ? ' <span class="affix">[' + esc(tr.wx) + ']</span>' : '') + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
+            '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.wx ? ' <span class="affix"' + (tr.wx === '未鑑定' ? ' style="color:var(--warn)"' : '') + '>[' + esc(tr.wx) + ']</span>' : '') + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
             '<td data-align="end" data-value="' + (tr.n || 1) + '"><span class="cell-val">' + fmtNum(tr.n || 1) + '</span></td>' +
             '<td data-align="end" data-value="' + tr.p + '"><div class="cell-val"><strong style="color:var(--accent)">' + fmtNum(tr.p) + '</strong><br><span style="color:var(--muted);font-size:0.78rem">稅 -' + fmtNum(tr.tax || 0) + '</span></div></td>' +
             '<td data-align="end" data-value="' + (tr.r || 1) + '"><span class="cell-val">' + Math.round((tr.r || 1) * 100) + '%</span></td>' +
@@ -3333,8 +3335,10 @@
           ALL_TRADES = [];
           if (rawState && Array.isArray(rawState.tradeLog)) {
             for (const tr of rawState.tradeLog.slice().reverse()) {
+              const normWx = tr.wx === '未鑑定神話' ? '未鑑定' : (tr.wx || null);
               const row = Object.assign({}, tr, {
-                searchText: ((tr.b || '') + ' ' + (tr.s || '') + ' ' + (tr.nm || '') + ' ' + (tr.wx || '') + ' ' + (tr.aff || '')).toLowerCase(),
+                wx: normWx,
+                searchText: ((tr.b || '') + ' ' + (tr.s || '') + ' ' + (tr.nm || '') + ' ' + (normWx || '') + ' ' + (tr.aff || '')).toLowerCase(),
               });
               ALL_TRADES.push(row);
               if (tr.bId) {

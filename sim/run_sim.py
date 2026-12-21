@@ -6122,7 +6122,7 @@ def _wx_short_tag(wx: Any) -> str | None:
     if not isinstance(wx, dict):
         return None
     if wx.get("q"):
-        return "未鑑定神話"
+        return "未鑑定"
     a_list = wx.get("a") or []
     if not a_list:
         return None
