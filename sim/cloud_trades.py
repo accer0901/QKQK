@@ -358,7 +358,7 @@ def apply_cloud_trades(
                     "msg": f"🤝【雲端售出】「{buyer_or_seller}」買走【{disp}】(+{net_get:,}金)",
                 })
                 if cost >= 50_000:
-                    ticker.append(f"☁️【雲端市集】「{buyer_or_seller}」向「{npc['name']}」買下【{disp}】({cost:,}金)！")
+                    ticker.append(f"#{tick_now} ☁️【雲端市集】「{buyer_or_seller}」向「{npc['name']}」買下【{disp}】({cost:,}金)！")
                 patch_status = "applied"
             else:
                 patch_note = "npc_or_listing_not_found"
@@ -403,7 +403,7 @@ def apply_cloud_trades(
                     "msg": f"🛍️【雲端收購】向「{buyer_or_seller}」收下【{disp}】(-{paid:,}金)",
                 })
                 if paid >= 80_000:
-                    ticker.append(f"☁️【雲端收購】「{npc['name']}」向「{buyer_or_seller}」收下【{disp}】({paid:,}金)！")
+                    ticker.append(f"#{tick_now} ☁️【雲端收購】「{npc['name']}」向「{buyer_or_seller}」收下【{disp}】({paid:,}金)！")
                 patch_status = "applied"
             else:
                 patch_note = "npc_or_item_invalid"
@@ -419,8 +419,6 @@ def apply_cloud_trades(
                 patch_body["note"] = patch_note
             _sb_req(sb_url, sb_key, f"sim_trades?id=eq.{int(tid)}", method="PATCH", body=patch_body)
 
-    if len(ticker) > 40:
-        state["ticker"] = ticker[-40:]
     _prune_old_settled()
     print(f"[雲端市集] 待結算={stats['fetched']} | 成功套用={stats['applied']} | 略過={stats['skipped']}")
     return stats

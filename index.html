@@ -2849,7 +2849,13 @@
           : TICKER_CAT === 'all'
             ? '開服初期尚無重大快報，隨定時推進會持續產生！'
             : '此分類近期尚無快報！';
-        document.getElementById('tickerList').innerHTML = pg.slice.map(t => '<li>' + esc(t) + '</li>').join('') || ('<li style="color:var(--muted)">' + emptyMsg + '</li>');
+        document.getElementById('tickerList').innerHTML = pg.slice.map(t => {
+          const s = String(t || '');
+          const m = s.match(/^#(\d+)\s+([\s\S]+)$/);
+          return m
+            ? ('<li><span class="badge">#' + esc(m[1]) + '</span> ' + esc(m[2]) + '</li>')
+            : ('<li>' + esc(s) + '</li>');
+        }).join('') || ('<li style="color:var(--muted)">' + emptyMsg + '</li>');
         renderPager('pgTicker', 'ticker', pg, renderTicker);
       }
 

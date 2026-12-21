@@ -4709,6 +4709,19 @@ def _classify_ticker_cat(txt: str) -> str:
     return "news"
 
 
+_TICKER_HAS_TICK_RE = re.compile(r"^#\d+\s+")
+
+
+def _prefix_ticker_tick(ticker: list[str], start_idx: int, tick_id: int) -> None:
+    """為本次新產生的世界快報自動加上 `#<tick> ` 前綴。"""
+    if tick_id <= 0:
+        return
+    for idx in range(max(0, start_idx), len(ticker)):
+        s = str(ticker[idx] or "").strip()
+        if s and not _TICKER_HAS_TICK_RE.match(s):
+            ticker[idx] = f"#{tick_id} {s}"
+
+
 def _trim_ticker_per_cat(ticker: list[str], per_cat: int = 20) -> list[str]:
     """每個分類各自保留最新 per_cat (預設 20) 則（雲端 AI 快報另保底最多 per_cat 則），維持舊→新順序。"""
     cat_cnt: dict[str, int] = {"trade": 0, "combat": 0, "craft": 0, "gamble": 0, "news": 0}
@@ -4745,6 +4758,7 @@ def simulate_tick(
     npcs: list[dict[str, Any]] = state["npcs"]
     market: dict[str, int] = state.setdefault("market", {})
     ticker: list[str] = state.setdefault("ticker", [])
+    tk_start = len(ticker)
     retired_total = state.get("retiredCount", 0)
     retired_by_tier = state.setdefault("retiredByTier", {t: 0 for t in TIER_COUNTS})
 
@@ -5417,6 +5431,7 @@ def simulate_tick(
         npc["talk"] = talk
         npc["shout"] = shout
 
+    _prefix_ticker_tick(ticker, tk_start, tick_id)
     state["ticker"] = _trim_ticker_per_cat(ticker, 20)
 
     return state
@@ -7552,6 +7567,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             raise RuntimeError(f"finishReason={fr}; {last_err}")
 
         um = data.get("usageMetadata") or {}
+        ai_tk_start = len(state.setdefault("ticker", []))
 
         macro_in = parsed.get("macro")
         if isinstance(macro_in, dict):
@@ -7860,12 +7876,13 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
         news = parsed.get("news")
         news_list: list[str] = []
+        ticker_ai = state.setdefault("ticker", [])
         if isinstance(news, list):
-            ticker = state.setdefault("ticker", [])
             news_list = [str(x).strip() for x in news[:5] if str(x).strip()]
             for line in reversed(news_list):
-                ticker.append(f"🗞️【奇岩日報】{line}")
-            state["ticker"] = _trim_ticker_per_cat(ticker, 20)
+                ticker_ai.append(f"🗞️【奇岩日報】{line}")
+        _prefix_ticker_tick(ticker_ai, ai_tk_start, tick_now)
+        state["ticker"] = _trim_ticker_per_cat(ticker_ai, 20)
 
         ai_hist = state.setdefault("aiHistory", [])
         ai_hist.append({
@@ -8201,6 +8218,7 @@ def main() -> None:
             try:
                 from cloud_trades import apply_cloud_trades
                 apply_cloud_trades(state, db, self_bag_add, TIER_GOLD_CAP, _wx_short_tag, _listing_display)
+                state["ticker"] = _trim_ticker_per_cat(state.get("ticker") or [], 20)
             except Exception as _ct_err:
                 print(f"[雲端市集] 同步失敗（不影響模擬）: {_ct_err}")
     perf["init_sec"] = round(time.perf_counter() - _t_init0, 3)
