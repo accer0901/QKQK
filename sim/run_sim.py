@@ -33,6 +33,7 @@ import os
 import random
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -4844,15 +4845,24 @@ def simulate_tick(
             )
             if real_jobs:
                 mcfgs = [j[4] for j in real_jobs]
+                _t_cb0 = time.perf_counter()
                 if hasattr(combat_engine, "run_batch"):
                     hres_list = combat_engine.run_batch(mcfgs)
                 else:
                     hres_list = [combat_engine.run_match(c) for c in mcfgs]
+                _perf = getattr(args, "_perf", None)
+                if isinstance(_perf, dict):
+                    _perf["combat_sec"] = _perf.get("combat_sec", 0.0) + (time.perf_counter() - _t_cb0)
+                    _perf["real_runs"] = _perf.get("real_runs", 0) + len(real_jobs)
                 for (ctx, seg, diff, doll_id, mcfg), hres in zip(real_jobs, hres_list):
                     ctx["prof"] = _apply_headless_run_result(
                         ctx["npc"], hres, mcfg, seg, diff, doll_id, ctx["prof"],
                         db, rng, ticker, ctx["new_events"], ctx["clog"], tick_id, retire_lv,
                     )
+            if cached_jobs:
+                _perf = getattr(args, "_perf", None)
+                if isinstance(_perf, dict):
+                    _perf["cache_hits"] = _perf.get("cache_hits", 0) + len(cached_jobs)
             for ctx, seg, diff, doll_id, mcfg, hres_c in cached_jobs:
                 ctx["prof"] = _apply_headless_run_result(
                     ctx["npc"], hres_c, mcfg, seg, diff, doll_id, ctx["prof"],
@@ -8005,7 +8015,21 @@ def main() -> None:
         help="輸出 world_state.json 的目標路徑清單",
     )
     args = parser.parse_args()
+    _t_all0 = time.perf_counter()
+    perf: dict[str, Any] = {
+        "init_sec": 0.0,
+        "pool_boot_sec": 0.0,
+        "combat_sec": 0.0,
+        "tick_other_sec": 0.0,
+        "llm_sec": 0.0,
+        "save_sec": 0.0,
+        "real_runs": 0,
+        "cache_hits": 0,
+        "llm_calls": 0,
+    }
+    setattr(args, "_perf", perf)
 
+    _t_init0 = time.perf_counter()
     rng = random.Random(args.seed)
     db = GameDatabase(args.data_dir)
 
@@ -8084,6 +8108,7 @@ def main() -> None:
                 apply_cloud_trades(state, db, self_bag_add, TIER_GOLD_CAP, _wx_short_tag, _listing_display)
             except Exception as _ct_err:
                 print(f"[雲端市集] 同步失敗（不影響模擬）: {_ct_err}")
+    perf["init_sec"] = round(time.perf_counter() - _t_init0, 3)
 
     llm_tick_set: set[int] = set()
     for _tok in str(getattr(args, "llm_ticks", "") or "").split(","):
@@ -8122,34 +8147,52 @@ def main() -> None:
             print("[模式] 傳統數學公式模擬 (formula)")
 
         if engine_ctx is not None:
+            _t_boot0 = time.perf_counter()
             with engine_ctx as combat_engine:
+                perf["pool_boot_sec"] = round(time.perf_counter() - _t_boot0, 3)
                 for step_i in range(run_ticks):
                     t_tick0 = dt.datetime.now()
+                    _cb_before = perf["combat_sec"]
                     is_today_window = (not args.offline) and (run_ticks <= 24 or step_i >= run_ticks - 24)
                     simulate_tick(state, db, rng, args, allow_live_event=is_today_window, combat_engine=combat_engine, allow_retire=not args.keep_roster)
                     tick_sec = (dt.datetime.now() - t_tick0).total_seconds()
+                    perf["tick_other_sec"] += max(0.0, tick_sec - (perf["combat_sec"] - _cb_before))
                     print(f"[進度] tick {step_i + 1}/{run_ticks} (世界 tick={state['tick']}) | {tick_sec:.1f}s", flush=True)
                     if _should_run_llm(step_i):
+                        _t_llm0 = time.perf_counter()
                         run_gemini_director(state, db, rng)
+                        perf["llm_sec"] += time.perf_counter() - _t_llm0
+                        perf["llm_calls"] += 1
                     if (step_i + 1) % 10 == 0 and step_i + 1 < run_ticks:
+                        _t_ckpt0 = time.perf_counter()
                         state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
                         _ckpt_w = build_public_world(state, db, use_ai=args.ai)
                         _ckpt_j = json.dumps(_ckpt_w, ensure_ascii=False, separators=(",", ":"))
                         for _op in args.out:
                             _op.parent.mkdir(parents=True, exist_ok=True)
                             _op.write_text(_ckpt_j, encoding="utf-8")
+                        perf["save_sec"] += time.perf_counter() - _t_ckpt0
         else:
             for step_i in range(run_ticks):
+                _t_tk0 = time.perf_counter()
                 # 只在當次模擬的最後 24 tick（即「今天」）抓取真實台北天氣與台美股，歷史大量預演不洗 API
                 is_today_window = (not args.offline) and (run_ticks <= 24 or step_i >= run_ticks - 24)
                 simulate_tick(state, db, rng, args, allow_live_event=is_today_window, allow_retire=not args.keep_roster)
+                perf["tick_other_sec"] += time.perf_counter() - _t_tk0
                 if _should_run_llm(step_i):
+                    _t_llm0 = time.perf_counter()
                     run_gemini_director(state, db, rng)
+                    perf["llm_sec"] += time.perf_counter() - _t_llm0
+                    perf["llm_calls"] += 1
         if run_ticks == 0 and (not args.offline) and state.get("dailyEvent"):
             refresh_daily_event_signals(state)
         if args.ai and run_ticks > 0 and not llm_tick_set and (args.llm_every <= 0 or run_ticks < args.llm_every):
+            _t_llm0 = time.perf_counter()
             run_gemini_director(state, db, rng)
+            perf["llm_sec"] += time.perf_counter() - _t_llm0
+            perf["llm_calls"] += 1
 
+    _t_save0 = time.perf_counter()
     state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
     world = build_public_world(state, db, use_ai=args.ai)
@@ -8164,6 +8207,20 @@ def main() -> None:
             record_world_tick(state, db, world)
         except Exception as _wt_err:
             print(f"[世界快照] 記錄失敗（不影響模擬）: {_wt_err}")
+    perf["save_sec"] = round(perf["save_sec"] + (time.perf_counter() - _t_save0), 3)
+    perf["combat_sec"] = round(perf["combat_sec"], 3)
+    perf["tick_other_sec"] = round(perf["tick_other_sec"], 3)
+    perf["llm_sec"] = round(perf["llm_sec"], 3)
+    perf["total_sec"] = round(time.perf_counter() - _t_all0, 3)
+    last_ai = state.get("lastAi") if isinstance(state.get("lastAi"), dict) else {}
+    perf["llm_model"] = last_ai.get("model")
+    perf["llm_tier"] = last_ai.get("tier")
+    perf_out = os.environ.get("SIM_PERF_FILE", "").strip()
+    if perf_out:
+        try:
+            Path(perf_out).write_text(json.dumps(perf, ensure_ascii=False), encoding="utf-8")
+        except Exception as _pf_err:
+            print(f"[耗時輸出] 寫入失敗（不影響模擬）: {_pf_err}")
 
     # 統計驗證摘要
     by_cls = {c: 0 for c in CLASSES}
@@ -8175,6 +8232,7 @@ def main() -> None:
         lvs.append(n["lv"])
     avg_gold = sum(n["gold"] for n in world["npcs"]) // len(world["npcs"])
     print(f"[完成] tick={world['tick']} | 總 NPC={len(world['npcs'])} | 等級 {min(lvs)}~{max(lvs)} (均 {world['stats']['avgLv']}) | 人均金幣 {avg_gold:,}")
+    print(f"       耗時拆解：總計={perf['total_sec']:.1f}s (載入={perf['init_sec']:.1f}s | Node啟動={perf['pool_boot_sec']:.1f}s | 戰鬥實戰={perf['combat_sec']:.1f}s [{perf['real_runs']}實跑/{perf['cache_hits']}快取] | 經濟/市場={perf['tick_other_sec']:.1f}s | LLM={perf['llm_sec']:.1f}s | 存檔={perf['save_sec']:.1f}s)")
     print(f"       職業分布={by_cls}")
     print(f"       生態分布={by_tier}")
     print(f"       個人商店架上總貨件={world['stats']['totalListings']} | 累計滿級退坑替換={world['stats']['retiredCount']} 人")

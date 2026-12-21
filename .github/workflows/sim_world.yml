@@ -68,6 +68,11 @@ jobs:
           except Exception:
               ticks = 4
           print(f"[INFO] 觸發來源={source} | 預計推進={ticks} 虛擬小時 | 無冷卻限制，直接執行")
+          env_path = os.environ.get("GITHUB_ENV")
+          if env_path:
+              import time
+              with open(env_path, "a", encoding="utf-8") as ef:
+                  ef.write(f"WF_T0={time.time():.3f}\n")
           out_path = os.environ.get("GITHUB_OUTPUT")
           if out_path:
               with open(out_path, "a", encoding="utf-8") as f:
@@ -93,7 +98,11 @@ jobs:
           GEMINI_DIRECTOR_MODEL: gemini-3.8-flash
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SIM_PERF_FILE: ${{ runner.temp }}/sim_perf.json
         run: |
+          T_PREP_END=$(date +%s.%N)
+          echo "WF_T_SETUP=$(awk "BEGIN{printf \"%.1f\", $T_PREP_END - ${WF_T0:-$T_PREP_END}}")" >> "$GITHUB_ENV"
+          T_SIM_START=$(date +%s.%N)
           RESET_FLAG=""
           if [ "${{ inputs.reset }}" = "true" ]; then
             RESET_FLAG="--reset --warmup-ticks 0"
@@ -108,6 +117,8 @@ jobs:
             LLM_EVERY="${{ steps.cfg.outputs.ticks }}"
           fi
           python sim/run_sim.py --data-dir sim/data --client-dir sim/client --state-file sim/npc_state.json --out world_state.json --combat-mode headless --ai --llm-every "$LLM_EVERY" --ticks "${{ steps.cfg.outputs.ticks }}" $TPH_FLAG $RESET_FLAG
+          T_SIM_END=$(date +%s.%N)
+          echo "WF_T_SIM=$(awk "BEGIN{printf \"%.1f\", $T_SIM_END - $T_SIM_START}")" >> "$GITHUB_ENV"
 
       - name: Write GitHub Actions run summary
         if: ${{ inputs.ai_only != true }}
@@ -161,10 +172,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
+          T_SYNC_START=$(date +%s.%N)
           python sim/fetch_ai_dashboard.py --out ai_dashboard.json
+          T_SYNC_END=$(date +%s.%N)
+          echo "WF_T_SYNC=$(awk "BEGIN{printf \"%.1f\", $T_SYNC_END - $T_SYNC_START}")" >> "$GITHUB_ENV"
 
       - name: Commit and push updated world_state.json
         run: |
+          T_PUSH_START=$(date +%s.%N)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add world_state.json sim/npc_state.json ai_dashboard.json
@@ -172,6 +187,8 @@ jobs:
             git commit -m "chore(sim): update world_state & ai_dashboard"
             git push
           fi
+          T_PUSH_END=$(date +%s.%N)
+          echo "WF_T_PUSH=$(awk "BEGIN{printf \"%.1f\", $T_PUSH_END - $T_PUSH_START}")" >> "$GITHUB_ENV"
 
       - name: Prune old workflow runs (keep latest 50)
         continue-on-error: true
@@ -180,6 +197,7 @@ jobs:
           KEEP_RUNS: "50"
           MAX_DELETE: "150"
         run: |
+          T_PRUNE_START=$(date +%s.%N)
           python - << 'PY'
           import json
           import os
@@ -253,3 +271,73 @@ jobs:
 
           print(f"[prune] fetched={len(runs)} keep={keep_runs} deleted={deleted} failed={failed}")
           PY
+          T_PRUNE_END=$(date +%s.%N)
+          echo "WF_T_PRUNE=$(awk "BEGIN{printf \"%.1f\", $T_PRUNE_END - $T_PRUNE_START}")" >> "$GITHUB_ENV"
+
+      - name: Append stage timing breakdown to summary
+        if: always()
+        shell: python
+        run: |
+          import json, os, time
+          from pathlib import Path
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if not summary_path:
+              raise SystemExit(0)
+
+          def _f(name):
+              try:
+                  return float(os.environ.get(name, "") or 0.0)
+              except Exception:
+                  return 0.0
+
+          t0 = _f("WF_T0")
+          t_total = max(0.0, time.time() - t0) if t0 > 0 else 0.0
+          t_setup = _f("WF_T_SETUP")
+          t_sim = _f("WF_T_SIM")
+          t_sync = _f("WF_T_SYNC")
+          t_push = _f("WF_T_PUSH")
+          t_prune = _f("WF_T_PRUNE")
+
+          lines = [
+              "",
+              "### ⏱️ 各階段耗時報告",
+              "",
+              "| Workflow 階段 | 耗時 | 備註 |",
+              "| :--- | ---: | :--- |",
+              f"| Python / Node 環境安裝 | {t_setup:.1f}s | Checkout 後至模擬開始前 |",
+              f"| 70-NPC 模擬主腳本 (`run_sim.py`) | {t_sim:.1f}s | 含無頭戰鬥、經濟、LLM、存檔 |",
+              f"| 同步 AI 看板 (`fetch_ai_dashboard.py`) | {t_sync:.1f}s | Supabase 拉取與整理 |",
+              f"| Git Commit & Push | {t_push:.1f}s | 推送三大 JSON 檔 |",
+              f"| Prune 清理舊 Workflow 紀錄 | {t_prune:.1f}s | 保留最新 50 筆 |",
+              f"| **Workflow 總計** | **{t_total:.1f}s** | 約 {t_total / 60:.1f} 分鐘 |",
+          ]
+
+          perf_path = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "sim_perf.json"
+          if perf_path.exists():
+              try:
+                  p = json.loads(perf_path.read_text(encoding="utf-8"))
+                  real_r = int(p.get("real_runs", 0))
+                  cache_h = int(p.get("cache_hits", 0))
+                  tot_r = real_r + cache_h
+                  hit_pct = (cache_h / tot_r * 100.0) if tot_r > 0 else 0.0
+                  llm_info = f"{p.get('llm_model') or '-'} ({p.get('llm_tier') or '-'})"
+                  lines += [
+                      "",
+                      "#### 🔍 `run_sim.py` 內部細項拆解",
+                      "",
+                      "| 子階段 | 耗時 | 統計 / 說明 |",
+                      "| :--- | ---: | :--- |",
+                      f"| 載入 DB 與 `npc_state.json` | {float(p.get('init_sec', 0)):.1f}s | 解析遊戲資料與初始化 70 NPC |",
+                      f"| Node.js 無頭引擎啟動 | {float(p.get('pool_boot_sec', 0)):.1f}s | 啟動 worker_threads + VM |",
+                      f"| 無頭實戰計算 (`node_combat.mjs`) | {float(p.get('combat_sec', 0)):.1f}s | 實跑 {real_r} 場 / 快取命中 {cache_h} 場 ({hit_pct:.0f}%) |",
+                      f"| 經濟 / 商店 / 製作 / 賭博結算 | {float(p.get('tick_other_sec', 0)):.1f}s | 非戰鬥邏輯 |",
+                      f"| AI 總監 LLM 呼叫 | {float(p.get('llm_sec', 0)):.1f}s | 呼叫 {int(p.get('llm_calls', 0))} 次 · {llm_info} |",
+                      f"| 存檔與輸出 JSON | {float(p.get('save_sec', 0)):.1f}s | 寫入 `npc_state.json` 與 `world_state.json` |",
+                      f"| **`run_sim.py` 總計** | **{float(p.get('total_sec', 0)):.1f}s** | |",
+                  ]
+              except Exception as exc:
+                  lines.append(f"\n> ⚠️ 讀取 `sim_perf.json` 失敗：`{exc}`")
+
+          with open(summary_path, "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
