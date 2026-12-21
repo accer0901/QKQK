@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T10:09:50.636583+00:00",
+  "updatedAt": "2026-12-21T10:37:08.375559+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -159,8 +159,8 @@
       "cls": "knight",
       "clsLabel": "騎士",
       "permLevel": 28,
-      "permExp": 58128,
-      "gold": 21246178,
+      "permExp": 96889,
+      "gold": 22244825,
       "stats": {
         "str": 20,
         "dex": 12,
@@ -171,10 +171,13 @@
       },
       "equipped": [
         {
-          "id": 148,
+          "id": 52,
           "n": 1,
           "ench": 6,
-          "eq": "weapon"
+          "eq": "weapon",
+          "wx": {
+            "r": 3
+          }
         },
         {
           "id": 20014,
@@ -207,7 +210,7 @@
           "eq": "boots"
         }
       ],
-      "invCount": 54,
+      "invCount": 58,
       "bagPreview": [
         {
           "id": 40012,
@@ -236,7 +239,7 @@
         },
         {
           "id": 40074,
-          "n": 50,
+          "n": 54,
           "ench": 0
         },
         {
@@ -246,7 +249,7 @@
         },
         {
           "id": 40087,
-          "n": 17,
+          "n": 20,
           "ench": 0
         },
         {
@@ -266,7 +269,7 @@
         },
         {
           "id": 40089,
-          "n": 1,
+          "n": 37,
           "ench": 0
         },
         {
@@ -287,8 +290,7 @@
           "n": 1,
           "ench": 0,
           "wx": {
-            "q": 1,
-            "f": 10000
+            "r": 3
           }
         },
         {
@@ -296,8 +298,7 @@
           "n": 1,
           "ench": 0,
           "wx": {
-            "q": 1,
-            "f": 10000
+            "r": 1
           }
         },
         {
@@ -313,8 +314,7 @@
           "n": 1,
           "ench": 0,
           "wx": {
-            "q": 1,
-            "f": 10000
+            "r": 1
           }
         },
         {
@@ -330,20 +330,19 @@
           "n": 1,
           "ench": 0,
           "wx": {
-            "q": 1,
-            "f": 10200
+            "r": 2
           }
         },
         {
           "id": 52,
           "n": 1,
-          "ench": 6,
+          "ench": 0,
           "wx": {
-            "r": 3
+            "r": 2
           }
         },
         {
-          "id": 52,
+          "id": 69,
           "n": 1,
           "ench": 0,
           "wx": {
@@ -375,6 +374,22 @@
           }
         },
         {
+          "id": 137,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "r": 1
+          }
+        },
+        {
+          "id": 139,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "r": 2
+          }
+        },
+        {
           "id": 141,
           "n": 1,
           "ench": 0,
@@ -383,12 +398,16 @@
           }
         },
         {
+          "id": 148,
+          "n": 1,
+          "ench": 6
+        },
+        {
           "id": 152,
           "n": 1,
           "ench": 0,
           "wx": {
-            "q": 1,
-            "f": 10000
+            "r": 1
           }
         },
         {
@@ -396,8 +415,16 @@
           "n": 1,
           "ench": 0,
           "wx": {
+            "r": 1
+          }
+        },
+        {
+          "id": 275,
+          "n": 1,
+          "ench": 0,
+          "wx": {
             "q": 1,
-            "f": 10000
+            "f": 21600
           }
         },
         {
@@ -407,12 +434,12 @@
         },
         {
           "id": 40044,
-          "n": 86,
+          "n": 95,
           "ench": 0
         },
         {
           "id": 40045,
-          "n": 119,
+          "n": 134,
           "ench": 0
         },
         {
@@ -432,7 +459,7 @@
         },
         {
           "id": 40049,
-          "n": 63,
+          "n": 80,
           "ench": 0
         },
         {
@@ -442,7 +469,7 @@
         },
         {
           "id": 40053,
-          "n": 96,
+          "n": 100,
           "ench": 0
         },
         {
@@ -452,17 +479,17 @@
         },
         {
           "id": 40318,
-          "n": 133,
+          "n": 164,
           "ench": 0
         },
         {
           "id": 40494,
-          "n": 17,
+          "n": 19,
           "ench": 0
         },
         {
           "id": 40496,
-          "n": 1661,
+          "n": 1945,
           "ench": 0
         },
         {
@@ -482,7 +509,7 @@
         },
         {
           "id": 40515,
-          "n": 9,
+          "n": 11,
           "ench": 0
         },
         {
@@ -507,13 +534,13 @@
       },
       "talentUsed": 40,
       "dollsCount": 9,
-      "mcardsCount": 44,
+      "mcardsCount": 45,
       "combat": {
         "ac": -26,
         "mr": 18,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T09:48:44.506+00:00",
+      "updatedAt": "2026-12-21T10:36:38.678+00:00",
       "dollId": "55008"
     },
     {
@@ -1836,6 +1863,828 @@
   ],
   "runs": [
     {
+      "id": 264,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 2F",
+      "map": "騎士洞窟 2F",
+      "floorNo": null,
+      "difficulty": "惡夢",
+      "result": "放棄",
+      "deathReason": null,
+      "timeSec": 664,
+      "battleLv": 94,
+      "permLvBefore": 28,
+      "permLvAfter": 28,
+      "pxp": 6934,
+      "kills": 2885,
+      "eliteKills": 232,
+      "bossKills": 1,
+      "goldGain": 177777,
+      "dpsAvg": 2976,
+      "dodge": 227,
+      "hpIn": 160,
+      "shieldIn": 194,
+      "hpHealed": 555,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "orbit_kite",
+      "buildPreset": "劍氣吸血",
+      "topSkills": [
+        [
+          "普通攻擊",
+          1735931
+        ],
+        [
+          "紫色地獄火",
+          125422
+        ],
+        [
+          "地裂術",
+          86753
+        ],
+        [
+          "審判之劍",
+          28274
+        ]
+      ],
+      "hurtBy": [
+        [
+          "瘟疫",
+          160,
+          16
+        ],
+        [
+          "骷髏弓箭手",
+          54,
+          3
+        ],
+        [
+          "高侖石頭怪（菁英）的反彈",
+          48,
+          9
+        ],
+        [
+          "萊肯（菁英）的反彈",
+          35,
+          6
+        ],
+        [
+          "骷髏（菁英）的反彈",
+          27,
+          11
+        ],
+        [
+          "蜥蜴人（菁英）的反彈",
+          15,
+          2
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "震擊強化",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 4
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 4
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 4
+        },
+        {
+          "name": "變身：精英黑騎士",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        }
+      ],
+      "drops": {
+        "弓": 2,
+        "彎刀": 2,
+        "木棒": 1,
+        "金幣": 177777,
+        "鋼盔": 2,
+        "鑽石": 4,
+        "長靴": 1,
+        "大盾牌": 1,
+        "短統靴": 1,
+        "紅寶石": 3,
+        "勇敢藥水": 1,
+        "失明藥水": 3,
+        "復活卷軸": 8,
+        "普通寶箱": 36,
+        "特殊寶箱": 1,
+        "稀有寶箱": 1,
+        "護盾藥水": 5,
+        "銀釘皮甲": 1,
+        "首領寶箱": 1,
+        "魔法寶石": 3,
+        "品質紅寶石": 2,
+        "抗魔法斗篷": 3,
+        "小型治癒藥水": 11,
+        "自我加速藥水": 25,
+        "粗糙的米索莉塊": 115,
+        "純粹的米索莉塊": 2,
+        "對武器施法的卷軸": 2,
+        "強化 自我加速藥水": 15
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 404,
+          "fightSec": 44,
+          "spawnSec": 360
+        }
+      ],
+      "floorSplits": [],
+      "hpMin": 897,
+      "shieldMin": 62,
+      "dodgeEva": 1,
+      "dodgeBlk": 1,
+      "dodgeZone": 225,
+      "autoPotPct": 80,
+      "potsLeft": 209,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "瘟疫",
+          10,
+          636
+        ],
+        [
+          "瘟疫",
+          10,
+          637
+        ],
+        [
+          "萊肯（菁英）的反彈",
+          2,
+          646
+        ],
+        [
+          "骷髏槍兵（菁英）的反彈",
+          1,
+          651
+        ],
+        [
+          "骷髏槍兵（菁英）的反彈",
+          10,
+          651
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 148,
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45068,
+                "s": 1
+              },
+              {
+                "m": 45068,
+                "s": 1
+              },
+              {
+                "m": 45068,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20014,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20154,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20182,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 5,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45024,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 46,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "a3": 1,
+            "c1": 1,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5,
+            "s4": 5,
+            "t1": 6,
+            "t3": 2
+          },
+          "total": 46
+        },
+        "upg": {
+          "hp": 4,
+          "mp": 1,
+          "mv": 3,
+          "atk": 10,
+          "int": 0,
+          "mag": 3,
+          "spd": 0
+        },
+        "doll": "55008",
+        "pots0": 198,
+        "stats": {
+          "cha": 12,
+          "con": 16,
+          "dex": 12,
+          "int": 8,
+          "str": 26,
+          "wis": 9
+        },
+        "combat": {
+          "ac": -49,
+          "dr": 0,
+          "mr": 18,
+          "sp": 0,
+          "dmg": 25,
+          "hit": 1,
+          "maxHp": 1292,
+          "bowDmg": 0,
+          "bowHit": 1,
+          "maxShield": 99
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [
+          "剩 209 瓶水幾乎沒喝就結束，疑被高傷秒殺或喝水線(80%)偏低"
+        ],
+        "mcardOwnCount": 45
+      },
+      "createdAt": "2026-12-21T10:31:29.337846+00:00"
+    },
+    {
+      "id": 263,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "floorNo": null,
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1588,
+      "battleLv": 100,
+      "permLvBefore": 28,
+      "permLvAfter": 28,
+      "pxp": 31830,
+      "kills": 8780,
+      "eliteKills": 738,
+      "bossKills": 4,
+      "goldGain": 602653,
+      "dpsAvg": 6876,
+      "dodge": 368,
+      "hpIn": 415,
+      "shieldIn": 660,
+      "hpHealed": 870,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "orbit_kite",
+      "buildPreset": "劍氣吸血",
+      "topSkills": [
+        [
+          "普通攻擊",
+          9274351
+        ],
+        [
+          "紫色地獄火",
+          793955
+        ],
+        [
+          "地裂術",
+          509777
+        ],
+        [
+          "審判之劍",
+          340488
+        ]
+      ],
+      "hurtBy": [
+        [
+          "瘟疫",
+          362,
+          36
+        ],
+        [
+          "食人妖精王（菁英）的反彈",
+          160,
+          9
+        ],
+        [
+          "骷髏弓箭手",
+          123,
+          6
+        ],
+        [
+          "史萊姆",
+          93,
+          2
+        ],
+        [
+          "精英黑騎士（菁英）的反彈",
+          53,
+          4
+        ],
+        [
+          "蜥蜴人（菁英）的反彈",
+          42,
+          7
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "震擊強化",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        },
+        {
+          "name": "維持現狀",
+          "count": 1
+        },
+        {
+          "name": "變身：憎恨的死亡騎士",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "弓": 4,
+        "矛": 1,
+        "亞連": 1,
+        "彎刀": 1,
+        "戰斧": 1,
+        "木棒": 1,
+        "金幣": 602653,
+        "鋼盔": 4,
+        "鑽石": 5,
+        "長劍": 3,
+        "長靴": 3,
+        "鱗甲": 1,
+        "大盾牌": 3,
+        "弗萊爾": 2,
+        "紅寶石": 12,
+        "勇敢藥水": 44,
+        "失明藥水": 8,
+        "復活卷軸": 28,
+        "慎重藥水": 4,
+        "普通寶箱": 111,
+        "稀有寶箱": 1,
+        "精靈餅乾": 17,
+        "解毒藥水": 8,
+        "護盾藥水": 16,
+        "銀釘皮甲": 1,
+        "首領寶箱": 4,
+        "魔法寶石": 28,
+        "黑色血痕": 6,
+        "品質紅寶石": 15,
+        "巫術魔法杖": 2,
+        "抗魔法斗篷": 8,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 17,
+        "大型治癒藥水": 30,
+        "小型治癒藥水": 13,
+        "自我加速藥水": 54,
+        "高品質紅寶石": 4,
+        "粗糙的米索莉塊": 169,
+        "對武器施法的卷軸": 1,
+        "對盔甲施法的卷軸": 4,
+        "強化 自我加速藥水": 42
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 398,
+          "fightSec": 38,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 782,
+          "fightSec": 24,
+          "spawnSec": 758
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1189,
+          "fightSec": 47,
+          "spawnSec": 1142
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1588,
+          "fightSec": 39,
+          "spawnSec": 1549
+        }
+      ],
+      "floorSplits": [],
+      "hpMin": 897,
+      "shieldMin": 0,
+      "dodgeEva": 2,
+      "dodgeBlk": 4,
+      "dodgeZone": 362,
+      "autoPotPct": 80,
+      "potsLeft": 258,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "瘟疫",
+          11,
+          1449
+        ],
+        [
+          "瘟疫",
+          11,
+          1523
+        ],
+        [
+          "瘟疫",
+          11,
+          1524
+        ],
+        [
+          "瘟疫",
+          11,
+          1548
+        ],
+        [
+          "瘟疫",
+          11,
+          1549
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 148,
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45068,
+                "s": 1
+              },
+              {
+                "m": 45068,
+                "s": 1
+              },
+              {
+                "m": 45068,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20014,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20154,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20182,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 5,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45024,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 46,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "a3": 1,
+            "c1": 1,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5,
+            "s4": 5,
+            "t1": 6,
+            "t3": 2
+          },
+          "total": 46
+        },
+        "upg": {
+          "hp": 4,
+          "mp": 1,
+          "mv": 3,
+          "atk": 10,
+          "int": 0,
+          "mag": 3,
+          "spd": 0
+        },
+        "doll": "55008",
+        "pots0": 198,
+        "stats": {
+          "cha": 12,
+          "con": 16,
+          "dex": 12,
+          "int": 8,
+          "str": 26,
+          "wis": 9
+        },
+        "combat": {
+          "ac": -51,
+          "dr": 0,
+          "mr": 18,
+          "sp": 0,
+          "dmg": 25,
+          "hit": 1,
+          "maxHp": 1352,
+          "bowDmg": 0,
+          "bowHit": 1,
+          "maxShield": 99
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [],
+        "mcardOwnCount": 44
+      },
+      "createdAt": "2026-12-21T10:17:20.905177+00:00"
+    },
+    {
       "id": 262,
       "slotId": "AI-06",
       "charName": "慕斯龍戰",
@@ -1851,6 +2700,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": 48400,
       "kills": 12889,
       "eliteKills": 1051,
       "bossKills": 4,
@@ -2326,6 +3176,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": 76018,
       "kills": 20396,
       "eliteKills": 1567,
       "bossKills": 4,
@@ -2724,6 +3575,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": 30270,
       "kills": 8366,
       "eliteKills": 642,
       "bossKills": 4,
@@ -3152,6 +4004,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": 75965,
       "kills": 20389,
       "eliteKills": 1600,
       "bossKills": 4,
@@ -3550,6 +4403,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": 53806,
       "kills": 14253,
       "eliteKills": 1119,
       "bossKills": 4,
@@ -4029,6 +4883,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 28,
+      "pxp": 30950,
       "kills": 8366,
       "eliteKills": 637,
       "bossKills": 4,
@@ -4453,6 +5308,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 30367,
       "kills": 8103,
       "eliteKills": 670,
       "bossKills": 4,
@@ -4879,6 +5735,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": 77773,
       "kills": 20833,
       "eliteKills": 1644,
       "bossKills": 4,
@@ -5279,6 +6136,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": 58456,
       "kills": 15360,
       "eliteKills": 1179,
       "bossKills": 4,
@@ -5759,6 +6617,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 29581,
       "kills": 7980,
       "eliteKills": 645,
       "bossKills": 4,
@@ -6175,6 +7034,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": 44428,
       "kills": 11947,
       "eliteKills": 968,
       "bossKills": 4,
@@ -6653,6 +7513,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 29124,
       "kills": 7788,
       "eliteKills": 587,
       "bossKills": 4,
@@ -7079,6 +7940,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 27962,
       "kills": 7565,
       "eliteKills": 610,
       "bossKills": 4,
@@ -7501,6 +8363,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": 62246,
       "kills": 17548,
       "eliteKills": 1401,
       "bossKills": 4,
@@ -7909,6 +8772,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": 54974,
       "kills": 14620,
       "eliteKills": 1137,
       "bossKills": 4,
@@ -8390,6 +9254,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 24494,
       "kills": 6553,
       "eliteKills": 518,
       "bossKills": 4,
@@ -8815,6 +9680,7 @@
       "battleLv": 82,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 4039,
       "kills": 1627,
       "eliteKills": 130,
       "bossKills": 1,
@@ -9194,6 +10060,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": 67514,
       "kills": 18194,
       "eliteKills": 1522,
       "bossKills": 4,
@@ -9594,6 +10461,7 @@
       "battleLv": 82,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 4025,
       "kills": 1596,
       "eliteKills": 157,
       "bossKills": 1,
@@ -9972,6 +10840,7 @@
       "battleLv": 80,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 3668,
       "kills": 1468,
       "eliteKills": 127,
       "bossKills": 1,
@@ -10358,6 +11227,7 @@
       "battleLv": 83,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 4366,
       "kills": 1758,
       "eliteKills": 133,
       "bossKills": 1,
@@ -10728,6 +11598,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": 50582,
       "kills": 13444,
       "eliteKills": 1093,
       "bossKills": 4,
@@ -11203,6 +12074,7 @@
       "battleLv": 84,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 4795,
       "kills": 1933,
       "eliteKills": 148,
       "bossKills": 1,
@@ -11559,6 +12431,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 9424,
       "kills": 3913,
       "eliteKills": 340,
       "bossKills": 2,
@@ -11961,6 +12834,7 @@
       "battleLv": 89,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 3996,
       "kills": 1603,
       "eliteKills": 141,
       "bossKills": 1,
@@ -12333,6 +13207,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 9626,
       "kills": 4013,
       "eliteKills": 318,
       "bossKills": 2,
@@ -12730,6 +13605,7 @@
       "battleLv": 85,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 5733,
       "kills": 2313,
       "eliteKills": 190,
       "bossKills": 1,
@@ -13097,6 +13973,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": 79728,
       "kills": 21304,
       "eliteKills": 1680,
       "bossKills": 4,
@@ -13500,6 +14377,7 @@
       "battleLv": 80,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": 8565,
       "kills": 3489,
       "eliteKills": 285,
       "bossKills": 1,
@@ -13866,6 +14744,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 30,
+      "pxp": 48407,
       "kills": 12988,
       "eliteKills": 1035,
       "bossKills": 4,
@@ -14338,6 +15217,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 47101,
       "kills": 12717,
       "eliteKills": 949,
       "bossKills": 4,
@@ -14808,6 +15688,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 14955,
       "kills": 6299,
       "eliteKills": 503,
       "bossKills": 1,
@@ -15254,6 +16135,7 @@
       "battleLv": 95,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": 7159,
       "kills": 2956,
       "eliteKills": 238,
       "bossKills": 0,
@@ -15688,6 +16570,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": 51508,
       "kills": 13602,
       "eliteKills": 1066,
       "bossKills": 4,
@@ -16164,6 +17047,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 47254,
       "kills": 12933,
       "eliteKills": 1002,
       "bossKills": 4,
@@ -16637,6 +17521,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": 55865,
       "kills": 14839,
       "eliteKills": 1190,
       "bossKills": 4,
@@ -17116,6 +18001,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 51013,
       "kills": 13912,
       "eliteKills": 1114,
       "bossKills": 4,
@@ -17583,6 +18469,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": 56374,
       "kills": 14974,
       "eliteKills": 1146,
       "bossKills": 4,
@@ -18062,6 +18949,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 41220,
       "kills": 11325,
       "eliteKills": 923,
       "bossKills": 4,
@@ -18534,6 +19422,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": 54632,
       "kills": 14521,
       "eliteKills": 1170,
       "bossKills": 4,
@@ -19016,6 +19905,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 43166,
       "kills": 11678,
       "eliteKills": 923,
       "bossKills": 4,
@@ -19485,6 +20375,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": 53135,
       "kills": 14048,
       "eliteKills": 1130,
       "bossKills": 4,
@@ -19967,6 +20858,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 46013,
       "kills": 12336,
       "eliteKills": 958,
       "bossKills": 4,
@@ -20429,6 +21321,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": 55698,
       "kills": 14855,
       "eliteKills": 1166,
       "bossKills": 4,
@@ -20911,6 +21804,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": 50164,
       "kills": 13428,
       "eliteKills": 1083,
       "bossKills": 4,
@@ -21370,6 +22264,7 @@
       "battleLv": 85,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": 15685,
       "kills": 2986,
       "eliteKills": 244,
       "bossKills": 1,
@@ -21805,6 +22700,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": 52187,
       "kills": 14104,
       "eliteKills": 1101,
       "bossKills": 4,
@@ -22286,6 +23182,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": 12476,
       "kills": 5163,
       "eliteKills": 406,
       "bossKills": 2,
@@ -22744,6 +23641,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": 40129,
       "kills": 10580,
       "eliteKills": 876,
       "bossKills": 4,
@@ -23221,6 +24119,7 @@
       "battleLv": 97,
       "permLvBefore": 18,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 14564,
       "eliteKills": 1168,
       "bossKills": 3,
@@ -23671,6 +24570,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 30,
+      "pxp": null,
       "kills": 18997,
       "eliteKills": 1499,
       "bossKills": 3,
@@ -24080,6 +24980,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 18838,
       "eliteKills": 1542,
       "bossKills": 3,
@@ -24483,6 +25384,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 18313,
       "eliteKills": 1489,
       "bossKills": 3,
@@ -24887,6 +25789,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 14975,
       "eliteKills": 1233,
       "bossKills": 4,
@@ -25351,6 +26254,7 @@
       "battleLv": 98,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 15471,
       "eliteKills": 1274,
       "bossKills": 3,
@@ -25760,6 +26664,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 14708,
       "eliteKills": 1181,
       "bossKills": 4,
@@ -26218,6 +27123,7 @@
       "battleLv": 79,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 2251,
       "eliteKills": 169,
       "bossKills": 0,
@@ -26569,6 +27475,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 22282,
       "eliteKills": 1817,
       "bossKills": 4,
@@ -27000,6 +27907,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 11561,
       "eliteKills": 941,
       "bossKills": 4,
@@ -27460,6 +28368,7 @@
       "battleLv": 1,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -27707,6 +28616,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 19848,
       "eliteKills": 1682,
       "bossKills": 3,
@@ -28107,6 +29017,7 @@
       "battleLv": 95,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 12465,
       "eliteKills": 962,
       "bossKills": 3,
@@ -28527,6 +29438,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 19466,
       "eliteKills": 1534,
       "bossKills": 3,
@@ -28896,6 +29808,7 @@
       "battleLv": 95,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 12296,
       "eliteKills": 957,
       "bossKills": 3,
@@ -29330,6 +30243,7 @@
       "battleLv": 94,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 12057,
       "eliteKills": 963,
       "bossKills": 3,
@@ -29764,6 +30678,7 @@
       "battleLv": 94,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 11750,
       "eliteKills": 903,
       "bossKills": 3,
@@ -30196,6 +31111,7 @@
       "battleLv": 93,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 11402,
       "eliteKills": 859,
       "bossKills": 3,
@@ -30628,6 +31544,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 20540,
       "eliteKills": 1573,
       "bossKills": 3,
@@ -31040,6 +31957,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 30,
+      "pxp": null,
       "kills": 16226,
       "eliteKills": 1308,
       "bossKills": 3,
@@ -31442,6 +32360,7 @@
       "battleLv": 95,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 12530,
       "eliteKills": 1012,
       "bossKills": 3,
@@ -31875,6 +32794,7 @@
       "battleLv": 96,
       "permLvBefore": 27,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 14024,
       "eliteKills": 1107,
       "bossKills": 3,
@@ -32286,6 +33206,7 @@
       "battleLv": 1,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -32522,6 +33443,7 @@
       "battleLv": 94,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 11660,
       "eliteKills": 923,
       "bossKills": 3,
@@ -32949,6 +33871,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 22641,
       "eliteKills": 1787,
       "bossKills": 3,
@@ -33357,6 +34280,7 @@
       "battleLv": 94,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 11474,
       "eliteKills": 956,
       "bossKills": 3,
@@ -33786,6 +34710,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 16509,
       "eliteKills": 1335,
       "bossKills": 3,
@@ -34188,6 +35113,7 @@
       "battleLv": 94,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 11817,
       "eliteKills": 942,
       "bossKills": 3,
@@ -34620,6 +35546,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 24538,
       "eliteKills": 1917,
       "bossKills": 3,
@@ -35006,6 +35933,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 20132,
       "eliteKills": 1601,
       "bossKills": 3,
@@ -35422,6 +36350,7 @@
       "battleLv": 95,
       "permLvBefore": 20,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 12631,
       "eliteKills": 1015,
       "bossKills": 3,
@@ -35854,6 +36783,7 @@
       "battleLv": 87,
       "permLvBefore": 19,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 8420,
       "eliteKills": 742,
       "bossKills": 3,
@@ -36288,6 +37218,7 @@
       "battleLv": 1,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -36545,6 +37476,7 @@
       "battleLv": 1,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -36802,6 +37734,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 18784,
       "eliteKills": 1497,
       "bossKills": 3,
@@ -37211,6 +38144,7 @@
       "battleLv": 88,
       "permLvBefore": 16,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 9351,
       "eliteKills": 732,
       "bossKills": 3,
@@ -37629,6 +38563,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 19950,
       "eliteKills": 1559,
       "bossKills": 3,
@@ -38030,6 +38965,7 @@
       "battleLv": 64,
       "permLvBefore": 16,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 1562,
       "eliteKills": 127,
       "bossKills": 0,
@@ -38417,6 +39353,7 @@
       "battleLv": 99,
       "permLvBefore": 29,
       "permLvAfter": 30,
+      "pxp": null,
       "kills": 16097,
       "eliteKills": 1271,
       "bossKills": 3,
@@ -38848,6 +39785,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 18987,
       "eliteKills": 1603,
       "bossKills": 3,
@@ -39269,6 +40207,7 @@
       "battleLv": 100,
       "permLvBefore": 29,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 16178,
       "eliteKills": 1321,
       "bossKills": 3,
@@ -39695,6 +40634,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 29,
+      "pxp": null,
       "kills": 17858,
       "eliteKills": 1509,
       "bossKills": 3,
@@ -40129,6 +41069,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 24464,
       "eliteKills": 1907,
       "bossKills": 3,
@@ -40550,6 +41491,7 @@
       "battleLv": 100,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 27010,
       "eliteKills": 2121,
       "bossKills": 3,
@@ -40976,6 +41918,7 @@
       "battleLv": 94,
       "permLvBefore": 27,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 11795,
       "eliteKills": 966,
       "bossKills": 3,
@@ -41403,6 +42346,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 26332,
       "eliteKills": 2068,
       "bossKills": 3,
@@ -41828,6 +42772,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 18285,
       "eliteKills": 1441,
       "bossKills": 3,
@@ -42246,6 +43191,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 20500,
       "eliteKills": 1705,
       "bossKills": 3,
@@ -42667,6 +43613,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 26630,
       "eliteKills": 2131,
       "bossKills": 3,
@@ -43107,6 +44054,7 @@
       "battleLv": 67,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 4660,
       "eliteKills": 374,
       "bossKills": 1,
@@ -43519,6 +44467,7 @@
       "battleLv": 59,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 2699,
       "eliteKills": 214,
       "bossKills": 1,
@@ -43907,6 +44856,7 @@
       "battleLv": 46,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 1320,
       "eliteKills": 124,
       "bossKills": 1,
@@ -44279,6 +45229,7 @@
       "battleLv": 51,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 859,
       "eliteKills": 66,
       "bossKills": 0,
@@ -44660,6 +45611,7 @@
       "battleLv": 75,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 3949,
       "eliteKills": 310,
       "bossKills": 0,
@@ -45058,6 +46010,7 @@
       "battleLv": 47,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 379,
       "eliteKills": 37,
       "bossKills": 0,
@@ -45420,6 +46373,7 @@
       "battleLv": 65,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 4085,
       "eliteKills": 323,
       "bossKills": 1,
@@ -45821,6 +46775,7 @@
       "battleLv": 55,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 1203,
       "eliteKills": 98,
       "bossKills": 1,
@@ -46183,6 +47138,7 @@
       "battleLv": 97,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 13395,
       "eliteKills": 979,
       "bossKills": 3,
@@ -46607,6 +47563,7 @@
       "battleLv": 53,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 946,
       "eliteKills": 59,
       "bossKills": 3,
@@ -47006,6 +47963,7 @@
       "battleLv": 1,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -47275,6 +48233,7 @@
       "battleLv": 70,
       "permLvBefore": 16,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 1265,
       "eliteKills": 90,
       "bossKills": 0,
@@ -47600,6 +48559,7 @@
       "battleLv": 73,
       "permLvBefore": 18,
       "permLvAfter": 18,
+      "pxp": null,
       "kills": 1518,
       "eliteKills": 116,
       "bossKills": 1,
@@ -47988,6 +48948,7 @@
       "battleLv": 100,
       "permLvBefore": 18,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 23379,
       "eliteKills": 1896,
       "bossKills": 4,
@@ -48384,6 +49345,7 @@
       "battleLv": 99,
       "permLvBefore": 16,
       "permLvAfter": 18,
+      "pxp": null,
       "kills": 8783,
       "eliteKills": 734,
       "bossKills": 4,
@@ -48798,6 +49760,7 @@
       "battleLv": 90,
       "permLvBefore": 1,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 6184,
       "eliteKills": 521,
       "bossKills": 3,
@@ -49141,6 +50104,7 @@
       "battleLv": 100,
       "permLvBefore": 1,
       "permLvAfter": 18,
+      "pxp": null,
       "kills": 20137,
       "eliteKills": 1607,
       "bossKills": 4,
@@ -49507,6 +50471,7 @@
       "battleLv": 89,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 2558,
       "eliteKills": 212,
       "bossKills": 1,
@@ -49839,6 +50804,7 @@
       "battleLv": 98,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 11213,
       "eliteKills": 930,
       "bossKills": 2,
@@ -50237,6 +51203,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 3750,
       "eliteKills": 319,
       "bossKills": 1,
@@ -50605,6 +51572,7 @@
       "battleLv": 56,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 769,
       "eliteKills": 70,
       "bossKills": 0,
@@ -50908,6 +51876,7 @@
       "battleLv": 83,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 3417,
       "eliteKills": 294,
       "bossKills": 2,
@@ -51256,6 +52225,7 @@
       "battleLv": 58,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 797,
       "eliteKills": 82,
       "bossKills": 2,
@@ -51585,6 +52555,7 @@
       "battleLv": 88,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 4368,
       "eliteKills": 350,
       "bossKills": 2,
@@ -51927,6 +52898,7 @@
       "battleLv": 12,
       "permLvBefore": 28,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 12,
       "eliteKills": 0,
       "bossKills": 0,
@@ -52219,6 +53191,7 @@
       "battleLv": 1,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -52426,6 +53399,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 28,
+      "pxp": null,
       "kills": 14758,
       "eliteKills": 1181,
       "bossKills": 3,
@@ -52818,6 +53792,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 5533,
       "eliteKills": 403,
       "bossKills": 4,
@@ -53200,6 +54175,7 @@
       "battleLv": 21,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 55,
       "eliteKills": 0,
       "bossKills": 0,
@@ -53507,6 +54483,7 @@
       "battleLv": 61,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 2501,
       "eliteKills": 199,
       "bossKills": 1,
@@ -53844,6 +54821,7 @@
       "battleLv": 72,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 4680,
       "eliteKills": 346,
       "bossKills": 2,
@@ -54191,6 +55169,7 @@
       "battleLv": 84,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 9189,
       "eliteKills": 788,
       "bossKills": 4,
@@ -54595,6 +55574,7 @@
       "battleLv": 98,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 4363,
       "eliteKills": 370,
       "bossKills": 3,
@@ -54967,6 +55947,7 @@
       "battleLv": 63,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 2132,
       "eliteKills": 182,
       "bossKills": 1,
@@ -55287,6 +56268,7 @@
       "battleLv": 68,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 3240,
       "eliteKills": 261,
       "bossKills": 2,
@@ -55625,6 +56607,7 @@
       "battleLv": 10,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 14,
       "eliteKills": 1,
       "bossKills": 0,
@@ -55903,6 +56886,7 @@
       "battleLv": 56,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 550,
       "eliteKills": 51,
       "bossKills": 0,
@@ -56250,6 +57234,7 @@
       "battleLv": 71,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 1548,
       "eliteKills": 116,
       "bossKills": 0,
@@ -56612,6 +57597,7 @@
       "battleLv": 35,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 195,
       "eliteKills": 15,
       "bossKills": 0,
@@ -56897,6 +57883,7 @@
       "battleLv": 87,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 6222,
       "eliteKills": 519,
       "bossKills": 2,
@@ -57287,6 +58274,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 7627,
       "eliteKills": 615,
       "bossKills": 3,
@@ -57633,6 +58621,7 @@
       "battleLv": 95,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 3614,
       "eliteKills": 277,
       "bossKills": 2,
@@ -57983,6 +58972,7 @@
       "battleLv": 87,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 4110,
       "eliteKills": 353,
       "bossKills": 1,
@@ -58314,6 +59304,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 9773,
       "eliteKills": 808,
       "bossKills": 2,
@@ -58690,6 +59681,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 15387,
       "eliteKills": 1221,
       "bossKills": 3,
@@ -59095,6 +60087,7 @@
       "battleLv": 59,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 353,
       "eliteKills": 24,
       "bossKills": 0,
@@ -59395,6 +60388,7 @@
       "battleLv": 67,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 586,
       "eliteKills": 46,
       "bossKills": 0,
@@ -59689,6 +60683,7 @@
       "battleLv": 63,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 2769,
       "eliteKills": 206,
       "bossKills": 2,
@@ -60025,6 +61020,7 @@
       "battleLv": 55,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1558,
       "eliteKills": 135,
       "bossKills": 2,
@@ -60365,6 +61361,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 11407,
       "eliteKills": 910,
       "bossKills": 3,
@@ -60743,6 +61740,7 @@
       "battleLv": 100,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 20405,
       "eliteKills": 1571,
       "bossKills": 4,
@@ -61165,6 +62163,7 @@
       "battleLv": 84,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1734,
       "eliteKills": 116,
       "bossKills": 0,
@@ -61488,6 +62487,7 @@
       "battleLv": 79,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1181,
       "eliteKills": 106,
       "bossKills": 0,
@@ -61820,6 +62820,7 @@
       "battleLv": 1,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -62022,6 +63023,7 @@
       "battleLv": 86,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 2238,
       "eliteKills": 169,
       "bossKills": 0,
@@ -62325,6 +63327,7 @@
       "battleLv": 82,
       "permLvBefore": 27,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 3087,
       "eliteKills": 251,
       "bossKills": 0,
@@ -62664,6 +63667,7 @@
       "battleLv": 82,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1485,
       "eliteKills": 134,
       "bossKills": 0,
@@ -62933,6 +63937,7 @@
       "battleLv": 7,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 17,
       "eliteKills": 0,
       "bossKills": 0,
@@ -63123,6 +64128,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 6432,
       "eliteKills": 511,
       "bossKills": 4,
@@ -63458,6 +64464,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 27,
+      "pxp": null,
       "kills": 18741,
       "eliteKills": 1520,
       "bossKills": 4,
@@ -63841,6 +64848,7 @@
       "battleLv": 13,
       "permLvBefore": 16,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 127,
       "eliteKills": 3,
       "bossKills": 0,
@@ -64057,6 +65065,7 @@
       "battleLv": 96,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 3256,
       "eliteKills": 254,
       "bossKills": 2,
@@ -64361,6 +65370,7 @@
       "battleLv": 79,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1232,
       "eliteKills": 109,
       "bossKills": 0,
@@ -64647,6 +65657,7 @@
       "battleLv": 59,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 2319,
       "eliteKills": 183,
       "bossKills": 1,
@@ -64940,6 +65951,7 @@
       "battleLv": 1,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -65150,6 +66162,7 @@
       "battleLv": 20,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 125,
       "eliteKills": 12,
       "bossKills": 0,
@@ -65369,6 +66382,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 4630,
       "eliteKills": 400,
       "bossKills": 1,
@@ -65677,6 +66691,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 4239,
       "eliteKills": 322,
       "bossKills": 2,
@@ -65994,6 +67009,7 @@
       "battleLv": 55,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 345,
       "eliteKills": 26,
       "bossKills": 0,
@@ -66239,6 +67255,7 @@
       "battleLv": 62,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 822,
       "eliteKills": 80,
       "bossKills": 0,
@@ -66546,6 +67563,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 11544,
       "eliteKills": 900,
       "bossKills": 4,
@@ -66900,6 +67918,7 @@
       "battleLv": 7,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 2,
       "eliteKills": 0,
       "bossKills": 0,
@@ -67137,6 +68156,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 18538,
       "eliteKills": 1484,
       "bossKills": 4,
@@ -67526,6 +68546,7 @@
       "battleLv": 1,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -67685,6 +68706,7 @@
       "battleLv": 58,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 2177,
       "eliteKills": 170,
       "bossKills": 1,
@@ -67975,6 +68997,7 @@
       "battleLv": 3,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 1,
       "eliteKills": 0,
       "bossKills": 0,
@@ -68145,6 +69168,7 @@
       "battleLv": 23,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 196,
       "eliteKills": 16,
       "bossKills": 0,
@@ -68378,6 +69402,7 @@
       "battleLv": 1,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -68588,6 +69613,7 @@
       "battleLv": 15,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 15,
       "eliteKills": 1,
       "bossKills": 0,
@@ -68796,6 +69822,7 @@
       "battleLv": 66,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 4260,
       "eliteKills": 363,
       "bossKills": 2,
@@ -69093,6 +70120,7 @@
       "battleLv": 67,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 4893,
       "eliteKills": 370,
       "bossKills": 1,
@@ -69430,6 +70458,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 7191,
       "eliteKills": 594,
       "bossKills": 2,
@@ -69755,6 +70784,7 @@
       "battleLv": 70,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 810,
       "eliteKills": 66,
       "bossKills": 1,
@@ -70043,6 +71073,7 @@
       "battleLv": 54,
       "permLvBefore": 16,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 1775,
       "eliteKills": 138,
       "bossKills": 1,
@@ -70355,6 +71386,7 @@
       "battleLv": 69,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 5240,
       "eliteKills": 412,
       "bossKills": 2,
@@ -70689,6 +71721,7 @@
       "battleLv": 100,
       "permLvBefore": 26,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 10720,
       "eliteKills": 841,
       "bossKills": 4,
@@ -71042,6 +72075,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 7984,
       "eliteKills": 686,
       "bossKills": 4,
@@ -71376,6 +72410,7 @@
       "battleLv": 43,
       "permLvBefore": 15,
       "permLvAfter": 16,
+      "pxp": null,
       "kills": 684,
       "eliteKills": 83,
       "bossKills": 1,
@@ -71678,6 +72713,7 @@
       "battleLv": 92,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 13909,
       "eliteKills": 1082,
       "bossKills": 4,
@@ -72044,6 +73080,7 @@
       "battleLv": 71,
       "permLvBefore": 14,
       "permLvAfter": 15,
+      "pxp": null,
       "kills": 1594,
       "eliteKills": 124,
       "bossKills": 0,
@@ -72358,6 +73395,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 9476,
       "eliteKills": 736,
       "bossKills": 4,
@@ -72693,6 +73731,7 @@
       "battleLv": 9,
       "permLvBefore": 14,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 8,
       "eliteKills": 0,
       "bossKills": 0,
@@ -72888,6 +73927,7 @@
       "battleLv": 16,
       "permLvBefore": 14,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 18,
       "eliteKills": 1,
       "bossKills": 0,
@@ -73132,6 +74172,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 26,
+      "pxp": null,
       "kills": 13232,
       "eliteKills": 1047,
       "bossKills": 4,
@@ -73481,6 +74522,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 18792,
       "eliteKills": 1511,
       "bossKills": 4,
@@ -73869,6 +74911,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 4531,
       "eliteKills": 352,
       "bossKills": 3,
@@ -74124,6 +75167,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 9415,
       "eliteKills": 700,
       "bossKills": 4,
@@ -74389,6 +75433,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 13175,
       "eliteKills": 1076,
       "bossKills": 3,
@@ -74646,6 +75691,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 18239,
       "eliteKills": 1494,
       "bossKills": 4,
@@ -74914,6 +75960,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 4706,
       "eliteKills": 386,
       "bossKills": 1,
@@ -75157,6 +76204,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 3823,
       "eliteKills": 277,
       "bossKills": 3,
@@ -75418,6 +76466,7 @@
       "battleLv": 97,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 6253,
       "eliteKills": 487,
       "bossKills": 1,
@@ -75650,6 +76699,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 10209,
       "eliteKills": 781,
       "bossKills": 2,
@@ -75903,6 +76953,7 @@
       "battleLv": 100,
       "permLvBefore": 20,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 10047,
       "eliteKills": 867,
       "bossKills": 4,
@@ -76174,6 +77225,7 @@
       "battleLv": 100,
       "permLvBefore": 25,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 7079,
       "eliteKills": 548,
       "bossKills": 2,
@@ -76419,6 +77471,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 18835,
       "eliteKills": 1508,
       "bossKills": 3,
@@ -76680,6 +77733,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 25,
+      "pxp": null,
       "kills": 17335,
       "eliteKills": 1388,
       "bossKills": 4,
@@ -76940,6 +77994,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 6095,
       "eliteKills": 506,
       "bossKills": 4,
@@ -77218,6 +78273,7 @@
       "battleLv": 78,
       "permLvBefore": 1,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 4972,
       "eliteKills": 376,
       "bossKills": 1,
@@ -77463,6 +78519,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 20732,
       "eliteKills": 1683,
       "bossKills": 4,
@@ -77732,6 +78789,7 @@
       "battleLv": 1,
       "permLvBefore": 1,
       "permLvAfter": 1,
+      "pxp": null,
       "kills": 1,
       "eliteKills": 0,
       "bossKills": 0,
@@ -77806,6 +78864,7 @@
       "battleLv": 100,
       "permLvBefore": 19,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 10262,
       "eliteKills": 765,
       "bossKills": 4,
@@ -78073,6 +79132,7 @@
       "battleLv": 100,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 18125,
       "eliteKills": 1506,
       "bossKills": 4,
@@ -78331,6 +79391,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 21726,
       "eliteKills": 1735,
       "bossKills": 4,
@@ -78584,6 +79645,7 @@
       "battleLv": 1,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -78651,6 +79713,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 5054,
       "eliteKills": 410,
       "bossKills": 3,
@@ -78913,6 +79976,7 @@
       "battleLv": 48,
       "permLvBefore": 19,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 255,
       "eliteKills": 22,
       "bossKills": 0,
@@ -79086,6 +80150,7 @@
       "battleLv": 1,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -79173,6 +80238,7 @@
       "battleLv": 100,
       "permLvBefore": 18,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 10303,
       "eliteKills": 836,
       "bossKills": 4,
@@ -79435,6 +80501,7 @@
       "battleLv": 97,
       "permLvBefore": 24,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 9342,
       "eliteKills": 743,
       "bossKills": 4,
@@ -79690,6 +80757,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 15877,
       "eliteKills": 1280,
       "bossKills": 4,
@@ -79954,6 +81022,7 @@
       "battleLv": 24,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 228,
       "eliteKills": 14,
       "bossKills": 0,
@@ -80121,6 +81190,7 @@
       "battleLv": 100,
       "permLvBefore": 23,
       "permLvAfter": 24,
+      "pxp": null,
       "kills": 12679,
       "eliteKills": 1024,
       "bossKills": 4,
@@ -80366,6 +81436,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 18453,
       "eliteKills": 1484,
       "bossKills": 4,
@@ -80623,6 +81694,7 @@
       "battleLv": 11,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 12,
       "eliteKills": 0,
       "bossKills": 0,
@@ -80737,6 +81809,7 @@
       "battleLv": 81,
       "permLvBefore": 14,
       "permLvAfter": 18,
+      "pxp": null,
       "kills": 6493,
       "eliteKills": 474,
       "bossKills": 3,
@@ -80974,6 +82047,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 4996,
       "eliteKills": 394,
       "bossKills": 4,
@@ -81242,6 +82316,7 @@
       "battleLv": 38,
       "permLvBefore": 13,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 1533,
       "eliteKills": 18,
       "bossKills": 1,
@@ -81419,6 +82494,7 @@
       "battleLv": 83,
       "permLvBefore": 23,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 8043,
       "eliteKills": 668,
       "bossKills": 3,
@@ -81652,6 +82728,7 @@
       "battleLv": 93,
       "permLvBefore": 20,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 14428,
       "eliteKills": 1086,
       "bossKills": 3,
@@ -81892,6 +82969,7 @@
       "battleLv": 38,
       "permLvBefore": 13,
       "permLvAfter": 13,
+      "pxp": null,
       "kills": 1442,
       "eliteKills": 21,
       "bossKills": 1,
@@ -82077,6 +83155,7 @@
       "battleLv": 38,
       "permLvBefore": 11,
       "permLvAfter": 13,
+      "pxp": null,
       "kills": 1472,
       "eliteKills": 25,
       "bossKills": 1,
@@ -82252,6 +83331,7 @@
       "battleLv": 96,
       "permLvBefore": 14,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 16951,
       "eliteKills": 1351,
       "bossKills": 3,
@@ -82497,6 +83577,7 @@
       "battleLv": 93,
       "permLvBefore": 22,
       "permLvAfter": 23,
+      "pxp": null,
       "kills": 14251,
       "eliteKills": 1167,
       "bossKills": 3,
@@ -82728,6 +83809,7 @@
       "battleLv": 68,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 1260,
       "eliteKills": 101,
       "bossKills": 1,
@@ -82947,6 +84029,7 @@
       "battleLv": 34,
       "permLvBefore": 1,
       "permLvAfter": 11,
+      "pxp": null,
       "kills": 1218,
       "eliteKills": 14,
       "bossKills": 1,
@@ -83131,6 +84214,7 @@
       "battleLv": 44,
       "permLvBefore": 12,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 2642,
       "eliteKills": 43,
       "bossKills": 1,
@@ -83249,6 +84333,7 @@
       "battleLv": 1,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -83321,6 +84406,7 @@
       "battleLv": 44,
       "permLvBefore": 1,
       "permLvAfter": 12,
+      "pxp": null,
       "kills": 2624,
       "eliteKills": 31,
       "bossKills": 1,
@@ -83529,6 +84615,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 13765,
       "eliteKills": 1117,
       "bossKills": 4,
@@ -83787,6 +84874,7 @@
       "battleLv": 80,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 1813,
       "eliteKills": 141,
       "bossKills": 3,
@@ -84020,6 +85108,7 @@
       "battleLv": 100,
       "permLvBefore": 22,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 4863,
       "eliteKills": 388,
       "bossKills": 4,
@@ -84284,6 +85373,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 22,
+      "pxp": null,
       "kills": 5614,
       "eliteKills": 425,
       "bossKills": 4,
@@ -84544,6 +85634,7 @@
       "battleLv": 79,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 3297,
       "eliteKills": 281,
       "bossKills": 3,
@@ -84778,6 +85869,7 @@
       "battleLv": 100,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 4575,
       "eliteKills": 364,
       "bossKills": 4,
@@ -85041,6 +86133,7 @@
       "battleLv": 57,
       "permLvBefore": 21,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 1747,
       "eliteKills": 151,
       "bossKills": 1,
@@ -85248,6 +86341,7 @@
       "battleLv": 100,
       "permLvBefore": 20,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 4500,
       "eliteKills": 345,
       "bossKills": 4,
@@ -85513,6 +86607,7 @@
       "battleLv": 100,
       "permLvBefore": 20,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 7359,
       "eliteKills": 589,
       "bossKills": 4,
@@ -85770,6 +86865,7 @@
       "battleLv": 94,
       "permLvBefore": 19,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 7773,
       "eliteKills": 607,
       "bossKills": 4,
@@ -86020,6 +87116,7 @@
       "battleLv": 93,
       "permLvBefore": 18,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 3958,
       "eliteKills": 307,
       "bossKills": 3,
@@ -86262,6 +87359,7 @@
       "battleLv": 75,
       "permLvBefore": 20,
       "permLvAfter": 21,
+      "pxp": null,
       "kills": 5954,
       "eliteKills": 482,
       "bossKills": 1,
@@ -86485,6 +87583,7 @@
       "battleLv": 87,
       "permLvBefore": 17,
       "permLvAfter": 18,
+      "pxp": null,
       "kills": 4875,
       "eliteKills": 396,
       "bossKills": 3,
@@ -86693,6 +87792,7 @@
       "battleLv": 71,
       "permLvBefore": 19,
       "permLvAfter": 20,
+      "pxp": null,
       "kills": 4694,
       "eliteKills": 371,
       "bossKills": 1,
@@ -86910,6 +88010,7 @@
       "battleLv": 74,
       "permLvBefore": 14,
       "permLvAfter": 17,
+      "pxp": null,
       "kills": 4732,
       "eliteKills": 366,
       "bossKills": 3,
@@ -87137,6 +88238,7 @@
       "battleLv": 1,
       "permLvBefore": 19,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 0,
       "eliteKills": 0,
       "bossKills": 0,
@@ -87224,6 +88326,7 @@
       "battleLv": 92,
       "permLvBefore": 14,
       "permLvAfter": 19,
+      "pxp": null,
       "kills": 13646,
       "eliteKills": 1051,
       "bossKills": 3,
@@ -87470,6 +88573,7 @@
       "battleLv": 32,
       "permLvBefore": 13,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 1028,
       "eliteKills": 11,
       "bossKills": 1,
@@ -87657,6 +88761,7 @@
       "battleLv": 34,
       "permLvBefore": 12,
       "permLvAfter": 13,
+      "pxp": null,
       "kills": 1197,
       "eliteKills": 17,
       "bossKills": 1,
@@ -87836,6 +88941,7 @@
       "battleLv": 2,
       "permLvBefore": 14,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 1,
       "eliteKills": 0,
       "bossKills": 0,
@@ -87923,6 +89029,7 @@
       "battleLv": 42,
       "permLvBefore": 13,
       "permLvAfter": 14,
+      "pxp": null,
       "kills": 2275,
       "eliteKills": 37,
       "bossKills": 1,
@@ -88134,6 +89241,7 @@
       "battleLv": 33,
       "permLvBefore": 11,
       "permLvAfter": 12,
+      "pxp": null,
       "kills": 1057,
       "eliteKills": 13,
       "bossKills": 1,
@@ -88302,6 +89410,7 @@
       "battleLv": 33,
       "permLvBefore": 1,
       "permLvAfter": 11,
+      "pxp": null,
       "kills": 1128,
       "eliteKills": 11,
       "bossKills": 1,
@@ -88476,6 +89585,7 @@
       "battleLv": 42,
       "permLvBefore": 11,
       "permLvAfter": 13,
+      "pxp": null,
       "kills": 2386,
       "eliteKills": 35,
       "bossKills": 1,
@@ -88677,6 +89787,7 @@
       "battleLv": 32,
       "permLvBefore": 1,
       "permLvAfter": 11,
+      "pxp": null,
       "kills": 751,
       "eliteKills": 59,
       "bossKills": 0,
@@ -92787,6 +93898,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 374,
+      "worldVer": "sim_00374",
+      "avgLv": 33.0,
+      "avgGold": 6139147,
+      "totalListings": 607,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 298,
+        "armor": 64,
+        "mcard": 0,
+        "scroll": 43,
+        "weapon": 202
+      },
+      "dailyEvent": {
+        "title": "🧪【新手補給救濟日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.2,
+          "armor": 0.95,
+          "weapon": 0.05
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 120,
+        "sellUrgency": 0.8,
+        "scalperBuyMax": 0.9,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.05,
+          "40495": 0.5,
+          "40497": 0.01,
+          "40502": 1.0,
+          "40503": 0.2,
+          "40504": 0.2,
+          "40505": 1.0,
+          "40508": 0.05,
+          "40509": 0.2,
+          "40520": 0.5,
+          "40521": 0.5
+        }
+      },
+      "aiDirector": {
+        "tier": "paid",
+        "model": "gemini-3.8-flash",
+        "applied": 40,
+        "priceAdj": 7,
+        "purged": 5
+      },
+      "createdAt": "2026-12-21T10:37:03.135615+00:00"
+    },
+    {
       "tick": 370,
       "worldVer": "sim_00370",
       "avgLv": 32.9,
@@ -95641,66 +96815,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-19T23:06:51.120565+00:00"
-    },
-    {
-      "tick": 182,
-      "worldVer": "sim_00182",
-      "avgLv": 29.2,
-      "avgGold": 4838868,
-      "totalListings": 633,
-      "onlineVillage": 35,
-      "onlineBattle": 35,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 344,
-        "armor": 93,
-        "mcard": 0,
-        "scroll": 26,
-        "weapon": 170
-      },
-      "dailyEvent": {
-        "title": "⚖️【奇岩商會減稅日】",
-        "key": null,
-        "taxRate": 0.03
-      },
-      "aiMacro": {
-        "boxMood": 0.5,
-        "upgMood": 1.5,
-        "craftBias": {
-          "mid": 3.0,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.5,
-        "enchantMood": 1.2,
-        "midBatchMax": 60,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "nightmare",
-          "scalper": "hard"
-        },
-        "matExchangeBias": {
-          "40494": 3.6,
-          "40495": 2.8,
-          "40497": 2.0,
-          "40502": 0.3,
-          "40508": 0.3,
-          "40509": 0.3,
-          "40520": 3.0,
-          "40521": 3.9
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 8,
-        "purged": 4
-      },
-      "createdAt": "2026-12-19T22:07:41.297499+00:00"
     }
   ]
 }
