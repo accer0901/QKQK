@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T12:52:29.836142+00:00",
+  "updatedAt": "2026-12-21T13:10:03.501233+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -159,7 +159,7 @@
       "cls": "knight",
       "clsLabel": "騎士",
       "permLevel": 28,
-      "permExp": 221277,
+      "permExp": 230022,
       "gold": 33122075,
       "stats": {
         "str": 20,
@@ -398,7 +398,7 @@
         "mr": 18,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T12:47:52.341+00:00",
+      "updatedAt": "2026-12-21T13:02:03.363+00:00",
       "dollId": "55008"
     },
     {
@@ -94274,7 +94274,7 @@
       "slotId": "AI-02",
       "charName": "騎士王",
       "direction": "buy_from_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_32",
       "npcName": "純白萬能藥",
       "npcTier": "casual",
@@ -94288,7 +94288,7 @@
       "refPrice": 444080,
       "aff": null,
       "wx": null,
-      "appliedTick": null,
+      "appliedTick": 394,
       "note": null,
       "createdAt": "2026-12-21T12:47:03.438603+00:00"
     },
@@ -94297,7 +94297,7 @@
       "slotId": "AI-02",
       "charName": "騎士王",
       "direction": "sell_to_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_05",
       "npcName": "血洗古魯丹",
       "npcTier": "casual",
@@ -94341,7 +94341,7 @@
           ]
         ]
       },
-      "appliedTick": null,
+      "appliedTick": 394,
       "note": null,
       "createdAt": "2026-12-21T12:46:54.526375+00:00"
     },
@@ -94350,7 +94350,7 @@
       "slotId": "AI-02",
       "charName": "騎士王",
       "direction": "sell_to_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_47",
       "npcName": "乂煞氣a狂風乂",
       "npcTier": "regular",
@@ -94394,7 +94394,7 @@
           ]
         ]
       },
-      "appliedTick": null,
+      "appliedTick": 394,
       "note": null,
       "createdAt": "2026-12-21T12:46:53.421479+00:00"
     },
@@ -94403,7 +94403,7 @@
       "slotId": "AI-02",
       "charName": "騎士王",
       "direction": "sell_to_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_30",
       "npcName": "一箭一個小朋友",
       "npcTier": "regular",
@@ -94439,7 +94439,7 @@
           ]
         ]
       },
-      "appliedTick": null,
+      "appliedTick": 394,
       "note": null,
       "createdAt": "2026-12-21T12:46:52.267736+00:00"
     },
@@ -94448,7 +94448,7 @@
       "slotId": "AI-02",
       "charName": "騎士王",
       "direction": "sell_to_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_44",
       "npcName": "工程師修肝中",
       "npcTier": "regular",
@@ -94484,7 +94484,7 @@
           ]
         ]
       },
-      "appliedTick": null,
+      "appliedTick": 394,
       "note": null,
       "createdAt": "2026-12-21T12:46:51.085301+00:00"
     },
@@ -98880,6 +98880,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 398,
+      "worldVer": "sim_00398",
+      "avgLv": 33.6,
+      "avgGold": 5327093,
+      "totalListings": 629,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 311,
+        "armor": 54,
+        "mcard": 0,
+        "scroll": 60,
+        "weapon": 204
+      },
+      "dailyEvent": {
+        "title": "💎【奇岩寶石拍賣盛會】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.1,
+          "armor": 0.85,
+          "weapon": 0.05
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 80,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.9,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.1,
+          "40497": 0.01,
+          "40502": 0.4,
+          "40503": 0.2,
+          "40504": 0.2,
+          "40505": 0.4,
+          "40508": 0.05,
+          "40509": 0.3,
+          "40520": 0.1,
+          "40521": 0.1
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.5-flash-lite",
+        "applied": 6,
+        "priceAdj": 2,
+        "purged": 0
+      },
+      "createdAt": "2026-12-21T13:09:59.612106+00:00"
+    },
+    {
       "tick": 394,
       "worldVer": "sim_00394",
       "avgLv": 33.5,
@@ -101752,66 +101815,6 @@
         "purged": 4
       },
       "createdAt": "2026-12-20T05:04:42.014536+00:00"
-    },
-    {
-      "tick": 206,
-      "worldVer": "sim_00206",
-      "avgLv": 29.6,
-      "avgGold": 5117490,
-      "totalListings": 634,
-      "onlineVillage": 35,
-      "onlineBattle": 35,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 311,
-        "armor": 98,
-        "mcard": 0,
-        "scroll": 42,
-        "weapon": 183
-      },
-      "dailyEvent": {
-        "title": "🐉【屠龍慶典備戰】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.6,
-        "upgMood": 1.5,
-        "craftBias": {
-          "mid": 3.5,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.5,
-        "enchantMood": 1.2,
-        "midBatchMax": 60,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "nightmare",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 3.8,
-          "40495": 4.0,
-          "40497": 3.5,
-          "40502": 0.8,
-          "40508": 0.2,
-          "40509": 0.2,
-          "40520": 3.5,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 8,
-        "purged": 4
-      },
-      "createdAt": "2026-12-20T04:05:29.630565+00:00"
     }
   ]
 }
