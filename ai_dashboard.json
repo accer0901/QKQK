@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T14:04:04.811774+00:00",
+  "updatedAt": "2026-12-21T14:24:54.740489+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -159,8 +159,8 @@
       "cls": "knight",
       "clsLabel": "騎士",
       "permLevel": 28,
-      "permExp": 280202,
-      "gold": 34878424,
+      "permExp": 308574,
+      "gold": 35643440,
       "stats": {
         "str": 20,
         "dex": 12,
@@ -210,7 +210,7 @@
           "eq": "boots"
         }
       ],
-      "invCount": 41,
+      "invCount": 42,
       "bagPreview": [
         {
           "id": 40012,
@@ -239,7 +239,7 @@
         },
         {
           "id": 40074,
-          "n": 69,
+          "n": 71,
           "ench": 0
         },
         {
@@ -279,7 +279,7 @@
         },
         {
           "id": 40089,
-          "n": 36,
+          "n": 69,
           "ench": 0
         },
         {
@@ -296,18 +296,26 @@
           }
         },
         {
+          "id": 172,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "r": 1
+          }
+        },
+        {
           "id": 88,
           "n": 2,
           "ench": 0
         },
         {
           "id": 40044,
-          "n": 120,
+          "n": 125,
           "ench": 0
         },
         {
           "id": 40045,
-          "n": 110,
+          "n": 121,
           "ench": 0
         },
         {
@@ -327,12 +335,12 @@
         },
         {
           "id": 40049,
-          "n": 127,
+          "n": 134,
           "ench": 0
         },
         {
           "id": 40053,
-          "n": 127,
+          "n": 129,
           "ench": 0
         },
         {
@@ -342,17 +350,17 @@
         },
         {
           "id": 40318,
-          "n": 97,
+          "n": 115,
           "ench": 0
         },
         {
           "id": 40494,
-          "n": 28,
+          "n": 30,
           "ench": 0
         },
         {
           "id": 40496,
-          "n": 817,
+          "n": 930,
           "ench": 0
         },
         {
@@ -377,7 +385,7 @@
         },
         {
           "id": 40519,
-          "n": 6,
+          "n": 7,
           "ench": 0
         },
         {
@@ -403,7 +411,7 @@
         "mr": 18,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T13:52:08.49+00:00",
+      "updatedAt": "2026-12-21T14:24:01.091+00:00",
       "dollId": "55008"
     },
     {
@@ -1017,9 +1025,9 @@
       "charName": "慕斯龍戰",
       "cls": "dk",
       "clsLabel": "龍騎士",
-      "permLevel": 27,
-      "permExp": 273477,
-      "gold": 2740191,
+      "permLevel": 28,
+      "permExp": 41080,
+      "gold": 3865740,
       "stats": {
         "str": 18,
         "dex": 11,
@@ -1069,7 +1077,7 @@
           "eq": "boots"
         }
       ],
-      "invCount": 80,
+      "invCount": 131,
       "bagPreview": [
         {
           "id": 40012,
@@ -1098,7 +1106,7 @@
         },
         {
           "id": 40074,
-          "n": 90,
+          "n": 97,
           "ench": 0
         },
         {
@@ -1168,7 +1176,7 @@
         },
         {
           "id": 40089,
-          "n": 45,
+          "n": 99,
           "ench": 0
         },
         {
@@ -1423,12 +1431,12 @@
         },
         {
           "id": 40044,
-          "n": 97,
+          "n": 107,
           "ench": 0
         },
         {
           "id": 40045,
-          "n": 446,
+          "n": 473,
           "ench": 0
         },
         {
@@ -1438,27 +1446,27 @@
         },
         {
           "id": 40049,
-          "n": 237,
+          "n": 259,
           "ench": 0
         },
         {
           "id": 40053,
-          "n": 128,
+          "n": 137,
           "ench": 0
         },
         {
           "id": 40318,
-          "n": 498,
+          "n": 532,
           "ench": 0
         },
         {
           "id": 40494,
-          "n": 36,
+          "n": 38,
           "ench": 0
         },
         {
           "id": 40496,
-          "n": 3853,
+          "n": 4102,
           "ench": 0
         },
         {
@@ -1493,37 +1501,76 @@
         },
         {
           "id": 40012,
-          "n": 19,
+          "n": 66,
           "ench": 0
         },
         {
           "id": 40011,
-          "n": 34,
+          "n": 71,
           "ench": 0
         },
         {
           "id": 40010,
-          "n": 56,
+          "n": 96,
           "ench": 0
         },
         {
           "id": 40013,
-          "n": 25,
+          "n": 98,
           "ench": 0
         },
         {
           "id": 40014,
-          "n": 23,
+          "n": 96,
           "ench": 0
         },
         {
           "id": 40016,
-          "n": 13,
+          "n": 17,
           "ench": 0
         },
         {
           "id": 40068,
-          "n": 19,
+          "n": 52,
+          "ench": 0
+        },
+        {
+          "id": 40737,
+          "n": 205,
+          "ench": 0
+        },
+        {
+          "id": 40025,
+          "n": 3,
+          "ench": 0
+        },
+        {
+          "id": 31,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 20110,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 27,
+          "n": 1,
+          "ench": 0,
+          "wx": {
+            "q": 1,
+            "f": 10000
+          }
+        },
+        {
+          "id": 20147,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 40018,
+          "n": 57,
           "ench": 0
         }
       ],
@@ -1540,11 +1587,11 @@
       "dollsCount": 11,
       "mcardsCount": 32,
       "combat": {
-        "ac": -28,
+        "ac": -29,
         "mr": 44,
         "dr": 0
       },
-      "updatedAt": "2026-12-21T13:49:44.859+00:00",
+      "updatedAt": "2026-12-21T14:23:16.626+00:00",
       "dollId": "80311"
     },
     {
@@ -1801,6 +1848,935 @@
     }
   ],
   "runs": [
+    {
+      "id": 280,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "floorNo": null,
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1553,
+      "battleLv": 100,
+      "permLvBefore": 28,
+      "permLvAfter": 28,
+      "pxp": 28372,
+      "kills": 7612,
+      "eliteKills": 593,
+      "bossKills": 4,
+      "goldGain": 540054,
+      "dpsAvg": 6720,
+      "dodge": 300,
+      "hpIn": 403,
+      "shieldIn": 1182,
+      "hpHealed": 992,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "orbit_kite",
+      "buildPreset": "劍氣吸血",
+      "topSkills": [
+        [
+          "普通攻擊",
+          8682488
+        ],
+        [
+          "紫色地獄火",
+          772155
+        ],
+        [
+          "地裂術",
+          662787
+        ],
+        [
+          "審判之劍",
+          317192
+        ]
+      ],
+      "hurtBy": [
+        [
+          "瘟疫",
+          373,
+          31
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          252,
+          12
+        ],
+        [
+          "黑騎士（菁英）的反彈",
+          227,
+          13
+        ],
+        [
+          "地獄犬",
+          141,
+          2
+        ],
+        [
+          "骷髏弓箭手",
+          117,
+          7
+        ],
+        [
+          "骷髏槍兵（首領）",
+          97,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "變身：卡司特",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "重擊強化",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "變身：神聖十字軍",
+          "count": 1
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "維持現狀",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "弓": 2,
+        "彎刀": 1,
+        "戰斧": 2,
+        "金幣": 540054,
+        "鋼盔": 4,
+        "鑽石": 5,
+        "鱗甲": 1,
+        "大盾牌": 1,
+        "紅寶石": 11,
+        "勇敢藥水": 29,
+        "失明藥水": 2,
+        "復活卷軸": 33,
+        "慎重藥水": 1,
+        "普通寶箱": 88,
+        "稀有寶箱": 2,
+        "精靈餅乾": 14,
+        "解毒藥水": 14,
+        "護盾藥水": 15,
+        "首領寶箱": 4,
+        "魔法寶石": 18,
+        "黑色血痕": 7,
+        "品質紅寶石": 6,
+        "巫術魔法杖": 2,
+        "抗魔法斗篷": 2,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 26,
+        "大型治癒藥水": 31,
+        "小型治癒藥水": 13,
+        "自我加速藥水": 55,
+        "高品質紅寶石": 2,
+        "粗糙的米索莉塊": 113,
+        "純粹的米索莉塊": 2,
+        "對盔甲施法的卷軸": 2,
+        "強化 自我加速藥水": 30
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 381,
+          "fightSec": 21,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 759,
+          "fightSec": 18,
+          "spawnSec": 741
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1158,
+          "fightSec": 39,
+          "spawnSec": 1119
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1553,
+          "fightSec": 35,
+          "spawnSec": 1518
+        }
+      ],
+      "floorSplits": [],
+      "hpMin": 944,
+      "shieldMin": 0,
+      "dodgeEva": 0,
+      "dodgeBlk": 2,
+      "dodgeZone": 298,
+      "autoPotPct": 80,
+      "potsLeft": 268,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "瘟疫",
+          12,
+          1511
+        ],
+        [
+          "食屍鬼（菁英）的反彈",
+          7,
+          1512
+        ],
+        [
+          "瘟疫",
+          12,
+          1515
+        ],
+        [
+          "瘟疫",
+          12,
+          1516
+        ],
+        [
+          "食人妖精王（首領）的極道落雷",
+          33,
+          1552
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 52,
+            "wx": {
+              "a": [
+                [
+                  "orLife",
+                  1
+                ],
+                [
+                  "ltRev",
+                  45
+                ],
+                [
+                  "tForm",
+                  22
+                ]
+              ],
+              "r": 3,
+              "t": [
+                [
+                  "神諭：不死（每場免死 1 次）",
+                  "每場 1 次"
+                ],
+                [
+                  "瀕死反撲傷害",
+                  "+45%"
+                ],
+                [
+                  "變身效益加成",
+                  "+22%"
+                ]
+              ]
+            },
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45142,
+                "s": 1
+              },
+              {
+                "m": 45157,
+                "s": 1
+              },
+              {
+                "m": 45157,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20014,
+            "ench": 5,
+            "slot": "helm"
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20154,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20182,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45065,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 5,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45024,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "pxp": 28372,
+        "tal": {
+          "used": 46,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "a3": 1,
+            "c1": 1,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5,
+            "s4": 5,
+            "t1": 6,
+            "t3": 2
+          },
+          "total": 46
+        },
+        "upg": {
+          "hp": 5,
+          "mp": 2,
+          "mv": 3,
+          "atk": 10,
+          "int": 0,
+          "mag": 3,
+          "spd": 0
+        },
+        "doll": "55008",
+        "pots0": 198,
+        "stats": {
+          "cha": 12,
+          "con": 16,
+          "dex": 12,
+          "int": 8,
+          "str": 26,
+          "wis": 9
+        },
+        "combat": {
+          "ac": -52,
+          "dr": 0,
+          "mr": 18,
+          "sp": 0,
+          "dmg": 28,
+          "hit": 1,
+          "maxHp": 1533,
+          "bowDmg": 0,
+          "bowHit": 1,
+          "maxShield": 111
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [],
+        "mcardOwnCount": 46
+      },
+      "createdAt": "2026-12-21T14:22:24.362032+00:00"
+    },
+    {
+      "id": 279,
+      "slotId": "AI-06",
+      "charName": "慕斯龍戰",
+      "cls": "dk",
+      "clsLabel": "龍騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "floorNo": null,
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1793,
+      "battleLv": 100,
+      "permLvBefore": 27,
+      "permLvAfter": 28,
+      "pxp": 60537,
+      "kills": 15917,
+      "eliteKills": 1335,
+      "bossKills": 4,
+      "goldGain": 1125549,
+      "dpsAvg": 18026,
+      "dodge": 1035,
+      "hpIn": 4790,
+      "shieldIn": 3966,
+      "hpHealed": 11038,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "chase",
+      "buildPreset": "劍氣吸血",
+      "topSkills": [
+        [
+          "普通攻擊",
+          12337339
+        ],
+        [
+          "龍之怒吼",
+          12101560
+        ],
+        [
+          "屠宰者",
+          1826863
+        ],
+        [
+          "岩漿噴吐",
+          1333742
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          5631,
+          201
+        ],
+        [
+          "瘟疫",
+          698,
+          76
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          536,
+          15
+        ],
+        [
+          "食人妖精王",
+          284,
+          3
+        ],
+        [
+          "黑騎士（首領）的極道落雷",
+          266,
+          5
+        ],
+        [
+          "食人妖精王（菁英）",
+          264,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "寒冰噴吐",
+          "count": 3
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "血之渴望",
+          "count": 5
+        },
+        {
+          "name": "驚悚死神",
+          "count": 2
+        },
+        {
+          "name": "大地防護",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 4
+        },
+        {
+          "name": "龍之護鎧",
+          "count": 5
+        },
+        {
+          "name": "衝擊之膚",
+          "count": 5
+        },
+        {
+          "name": "覺醒：法利昂",
+          "count": 3
+        },
+        {
+          "name": "獵菁",
+          "count": 1
+        },
+        {
+          "name": "飲血",
+          "count": 3
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "龍之怒吼",
+          "count": 3
+        },
+        {
+          "name": "奪命之雷",
+          "count": 2
+        },
+        {
+          "name": "龍血",
+          "count": 4
+        },
+        {
+          "name": "護衛毀滅",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 10
+        },
+        {
+          "name": "回鞭",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "致命身軀",
+          "count": 2
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        },
+        {
+          "name": "燃燒擊砍",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 1
+        },
+        {
+          "name": "岩漿噴吐",
+          "count": 1
+        },
+        {
+          "name": "屠宰者",
+          "count": 1
+        },
+        {
+          "name": "鞭長",
+          "count": 1
+        },
+        {
+          "name": "屠龍",
+          "count": 2
+        },
+        {
+          "name": "變身：憎恨的死亡騎士",
+          "count": 1
+        },
+        {
+          "name": "鱗甲",
+          "count": 1
+        },
+        {
+          "name": "龍怒累積",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 1,
+        "矛": 1,
+        "亞連": 1,
+        "彎刀": 4,
+        "戰斧": 1,
+        "法丘": 1,
+        "金幣": 1125549,
+        "鋼盔": 2,
+        "鑽石": 10,
+        "長劍": 2,
+        "長靴": 3,
+        "大盾牌": 3,
+        "紅寶石": 27,
+        "勇敢藥水": 80,
+        "失明藥水": 3,
+        "復活卷軸": 72,
+        "慎重藥水": 4,
+        "普通寶箱": 205,
+        "稀有寶箱": 1,
+        "精靈餅乾": 33,
+        "解毒藥水": 26,
+        "護盾藥水": 25,
+        "銀釘皮甲": 5,
+        "首領寶箱": 4,
+        "魔法寶石": 34,
+        "黑色血痕": 24,
+        "品質紅寶石": 22,
+        "巫術魔法杖": 2,
+        "抗魔法斗篷": 8,
+        "抗魔法鏈甲": 2,
+        "中型治癒藥水": 37,
+        "大型治癒藥水": 47,
+        "小型治癒藥水": 42,
+        "自我加速藥水": 98,
+        "高品質紅寶石": 9,
+        "粗糙的米索莉塊": 249,
+        "純粹的米索莉塊": 2,
+        "對盔甲施法的卷軸": 7,
+        "強化 自我加速藥水": 57
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 420,
+          "fightSec": 60,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 839,
+          "fightSec": 59,
+          "spawnSec": 780
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1308,
+          "fightSec": 109,
+          "spawnSec": 1199
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1793,
+          "fightSec": 125,
+          "spawnSec": 1668
+        }
+      ],
+      "floorSplits": [],
+      "hpMin": 860,
+      "shieldMin": 0,
+      "dodgeEva": 45,
+      "dodgeBlk": 0,
+      "dodgeZone": 990,
+      "autoPotPct": 80,
+      "potsLeft": 431,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "精英黑騎士（菁英）的反彈",
+          31,
+          1615
+        ],
+        [
+          "精英黑騎士（菁英）的反彈",
+          1,
+          1615
+        ],
+        [
+          "瘟疫",
+          10,
+          1665
+        ],
+        [
+          "瘟疫",
+          10,
+          1666
+        ],
+        [
+          "食人妖精王",
+          144,
+          1667
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 52,
+            "wx": {
+              "a": [
+                [
+                  "leech",
+                  10
+                ],
+                [
+                  "orLife",
+                  1
+                ],
+                [
+                  "ltRev",
+                  50
+                ]
+              ],
+              "r": 3,
+              "t": [
+                [
+                  "攻擊吸血",
+                  "+10%"
+                ],
+                [
+                  "神諭：不死（每場免死 1 次）",
+                  "每場 1 次"
+                ],
+                [
+                  "瀕死反撲傷害",
+                  "+50%"
+                ]
+              ]
+            },
+            "ench": 15,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 1
+              },
+              {
+                "m": 97290,
+                "s": 1
+              },
+              {
+                "m": 45392,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20011,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45024,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45278,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20110,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45107,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20182,
+            "ench": 4,
+            "slot": "glove",
+            "sock": [
+              {
+                "m": 45173,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 4,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 9101,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "pxp": 60537,
+        "tal": {
+          "used": 34,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "c1": 3,
+            "c2": 1,
+            "g1": 5,
+            "s1": 5,
+            "s2": 5,
+            "s3": 4
+          },
+          "total": 35
+        },
+        "upg": {
+          "hp": 9,
+          "mp": 7,
+          "mv": 7,
+          "atk": 9,
+          "int": 0,
+          "mag": 6,
+          "spd": 0
+        },
+        "doll": "80311",
+        "pots0": 307,
+        "stats": {
+          "cha": 8,
+          "con": 15,
+          "dex": 11,
+          "int": 11,
+          "str": 18,
+          "wis": 12
+        },
+        "combat": {
+          "ac": -50,
+          "dr": 0,
+          "mr": 44,
+          "sp": 1,
+          "dmg": 10,
+          "hit": 5,
+          "maxHp": 1188,
+          "bowDmg": 5,
+          "bowHit": 4,
+          "maxShield": 196
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [
+          "有 1 點永久天賦未分配",
+          "遠程／法術承傷佔 73%，近戰可試切「切後排破遠程」模式"
+        ],
+        "mcardOwnCount": 32
+      },
+      "createdAt": "2026-12-21T14:22:19.85227+00:00"
+    },
     {
       "id": 278,
       "slotId": "AI-02",
@@ -96129,11 +97105,48 @@
   ],
   "trades": [
     {
+      "id": 912,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "direction": "sell_to_npc",
+      "status": "pending",
+      "npcId": "npc_18",
+      "npcName": "銀月女騎士",
+      "npcTier": "casual",
+      "itemId": 354,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "weapon",
+      "ench": 0,
+      "qty": 1,
+      "price": 185,
+      "refPrice": 610,
+      "aff": null,
+      "wx": {
+        "a": [
+          [
+            "mpTR",
+            10
+          ]
+        ],
+        "r": 1,
+        "t": [
+          [
+            "每秒回魔",
+            "+10"
+          ]
+        ]
+      },
+      "appliedTick": null,
+      "note": null,
+      "createdAt": "2026-12-21T14:23:03.582246+00:00"
+    },
+    {
       "id": 911,
       "slotId": "AI-07",
       "charName": "慕斯幻靈",
       "direction": "sell_to_npc",
-      "status": "pending",
+      "status": "applied",
       "npcId": "npc_05",
       "npcName": "血洗古魯丹",
       "npcTier": "casual",
@@ -96169,7 +97182,7 @@
           ]
         ]
       },
-      "appliedTick": null,
+      "appliedTick": 402,
       "note": null,
       "createdAt": "2026-12-21T13:58:17.160496+00:00"
     },
@@ -98919,29 +99932,6 @@
       "createdAt": "2026-12-21T07:09:03.540025+00:00"
     },
     {
-      "id": 830,
-      "slotId": "AI-07",
-      "charName": "慕斯幻靈",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_70",
-      "npcName": "小仙女掛機中",
-      "npcTier": "regular",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 15,
-      "price": 261590,
-      "refPrice": 638025,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 334,
-      "note": null,
-      "createdAt": "2026-12-21T07:09:03.540025+00:00"
-    },
-    {
       "id": 828,
       "slotId": "AI-07",
       "charName": "慕斯幻靈",
@@ -98958,6 +99948,29 @@
       "qty": 7,
       "price": 10035,
       "refPrice": 30870,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 334,
+      "note": null,
+      "createdAt": "2026-12-21T07:09:03.540025+00:00"
+    },
+    {
+      "id": 830,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_70",
+      "npcName": "小仙女掛機中",
+      "npcTier": "regular",
+      "itemId": 40049,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 15,
+      "price": 261590,
+      "refPrice": 638025,
       "aff": null,
       "wx": null,
       "appliedTick": 334,
@@ -100033,29 +101046,6 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 790,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_30",
-      "npcName": "一箭一個小朋友",
-      "npcTier": "regular",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 3,
-      "price": 5915,
-      "refPrice": 14430,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 302,
-      "note": null,
-      "createdAt": "2026-12-21T01:37:22.751719+00:00"
-    },
-    {
       "id": 791,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -100072,6 +101062,29 @@
       "qty": 2,
       "price": 21645,
       "refPrice": 52790,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 302,
+      "note": null,
+      "createdAt": "2026-12-21T01:37:22.751719+00:00"
+    },
+    {
+      "id": 790,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_30",
+      "npcName": "一箭一個小朋友",
+      "npcTier": "regular",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 3,
+      "price": 5915,
+      "refPrice": 14430,
       "aff": null,
       "wx": null,
       "appliedTick": 302,
@@ -100799,51 +101812,28 @@
       "appliedTick": 290,
       "note": null,
       "createdAt": "2026-12-20T22:44:00.455081+00:00"
-    },
-    {
-      "id": 762,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
-      "npcTier": "casual",
-      "itemId": 20205,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "armor",
-      "ench": 0,
-      "qty": 1,
-      "price": 3790,
-      "refPrice": 12630,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 290,
-      "note": null,
-      "createdAt": "2026-12-20T22:43:59.128464+00:00"
     }
   ],
   "marketDaily": [],
   "worldTicks": [
     {
-      "tick": 406,
-      "worldVer": "sim_00406",
+      "tick": 410,
+      "worldVer": "sim_00410",
       "avgLv": 33.8,
-      "avgGold": 4712308,
-      "totalListings": 623,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
+      "avgGold": 4674808,
+      "totalListings": 629,
+      "onlineVillage": 30,
+      "onlineBattle": 40,
       "retiredCount": 0,
       "shopCounts": {
-        "etc": 308,
-        "armor": 66,
+        "etc": 328,
+        "armor": 57,
         "mcard": 0,
-        "scroll": 62,
-        "weapon": 187
+        "scroll": 56,
+        "weapon": 188
       },
       "dailyEvent": {
-        "title": "💎【奇岩寶石拍賣盛會】",
+        "title": "⚒️【鐵匠衝裝競賽週】",
         "key": null,
         "taxRate": 0.1
       },
@@ -100874,7 +101864,7 @@
           "40503": 0.15,
           "40504": 0.15,
           "40505": 0.3,
-          "40508": 0.1,
+          "40508": 0.2,
           "40509": 0.2,
           "40520": 0.1,
           "40521": 0.1
@@ -100883,11 +101873,74 @@
       "aiDirector": {
         "tier": "paid",
         "model": "gemini-3.8-flash",
-        "applied": 17,
-        "priceAdj": 6,
+        "applied": 7,
+        "priceAdj": 8,
+        "purged": 3
+      },
+      "createdAt": "2026-12-21T14:24:50.364377+00:00"
+    },
+    {
+      "tick": 406,
+      "worldVer": "sim_00406",
+      "avgLv": 33.8,
+      "avgGold": 4466413,
+      "totalListings": 627,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 325,
+        "armor": 49,
+        "mcard": 0,
+        "scroll": 62,
+        "weapon": 191
+      },
+      "dailyEvent": {
+        "title": "💎【奇岩寶石拍賣盛會】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.1,
+          "armor": 0.85,
+          "weapon": 0.05
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 80,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.9,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.1,
+          "40497": 0.01,
+          "40502": 0.4,
+          "40503": 0.2,
+          "40504": 0.2,
+          "40505": 0.4,
+          "40508": 0.05,
+          "40509": 0.3,
+          "40520": 0.1,
+          "40521": 0.1
+        }
+      },
+      "aiDirector": {
+        "tier": "paid",
+        "model": "gemini-3.8-flash",
+        "applied": 9,
+        "priceAdj": 3,
         "purged": 2
       },
-      "createdAt": "2026-12-21T14:04:00.540035+00:00"
+      "createdAt": "2026-12-21T14:11:08.115076+00:00"
     },
     {
       "tick": 402,
@@ -103708,66 +104761,6 @@
         "purged": 5
       },
       "createdAt": "2026-12-20T08:05:40.767832+00:00"
-    },
-    {
-      "tick": 218,
-      "worldVer": "sim_00218",
-      "avgLv": 29.7,
-      "avgGold": 5104894,
-      "totalListings": 645,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 285,
-        "armor": 115,
-        "mcard": 0,
-        "scroll": 42,
-        "weapon": 203
-      },
-      "dailyEvent": {
-        "title": "🎁【寶箱開採大豐收】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.6,
-        "upgMood": 1.5,
-        "craftBias": {
-          "mid": 3.0,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.45,
-        "enchantMood": 1.0,
-        "midBatchMax": 50,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "nightmare",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 3.0,
-          "40495": 3.5,
-          "40497": 3.0,
-          "40502": 1.2,
-          "40508": 0.2,
-          "40509": 0.2,
-          "40520": 3.5,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 7,
-        "purged": 3
-      },
-      "createdAt": "2026-12-20T07:04:33.603361+00:00"
     }
   ]
 }
