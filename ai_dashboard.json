@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T02:45:48.092563+00:00",
+  "updatedAt": "2026-12-21T03:07:52.496561+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -1046,8 +1046,8 @@
       "cls": "darkelf",
       "clsLabel": "黑暗妖精",
       "permLevel": 29,
-      "permExp": 384248,
-      "gold": 1540397,
+      "permExp": 401657,
+      "gold": 2811730,
       "stats": {
         "str": 18,
         "dex": 15,
@@ -1097,7 +1097,7 @@
           "eq": "shield"
         }
       ],
-      "invCount": 23,
+      "invCount": 30,
       "bagPreview": [
         {
           "id": 40012,
@@ -1126,7 +1126,7 @@
         },
         {
           "id": 40074,
-          "n": 29,
+          "n": 32,
           "ench": 0
         },
         {
@@ -1136,7 +1136,7 @@
         },
         {
           "id": 40087,
-          "n": 13,
+          "n": 16,
           "ench": 0
         },
         {
@@ -1161,7 +1161,12 @@
         },
         {
           "id": 40089,
-          "n": 92,
+          "n": 99,
+          "ench": 0
+        },
+        {
+          "id": 40089,
+          "n": 40,
           "ench": 0
         },
         {
@@ -1170,8 +1175,38 @@
           "ench": 0
         },
         {
+          "id": 88,
+          "n": 1,
+          "ench": 0
+        },
+        {
+          "id": 40044,
+          "n": 8,
+          "ench": 0
+        },
+        {
+          "id": 40045,
+          "n": 28,
+          "ench": 0
+        },
+        {
+          "id": 40049,
+          "n": 14,
+          "ench": 0
+        },
+        {
           "id": 40053,
-          "n": 82,
+          "n": 87,
+          "ench": 0
+        },
+        {
+          "id": 40318,
+          "n": 20,
+          "ench": 0
+        },
+        {
+          "id": 40496,
+          "n": 204,
           "ench": 0
         },
         {
@@ -1197,7 +1232,7 @@
         "mr": 54,
         "dr": 17
       },
-      "updatedAt": "2026-12-21T02:28:40.757+00:00",
+      "updatedAt": "2026-12-21T02:57:18.974+00:00",
       "dollId": "55045"
     },
     {
@@ -1862,6 +1897,474 @@
     }
   ],
   "runs": [
+    {
+      "id": 232,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "cls": "darkelf",
+      "clsLabel": "黑暗妖精",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 2016,
+      "battleLv": 100,
+      "permLvBefore": 29,
+      "permLvAfter": 29,
+      "kills": 12717,
+      "eliteKills": 949,
+      "bossKills": 4,
+      "goldGain": 894532,
+      "dpsAvg": 8287,
+      "dodge": 795,
+      "hpIn": 673,
+      "shieldIn": 2159,
+      "hpHealed": 822,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "chase",
+      "buildPreset": "暴擊攻速",
+      "topSkills": [
+        [
+          "普通攻擊",
+          9771094
+        ],
+        [
+          "會心一擊",
+          2099945
+        ],
+        [
+          "附加劇毒",
+          1895693
+        ],
+        [
+          "暗隱術",
+          1103287
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          727,
+          56
+        ],
+        [
+          "瘟疫",
+          530,
+          93
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          247,
+          8
+        ],
+        [
+          "食人妖精王",
+          235,
+          3
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          162,
+          64
+        ],
+        [
+          "食人妖精王（菁英）的反彈",
+          139,
+          37
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "潛伏",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 4
+        },
+        {
+          "name": "力量提升",
+          "count": 5
+        },
+        {
+          "name": "附加劇毒",
+          "count": 5
+        },
+        {
+          "name": "聖結界",
+          "count": 2
+        },
+        {
+          "name": "變身：人形殭屍",
+          "count": 1
+        },
+        {
+          "name": "暗影之牙",
+          "count": 5
+        },
+        {
+          "name": "游擊",
+          "count": 5
+        },
+        {
+          "name": "劍術強化",
+          "count": 5
+        },
+        {
+          "name": "先手",
+          "count": 3
+        },
+        {
+          "name": "暗黑盲咒",
+          "count": 2
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "獵殺",
+          "count": 5
+        },
+        {
+          "name": "補刀",
+          "count": 5
+        },
+        {
+          "name": "破壞盔甲",
+          "count": 1
+        },
+        {
+          "name": "變身：歐吉",
+          "count": 1
+        },
+        {
+          "name": "毒性抵抗",
+          "count": 5
+        },
+        {
+          "name": "暗影突襲",
+          "count": 2
+        },
+        {
+          "name": "毒霧爆發",
+          "count": 2
+        },
+        {
+          "name": "強健體魄",
+          "count": 2
+        },
+        {
+          "name": "燃燒鬥志",
+          "count": 3
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 2
+        },
+        {
+          "name": "雙重破壞",
+          "count": 4
+        },
+        {
+          "name": "影刃範圍",
+          "count": 4
+        },
+        {
+          "name": "暗影閃避",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 4
+        },
+        {
+          "name": "敏捷提升",
+          "count": 1
+        },
+        {
+          "name": "影刃連斬",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 4,
+        "矛": 2,
+        "彎刀": 3,
+        "法丘": 2,
+        "金幣": 894532,
+        "鋼盔": 4,
+        "鑽石": 8,
+        "長劍": 2,
+        "長靴": 2,
+        "大盾牌": 4,
+        "弗萊爾": 2,
+        "短統靴": 1,
+        "紅寶石": 27,
+        "勇敢藥水": 65,
+        "失明藥水": 3,
+        "復活卷軸": 47,
+        "慎重藥水": 5,
+        "普通寶箱": 144,
+        "稀有寶箱": 2,
+        "精靈餅乾": 18,
+        "解毒藥水": 18,
+        "護盾藥水": 20,
+        "銀釘皮甲": 5,
+        "首領寶箱": 4,
+        "魔法寶石": 20,
+        "黑色血痕": 16,
+        "品質紅寶石": 14,
+        "巫術魔法杖": 5,
+        "抗魔法斗篷": 8,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 27,
+        "大型治癒藥水": 44,
+        "小型治癒藥水": 25,
+        "自我加速藥水": 59,
+        "高品質紅寶石": 5,
+        "粗糙的米索莉塊": 204,
+        "對武器施法的卷軸": 3,
+        "對盔甲施法的卷軸": 3,
+        "強化 自我加速藥水": 36
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 447,
+          "fightSec": 87,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 921,
+          "fightSec": 114,
+          "spawnSec": 807
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1461,
+          "fightSec": 180,
+          "spawnSec": 1281
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 2016,
+          "fightSec": 195,
+          "spawnSec": 1821
+        }
+      ],
+      "hpMin": 796,
+      "shieldMin": 0,
+      "dodgeEva": 19,
+      "dodgeBlk": 0,
+      "dodgeZone": 776,
+      "autoPotPct": 80,
+      "potsLeft": 294,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "瘟疫",
+          6,
+          1792
+        ],
+        [
+          "瘟疫",
+          6,
+          1793
+        ],
+        [
+          "瘟疫",
+          6,
+          1794
+        ],
+        [
+          "地獄犬",
+          11,
+          1828
+        ],
+        [
+          "食人妖精王（首領）",
+          19,
+          1909
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 41,
+            "wx": {
+              "a": [
+                [
+                  "tBlue",
+                  3
+                ],
+                [
+                  "exp",
+                  9
+                ]
+              ],
+              "r": 2,
+              "t": [
+                [
+                  "藍寶／掉落加權",
+                  "+3階"
+                ],
+                [
+                  "經驗加成",
+                  "+9%"
+                ]
+              ]
+            },
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 2
+              },
+              {
+                "m": 45241,
+                "s": 2
+              },
+              {
+                "m": 45946,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20011,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45107,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45130,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20110,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45157,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 4,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45122,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20242,
+            "ench": 4,
+            "slot": "shield",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 35,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "c1": 3,
+            "c2": 1,
+            "g1": 5,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5
+          },
+          "total": 35
+        },
+        "upg": {
+          "hp": 8,
+          "mp": 6,
+          "mv": 7,
+          "atk": 8,
+          "int": 0,
+          "mag": 6,
+          "spd": 1
+        },
+        "doll": "55045",
+        "pots0": 198,
+        "stats": {
+          "cha": 9,
+          "con": 12,
+          "dex": 15,
+          "int": 11,
+          "str": 18,
+          "wis": 10
+        },
+        "combat": {
+          "ac": -35,
+          "dr": 17,
+          "mr": 54,
+          "sp": 0,
+          "dmg": 0,
+          "hit": 1,
+          "maxHp": 945,
+          "bowDmg": 1,
+          "bowHit": 3,
+          "maxShield": 260
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [
+          "身上尚有 3 格防具／飾品空著"
+        ],
+        "mcardOwnCount": 26
+      },
+      "createdAt": "2026-12-21T02:49:16.894347+00:00"
+    },
     {
       "id": 231,
       "slotId": "AI-05",
@@ -69150,9 +69653,6328 @@
       "lastHits": [],
       "buildSnapshot": null,
       "createdAt": "2026-12-19T04:07:45.472854+00:00"
+    },
+    {
+      "id": 31,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1141,
+      "battleLv": 93,
+      "permLvBefore": 22,
+      "permLvAfter": 23,
+      "kills": 14251,
+      "eliteKills": 1167,
+      "bossKills": 3,
+      "goldGain": 1228843,
+      "dpsAvg": 2576,
+      "dodge": 105,
+      "hpIn": 741,
+      "shieldIn": 653,
+      "hpHealed": 1138,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "劍氣吸血",
+      "topSkills": [
+        [
+          "普通攻擊",
+          2458864
+        ],
+        [
+          "紫色地獄火",
+          265264
+        ],
+        [
+          "地裂術",
+          155484
+        ],
+        [
+          "審判之劍",
+          59287
+        ]
+      ],
+      "hurtBy": [
+        [
+          "瘟疫",
+          741,
+          107
+        ],
+        [
+          "強化巨蟻（菁英）的反彈",
+          210,
+          41
+        ],
+        [
+          "巨大突擊螞蟻（菁英）的反彈",
+          103,
+          26
+        ],
+        [
+          "巨大白螞蟻（菁英）的反彈",
+          84,
+          29
+        ],
+        [
+          "巨大強化白螞蟻（菁英）的反彈",
+          47,
+          5
+        ],
+        [
+          "巨大強化白螞蟻（首領）的極道落雷",
+          31,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：神聖十字軍",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 3
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        }
+      ],
+      "drops": {
+        "巨斧": 3,
+        "金幣": 1228843,
+        "紅寶石": 4,
+        "綠寶石": 19,
+        "勇敢藥水": 19,
+        "普通寶箱": 29,
+        "青銅盔甲": 1,
+        "首領寶箱": 3,
+        "品質紅寶石": 9,
+        "品質綠寶石": 2,
+        "力量魔法頭盔": 2,
+        "敏捷魔法頭盔": 2,
+        "自我加速藥水": 19,
+        "高品質紅寶石": 2,
+        "高品質綠寶石": 2,
+        "強化 自我加速藥水": 5
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 378,
+          "fightSec": 18,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 757,
+          "fightSec": 19,
+          "spawnSec": 738
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1141,
+          "fightSec": 24,
+          "spawnSec": 1117
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T04:05:39.021257+00:00"
+    },
+    {
+      "id": 30,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "騎士洞窟 1F",
+      "map": "騎士洞窟 1F",
+      "difficulty": "困難",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 460,
+      "battleLv": 68,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 1260,
+      "eliteKills": 101,
+      "bossKills": 1,
+      "goldGain": 66298,
+      "dpsAvg": 1123,
+      "dodge": 66,
+      "hpIn": 309,
+      "shieldIn": 785,
+      "hpHealed": 649,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          205277
+        ],
+        [
+          "冰箭",
+          64295
+        ],
+        [
+          "閃電箭矢",
+          54305
+        ],
+        [
+          "爆炸箭矢",
+          43957
+        ]
+      ],
+      "hurtBy": [
+        [
+          "狼人",
+          314,
+          9
+        ],
+        [
+          "史萊姆",
+          202,
+          6
+        ],
+        [
+          "蜥蜴人（菁英）的反彈",
+          105,
+          28
+        ],
+        [
+          "骷髏（菁英）的反彈",
+          86,
+          42
+        ],
+        [
+          "高侖石頭怪",
+          86,
+          1
+        ],
+        [
+          "妖魔鬥士（菁英）的地火",
+          53,
+          4
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "閃電箭矢",
+          "count": 4
+        },
+        {
+          "name": "召喚：風之精靈",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "變身：狼人",
+          "count": 1
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "生命的祝福",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 7
+        },
+        {
+          "name": "極光雷電",
+          "count": 1
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 2
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 2
+        },
+        {
+          "name": "火箭",
+          "count": 2
+        },
+        {
+          "name": "遠射",
+          "count": 3
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 5
+        },
+        {
+          "name": "風刃",
+          "count": 4
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "光箭",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "疾風步",
+          "count": 3
+        },
+        {
+          "name": "強力箭矢",
+          "count": 2
+        },
+        {
+          "name": "暴風神射",
+          "count": 1
+        },
+        {
+          "name": "變身：紫警衛(弓)隊長",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "多重矢",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 66298,
+        "短統靴": 1,
+        "勇敢藥水": 3,
+        "失明藥水": 1,
+        "復活卷軸": 1,
+        "普通寶箱": 8,
+        "稀有寶箱": 1,
+        "護盾藥水": 1,
+        "首領寶箱": 1,
+        "魔法寶石": 1,
+        "小型治癒藥水": 4,
+        "自我加速藥水": 1,
+        "高品質紅寶石": 1,
+        "粗糙的米索莉塊": 36
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 460,
+          "fightSec": 100,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:56:31.17676+00:00"
+    },
+    {
+      "id": 29,
+      "slotId": "AI-04",
+      "charName": "慕斯魔導",
+      "cls": "mage",
+      "clsLabel": "法師",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 413,
+      "battleLv": 34,
+      "permLvBefore": 1,
+      "permLvAfter": 11,
+      "kills": 1218,
+      "eliteKills": 14,
+      "bossKills": 1,
+      "goldGain": 32082,
+      "dpsAvg": 557,
+      "dodge": 98,
+      "hpIn": 2,
+      "shieldIn": 244,
+      "hpHealed": 185,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "電弧",
+          103194
+        ],
+        [
+          "冰錐",
+          43207
+        ],
+        [
+          "冰箭",
+          30233
+        ],
+        [
+          "火風暴",
+          22600
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          63,
+          13
+        ],
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          55,
+          3
+        ],
+        [
+          "黑騎士隊長（首領）",
+          52,
+          3
+        ],
+        [
+          "長者",
+          20,
+          5
+        ],
+        [
+          "妖魔法師",
+          17,
+          7
+        ],
+        [
+          "漂浮之眼的木乃伊的詛咒",
+          14,
+          4
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "魔杖強化",
+          "count": 2
+        },
+        {
+          "name": "暴風雪",
+          "count": 2
+        },
+        {
+          "name": "緩速術",
+          "count": 2
+        },
+        {
+          "name": "電弧",
+          "count": 3
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "光箭",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 2
+        },
+        {
+          "name": "強健體魄",
+          "count": 1
+        },
+        {
+          "name": "冰錐",
+          "count": 4
+        },
+        {
+          "name": "火風暴",
+          "count": 3
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 1
+        },
+        {
+          "name": "岩牢",
+          "count": 1
+        },
+        {
+          "name": "火箭",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "皮革": 1,
+        "金幣": 32082,
+        "普通寶箱": 5,
+        "首領寶箱": 1,
+        "自我加速藥水": 1,
+        "粗糙的米索莉塊": 1,
+        "強化 自我加速藥水": 1
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 413,
+          "fightSec": 53,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:54:36.550625+00:00"
+    },
+    {
+      "id": 28,
+      "slotId": "AI-03",
+      "charName": "慕斯君主",
+      "cls": "royal",
+      "clsLabel": "王族",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 387,
+      "battleLv": 44,
+      "permLvBefore": 12,
+      "permLvAfter": 14,
+      "kills": 2642,
+      "eliteKills": 43,
+      "bossKills": 1,
+      "goldGain": 70368,
+      "dpsAvg": 581,
+      "dodge": 71,
+      "hpIn": 9,
+      "shieldIn": 132,
+      "hpHealed": 68,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "聖堂武士",
+          107340
+        ],
+        [
+          "冰箭",
+          24102
+        ],
+        [
+          "極光雷電",
+          20982
+        ],
+        [
+          "變身技能",
+          17766
+        ]
+      ],
+      "hurtBy": [
+        [
+          "兔子（菁英）的落雷",
+          33,
+          1
+        ],
+        [
+          "骷髏弓箭手",
+          31,
+          10
+        ],
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          18,
+          1
+        ],
+        [
+          "妖魔法師",
+          17,
+          7
+        ],
+        [
+          "長者",
+          15,
+          3
+        ],
+        [
+          "瘟疫",
+          9,
+          4
+        ]
+      ],
+      "pickedCards": [],
+      "drops": {
+        "木棒": 1,
+        "皮革": 1,
+        "金幣": 70368,
+        "普通寶箱": 4,
+        "護盾藥水": 2,
+        "首領寶箱": 1,
+        "自我加速藥水": 3,
+        "粗糙的米索莉塊": 4,
+        "純粹的米索莉塊": 1,
+        "強化 自我加速藥水": 2
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 387,
+          "fightSec": 27,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:44:27.201865+00:00"
+    },
+    {
+      "id": 27,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "奇岩地監 1F",
+      "map": "奇岩地監 1F",
+      "difficulty": "困難",
+      "result": "陣亡",
+      "deathReason": "安普長老 (30)",
+      "timeSec": 24,
+      "battleLv": 1,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 0,
+      "eliteKills": 0,
+      "bossKills": 0,
+      "goldGain": 0,
+      "dpsAvg": 35,
+      "dodge": 4,
+      "hpIn": 387,
+      "shieldIn": 173,
+      "hpHealed": 11,
+      "potsUsed": 1,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          832
+        ]
+      ],
+      "hurtBy": [
+        [
+          "布拉伯",
+          312,
+          8
+        ],
+        [
+          "安普長老的落石術",
+          168,
+          4
+        ],
+        [
+          "安普長老",
+          80,
+          4
+        ]
+      ],
+      "pickedCards": [],
+      "drops": {},
+      "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:43:31.795012+00:00"
+    },
+    {
+      "id": 26,
+      "slotId": "AI-03",
+      "charName": "慕斯君主",
+      "cls": "royal",
+      "clsLabel": "王族",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 391,
+      "battleLv": 44,
+      "permLvBefore": 1,
+      "permLvAfter": 12,
+      "kills": 2624,
+      "eliteKills": 31,
+      "bossKills": 1,
+      "goldGain": 67316,
+      "dpsAvg": 537,
+      "dodge": 93,
+      "hpIn": 2,
+      "shieldIn": 183,
+      "hpHealed": 237,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "聖堂武士",
+          113181
+        ],
+        [
+          "藍色鯊魚",
+          28637
+        ],
+        [
+          "冰箭",
+          18446
+        ],
+        [
+          "軍團擴編",
+          15757
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          62,
+          14
+        ],
+        [
+          "夏洛伯的撲擊",
+          31,
+          7
+        ],
+        [
+          "長者",
+          24,
+          6
+        ],
+        [
+          "黑騎士隊長（首領）",
+          22,
+          1
+        ],
+        [
+          "楊果里恩的撲擊",
+          14,
+          2
+        ],
+        [
+          "妖魔法師",
+          11,
+          6
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "激勵士氣",
+          "count": 3
+        },
+        {
+          "name": "藍色鯊魚",
+          "count": 2
+        },
+        {
+          "name": "極光雷電",
+          "count": 2
+        },
+        {
+          "name": "聖堂武士",
+          "count": 3
+        },
+        {
+          "name": "火箭",
+          "count": 3
+        },
+        {
+          "name": "光箭",
+          "count": 2
+        },
+        {
+          "name": "變身：人形殭屍",
+          "count": 1
+        },
+        {
+          "name": "精準指揮",
+          "count": 1
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 2
+        },
+        {
+          "name": "皇家護衛",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "疾風步",
+          "count": 2
+        },
+        {
+          "name": "風刃",
+          "count": 2
+        },
+        {
+          "name": "劍術強化",
+          "count": 2
+        },
+        {
+          "name": "戰場統御",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 2
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 1
+        },
+        {
+          "name": "施法速度",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "皮革": 4,
+        "金幣": 67316,
+        "闊劍": 1,
+        "弗萊爾": 1,
+        "復活卷軸": 1,
+        "普通寶箱": 5,
+        "護盾藥水": 1,
+        "首領寶箱": 1,
+        "自我加速藥水": 2,
+        "粗糙的米索莉塊": 6,
+        "強化 自我加速藥水": 2
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 391,
+          "fightSec": 31,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:31:23.150229+00:00"
+    },
+    {
+      "id": 25,
+      "slotId": "AI-01",
+      "charName": "慕斯君主",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "古魯丁地監 7F",
+      "map": "古魯丁地監 7F",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1682,
+      "battleLv": 100,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 13765,
+      "eliteKills": 1117,
+      "bossKills": 4,
+      "goldGain": 1056006,
+      "dpsAvg": 2359,
+      "dodge": 3052,
+      "hpIn": 640,
+      "shieldIn": 3485,
+      "hpHealed": 1410,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          1022354
+        ],
+        [
+          "閃電箭矢",
+          885231
+        ],
+        [
+          "爆炸箭矢",
+          816710
+        ],
+        [
+          "冰箭",
+          245287
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          993,
+          604
+        ],
+        [
+          "長者",
+          623,
+          247
+        ],
+        [
+          "長者的極道落雷",
+          378,
+          2
+        ],
+        [
+          "敵對的魔法師（首領）",
+          196,
+          8
+        ],
+        [
+          "楊果里恩的衝鋒",
+          188,
+          21
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          187,
+          73
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "暴風神射",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 4
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 3
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 5
+        },
+        {
+          "name": "光箭",
+          "count": 5
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 4
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 6
+        },
+        {
+          "name": "召喚：土之精靈",
+          "count": 4
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 4
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 5
+        },
+        {
+          "name": "極光雷電",
+          "count": 5
+        },
+        {
+          "name": "強力箭矢",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "火箭",
+          "count": 5
+        },
+        {
+          "name": "多重矢",
+          "count": 2
+        },
+        {
+          "name": "風之神射",
+          "count": 1
+        },
+        {
+          "name": "生命的祝福",
+          "count": 3
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "遠射",
+          "count": 3
+        },
+        {
+          "name": "風刃",
+          "count": 4
+        },
+        {
+          "name": "變身：長者",
+          "count": 1
+        },
+        {
+          "name": "變身：紫警衛(弓)隊長",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "斧": 1,
+        "金幣": 1056006,
+        "紅寶石": 2,
+        "勇敢藥水": 2,
+        "復活卷軸": 8,
+        "慎重藥水": 3,
+        "普通寶箱": 24,
+        "精靈餅乾": 2,
+        "解毒藥水": 6,
+        "護盾藥水": 6,
+        "首領寶箱": 4,
+        "黑色血痕": 3,
+        "中型治癒藥水": 3,
+        "大型治癒藥水": 2,
+        "小型治癒藥水": 1,
+        "自我加速藥水": 27,
+        "粗糙的米索莉塊": 13,
+        "對武器施法的卷軸": 2,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 23
+      },
+      "bossSplits": [
+        {
+          "map": "古魯丁地監 4F",
+          "boss": "巴土瑟",
+          "killSec": 421,
+          "fightSec": 61,
+          "spawnSec": 360
+        },
+        {
+          "map": "古魯丁地監 5F",
+          "boss": "魔法師",
+          "killSec": 818,
+          "fightSec": 37,
+          "spawnSec": 781
+        },
+        {
+          "map": "古魯丁地監 6F",
+          "boss": "敵對的魔法師",
+          "killSec": 1245,
+          "fightSec": 67,
+          "spawnSec": 1178
+        },
+        {
+          "map": "古魯丁地監 7F",
+          "boss": "死亡騎士",
+          "killSec": 1682,
+          "fightSec": 77,
+          "spawnSec": 1605
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T03:30:12.821835+00:00"
+    },
+    {
+      "id": 24,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 2040,
+      "battleLv": 80,
+      "permLvBefore": 22,
+      "permLvAfter": 22,
+      "kills": 1813,
+      "eliteKills": 141,
+      "bossKills": 3,
+      "goldGain": 175409,
+      "dpsAvg": 2674,
+      "dodge": 662,
+      "hpIn": 9776,
+      "shieldIn": 4673,
+      "hpHealed": 11183,
+      "potsUsed": 15,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          2878740
+        ],
+        [
+          "審判之劍",
+          1123372
+        ],
+        [
+          "紫色地獄火",
+          978299
+        ],
+        [
+          "地裂術",
+          466120
+        ]
+      ],
+      "hurtBy": [
+        [
+          "巨大兵蟻",
+          3071,
+          24
+        ],
+        [
+          "巨蟻女皇（首領）",
+          2460,
+          8
+        ],
+        [
+          "巨大突擊螞蟻",
+          2043,
+          14
+        ],
+        [
+          "強化巨蟻",
+          1753,
+          18
+        ],
+        [
+          "巨大白螞蟻",
+          828,
+          9
+        ],
+        [
+          "巨大兵蟻（菁英）",
+          671,
+          5
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 3
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 2
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 3
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 3
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 1
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "巨斧": 1,
+        "金幣": 175409,
+        "武士刀": 1,
+        "紅寶石": 2,
+        "綠寶石": 8,
+        "雙手劍": 1,
+        "勇敢藥水": 8,
+        "普通寶箱": 23,
+        "稀有寶箱": 1,
+        "青銅盔甲": 2,
+        "首領寶箱": 3,
+        "品質紅寶石": 7,
+        "品質綠寶石": 2,
+        "力量魔法頭盔": 5,
+        "敏捷魔法頭盔": 2,
+        "自我加速藥水": 19,
+        "高品質紅寶石": 2,
+        "強化 自我加速藥水": 4
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 719,
+          "fightSec": 359,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 1389,
+          "fightSec": 310,
+          "spawnSec": 1079
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 2040,
+          "fightSec": 291,
+          "spawnSec": 1749
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T02:58:58.742228+00:00"
+    },
+    {
+      "id": 23,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1956,
+      "battleLv": 100,
+      "permLvBefore": 22,
+      "permLvAfter": 22,
+      "kills": 4863,
+      "eliteKills": 388,
+      "bossKills": 4,
+      "goldGain": 343276,
+      "dpsAvg": 3241,
+      "dodge": 713,
+      "hpIn": 6337,
+      "shieldIn": 4838,
+      "hpHealed": 7173,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          4162739
+        ],
+        [
+          "紫色地獄火",
+          890272
+        ],
+        [
+          "審判之劍",
+          854096
+        ],
+        [
+          "地裂術",
+          426302
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          4449,
+          112
+        ],
+        [
+          "地獄犬",
+          1732,
+          23
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          871,
+          20
+        ],
+        [
+          "狼人",
+          495,
+          6
+        ],
+        [
+          "食人妖精王",
+          451,
+          3
+        ],
+        [
+          "史萊姆",
+          230,
+          3
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "變身：歐吉",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "變身：憎恨的死亡騎士",
+          "count": 1
+        },
+        {
+          "name": "維持現狀",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "斧": 2,
+        "彎刀": 1,
+        "金幣": 343276,
+        "鋼盔": 1,
+        "鑽石": 2,
+        "長靴": 1,
+        "紅寶石": 9,
+        "勇敢藥水": 26,
+        "失明藥水": 3,
+        "復活卷軸": 21,
+        "慎重藥水": 1,
+        "普通寶箱": 64,
+        "稀有寶箱": 3,
+        "精靈餅乾": 6,
+        "解毒藥水": 8,
+        "護盾藥水": 9,
+        "首領寶箱": 4,
+        "魔法寶石": 7,
+        "黑色血痕": 3,
+        "品質紅寶石": 6,
+        "巫術魔法杖": 3,
+        "抗魔法斗篷": 4,
+        "中型治癒藥水": 20,
+        "大型治癒藥水": 15,
+        "小型治癒藥水": 15,
+        "自我加速藥水": 36,
+        "粗糙的米索莉塊": 67,
+        "對武器施法的卷軸": 3,
+        "對盔甲施法的卷軸": 2,
+        "強化 自我加速藥水": 18
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 518,
+          "fightSec": 158,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 1003,
+          "fightSec": 125,
+          "spawnSec": 878
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1475,
+          "fightSec": 112,
+          "spawnSec": 1363
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1956,
+          "fightSec": 121,
+          "spawnSec": 1835
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T02:16:44.280024+00:00"
+    },
+    {
+      "id": 22,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1789,
+      "battleLv": 100,
+      "permLvBefore": 21,
+      "permLvAfter": 22,
+      "kills": 5614,
+      "eliteKills": 425,
+      "bossKills": 4,
+      "goldGain": 395978,
+      "dpsAvg": 3933,
+      "dodge": 467,
+      "hpIn": 2696,
+      "shieldIn": 3533,
+      "hpHealed": 3531,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          4976630
+        ],
+        [
+          "審判之劍",
+          649800
+        ],
+        [
+          "紫色地獄火",
+          637665
+        ],
+        [
+          "變身技能",
+          484560
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          2080,
+          56
+        ],
+        [
+          "地獄犬",
+          1371,
+          14
+        ],
+        [
+          "食人妖精的衝鋒",
+          330,
+          1
+        ],
+        [
+          "精英黑騎士（菁英）的震地",
+          275,
+          2
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          267,
+          49
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          212,
+          5
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "變身：神話騎士男",
+          "count": 1
+        },
+        {
+          "name": "維持現狀",
+          "count": 3
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 1,
+        "彎刀": 1,
+        "法丘": 1,
+        "金幣": 395978,
+        "鋼盔": 2,
+        "鑽石": 2,
+        "長劍": 1,
+        "大盾牌": 4,
+        "短統靴": 1,
+        "紅寶石": 12,
+        "勇敢藥水": 32,
+        "失明藥水": 1,
+        "復活卷軸": 21,
+        "慎重藥水": 2,
+        "普通寶箱": 74,
+        "稀有寶箱": 4,
+        "精靈餅乾": 11,
+        "解毒藥水": 11,
+        "護盾藥水": 7,
+        "首領寶箱": 4,
+        "魔法寶石": 10,
+        "黑色血痕": 10,
+        "品質紅寶石": 5,
+        "抗魔法斗篷": 5,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 13,
+        "大型治癒藥水": 16,
+        "小型治癒藥水": 14,
+        "自我加速藥水": 45,
+        "高品質紅寶石": 3,
+        "粗糙的米索莉塊": 107,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 19
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 426,
+          "fightSec": 66,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 853,
+          "fightSec": 67,
+          "spawnSec": 786
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1311,
+          "fightSec": 98,
+          "spawnSec": 1213
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1789,
+          "fightSec": 118,
+          "spawnSec": 1671
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T01:35:19.724477+00:00"
+    },
+    {
+      "id": 21,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "古魯丁地監 7F",
+      "map": "古魯丁地監 7F",
+      "difficulty": "普通",
+      "result": "放棄",
+      "deathReason": null,
+      "timeSec": 3440,
+      "battleLv": 79,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 3297,
+      "eliteKills": 281,
+      "bossKills": 3,
+      "goldGain": 251436,
+      "dpsAvg": 1715,
+      "dodge": 4144,
+      "hpIn": 13271,
+      "shieldIn": 12510,
+      "hpHealed": 14126,
+      "potsUsed": 5,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          3109243
+        ],
+        [
+          "審判之劍",
+          1854377
+        ],
+        [
+          "紫色地獄火",
+          730777
+        ],
+        [
+          "地裂術",
+          195423
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          5239,
+          628
+        ],
+        [
+          "長者",
+          3891,
+          297
+        ],
+        [
+          "死亡騎士（首領）的吸血鬼之吻",
+          2033,
+          98
+        ],
+        [
+          "骷髏神射手",
+          1332,
+          55
+        ],
+        [
+          "食人妖精王",
+          1260,
+          26
+        ],
+        [
+          "食人妖精",
+          1080,
+          31
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "變身：甘地妖魔",
+          "count": 1
+        },
+        {
+          "name": "嗜血",
+          "count": 2
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 2
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 2
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 3
+        },
+        {
+          "name": "疾風步",
+          "count": 2
+        },
+        {
+          "name": "地裂術",
+          "count": 2
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 2
+        },
+        {
+          "name": "變身：黑騎士",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 251436,
+        "紅寶石": 1,
+        "勇敢藥水": 1,
+        "復活卷軸": 3,
+        "普通寶箱": 18,
+        "稀有寶箱": 1,
+        "解毒藥水": 2,
+        "護盾藥水": 1,
+        "首領寶箱": 3,
+        "品質紅寶石": 1,
+        "巫術魔法杖": 1,
+        "抗魔法斗篷": 1,
+        "中型治癒藥水": 1,
+        "大型治癒藥水": 1,
+        "瞬間移動卷軸": 2,
+        "自我加速藥水": 11,
+        "粗糙的米索莉塊": 5,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 8
+      },
+      "bossSplits": [
+        {
+          "map": "古魯丁地監 4F",
+          "boss": "巴土瑟",
+          "killSec": 580,
+          "fightSec": 220,
+          "spawnSec": 360
+        },
+        {
+          "map": "古魯丁地監 5F",
+          "boss": "魔法師",
+          "killSec": 1091,
+          "fightSec": 151,
+          "spawnSec": 940
+        },
+        {
+          "map": "古魯丁地監 6F",
+          "boss": "敵對的魔法師",
+          "killSec": 1725,
+          "fightSec": 274,
+          "spawnSec": 1451
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-19T00:55:38.809555+00:00"
+    },
+    {
+      "id": 20,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 2048,
+      "battleLv": 100,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 4575,
+      "eliteKills": 364,
+      "bossKills": 4,
+      "goldGain": 327072,
+      "dpsAvg": 2954,
+      "dodge": 891,
+      "hpIn": 9119,
+      "shieldIn": 4869,
+      "hpHealed": 9845,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          4145740
+        ],
+        [
+          "審判之劍",
+          836985
+        ],
+        [
+          "紫色地獄火",
+          686045
+        ],
+        [
+          "地裂術",
+          376563
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          8017,
+          179
+        ],
+        [
+          "地獄犬",
+          1767,
+          20
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          929,
+          18
+        ],
+        [
+          "食人妖精王",
+          668,
+          4
+        ],
+        [
+          "蜥蜴人（首領）的極道落雷",
+          490,
+          16
+        ],
+        [
+          "地獄犬（菁英）",
+          189,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "變身：憎恨的死亡騎士",
+          "count": 1
+        },
+        {
+          "name": "維持現狀",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 2,
+        "戰斧": 1,
+        "木棒": 1,
+        "法丘": 1,
+        "金幣": 327072,
+        "鋼盔": 1,
+        "長靴": 2,
+        "大盾牌": 2,
+        "短統靴": 1,
+        "紅寶石": 13,
+        "勇敢藥水": 23,
+        "復活卷軸": 14,
+        "慎重藥水": 4,
+        "普通寶箱": 44,
+        "精靈餅乾": 8,
+        "解毒藥水": 7,
+        "護盾藥水": 11,
+        "首領寶箱": 4,
+        "魔法寶石": 11,
+        "黑色血痕": 6,
+        "品質紅寶石": 3,
+        "抗魔法斗篷": 4,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 16,
+        "大型治癒藥水": 14,
+        "小型治癒藥水": 8,
+        "自我加速藥水": 33,
+        "高品質紅寶石": 2,
+        "粗糙的米索莉塊": 81,
+        "純粹的米索莉塊": 3,
+        "對盔甲施法的卷軸": 3,
+        "強化 自我加速藥水": 20
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 612,
+          "fightSec": 252,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 1102,
+          "fightSec": 130,
+          "spawnSec": 972
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1573,
+          "fightSec": 111,
+          "spawnSec": 1462
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 2048,
+          "fightSec": 115,
+          "spawnSec": 1933
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T23:45:35.421125+00:00"
+    },
+    {
+      "id": 19,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "海音地監 2F",
+      "map": "海音地監 2F",
+      "difficulty": "普通",
+      "result": "陣亡",
+      "deathReason": "地底巨王龜的寒冰氣息 (45)",
+      "timeSec": 976,
+      "battleLv": 57,
+      "permLvBefore": 21,
+      "permLvAfter": 21,
+      "kills": 1747,
+      "eliteKills": 151,
+      "bossKills": 1,
+      "goldGain": 192897,
+      "dpsAvg": 1223,
+      "dodge": 223,
+      "hpIn": 3465,
+      "shieldIn": 2308,
+      "hpHealed": 3457,
+      "potsUsed": 10,
+      "reviveUsed": true,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          805500
+        ],
+        [
+          "紫色地獄火",
+          251037
+        ],
+        [
+          "審判之劍",
+          103974
+        ],
+        [
+          "地裂術",
+          31762
+        ]
+      ],
+      "hurtBy": [
+        [
+          "奇諾之監視者的紅霧",
+          2083,
+          26
+        ],
+        [
+          "地底巨王龜的寒冰氣息",
+          1252,
+          30
+        ],
+        [
+          "巨鼠",
+          662,
+          40
+        ],
+        [
+          "奇諾之監視者（首領）的斬擊",
+          519,
+          28
+        ],
+        [
+          "巨鼠（菁英）",
+          285,
+          15
+        ],
+        [
+          "奇諾之監視者（首領）的極道落雷",
+          121,
+          6
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍氣貫穿",
+          "count": 2
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 3
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：狼人",
+          "count": 1
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 1
+        },
+        {
+          "name": "劍氣數量",
+          "count": 3
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 3
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 3
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 2
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 2
+        },
+        {
+          "name": "騎士的意志",
+          "count": 2
+        },
+        {
+          "name": "堅固防禦",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 4
+        },
+        {
+          "name": "大地防護",
+          "count": 2
+        },
+        {
+          "name": "地裂術",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "金幣": 192897,
+        "勇敢藥水": 1,
+        "普通寶箱": 10,
+        "護盾藥水": 1,
+        "首領寶箱": 1,
+        "品質紅寶石": 3,
+        "小型治癒藥水": 3,
+        "瞬間移動卷軸": 1,
+        "自我加速藥水": 1,
+        "強化 自我加速藥水": 1
+      },
+      "bossSplits": [
+        {
+          "map": "海音地監 1F",
+          "boss": "奇諾之監視者",
+          "killSec": 589,
+          "fightSec": 229,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T23:00:16.011337+00:00"
+    },
+    {
+      "id": 18,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 2053,
+      "battleLv": 100,
+      "permLvBefore": 20,
+      "permLvAfter": 21,
+      "kills": 4500,
+      "eliteKills": 345,
+      "bossKills": 4,
+      "goldGain": 327593,
+      "dpsAvg": 2864,
+      "dodge": 830,
+      "hpIn": 7160,
+      "shieldIn": 5192,
+      "hpHealed": 8295,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          4053053
+        ],
+        [
+          "審判之劍",
+          790384
+        ],
+        [
+          "紫色地獄火",
+          679752
+        ],
+        [
+          "地裂術",
+          351463
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          5575,
+          149
+        ],
+        [
+          "地獄犬",
+          1601,
+          22
+        ],
+        [
+          "史萊姆",
+          550,
+          7
+        ],
+        [
+          "狼人",
+          475,
+          7
+        ],
+        [
+          "食人妖精",
+          431,
+          3
+        ],
+        [
+          "地獄犬（菁英）",
+          363,
+          5
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "死裡逃生",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "變身：精英黑騎士",
+          "count": 1
+        },
+        {
+          "name": "變身：神聖十字軍",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "戰斧": 1,
+        "金幣": 327593,
+        "鋼盔": 1,
+        "鑽石": 3,
+        "長靴": 1,
+        "大盾牌": 1,
+        "弗萊爾": 1,
+        "紅寶石": 6,
+        "勇敢藥水": 26,
+        "復活卷軸": 18,
+        "慎重藥水": 2,
+        "普通寶箱": 40,
+        "特殊寶箱": 1,
+        "精靈餅乾": 7,
+        "解毒藥水": 7,
+        "護盾藥水": 5,
+        "首領寶箱": 4,
+        "魔法寶石": 13,
+        "黑色血痕": 6,
+        "品質紅寶石": 7,
+        "抗魔法斗篷": 1,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 13,
+        "大型治癒藥水": 13,
+        "小型治癒藥水": 6,
+        "自我加速藥水": 32,
+        "高品質紅寶石": 1,
+        "粗糙的米索莉塊": 78,
+        "純粹的米索莉塊": 1,
+        "強化 自我加速藥水": 21
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 521,
+          "fightSec": 161,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 1016,
+          "fightSec": 135,
+          "spawnSec": 881
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1545,
+          "fightSec": 169,
+          "spawnSec": 1376
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 2053,
+          "fightSec": 148,
+          "spawnSec": 1905
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T22:40:07.743637+00:00"
+    },
+    {
+      "id": 17,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "困難",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1672,
+      "battleLv": 100,
+      "permLvBefore": 20,
+      "permLvAfter": 20,
+      "kills": 7359,
+      "eliteKills": 589,
+      "bossKills": 4,
+      "goldGain": 509162,
+      "dpsAvg": 2741,
+      "dodge": 375,
+      "hpIn": 20,
+      "shieldIn": 1403,
+      "hpHealed": 756,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          3323085
+        ],
+        [
+          "變身技能",
+          533278
+        ],
+        [
+          "紫色地獄火",
+          382334
+        ],
+        [
+          "地裂術",
+          194433
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          454,
+          39
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          222,
+          37
+        ],
+        [
+          "黑騎士（首領）的極道落雷",
+          82,
+          3
+        ],
+        [
+          "萊肯（菁英）的反彈",
+          77,
+          16
+        ],
+        [
+          "黑騎士（菁英）的反彈",
+          72,
+          8
+        ],
+        [
+          "食人妖精王（菁英）的反彈",
+          69,
+          7
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "長槍強化",
+          "count": 5
+        },
+        {
+          "name": "變身：神話騎士男",
+          "count": 1
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "維持現狀",
+          "count": 4
+        }
+      ],
+      "drops": {
+        "矛": 1,
+        "亞連": 1,
+        "彎刀": 2,
+        "戰斧": 1,
+        "木棒": 2,
+        "金幣": 509162,
+        "鋼盔": 2,
+        "鑽石": 1,
+        "長靴": 1,
+        "大盾牌": 2,
+        "弗萊爾": 1,
+        "紅寶石": 12,
+        "勇敢藥水": 21,
+        "失明藥水": 2,
+        "復活卷軸": 28,
+        "慎重藥水": 4,
+        "普通寶箱": 42,
+        "精靈餅乾": 6,
+        "解毒藥水": 8,
+        "護盾藥水": 7,
+        "銀釘皮甲": 2,
+        "首領寶箱": 4,
+        "魔法寶石": 11,
+        "黑色血痕": 4,
+        "品質紅寶石": 4,
+        "巫術魔法杖": 2,
+        "抗魔法斗篷": 4,
+        "中型治癒藥水": 8,
+        "大型治癒藥水": 13,
+        "小型治癒藥水": 11,
+        "自我加速藥水": 32,
+        "高品質紅寶石": 3,
+        "粗糙的米索莉塊": 76,
+        "對盔甲施法的卷軸": 2,
+        "強化 自我加速藥水": 21
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 402,
+          "fightSec": 42,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 806,
+          "fightSec": 44,
+          "spawnSec": 762
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1241,
+          "fightSec": 75,
+          "spawnSec": 1166
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1672,
+          "fightSec": 71,
+          "spawnSec": 1601
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T21:56:53.926265+00:00"
+    },
+    {
+      "id": 16,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "difficulty": "普通",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1570,
+      "battleLv": 94,
+      "permLvBefore": 19,
+      "permLvAfter": 20,
+      "kills": 7773,
+      "eliteKills": 607,
+      "bossKills": 4,
+      "goldGain": 541370,
+      "dpsAvg": 1720,
+      "dodge": 273,
+      "hpIn": 85,
+      "shieldIn": 828,
+      "hpHealed": 874,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          2155738
+        ],
+        [
+          "紫色地獄火",
+          286610
+        ],
+        [
+          "地裂術",
+          149869
+        ],
+        [
+          "審判之劍",
+          108251
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          298,
+          49
+        ],
+        [
+          "食人妖精王（菁英）的反彈",
+          164,
+          13
+        ],
+        [
+          "蜥蜴人（首領）的極道落雷",
+          111,
+          5
+        ],
+        [
+          "黑騎士（菁英）的反彈",
+          102,
+          14
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          57,
+          14
+        ],
+        [
+          "黑騎士（首領）",
+          36,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "騎士的意志",
+          "count": 4
+        },
+        {
+          "name": "震擊強化",
+          "count": 5
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 4
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 4
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "變身：神聖十字軍",
+          "count": 1
+        },
+        {
+          "name": "嗜血",
+          "count": 4
+        }
+      ],
+      "drops": {
+        "木棒": 1,
+        "金幣": 541370,
+        "鑽石": 2,
+        "大盾牌": 1,
+        "短統靴": 1,
+        "紅寶石": 3,
+        "勇敢藥水": 17,
+        "復活卷軸": 9,
+        "普通寶箱": 23,
+        "精靈餅乾": 7,
+        "解毒藥水": 7,
+        "護盾藥水": 3,
+        "首領寶箱": 4,
+        "魔法寶石": 6,
+        "黑色血痕": 3,
+        "巫術魔法杖": 1,
+        "抗魔法斗篷": 1,
+        "中型治癒藥水": 10,
+        "大型治癒藥水": 9,
+        "小型治癒藥水": 3,
+        "自我加速藥水": 19,
+        "高品質紅寶石": 2,
+        "粗糙的米索莉塊": 39,
+        "強化 自我加速藥水": 9
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 398,
+          "fightSec": 38,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 783,
+          "fightSec": 25,
+          "spawnSec": 758
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1175,
+          "fightSec": 32,
+          "spawnSec": 1143
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1570,
+          "fightSec": 35,
+          "spawnSec": 1535
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T21:22:01.448752+00:00"
+    },
+    {
+      "id": 15,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1655,
+      "battleLv": 93,
+      "permLvBefore": 18,
+      "permLvAfter": 19,
+      "kills": 3958,
+      "eliteKills": 307,
+      "bossKills": 3,
+      "goldGain": 367251,
+      "dpsAvg": 5972,
+      "dodge": 418,
+      "hpIn": 5234,
+      "shieldIn": 2749,
+      "hpHealed": 6253,
+      "potsUsed": 23,
+      "reviveUsed": true,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          7984501
+        ],
+        [
+          "紫色地獄火",
+          827604
+        ],
+        [
+          "審判之劍",
+          784802
+        ],
+        [
+          "地裂術",
+          282230
+        ]
+      ],
+      "hurtBy": [
+        [
+          "巨大兵蟻",
+          1483,
+          13
+        ],
+        [
+          "巨蟻女皇（首領）",
+          828,
+          3
+        ],
+        [
+          "強化巨蟻",
+          802,
+          9
+        ],
+        [
+          "白螞蟻群（菁英）的反彈",
+          542,
+          87
+        ],
+        [
+          "強化巨蟻（菁英）的反彈",
+          482,
+          63
+        ],
+        [
+          "強化白螞蟻群（菁英）的反彈",
+          429,
+          61
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "死裡逃生",
+          "count": 1
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 5
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 5
+        },
+        {
+          "name": "嗜血",
+          "count": 5
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "震擊強化",
+          "count": 5
+        },
+        {
+          "name": "地裂術",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "變身：食人妖精王",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 4
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 2
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        },
+        {
+          "name": "騎士的意志",
+          "count": 3
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "巨斧": 1,
+        "金幣": 367251,
+        "紅寶石": 5,
+        "綠寶石": 29,
+        "勇敢藥水": 22,
+        "普通寶箱": 42,
+        "金屬盔甲": 2,
+        "青銅盔甲": 6,
+        "首領寶箱": 3,
+        "品質紅寶石": 17,
+        "品質綠寶石": 3,
+        "抗魔法鏈甲": 1,
+        "力量魔法頭盔": 5,
+        "敏捷魔法頭盔": 2,
+        "治癒魔法頭盔": 1,
+        "自我加速藥水": 40,
+        "高品質紅寶石": 1,
+        "高品質綠寶石": 7,
+        "強化 自我加速藥水": 17
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 567,
+          "fightSec": 207,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 1131,
+          "fightSec": 204,
+          "spawnSec": 927
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1655,
+          "fightSec": 164,
+          "spawnSec": 1491
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T20:49:34.422798+00:00"
+    },
+    {
+      "id": 14,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "海音地監 2F",
+      "map": "海音地監 2F",
+      "difficulty": "簡單",
+      "result": "陣亡",
+      "deathReason": "地底巨王龜的寒冰氣息 (40)",
+      "timeSec": 845,
+      "battleLv": 75,
+      "permLvBefore": 20,
+      "permLvAfter": 21,
+      "kills": 5954,
+      "eliteKills": 482,
+      "bossKills": 1,
+      "goldGain": 677035,
+      "dpsAvg": 1460,
+      "dodge": 125,
+      "hpIn": 1406,
+      "shieldIn": 1416,
+      "hpHealed": 923,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          270481
+        ],
+        [
+          "閃電箭矢",
+          267600
+        ],
+        [
+          "冰箭",
+          266688
+        ],
+        [
+          "風刃",
+          176028
+        ]
+      ],
+      "hurtBy": [
+        [
+          "地底巨王龜的寒冰氣息",
+          1047,
+          25
+        ],
+        [
+          "奇諾之監視者的紅霧",
+          523,
+          7
+        ],
+        [
+          "奇諾之監視者（首領）的極道落雷",
+          157,
+          5
+        ],
+        [
+          "地底巨王龜（首領）的極道落雷",
+          110,
+          3
+        ],
+        [
+          "蟑螂人（菁英）的反彈",
+          99,
+          39
+        ],
+        [
+          "穴居人",
+          78,
+          16
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "召喚：水之精靈",
+          "count": 2
+        },
+        {
+          "name": "光箭",
+          "count": 4
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 5
+        },
+        {
+          "name": "強力箭矢",
+          "count": 5
+        },
+        {
+          "name": "風之神射",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 4
+        },
+        {
+          "name": "極光雷電",
+          "count": 4
+        },
+        {
+          "name": "強化補血球",
+          "count": 4
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "生命的祝福",
+          "count": 3
+        },
+        {
+          "name": "變身：妖魔鬥士",
+          "count": 1
+        },
+        {
+          "name": "變身：甘特",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "風刃",
+          "count": 5
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 4
+        },
+        {
+          "name": "暴風神射",
+          "count": 2
+        },
+        {
+          "name": "遠射",
+          "count": 3
+        },
+        {
+          "name": "多重矢",
+          "count": 1
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 2
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 1
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 677035,
+        "藍寶石": 4,
+        "勇敢藥水": 1,
+        "普通寶箱": 7,
+        "護盾藥水": 1,
+        "首領寶箱": 1,
+        "品質紅寶石": 1,
+        "品質綠寶石": 1,
+        "中型治癒藥水": 2,
+        "小型治癒藥水": 2,
+        "自我加速藥水": 3,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 4,
+        "[受詛咒]對盔甲施法的卷軸": 1
+      },
+      "bossSplits": [
+        {
+          "map": "海音地監 1F",
+          "boss": "奇諾之監視者",
+          "killSec": 451,
+          "fightSec": 91,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T20:19:50.023994+00:00"
+    },
+    {
+      "id": 13,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "困難",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1253,
+      "battleLv": 87,
+      "permLvBefore": 17,
+      "permLvAfter": 18,
+      "kills": 4875,
+      "eliteKills": 396,
+      "bossKills": 3,
+      "goldGain": 462544,
+      "dpsAvg": 5123,
+      "dodge": 172,
+      "hpIn": 1396,
+      "shieldIn": 1799,
+      "hpHealed": 1861,
+      "potsUsed": 17,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          4758779
+        ],
+        [
+          "紫色地獄火",
+          779160
+        ],
+        [
+          "變身技能",
+          408848
+        ],
+        [
+          "地裂術",
+          256391
+        ]
+      ],
+      "hurtBy": [
+        [
+          "巨大兵蟻",
+          881,
+          16
+        ],
+        [
+          "強化巨蟻",
+          509,
+          10
+        ],
+        [
+          "巨大白螞蟻（菁英）的反彈",
+          388,
+          43
+        ],
+        [
+          "強化巨蟻（菁英）的反彈",
+          200,
+          21
+        ],
+        [
+          "巨大突擊螞蟻（菁英）的反彈",
+          160,
+          12
+        ],
+        [
+          "強化巨蟻（菁英）",
+          147,
+          2
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍氣貫穿",
+          "count": 2
+        },
+        {
+          "name": "堅固防禦",
+          "count": 4
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "重擊強化",
+          "count": 3
+        },
+        {
+          "name": "堅固防護",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 3
+        },
+        {
+          "name": "護盾之泉",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 4
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 2
+        },
+        {
+          "name": "變身：神話騎士男",
+          "count": 1
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 1
+        },
+        {
+          "name": "地裂術",
+          "count": 2
+        },
+        {
+          "name": "嗜血",
+          "count": 2
+        }
+      ],
+      "drops": {
+        "巨斧": 2,
+        "金幣": 462544,
+        "紅寶石": 6,
+        "綠寶石": 15,
+        "勇敢藥水": 16,
+        "普通寶箱": 32,
+        "稀有寶箱": 1,
+        "金屬盔甲": 2,
+        "青銅盔甲": 4,
+        "首領寶箱": 3,
+        "品質紅寶石": 8,
+        "品質綠寶石": 10,
+        "力量魔法頭盔": 1,
+        "敏捷魔法頭盔": 1,
+        "自我加速藥水": 17,
+        "高品質紅寶石": 5,
+        "強化 自我加速藥水": 12
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 450,
+          "fightSec": 90,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 848,
+          "fightSec": 38,
+          "spawnSec": 810
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1253,
+          "fightSec": 45,
+          "spawnSec": 1208
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T20:16:56.845785+00:00"
+    },
+    {
+      "id": 12,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "海音地監 2F",
+      "map": "海音地監 2F",
+      "difficulty": "簡單",
+      "result": "陣亡",
+      "deathReason": "地底巨王龜（首領）的極道落雷 (30)",
+      "timeSec": 954,
+      "battleLv": 71,
+      "permLvBefore": 19,
+      "permLvAfter": 20,
+      "kills": 4694,
+      "eliteKills": 371,
+      "bossKills": 1,
+      "goldGain": 523752,
+      "dpsAvg": 1036,
+      "dodge": 314,
+      "hpIn": 1943,
+      "shieldIn": 2323,
+      "hpHealed": 1877,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "變身技能",
+          196840
+        ],
+        [
+          "冰箭",
+          169846
+        ],
+        [
+          "普通攻擊",
+          138500
+        ],
+        [
+          "極光雷電",
+          117305
+        ]
+      ],
+      "hurtBy": [
+        [
+          "奇諾之監視者的紅霧",
+          1515,
+          25
+        ],
+        [
+          "地底巨王龜的寒冰氣息",
+          873,
+          23
+        ],
+        [
+          "巨鼠",
+          482,
+          96
+        ],
+        [
+          "奇諾之監視者（首領）的極道落雷",
+          162,
+          8
+        ],
+        [
+          "巨鼠（菁英）",
+          129,
+          17
+        ],
+        [
+          "多眼怪的木乃伊的詛咒",
+          107,
+          42
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "變身：人形殭屍",
+          "count": 1
+        },
+        {
+          "name": "火箭",
+          "count": 3
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 2
+        },
+        {
+          "name": "極光雷電",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "風刃",
+          "count": 4
+        },
+        {
+          "name": "光箭",
+          "count": 3
+        },
+        {
+          "name": "遠射",
+          "count": 3
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 6
+        },
+        {
+          "name": "強力箭矢",
+          "count": 6
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 3
+        },
+        {
+          "name": "強健體魄",
+          "count": 6
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 1
+        },
+        {
+          "name": "生命的祝福",
+          "count": 2
+        },
+        {
+          "name": "召喚：風之精靈",
+          "count": 1
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 1
+        },
+        {
+          "name": "變身：萊肯",
+          "count": 1
+        },
+        {
+          "name": "風之神射",
+          "count": 1
+        },
+        {
+          "name": "暴風神射",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 523752,
+        "藍寶石": 1,
+        "普通寶箱": 11,
+        "護盾藥水": 2,
+        "首領寶箱": 1,
+        "品質紅寶石": 1,
+        "中型治癒藥水": 1,
+        "小型治癒藥水": 2,
+        "自我加速藥水": 1,
+        "對盔甲施法的卷軸": 1,
+        "強化 自我加速藥水": 4,
+        "[受詛咒]對武器施法的卷軸": 1
+      },
+      "bossSplits": [
+        {
+          "map": "海音地監 1F",
+          "boss": "奇諾之監視者",
+          "killSec": 551,
+          "fightSec": 191,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:55:37.438698+00:00"
+    },
+    {
+      "id": 11,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "普通",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1452,
+      "battleLv": 74,
+      "permLvBefore": 14,
+      "permLvAfter": 17,
+      "kills": 4732,
+      "eliteKills": 366,
+      "bossKills": 3,
+      "goldGain": 424564,
+      "dpsAvg": 2008,
+      "dodge": 295,
+      "hpIn": 3819,
+      "shieldIn": 2915,
+      "hpHealed": 4584,
+      "potsUsed": 4,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          1910434
+        ],
+        [
+          "紫色地獄火",
+          695288
+        ],
+        [
+          "審判之劍",
+          163745
+        ],
+        [
+          "地裂術",
+          144224
+        ]
+      ],
+      "hurtBy": [
+        [
+          "強化巨蟻",
+          2081,
+          83
+        ],
+        [
+          "巨大兵蟻",
+          1297,
+          50
+        ],
+        [
+          "巨蟻女皇（首領）",
+          416,
+          3
+        ],
+        [
+          "巨大兵蟻（菁英）",
+          371,
+          11
+        ],
+        [
+          "掃除蟻",
+          250,
+          17
+        ],
+        [
+          "巨大突擊螞蟻（首領）的極道落雷",
+          239,
+          10
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍術強化",
+          "count": 5
+        },
+        {
+          "name": "堅固防禦",
+          "count": 3
+        },
+        {
+          "name": "堅固防護",
+          "count": 5
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "死裡逃生",
+          "count": 1
+        },
+        {
+          "name": "劍氣數量",
+          "count": 4
+        },
+        {
+          "name": "變身：狼人",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 5
+        },
+        {
+          "name": "變身：史巴托",
+          "count": 1
+        },
+        {
+          "name": "騎士的意志",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 3
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "生命之泉",
+          "count": 5
+        },
+        {
+          "name": "護盾之泉",
+          "count": 5
+        },
+        {
+          "name": "大地防護",
+          "count": 3
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 1
+        },
+        {
+          "name": "地裂術",
+          "count": 3
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 5
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 424564,
+        "紅寶石": 7,
+        "綠寶石": 15,
+        "雙手劍": 1,
+        "勇敢藥水": 9,
+        "普通寶箱": 17,
+        "稀有寶箱": 1,
+        "首領寶箱": 3,
+        "品質紅寶石": 5,
+        "品質綠寶石": 4,
+        "力量魔法頭盔": 1,
+        "敏捷魔法頭盔": 1,
+        "治癒魔法頭盔": 1,
+        "自我加速藥水": 12,
+        "高品質紅寶石": 1,
+        "強化 自我加速藥水": 3
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 533,
+          "fightSec": 173,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 1005,
+          "fightSec": 112,
+          "spawnSec": 893
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1452,
+          "fightSec": 86,
+          "spawnSec": 1366
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:47:53.991674+00:00"
+    },
+    {
+      "id": 10,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "海音地監 1F",
+      "map": "海音地監 1F",
+      "difficulty": "普通",
+      "result": "陣亡",
+      "deathReason": "蜥蜴人（菁英） (19)",
+      "timeSec": 84,
+      "battleLv": 1,
+      "permLvBefore": 19,
+      "permLvAfter": 19,
+      "kills": 0,
+      "eliteKills": 0,
+      "bossKills": 0,
+      "goldGain": 0,
+      "dpsAvg": 25,
+      "dodge": 12,
+      "hpIn": 313,
+      "shieldIn": 277,
+      "hpHealed": 0,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          2104
+        ]
+      ],
+      "hurtBy": [
+        [
+          "穴居人",
+          153,
+          8
+        ],
+        [
+          "鱷魚",
+          136,
+          10
+        ],
+        [
+          "蜥蜴人",
+          103,
+          11
+        ],
+        [
+          "蟑螂人",
+          100,
+          8
+        ],
+        [
+          "穴居人（菁英）的震地",
+          56,
+          1
+        ],
+        [
+          "蜥蜴人（菁英）",
+          20,
+          1
+        ]
+      ],
+      "pickedCards": [],
+      "drops": {},
+      "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:30:41.35137+00:00"
+    },
+    {
+      "id": 9,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "螞蟻洞窟 3F",
+      "map": "螞蟻洞窟 3F",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1195,
+      "battleLv": 92,
+      "permLvBefore": 14,
+      "permLvAfter": 19,
+      "kills": 13646,
+      "eliteKills": 1051,
+      "bossKills": 3,
+      "goldGain": 1219146,
+      "dpsAvg": 2226,
+      "dodge": 87,
+      "hpIn": 226,
+      "shieldIn": 1338,
+      "hpHealed": 866,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          1061554
+        ],
+        [
+          "閃電箭矢",
+          367733
+        ],
+        [
+          "爆炸箭矢",
+          318324
+        ],
+        [
+          "風刃",
+          291113
+        ]
+      ],
+      "hurtBy": [
+        [
+          "強化巨蟻（菁英）的反彈",
+          257,
+          130
+        ],
+        [
+          "強化巨蟻",
+          236,
+          36
+        ],
+        [
+          "巨大白螞蟻（菁英）的反彈",
+          170,
+          51
+        ],
+        [
+          "巨大兵蟻",
+          142,
+          20
+        ],
+        [
+          "強化巨蟻（菁英）的震地",
+          106,
+          1
+        ],
+        [
+          "巨大突擊螞蟻（菁英）的震地",
+          95,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：妖魔",
+          "count": 1
+        },
+        {
+          "name": "火箭",
+          "count": 5
+        },
+        {
+          "name": "強健體魄",
+          "count": 8
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 5
+        },
+        {
+          "name": "強力箭矢",
+          "count": 2
+        },
+        {
+          "name": "多重矢",
+          "count": 4
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "極光雷電",
+          "count": 3
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 7
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 2
+        },
+        {
+          "name": "生命的祝福",
+          "count": 3
+        },
+        {
+          "name": "生命之泉",
+          "count": 3
+        },
+        {
+          "name": "風刃",
+          "count": 5
+        },
+        {
+          "name": "召喚：火之精靈",
+          "count": 3
+        },
+        {
+          "name": "遠射",
+          "count": 5
+        },
+        {
+          "name": "風之神射",
+          "count": 5
+        },
+        {
+          "name": "暴風神射",
+          "count": 4
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 2
+        },
+        {
+          "name": "光箭",
+          "count": 3
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 2
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "變身：黑騎士",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "變身：食人妖精王",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 1219146,
+        "紅寶石": 1,
+        "綠寶石": 10,
+        "勇敢藥水": 17,
+        "普通寶箱": 23,
+        "金屬盔甲": 1,
+        "青銅盔甲": 1,
+        "首領寶箱": 3,
+        "品質紅寶石": 10,
+        "品質綠寶石": 7,
+        "力量魔法頭盔": 5,
+        "敏捷魔法頭盔": 1,
+        "自我加速藥水": 14,
+        "高品質紅寶石": 1,
+        "強化 自我加速藥水": 11
+      },
+      "bossSplits": [
+        {
+          "map": "螞蟻洞窟 1F",
+          "boss": "巨大突擊螞蟻",
+          "killSec": 399,
+          "fightSec": 39,
+          "spawnSec": 360
+        },
+        {
+          "map": "螞蟻洞窟 2F",
+          "boss": "巨大強化白螞蟻",
+          "killSec": 798,
+          "fightSec": 39,
+          "spawnSec": 759
+        },
+        {
+          "map": "螞蟻洞窟 3F",
+          "boss": "巨蟻女皇",
+          "killSec": 1195,
+          "fightSec": 38,
+          "spawnSec": 1157
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:27:20.193776+00:00"
+    },
+    {
+      "id": 8,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 617,
+      "battleLv": 32,
+      "permLvBefore": 13,
+      "permLvAfter": 14,
+      "kills": 1028,
+      "eliteKills": 11,
+      "bossKills": 1,
+      "goldGain": 26825,
+      "dpsAvg": 189,
+      "dodge": 551,
+      "hpIn": 563,
+      "shieldIn": 989,
+      "hpHealed": 645,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "紫色地獄火",
+          56003
+        ],
+        [
+          "普通攻擊",
+          43250
+        ],
+        [
+          "地裂術",
+          17076
+        ],
+        [
+          "尖刺盔甲",
+          267
+        ]
+      ],
+      "hurtBy": [
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          697,
+          47
+        ],
+        [
+          "黑騎士隊長（首領）",
+          368,
+          49
+        ],
+        [
+          "骷髏弓箭手",
+          137,
+          49
+        ],
+        [
+          "長者",
+          106,
+          34
+        ],
+        [
+          "妖魔法師",
+          57,
+          36
+        ],
+        [
+          "骷髏弓箭手（菁英）的落雷",
+          46,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍氣風暴",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 2
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 2
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "騎士的意志",
+          "count": 2
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "魔王殺手",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 2
+        },
+        {
+          "name": "堅固防護",
+          "count": 2
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        },
+        {
+          "name": "地裂術",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "嗜血",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 1
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "斧": 1,
+        "金幣": 26825,
+        "復活卷軸": 1,
+        "普通寶箱": 1,
+        "首領寶箱": 1,
+        "粗糙的米索莉塊": 3
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 617,
+          "fightSec": 257,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:14:59.764293+00:00"
+    },
+    {
+      "id": 7,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 505,
+      "battleLv": 34,
+      "permLvBefore": 12,
+      "permLvAfter": 13,
+      "kills": 1197,
+      "eliteKills": 17,
+      "bossKills": 1,
+      "goldGain": 31637,
+      "dpsAvg": 259,
+      "dodge": 242,
+      "hpIn": 82,
+      "shieldIn": 490,
+      "hpHealed": 164,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          94621
+        ],
+        [
+          "紫色地獄火",
+          36116
+        ]
+      ],
+      "hurtBy": [
+        [
+          "黑騎士隊長（首領）",
+          237,
+          16
+        ],
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          207,
+          11
+        ],
+        [
+          "長者",
+          74,
+          25
+        ],
+        [
+          "骷髏弓箭手",
+          35,
+          14
+        ],
+        [
+          "妖魔法師",
+          18,
+          10
+        ],
+        [
+          "漂浮之眼的木乃伊的詛咒",
+          2,
+          2
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍氣數量",
+          "count": 3
+        },
+        {
+          "name": "劍術強化",
+          "count": 2
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "生命之泉",
+          "count": 3
+        },
+        {
+          "name": "嗜血",
+          "count": 1
+        },
+        {
+          "name": "變身：人形殭屍",
+          "count": 1
+        },
+        {
+          "name": "變身：高侖石頭怪",
+          "count": 1
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "堅固防護",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        },
+        {
+          "name": "疾風步",
+          "count": 1
+        },
+        {
+          "name": "破甲劍氣",
+          "count": 1
+        },
+        {
+          "name": "堅固防禦",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 31637,
+        "復活卷軸": 1,
+        "普通寶箱": 5,
+        "首領寶箱": 1,
+        "漂浮之眼肉": 1,
+        "粗糙的米索莉塊": 4
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 505,
+          "fightSec": 145,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T19:01:53.185813+00:00"
+    },
+    {
+      "id": 6,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "螞蟻洞窟 1F",
+      "map": "螞蟻洞窟 1F",
+      "difficulty": "普通",
+      "result": "陣亡",
+      "deathReason": "巨蟻 (18)",
+      "timeSec": 29,
+      "battleLv": 2,
+      "permLvBefore": 14,
+      "permLvAfter": 14,
+      "kills": 1,
+      "eliteKills": 0,
+      "bossKills": 0,
+      "goldGain": 0,
+      "dpsAvg": 24,
+      "dodge": 0,
+      "hpIn": 428,
+      "shieldIn": 148,
+      "hpHealed": 138,
+      "potsUsed": 0,
+      "reviveUsed": true,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          706
+        ]
+      ],
+      "hurtBy": [
+        [
+          "強化巨蟻",
+          240,
+          11
+        ],
+        [
+          "巨大兵蟻",
+          196,
+          8
+        ],
+        [
+          "掃除蟻",
+          84,
+          6
+        ],
+        [
+          "巨蟻",
+          41,
+          3
+        ],
+        [
+          "掃除蟻（菁英）",
+          15,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "拾取範圍",
+          "count": 1
+        }
+      ],
+      "drops": {},
+      "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:57:46.271989+00:00"
+    },
+    {
+      "id": 5,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 574,
+      "battleLv": 42,
+      "permLvBefore": 13,
+      "permLvAfter": 14,
+      "kills": 2275,
+      "eliteKills": 37,
+      "bossKills": 1,
+      "goldGain": 55662,
+      "dpsAvg": 253,
+      "dodge": 590,
+      "hpIn": 204,
+      "shieldIn": 816,
+      "hpHealed": 371,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "冰箭",
+          50724
+        ],
+        [
+          "燃燒的火球",
+          17319
+        ],
+        [
+          "普通攻擊",
+          17074
+        ],
+        [
+          "風刃",
+          10525
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          201,
+          80
+        ],
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          178,
+          8
+        ],
+        [
+          "長者的極道落雷",
+          155,
+          1
+        ],
+        [
+          "黑騎士隊長（首領）",
+          138,
+          11
+        ],
+        [
+          "妖魔法師",
+          121,
+          78
+        ],
+        [
+          "骷髏弓箭手（菁英）的震地",
+          52,
+          1
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "極光雷電",
+          "count": 2
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 2
+        },
+        {
+          "name": "風刃",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 4
+        },
+        {
+          "name": "光箭",
+          "count": 3
+        },
+        {
+          "name": "火箭",
+          "count": 2
+        },
+        {
+          "name": "疾風步",
+          "count": 2
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 2
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 2
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 1
+        },
+        {
+          "name": "生命的祝福",
+          "count": 2
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 2
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 1
+        },
+        {
+          "name": "強化補血球",
+          "count": 2
+        },
+        {
+          "name": "召喚：土之精靈",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 1
+        },
+        {
+          "name": "暴風神射",
+          "count": 1
+        },
+        {
+          "name": "變身：蜥蜴人",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "亞連": 1,
+        "木棒": 2,
+        "金幣": 55662,
+        "鱗甲": 1,
+        "流星錘": 1,
+        "復活卷軸": 1,
+        "普通寶箱": 6,
+        "解毒藥水": 1,
+        "首領寶箱": 1,
+        "漂浮之眼肉": 1,
+        "自我加速藥水": 1,
+        "粗糙的米索莉塊": 6,
+        "純粹的米索莉塊": 1,
+        "強化 自我加速藥水": 1
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 574,
+          "fightSec": 214,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:52:29.754666+00:00"
+    },
+    {
+      "id": 4,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 557,
+      "battleLv": 33,
+      "permLvBefore": 11,
+      "permLvAfter": 12,
+      "kills": 1057,
+      "eliteKills": 13,
+      "bossKills": 1,
+      "goldGain": 29585,
+      "dpsAvg": 225,
+      "dodge": 396,
+      "hpIn": 139,
+      "shieldIn": 917,
+      "hpHealed": 186,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          73623
+        ],
+        [
+          "紫色地獄火",
+          51489
+        ]
+      ],
+      "hurtBy": [
+        [
+          "黑騎士隊長（首領）",
+          418,
+          31
+        ],
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          261,
+          15
+        ],
+        [
+          "骷髏弓箭手",
+          199,
+          53
+        ],
+        [
+          "妖魔法師",
+          61,
+          26
+        ],
+        [
+          "長者",
+          29,
+          12
+        ],
+        [
+          "楊果里恩的撲擊",
+          18,
+          3
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "衝擊劍氣",
+          "count": 3
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "騎士的意志",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "劍術強化",
+          "count": 3
+        },
+        {
+          "name": "疾風步",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "生命之泉",
+          "count": 3
+        },
+        {
+          "name": "嗜血",
+          "count": 1
+        },
+        {
+          "name": "劍氣數量",
+          "count": 2
+        },
+        {
+          "name": "變身：妖魔鬥士",
+          "count": 1
+        },
+        {
+          "name": "大地防護",
+          "count": 1
+        },
+        {
+          "name": "堅固防禦",
+          "count": 1
+        },
+        {
+          "name": "堅固防護",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 1
+        },
+        {
+          "name": "劍氣貫穿",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 29585,
+        "首領寶箱": 1,
+        "粗糙的米索莉塊": 7
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 557,
+          "fightSec": 197,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:51:10.083026+00:00"
+    },
+    {
+      "id": 3,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "cls": "knight",
+      "clsLabel": "騎士",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 539,
+      "battleLv": 33,
+      "permLvBefore": 1,
+      "permLvAfter": 11,
+      "kills": 1128,
+      "eliteKills": 11,
+      "bossKills": 1,
+      "goldGain": 28796,
+      "dpsAvg": 264,
+      "dodge": 347,
+      "hpIn": 252,
+      "shieldIn": 821,
+      "hpHealed": 714,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          66941
+        ],
+        [
+          "紫色地獄火",
+          55426
+        ],
+        [
+          "地裂術",
+          19914
+        ],
+        [
+          "尖刺盔甲",
+          47
+        ]
+      ],
+      "hurtBy": [
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          646,
+          19
+        ],
+        [
+          "黑騎士隊長（首領）",
+          181,
+          17
+        ],
+        [
+          "妖魔法師",
+          62,
+          30
+        ],
+        [
+          "青蛙（菁英）的落雷",
+          60,
+          1
+        ],
+        [
+          "長者",
+          53,
+          15
+        ],
+        [
+          "骷髏弓箭手",
+          45,
+          20
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "生命之泉",
+          "count": 3
+        },
+        {
+          "name": "變身：哥布林",
+          "count": 1
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "護盾之泉",
+          "count": 4
+        },
+        {
+          "name": "紫色地獄火",
+          "count": 5
+        },
+        {
+          "name": "衝擊劍氣",
+          "count": 3
+        },
+        {
+          "name": "強化補血球",
+          "count": 3
+        },
+        {
+          "name": "地裂術",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 3
+        },
+        {
+          "name": "劍氣數量",
+          "count": 1
+        },
+        {
+          "name": "劍術強化",
+          "count": 2
+        },
+        {
+          "name": "變身：神聖十字軍",
+          "count": 1
+        },
+        {
+          "name": "尖刺盔甲",
+          "count": 1
+        },
+        {
+          "name": "劍氣風暴",
+          "count": 1
+        },
+        {
+          "name": "堅固防禦",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "皮革": 3,
+        "金幣": 28796,
+        "首領寶箱": 1,
+        "粗糙的米索莉塊": 1,
+        "強化 自我加速藥水": 2
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 539,
+          "fightSec": 179,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:39:41.65001+00:00"
+    },
+    {
+      "id": 2,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "說話之島",
+      "map": "說話之島",
+      "difficulty": "簡單",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 595,
+      "battleLv": 42,
+      "permLvBefore": 11,
+      "permLvAfter": 13,
+      "kills": 2386,
+      "eliteKills": 35,
+      "bossKills": 1,
+      "goldGain": 56696,
+      "dpsAvg": 240,
+      "dodge": 441,
+      "hpIn": 70,
+      "shieldIn": 767,
+      "hpHealed": 201,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "冰箭",
+          58956
+        ],
+        [
+          "普通攻擊",
+          32906
+        ],
+        [
+          "風刃",
+          14965
+        ],
+        [
+          "寒冰氣息",
+          13204
+        ]
+      ],
+      "hurtBy": [
+        [
+          "黑騎士隊長（首領）的極道落雷",
+          346,
+          19
+        ],
+        [
+          "長者的極道落雷",
+          150,
+          1
+        ],
+        [
+          "黑騎士隊長（首領）",
+          86,
+          9
+        ],
+        [
+          "骷髏弓箭手",
+          85,
+          41
+        ],
+        [
+          "長者",
+          48,
+          17
+        ],
+        [
+          "妖魔法師",
+          43,
+          33
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "寒冰氣息",
+          "count": 2
+        },
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "變身：地靈",
+          "count": 1
+        },
+        {
+          "name": "風刃",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "生命的祝福",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 2
+        },
+        {
+          "name": "遠射",
+          "count": 2
+        },
+        {
+          "name": "閃電箭矢",
+          "count": 1
+        },
+        {
+          "name": "疾風步",
+          "count": 3
+        },
+        {
+          "name": "召喚：水之精靈",
+          "count": 1
+        },
+        {
+          "name": "光箭",
+          "count": 2
+        },
+        {
+          "name": "風之神射",
+          "count": 1
+        },
+        {
+          "name": "冰凍箭矢",
+          "count": 2
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 3
+        },
+        {
+          "name": "變身：卡司特",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 4
+        },
+        {
+          "name": "強力箭矢",
+          "count": 1
+        },
+        {
+          "name": "變身：精英黑騎士",
+          "count": 1
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "木棒": 1,
+        "皮革": 3,
+        "金幣": 56696,
+        "失明藥水": 1,
+        "普通寶箱": 7,
+        "護盾藥水": 1,
+        "首領寶箱": 1,
+        "粗糙的米索莉塊": 6
+      },
+      "bossSplits": [
+        {
+          "map": "說話之島",
+          "boss": "黑騎士隊長",
+          "killSec": 595,
+          "fightSec": 235,
+          "spawnSec": 360
+        }
+      ],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:39:27.970524+00:00"
+    },
+    {
+      "id": 1,
+      "slotId": "AI-01",
+      "charName": "123",
+      "cls": "elf",
+      "clsLabel": "妖精",
+      "route": "奇岩村外",
+      "map": "奇岩村外",
+      "difficulty": "普通",
+      "result": "陣亡",
+      "deathReason": "長者 (13)",
+      "timeSec": 182,
+      "battleLv": 32,
+      "permLvBefore": 1,
+      "permLvAfter": 11,
+      "kills": 751,
+      "eliteKills": 59,
+      "bossKills": 0,
+      "goldGain": 33804,
+      "dpsAvg": 508,
+      "dodge": 23,
+      "hpIn": 200,
+      "shieldIn": 314,
+      "hpHealed": 110,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 3,
+      "aiMode": "herd_kite",
+      "buildPreset": "法術範圍",
+      "topSkills": [
+        [
+          "普通攻擊",
+          35994
+        ],
+        [
+          "冰箭",
+          28322
+        ],
+        [
+          "燃燒的火球",
+          12917
+        ],
+        [
+          "爆炸箭矢",
+          9471
+        ]
+      ],
+      "hurtBy": [
+        [
+          "夏洛伯的撲擊",
+          110,
+          11
+        ],
+        [
+          "長者",
+          102,
+          9
+        ],
+        [
+          "楊果里恩的撲擊",
+          69,
+          5
+        ],
+        [
+          "夏洛伯（菁英）的震地",
+          60,
+          1
+        ],
+        [
+          "楊果里恩的衝鋒",
+          54,
+          1
+        ],
+        [
+          "卡司特",
+          29,
+          2
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "冰箭",
+          "count": 5
+        },
+        {
+          "name": "召喚：風之精靈",
+          "count": 1
+        },
+        {
+          "name": "變身：紫警衛(弓)隊長",
+          "count": 1
+        },
+        {
+          "name": "遠射",
+          "count": 2
+        },
+        {
+          "name": "燃燒的火球",
+          "count": 3
+        },
+        {
+          "name": "爆炸箭矢",
+          "count": 2
+        },
+        {
+          "name": "拾取範圍",
+          "count": 2
+        },
+        {
+          "name": "光箭",
+          "count": 2
+        },
+        {
+          "name": "極光雷電",
+          "count": 2
+        },
+        {
+          "name": "多重矢",
+          "count": 1
+        },
+        {
+          "name": "疾風步",
+          "count": 2
+        },
+        {
+          "name": "強化補血球",
+          "count": 1
+        },
+        {
+          "name": "鋼鐵防護",
+          "count": 2
+        },
+        {
+          "name": "風之神射",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 2
+        },
+        {
+          "name": "火箭",
+          "count": 1
+        },
+        {
+          "name": "風刃",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "金幣": 33804,
+        "失明藥水": 1,
+        "普通寶箱": 2,
+        "稀有寶箱": 1,
+        "自我加速藥水": 3,
+        "純粹的米索莉塊": 3
+      },
+      "bossSplits": [],
+      "hpMin": null,
+      "shieldMin": null,
+      "dodgeEva": null,
+      "dodgeBlk": null,
+      "dodgeZone": null,
+      "autoPotPct": null,
+      "potsLeft": null,
+      "reviveAtSec": null,
+      "ultMode": null,
+      "isResumed": false,
+      "gameVer": null,
+      "lastHits": [],
+      "buildSnapshot": null,
+      "createdAt": "2026-12-18T18:25:26.815654+00:00"
     }
   ],
   "trades": [
+    {
+      "id": 799,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_38",
+      "npcName": "星辰賢者",
+      "npcTier": "casual",
+      "itemId": 368,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "weapon",
+      "ench": 0,
+      "qty": 1,
+      "price": 31255,
+      "refPrice": 104190,
+      "aff": null,
+      "wx": {
+        "f": 30000,
+        "q": 1
+      },
+      "appliedTick": 310,
+      "note": null,
+      "createdAt": "2026-12-21T02:52:53.329697+00:00"
+    },
     {
       "id": 798,
       "slotId": "AI-05",
@@ -69362,22 +76184,45 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 790,
+      "id": 791,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_30",
-      "npcName": "一箭一個小朋友",
+      "npcId": "npc_09",
+      "npcName": "亞丁小公主",
       "npcTier": "regular",
-      "itemId": 40045,
+      "itemId": 40049,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 3,
-      "price": 5915,
-      "refPrice": 14430,
+      "qty": 2,
+      "price": 21645,
+      "refPrice": 52790,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 302,
+      "note": null,
+      "createdAt": "2026-12-21T01:37:22.751719+00:00"
+    },
+    {
+      "id": 789,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_65",
+      "npcName": "我只是路過補血",
+      "npcTier": "casual",
+      "itemId": 40044,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 6,
+      "price": 5335,
+      "refPrice": 16410,
       "aff": null,
       "wx": null,
       "appliedTick": 302,
@@ -69408,29 +76253,6 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 791,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_09",
-      "npcName": "亞丁小公主",
-      "npcTier": "regular",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 2,
-      "price": 21645,
-      "refPrice": 52790,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 302,
-      "note": null,
-      "createdAt": "2026-12-21T01:37:22.751719+00:00"
-    },
-    {
       "id": 792,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -69454,22 +76276,22 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 789,
+      "id": 790,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_65",
-      "npcName": "我只是路過補血",
-      "npcTier": "casual",
-      "itemId": 40044,
+      "npcId": "npc_30",
+      "npcName": "一箭一個小朋友",
+      "npcTier": "regular",
+      "itemId": 40045,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 6,
-      "price": 5335,
-      "refPrice": 16410,
+      "qty": 3,
+      "price": 5915,
+      "refPrice": 14430,
       "aff": null,
       "wx": null,
       "appliedTick": 302,
@@ -69619,68 +76441,22 @@
       "createdAt": "2026-12-21T00:42:43.476173+00:00"
     },
     {
-      "id": 778,
+      "id": 783,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_57",
-      "npcName": "龍騎美眉",
+      "npcId": "npc_12",
+      "npcName": "加班還要追劇",
       "npcTier": "casual",
-      "itemId": 40044,
+      "itemId": 40496,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 2,
-      "price": 1780,
-      "refPrice": 5470,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
-      "id": 780,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_65",
-      "npcName": "我只是路過補血",
-      "npcTier": "casual",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 13,
-      "price": 111520,
-      "refPrice": 343135,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
-      "id": 785,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_45",
-      "npcName": "老張收武捲",
-      "npcTier": "scalper",
-      "itemId": 40509,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 13635,
-      "refPrice": 36855,
+      "qty": 213,
+      "price": 46380,
+      "refPrice": 142710,
       "aff": null,
       "wx": null,
       "appliedTick": 298,
@@ -69711,6 +76487,52 @@
       "createdAt": "2026-12-21T00:42:43.476173+00:00"
     },
     {
+      "id": 785,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_45",
+      "npcName": "老張收武捲",
+      "npcTier": "scalper",
+      "itemId": 40509,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 1,
+      "price": 13635,
+      "refPrice": 36855,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
+      "id": 778,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_57",
+      "npcName": "龍騎美眉",
+      "npcTier": "casual",
+      "itemId": 40044,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 2,
+      "price": 1780,
+      "refPrice": 5470,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
       "id": 781,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -69734,29 +76556,6 @@
       "createdAt": "2026-12-21T00:42:43.476173+00:00"
     },
     {
-      "id": 783,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
-      "npcTier": "casual",
-      "itemId": 40496,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 213,
-      "price": 46380,
-      "refPrice": 142710,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
       "id": 784,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -69773,6 +76572,29 @@
       "qty": 1,
       "price": 115,
       "refPrice": 355,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
+      "id": 780,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_65",
+      "npcName": "我只是路過補血",
+      "npcTier": "casual",
+      "itemId": 40049,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 13,
+      "price": 111520,
+      "refPrice": 343135,
       "aff": null,
       "wx": null,
       "appliedTick": 298,
@@ -69946,22 +76768,45 @@
       "createdAt": "2026-12-20T23:24:13.832133+00:00"
     },
     {
-      "id": 771,
+      "id": 770,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_54",
-      "npcName": "Momo茶",
-      "npcTier": "regular",
-      "itemId": 40049,
+      "npcId": "npc_32",
+      "npcName": "純白萬能藥",
+      "npcTier": "casual",
+      "itemId": 40045,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 18,
-      "price": 194795,
-      "refPrice": 475110,
+      "qty": 23,
+      "price": 35955,
+      "refPrice": 110630,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 294,
+      "note": null,
+      "createdAt": "2026-12-20T23:24:13.832133+00:00"
+    },
+    {
+      "id": 774,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_02",
+      "npcName": "奇岩女城主",
+      "npcTier": "regular",
+      "itemId": 40496,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 262,
+      "price": 71970,
+      "refPrice": 175540,
       "aff": null,
       "wx": null,
       "appliedTick": 294,
@@ -70015,45 +76860,22 @@
       "createdAt": "2026-12-20T23:24:13.832133+00:00"
     },
     {
-      "id": 774,
+      "id": 771,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_02",
-      "npcName": "奇岩女城主",
+      "npcId": "npc_54",
+      "npcName": "Momo茶",
       "npcTier": "regular",
-      "itemId": 40496,
+      "itemId": 40049,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 262,
-      "price": 71970,
-      "refPrice": 175540,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 294,
-      "note": null,
-      "createdAt": "2026-12-20T23:24:13.832133+00:00"
-    },
-    {
-      "id": 770,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_32",
-      "npcName": "純白萬能藥",
-      "npcTier": "casual",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 23,
-      "price": 35955,
-      "refPrice": 110630,
+      "qty": 18,
+      "price": 194795,
+      "refPrice": 475110,
       "aff": null,
       "wx": null,
       "appliedTick": 294,
@@ -70673,52 +77495,6 @@
       "createdAt": "2026-12-20T22:04:30.054796+00:00"
     },
     {
-      "id": 740,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
-      "npcTier": "casual",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 25,
-      "price": 52325,
-      "refPrice": 161000,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 290,
-      "note": null,
-      "createdAt": "2026-12-20T22:04:21.341717+00:00"
-    },
-    {
-      "id": 741,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_02",
-      "npcName": "奇岩女城主",
-      "npcTier": "regular",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 6,
-      "price": 86950,
-      "refPrice": 212070,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 290,
-      "note": null,
-      "createdAt": "2026-12-20T22:04:21.341717+00:00"
-    },
-    {
       "id": 739,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -70735,29 +77511,6 @@
       "qty": 3,
       "price": 3745,
       "refPrice": 11520,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 290,
-      "note": null,
-      "createdAt": "2026-12-20T22:04:21.341717+00:00"
-    },
-    {
-      "id": 746,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_69",
-      "npcName": "魔法劍少年",
-      "npcTier": "regular",
-      "itemId": 40515,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 440,
-      "refPrice": 1075,
       "aff": null,
       "wx": null,
       "appliedTick": 290,
@@ -70788,22 +77541,22 @@
       "createdAt": "2026-12-20T22:04:21.341717+00:00"
     },
     {
-      "id": 743,
+      "id": 746,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_62",
-      "npcName": "發光奇古妹",
+      "npcId": "npc_69",
+      "npcName": "魔法劍少年",
       "npcTier": "regular",
-      "itemId": 40494,
+      "itemId": 40515,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 2,
-      "price": 795,
-      "refPrice": 1940,
+      "qty": 1,
+      "price": 440,
+      "refPrice": 1075,
       "aff": null,
       "wx": null,
       "appliedTick": 290,
@@ -70850,6 +77603,75 @@
       "qty": 23,
       "price": 34845,
       "refPrice": 84985,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 290,
+      "note": null,
+      "createdAt": "2026-12-20T22:04:21.341717+00:00"
+    },
+    {
+      "id": 741,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_02",
+      "npcName": "奇岩女城主",
+      "npcTier": "regular",
+      "itemId": 40049,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 6,
+      "price": 86950,
+      "refPrice": 212070,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 290,
+      "note": null,
+      "createdAt": "2026-12-20T22:04:21.341717+00:00"
+    },
+    {
+      "id": 740,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_12",
+      "npcName": "加班還要追劇",
+      "npcTier": "casual",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 25,
+      "price": 52325,
+      "refPrice": 161000,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 290,
+      "note": null,
+      "createdAt": "2026-12-20T22:04:21.341717+00:00"
+    },
+    {
+      "id": 743,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_62",
+      "npcName": "發光奇古妹",
+      "npcTier": "regular",
+      "itemId": 40494,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 2,
+      "price": 795,
+      "refPrice": 1940,
       "aff": null,
       "wx": null,
       "appliedTick": 290,
@@ -73188,47 +80010,70 @@
       "appliedTick": 266,
       "note": null,
       "createdAt": "2026-12-20T17:27:00.389421+00:00"
-    },
-    {
-      "id": 649,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_65",
-      "npcName": "我只是路過補血",
-      "npcTier": "casual",
-      "itemId": 136,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 8495,
-      "refPrice": 28316,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "int",
-            3
-          ]
-        ],
-        "r": 1,
-        "t": [
-          [
-            "智力",
-            "+3"
-          ]
-        ]
-      },
-      "appliedTick": 266,
-      "note": null,
-      "createdAt": "2026-12-20T17:26:56.670016+00:00"
     }
   ],
   "marketDaily": [],
   "worldTicks": [
+    {
+      "tick": 314,
+      "worldVer": "sim_00314",
+      "avgLv": 31.7,
+      "avgGold": 10779960,
+      "totalListings": 620,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 305,
+        "armor": 64,
+        "mcard": 0,
+        "scroll": 50,
+        "weapon": 201
+      },
+      "dailyEvent": {
+        "title": "🔮【象牙塔法師研討會】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.3,
+          "armor": 0.02,
+          "weapon": 0.02
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 150,
+        "sellUrgency": 0.7,
+        "scalperBuyMax": 0.8,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.05,
+          "40495": 5.0,
+          "40497": 0.01,
+          "40502": 3.0,
+          "40508": 0.02,
+          "40509": 0.01,
+          "40520": 8.0,
+          "40521": 8.0
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 15,
+        "priceAdj": 9,
+        "purged": 5
+      },
+      "createdAt": "2026-12-21T03:07:46.767266+00:00"
+    },
     {
       "tick": 310,
       "worldVer": "sim_00310",
@@ -76046,65 +82891,6 @@
         "purged": 5
       },
       "createdAt": "2026-12-19T10:06:32.132898+00:00"
-    },
-    {
-      "tick": 122,
-      "worldVer": "sim_00122",
-      "avgLv": 27.9,
-      "avgGold": 3921903,
-      "totalListings": 638,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 303,
-        "armor": 124,
-        "mcard": 0,
-        "scroll": 32,
-        "weapon": 179
-      },
-      "dailyEvent": {
-        "title": "🚨【警衛隊查緝走私】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.6,
-        "upgMood": 1.48,
-        "craftBias": {
-          "mid": 3.2,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.45,
-        "enchantMood": 1.05,
-        "midBatchMax": 58,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.82,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "hard"
-        },
-        "matExchangeBias": {
-          "40494": 3.0,
-          "40495": 3.5,
-          "40502": 0.2,
-          "40508": 0.3,
-          "40509": 0.3,
-          "40520": 3.8,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 7,
-        "purged": 3
-      },
-      "createdAt": "2026-12-19T09:17:09.633724+00:00"
     }
   ]
 }
