@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-21T03:31:29.635881+00:00",
+  "updatedAt": "2026-12-21T04:20:42.821191+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -180,7 +180,7 @@
       "clsLabel": "騎士",
       "permLevel": 27,
       "permExp": 73140,
-      "gold": 22180323,
+      "gold": 13615599,
       "stats": {
         "str": 20,
         "dex": 12,
@@ -193,7 +193,7 @@
         {
           "id": 52,
           "n": 1,
-          "ench": 0,
+          "ench": 6,
           "eq": "weapon",
           "wx": {
             "r": 3
@@ -230,64 +230,9 @@
           "eq": "boots"
         }
       ],
-      "invCount": 84,
+      "invCount": 31,
       "bagPreview": [
         {
-          "id": 40010,
-          "n": 31,
-          "ench": 0
-        },
-        {
-          "id": 40010,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40010,
-          "n": 65,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40011,
-          "n": 18,
-          "ench": 0
-        },
-        {
           "id": 40012,
           "n": 99,
           "ench": 0
@@ -298,83 +243,8 @@
           "ench": 0
         },
         {
-          "id": 40012,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40012,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40012,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40012,
-          "n": 29,
-          "ench": 0
-        },
-        {
           "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40013,
-          "n": 87,
+          "n": 25,
           "ench": 0
         },
         {
@@ -388,33 +258,8 @@
           "ench": 0
         },
         {
-          "id": 40015,
-          "n": 24,
-          "ench": 0
-        },
-        {
-          "id": 40016,
-          "n": 3,
-          "ench": 0
-        },
-        {
-          "id": 40017,
-          "n": 99,
-          "ench": 0
-        },
-        {
-          "id": 40017,
-          "n": 12,
-          "ench": 0
-        },
-        {
           "id": 40018,
           "n": 74,
-          "ench": 0
-        },
-        {
-          "id": 40025,
-          "n": 51,
           "ench": 0
         },
         {
@@ -429,7 +274,7 @@
         },
         {
           "id": 40087,
-          "n": 21,
+          "n": 15,
           "ench": 0
         },
         {
@@ -438,125 +283,9 @@
           "ench": 0
         },
         {
-          "id": 40100,
-          "n": 28,
-          "ench": 0
-        },
-        {
-          "id": 70000,
-          "n": 4,
-          "ench": 0
-        },
-        {
-          "id": 70025,
-          "n": 16,
-          "ench": 0
-        },
-        {
-          "id": 70026,
-          "n": 15,
-          "ench": 0
-        },
-        {
-          "id": 70027,
-          "n": 13,
-          "ench": 0
-        },
-        {
-          "id": 70028,
-          "n": 11,
-          "ench": 0
-        },
-        {
-          "id": 70047,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 70048,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 70051,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 70053,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70054,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70059,
-          "n": 4,
-          "ench": 0
-        },
-        {
-          "id": 70060,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70807,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70808,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70809,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 70810,
-          "n": 5,
-          "ench": 0
-        },
-        {
-          "id": 70811,
-          "n": 5,
-          "ench": 0
-        },
-        {
-          "id": 70812,
-          "n": 5,
-          "ench": 0
-        },
-        {
-          "id": 70813,
-          "n": 4,
-          "ench": 0
-        },
-        {
           "id": 240074,
           "n": 1,
           "ench": 0
-        },
-        {
-          "id": 57,
-          "n": 1,
-          "ench": 0,
-          "wx": {
-            "r": 1
-          }
-        },
-        {
-          "id": 272,
-          "n": 1,
-          "ench": 0,
-          "wx": {
-            "r": 0
-          }
         },
         {
           "id": 88,
@@ -594,11 +323,6 @@
           "ench": 0
         },
         {
-          "id": 40057,
-          "n": 11,
-          "ench": 0
-        },
-        {
           "id": 40499,
           "n": 8,
           "ench": 0
@@ -622,16 +346,21 @@
           "id": 49100,
           "n": 18,
           "ench": 0
+        },
+        {
+          "id": 148,
+          "n": 1,
+          "ench": 0
         }
       ],
       "upgrades": {
-        "hp": 3,
-        "mp": 0,
-        "atk": 9,
+        "hp": 4,
+        "mp": 1,
+        "atk": 10,
         "spd": 0,
-        "mag": 2,
+        "mag": 3,
         "int": 0,
-        "mv": 2
+        "mv": 3
       },
       "talentUsed": 39,
       "dollsCount": 8,
@@ -641,7 +370,7 @@
         "mr": 18,
         "dr": 0
       },
-      "updatedAt": "2026-12-19T16:53:53.229+00:00",
+      "updatedAt": "2026-12-21T04:20:13.772+00:00",
       "dollId": "55008"
     },
     {
@@ -1046,8 +775,8 @@
       "cls": "darkelf",
       "clsLabel": "黑暗妖精",
       "permLevel": 30,
-      "permExp": 8772,
-      "gold": 2811730,
+      "permExp": 26064,
+      "gold": 1350329,
       "stats": {
         "str": 18,
         "dex": 15,
@@ -1097,7 +826,7 @@
           "eq": "shield"
         }
       ],
-      "invCount": 30,
+      "invCount": 33,
       "bagPreview": [
         {
           "id": 40012,
@@ -1126,7 +855,7 @@
         },
         {
           "id": 40074,
-          "n": 32,
+          "n": 39,
           "ench": 0
         },
         {
@@ -1136,7 +865,7 @@
         },
         {
           "id": 40087,
-          "n": 16,
+          "n": 18,
           "ench": 0
         },
         {
@@ -1166,7 +895,12 @@
         },
         {
           "id": 40089,
-          "n": 40,
+          "n": 99,
+          "ench": 0
+        },
+        {
+          "id": 40089,
+          "n": 5,
           "ench": 0
         },
         {
@@ -1181,32 +915,42 @@
         },
         {
           "id": 40044,
-          "n": 8,
+          "n": 11,
           "ench": 0
         },
         {
           "id": 40045,
-          "n": 28,
+          "n": 54,
           "ench": 0
         },
         {
           "id": 40049,
-          "n": 14,
+          "n": 23,
           "ench": 0
         },
         {
           "id": 40053,
-          "n": 87,
+          "n": 88,
           "ench": 0
         },
         {
           "id": 40318,
-          "n": 20,
+          "n": 44,
+          "ench": 0
+        },
+        {
+          "id": 40494,
+          "n": 1,
           "ench": 0
         },
         {
           "id": 40496,
-          "n": 204,
+          "n": 394,
+          "ench": 0
+        },
+        {
+          "id": 40509,
+          "n": 2,
           "ench": 0
         },
         {
@@ -1217,14 +961,14 @@
       ],
       "upgrades": {
         "hp": 8,
-        "mp": 6,
+        "mp": 7,
         "atk": 8,
         "spd": 1,
         "mag": 6,
         "int": 0,
         "mv": 7
       },
-      "talentUsed": 34,
+      "talentUsed": 35,
       "dollsCount": 11,
       "mcardsCount": 26,
       "combat": {
@@ -1232,7 +976,7 @@
         "mr": 54,
         "dr": 17
       },
-      "updatedAt": "2026-12-21T03:28:10.083+00:00",
+      "updatedAt": "2026-12-21T03:46:31.922+00:00",
       "dollId": "55045"
     },
     {
@@ -1484,8 +1228,8 @@
       "cls": "ill",
       "clsLabel": "幻術士",
       "permLevel": 21,
-      "permExp": 49291,
-      "gold": 3253499,
+      "permExp": 49293,
+      "gold": 7847000,
       "stats": {
         "str": 11,
         "dex": 10,
@@ -1496,24 +1240,21 @@
       },
       "equipped": [
         {
-          "id": 131,
+          "id": 148,
           "n": 1,
-          "ench": 0,
-          "eq": "weapon",
-          "wx": {
-            "r": 1
-          }
+          "ench": 6,
+          "eq": "weapon"
         },
         {
           "id": 20043,
           "n": 1,
-          "ench": 2,
+          "ench": 4,
           "eq": "helm"
         },
         {
           "id": 20056,
           "n": 1,
-          "ench": 0,
+          "ench": 4,
           "eq": "cloak"
         },
         {
@@ -1535,21 +1276,26 @@
           "eq": "boots"
         }
       ],
-      "invCount": 73,
+      "invCount": 24,
       "bagPreview": [
         {
-          "id": 40012,
-          "n": 5,
+          "id": 40010,
+          "n": 7,
+          "ench": 0
+        },
+        {
+          "id": 40011,
+          "n": 4,
           "ench": 0
         },
         {
           "id": 40012,
-          "n": 24,
+          "n": 32,
           "ench": 0
         },
         {
           "id": 40013,
-          "n": 13,
+          "n": 2,
           "ench": 0
         },
         {
@@ -1559,7 +1305,7 @@
         },
         {
           "id": 40016,
-          "n": 44,
+          "n": 47,
           "ench": 0
         },
         {
@@ -1568,58 +1314,19 @@
           "ench": 0
         },
         {
-          "id": 40089,
-          "n": 80,
-          "ench": 0
-        },
-        {
-          "id": 40044,
-          "n": 10,
-          "ench": 0
-        },
-        {
-          "id": 40045,
-          "n": 33,
-          "ench": 0
-        },
-        {
-          "id": 40053,
-          "n": 12,
-          "ench": 0
-        },
-        {
-          "id": 49100,
-          "n": 28,
-          "ench": 0
-        },
-        {
-          "id": 40737,
-          "n": 24,
+          "id": 40079,
+          "n": 3,
           "ench": 0
         },
         {
           "id": 40087,
-          "n": 10,
+          "n": 4,
           "ench": 0
         },
         {
-          "id": 40100,
-          "n": 17,
+          "id": 40089,
+          "n": 80,
           "ench": 0
-        },
-        {
-          "id": 40079,
-          "n": 14,
-          "ench": 0
-        },
-        {
-          "id": 41,
-          "n": 1,
-          "ench": 0,
-          "wx": {
-            "q": 1,
-            "f": 13200
-          }
         },
         {
           "id": 140074,
@@ -1627,116 +1334,7 @@
           "ench": 0
         },
         {
-          "id": 41,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 49099,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20154,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 240087,
-          "n": 4,
-          "ench": 0
-        },
-        {
-          "id": 70101,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 40050,
-          "n": 10,
-          "ench": 0
-        },
-        {
-          "id": 40068,
-          "n": 24,
-          "ench": 0
-        },
-        {
-          "id": 40054,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 40051,
-          "n": 9,
-          "ench": 0
-        },
-        {
-          "id": 20014,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 143,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20014,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 40049,
-          "n": 10,
-          "ench": 0
-        },
-        {
-          "id": 20101,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 180,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 40513,
-          "n": 8,
-          "ench": 0
-        },
-        {
-          "id": 125,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20023,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 143,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 145,
-          "n": 1,
-          "ench": 0,
-          "wx": {
-            "q": 1,
-            "f": 22800
-          }
-        },
-        {
-          "id": 40074,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 40055,
+          "id": 140087,
           "n": 3,
           "ench": 0
         },
@@ -1746,133 +1344,26 @@
           "ench": 0
         },
         {
-          "id": 20089,
+          "id": 240087,
+          "n": 4,
+          "ench": 0
+        },
+        {
+          "id": 41,
           "n": 1,
+          "ench": 0,
+          "wx": {
+            "r": 1
+          }
+        },
+        {
+          "id": 40053,
+          "n": 12,
           "ench": 0
         },
         {
-          "id": 20149,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 41244,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 144,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20015,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 145,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20101,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 145,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20013,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20012,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20154,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20015,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 40014,
-          "n": 6,
-          "ench": 0
-        },
-        {
-          "id": 125,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 143,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 148,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 145,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 140087,
-          "n": 3,
-          "ench": 0
-        },
-        {
-          "id": 20147,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 125,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 148,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 52,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 102,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 169,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 20122,
-          "n": 1,
-          "ench": 0
-        },
-        {
-          "id": 40048,
-          "n": 1,
+          "id": 49100,
+          "n": 28,
           "ench": 0
         }
       ],
@@ -1885,18 +1376,490 @@
         "int": 4,
         "mv": 2
       },
-      "talentUsed": 20,
+      "talentUsed": 21,
       "dollsCount": 0,
       "mcardsCount": 11,
       "combat": {
-        "ac": -16,
-        "mr": 30,
+        "ac": -22,
+        "mr": 38,
         "dr": 0
       },
-      "updatedAt": "2026-12-19T20:09:06.319+00:00"
+      "updatedAt": "2026-12-21T03:52:28.923+00:00"
     }
   ],
   "runs": [
+    {
+      "id": 233,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "cls": "darkelf",
+      "clsLabel": "黑暗妖精",
+      "route": "騎士洞窟 4F",
+      "map": "騎士洞窟 4F",
+      "floorNo": null,
+      "difficulty": "惡夢",
+      "result": "通關",
+      "deathReason": null,
+      "timeSec": 1898,
+      "battleLv": 100,
+      "permLvBefore": 29,
+      "permLvAfter": 30,
+      "kills": 12988,
+      "eliteKills": 1035,
+      "bossKills": 4,
+      "goldGain": 907607,
+      "dpsAvg": 9184,
+      "dodge": 857,
+      "hpIn": 627,
+      "shieldIn": 2821,
+      "hpHealed": 754,
+      "potsUsed": 0,
+      "reviveUsed": false,
+      "aiLevel": 5,
+      "aiMode": "chase",
+      "buildPreset": "暴擊攻速",
+      "topSkills": [
+        [
+          "普通攻擊",
+          10824024
+        ],
+        [
+          "會心一擊",
+          2266862
+        ],
+        [
+          "附加劇毒",
+          1765959
+        ],
+        [
+          "暗隱術",
+          936457
+        ]
+      ],
+      "hurtBy": [
+        [
+          "骷髏弓箭手",
+          1174,
+          76
+        ],
+        [
+          "瘟疫",
+          571,
+          91
+        ],
+        [
+          "食人妖精王",
+          477,
+          4
+        ],
+        [
+          "骷髏弓箭手（菁英）",
+          221,
+          12
+        ],
+        [
+          "地獄犬",
+          194,
+          6
+        ],
+        [
+          "食人妖精（菁英）的反彈",
+          174,
+          55
+        ]
+      ],
+      "pickedCards": [
+        {
+          "name": "劍術強化",
+          "count": 5
+        },
+        {
+          "name": "暗影之牙",
+          "count": 5
+        },
+        {
+          "name": "雙重破壞",
+          "count": 5
+        },
+        {
+          "name": "破壞盔甲",
+          "count": 5
+        },
+        {
+          "name": "敏捷提升",
+          "count": 1
+        },
+        {
+          "name": "嗜血",
+          "count": 3
+        },
+        {
+          "name": "變身：妖魔鬥士",
+          "count": 1
+        },
+        {
+          "name": "暗影閃避",
+          "count": 1
+        },
+        {
+          "name": "游擊",
+          "count": 5
+        },
+        {
+          "name": "疾風步",
+          "count": 5
+        },
+        {
+          "name": "影刃範圍",
+          "count": 4
+        },
+        {
+          "name": "大地防護",
+          "count": 2
+        },
+        {
+          "name": "補刀",
+          "count": 5
+        },
+        {
+          "name": "毒霧爆發",
+          "count": 5
+        },
+        {
+          "name": "獵殺",
+          "count": 5
+        },
+        {
+          "name": "燃燒鬥志",
+          "count": 5
+        },
+        {
+          "name": "先手",
+          "count": 5
+        },
+        {
+          "name": "潛伏",
+          "count": 5
+        },
+        {
+          "name": "附加劇毒",
+          "count": 5
+        },
+        {
+          "name": "力量提升",
+          "count": 5
+        },
+        {
+          "name": "變身：長者",
+          "count": 1
+        },
+        {
+          "name": "毒性抵抗",
+          "count": 3
+        },
+        {
+          "name": "聖結界",
+          "count": 1
+        },
+        {
+          "name": "生命之泉",
+          "count": 1
+        },
+        {
+          "name": "暗影突襲",
+          "count": 1
+        },
+        {
+          "name": "護盾之泉",
+          "count": 3
+        },
+        {
+          "name": "毒囊",
+          "count": 1
+        },
+        {
+          "name": "強健體魄",
+          "count": 1
+        },
+        {
+          "name": "會心一擊",
+          "count": 1
+        },
+        {
+          "name": "變身：真死亡騎士(紅)",
+          "count": 1
+        }
+      ],
+      "drops": {
+        "弓": 1,
+        "斧": 3,
+        "矛": 2,
+        "彎刀": 2,
+        "戰斧": 1,
+        "法丘": 1,
+        "金幣": 907607,
+        "鋼盔": 5,
+        "鑽石": 3,
+        "長劍": 1,
+        "鱗甲": 1,
+        "大盾牌": 3,
+        "短統靴": 1,
+        "紅寶石": 26,
+        "勇敢藥水": 66,
+        "失明藥水": 5,
+        "復活卷軸": 64,
+        "慎重藥水": 1,
+        "普通寶箱": 147,
+        "稀有寶箱": 2,
+        "精靈餅乾": 20,
+        "解毒藥水": 20,
+        "護盾藥水": 20,
+        "銀釘皮甲": 2,
+        "首領寶箱": 4,
+        "魔法寶石": 24,
+        "黑色血痕": 13,
+        "品質紅寶石": 9,
+        "巫術魔法杖": 1,
+        "抗魔法斗篷": 6,
+        "抗魔法鏈甲": 1,
+        "中型治癒藥水": 33,
+        "大型治癒藥水": 41,
+        "小型治癒藥水": 29,
+        "自我加速藥水": 80,
+        "高品質紅寶石": 1,
+        "粗糙的米索莉塊": 190,
+        "純粹的米索莉塊": 1,
+        "對武器施法的卷軸": 2,
+        "對盔甲施法的卷軸": 7,
+        "強化 自我加速藥水": 41
+      },
+      "bossSplits": [
+        {
+          "map": "騎士洞窟 1F",
+          "boss": "蜥蜴人",
+          "killSec": 430,
+          "fightSec": 70,
+          "spawnSec": 360
+        },
+        {
+          "map": "騎士洞窟 2F",
+          "boss": "骷髏槍兵",
+          "killSec": 859,
+          "fightSec": 69,
+          "spawnSec": 790
+        },
+        {
+          "map": "騎士洞窟 3F",
+          "boss": "黑騎士",
+          "killSec": 1368,
+          "fightSec": 149,
+          "spawnSec": 1219
+        },
+        {
+          "map": "騎士洞窟 4F",
+          "boss": "食人妖精王",
+          "killSec": 1898,
+          "fightSec": 170,
+          "spawnSec": 1728
+        }
+      ],
+      "floorSplits": [],
+      "hpMin": 796,
+      "shieldMin": 0,
+      "dodgeEva": 37,
+      "dodgeBlk": 0,
+      "dodgeZone": 820,
+      "autoPotPct": 80,
+      "potsLeft": 301,
+      "reviveAtSec": null,
+      "ultMode": "smart",
+      "isResumed": false,
+      "gameVer": "Beta 1.6 (2026-12-20)",
+      "lastHits": [
+        [
+          "瘟疫",
+          6,
+          1714
+        ],
+        [
+          "瘟疫",
+          6,
+          1733
+        ],
+        [
+          "瘟疫",
+          6,
+          1734
+        ],
+        [
+          "食人妖精",
+          7,
+          1739
+        ],
+        [
+          "食人妖精王（首領）",
+          7,
+          1791
+        ]
+      ],
+      "buildSnapshot": {
+        "eq": [
+          {
+            "id": 41,
+            "wx": {
+              "a": [
+                [
+                  "tBlue",
+                  3
+                ],
+                [
+                  "exp",
+                  9
+                ]
+              ],
+              "r": 2,
+              "t": [
+                [
+                  "藍寶／掉落加權",
+                  "+3階"
+                ],
+                [
+                  "經驗加成",
+                  "+9%"
+                ]
+              ]
+            },
+            "ench": 6,
+            "slot": "weapon",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 2
+              },
+              {
+                "m": 45241,
+                "s": 2
+              },
+              {
+                "m": 45946,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20011,
+            "ench": 4,
+            "slot": "helm",
+            "sock": [
+              {
+                "m": 45107,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20056,
+            "ench": 4,
+            "slot": "cloak",
+            "sock": [
+              {
+                "m": 45130,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20110,
+            "ench": 4,
+            "slot": "armor",
+            "sock": [
+              {
+                "m": 45157,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20205,
+            "ench": 4,
+            "slot": "boots",
+            "sock": [
+              {
+                "m": 45122,
+                "s": 1
+              }
+            ]
+          },
+          {
+            "id": 20242,
+            "ench": 4,
+            "slot": "shield",
+            "sock": [
+              {
+                "m": 45241,
+                "s": 1
+              }
+            ]
+          }
+        ],
+        "tal": {
+          "used": 35,
+          "nodes": {
+            "a1": 5,
+            "a2": 5,
+            "c1": 3,
+            "c2": 1,
+            "g1": 5,
+            "s1": 5,
+            "s2": 5,
+            "s3": 5
+          },
+          "total": 36
+        },
+        "upg": {
+          "hp": 8,
+          "mp": 6,
+          "mv": 7,
+          "atk": 8,
+          "int": 0,
+          "mag": 6,
+          "spd": 1
+        },
+        "doll": "55045",
+        "pots0": 198,
+        "stats": {
+          "cha": 9,
+          "con": 12,
+          "dex": 15,
+          "int": 11,
+          "str": 18,
+          "wis": 10
+        },
+        "combat": {
+          "ac": -46,
+          "dr": 17,
+          "mr": 54,
+          "sp": 0,
+          "dmg": 0,
+          "hit": 1,
+          "maxHp": 923,
+          "bowDmg": 1,
+          "bowHit": 3,
+          "maxShield": 266
+        },
+        "autoBuffs": {
+          "blue": 0,
+          "haste": 1,
+          "second": 1
+        },
+        "diagnosis": [
+          "有 1 點永久天賦未分配",
+          "身上尚有 3 格防具／飾品空著"
+        ],
+        "mcardOwnCount": 26
+      },
+      "createdAt": "2026-12-21T03:41:37.051269+00:00"
+    },
     {
       "id": 232,
       "slotId": "AI-05",
@@ -1905,6 +1868,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -2170,6 +2134,7 @@
           "spawnSec": 1821
         }
       ],
+      "floorSplits": [],
       "hpMin": 796,
       "shieldMin": 0,
       "dodgeEva": 19,
@@ -2373,6 +2338,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -2612,6 +2578,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 796,
       "shieldMin": 0,
       "dodgeEva": 24,
@@ -2817,6 +2784,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -3037,6 +3005,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 762,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -3249,6 +3218,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -3511,6 +3481,7 @@
           "spawnSec": 1827
         }
       ],
+      "floorSplits": [],
       "hpMin": 501,
       "shieldMin": 0,
       "dodgeEva": 57,
@@ -3723,6 +3694,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -3990,6 +3962,7 @@
           "spawnSec": 1676
         }
       ],
+      "floorSplits": [],
       "hpMin": 776,
       "shieldMin": 0,
       "dodgeEva": 27,
@@ -4194,6 +4167,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -4458,6 +4432,7 @@
           "spawnSec": 1820
         }
       ],
+      "floorSplits": [],
       "hpMin": 742,
       "shieldMin": 0,
       "dodgeEva": 62,
@@ -4671,6 +4646,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -4933,6 +4909,7 @@
           "spawnSec": 1738
         }
       ],
+      "floorSplits": [],
       "hpMin": 776,
       "shieldMin": 0,
       "dodgeEva": 15,
@@ -5136,6 +5113,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -5401,6 +5379,7 @@
           "spawnSec": 1730
         }
       ],
+      "floorSplits": [],
       "hpMin": 606,
       "shieldMin": 0,
       "dodgeEva": 42,
@@ -5613,6 +5592,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -5880,6 +5860,7 @@
           "spawnSec": 1870
         }
       ],
+      "floorSplits": [],
       "hpMin": 776,
       "shieldMin": 0,
       "dodgeEva": 33,
@@ -6083,6 +6064,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -6350,6 +6332,7 @@
           "spawnSec": 1668
         }
       ],
+      "floorSplits": [],
       "hpMin": 615,
       "shieldMin": 0,
       "dodgeEva": 64,
@@ -6563,6 +6546,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -6826,6 +6810,7 @@
           "spawnSec": 1860
         }
       ],
+      "floorSplits": [],
       "hpMin": 776,
       "shieldMin": 0,
       "dodgeEva": 47,
@@ -7030,6 +7015,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -7298,6 +7284,7 @@
           "spawnSec": 1777
         }
       ],
+      "floorSplits": [],
       "hpMin": 671,
       "shieldMin": 0,
       "dodgeEva": 41,
@@ -7510,6 +7497,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -7767,6 +7755,7 @@
           "spawnSec": 1778
         }
       ],
+      "floorSplits": [],
       "hpMin": 644,
       "shieldMin": 0,
       "dodgeEva": 48,
@@ -7970,6 +7959,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -8237,6 +8227,7 @@
           "spawnSec": 1730
         }
       ],
+      "floorSplits": [],
       "hpMin": 583,
       "shieldMin": 0,
       "dodgeEva": 38,
@@ -8450,6 +8441,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -8704,6 +8696,7 @@
           "spawnSec": 1726
         }
       ],
+      "floorSplits": [],
       "hpMin": 776,
       "shieldMin": 0,
       "dodgeEva": 38,
@@ -8907,6 +8900,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -9129,6 +9123,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 622,
       "shieldMin": 50,
       "dodgeEva": 0,
@@ -9340,6 +9335,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -9606,6 +9602,7 @@
           "spawnSec": 1827
         }
       ],
+      "floorSplits": [],
       "hpMin": 503,
       "shieldMin": 0,
       "dodgeEva": 66,
@@ -9819,6 +9816,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -10063,6 +10061,7 @@
           "spawnSec": 827
         }
       ],
+      "floorSplits": [],
       "hpMin": 264,
       "shieldMin": 0,
       "dodgeEva": 65,
@@ -10275,6 +10274,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -10538,6 +10538,7 @@
           "spawnSec": 1722
         }
       ],
+      "floorSplits": [],
       "hpMin": 282,
       "shieldMin": 0,
       "dodgeEva": 97,
@@ -10750,6 +10751,7 @@
       "clsLabel": "龍騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -10987,6 +10989,7 @@
           "spawnSec": 1206
         }
       ],
+      "floorSplits": [],
       "hpMin": 464,
       "shieldMin": 46,
       "dodgeEva": 0,
@@ -11198,6 +11201,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -11417,6 +11421,7 @@
           "spawnSec": 1107
         }
       ],
+      "floorSplits": [],
       "hpMin": 684,
       "shieldMin": 413,
       "dodgeEva": 0,
@@ -11605,6 +11610,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -11820,6 +11826,7 @@
           "spawnSec": 1103
         }
       ],
+      "floorSplits": [],
       "hpMin": 684,
       "shieldMin": 428,
       "dodgeEva": 0,
@@ -12006,6 +12013,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -12222,6 +12230,7 @@
           "spawnSec": 1097
         }
       ],
+      "floorSplits": [],
       "hpMin": 684,
       "shieldMin": 431,
       "dodgeEva": 0,
@@ -12408,6 +12417,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -12671,6 +12681,7 @@
           "spawnSec": 1576
         }
       ],
+      "floorSplits": [],
       "hpMin": 622,
       "shieldMin": 19,
       "dodgeEva": 1,
@@ -12870,6 +12881,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -13091,6 +13103,7 @@
           "spawnSec": 1110
         }
       ],
+      "floorSplits": [],
       "hpMin": 684,
       "shieldMin": 253,
       "dodgeEva": 0,
@@ -13277,6 +13290,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -13533,6 +13547,7 @@
           "spawnSec": 1625
         }
       ],
+      "floorSplits": [],
       "hpMin": 577,
       "shieldMin": 0,
       "dodgeEva": 4,
@@ -13733,6 +13748,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -13899,6 +13915,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 684,
       "shieldMin": 427,
       "dodgeEva": 0,
@@ -14082,6 +14099,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -14323,6 +14341,7 @@
           "spawnSec": 1467
         }
       ],
+      "floorSplits": [],
       "hpMin": 653,
       "shieldMin": 354,
       "dodgeEva": 0,
@@ -14511,6 +14530,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -14774,6 +14794,7 @@
           "spawnSec": 1733
         }
       ],
+      "floorSplits": [],
       "hpMin": 291,
       "shieldMin": 0,
       "dodgeEva": 9,
@@ -14969,6 +14990,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -15026,6 +15048,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 639,
       "shieldMin": 132,
       "dodgeEva": 0,
@@ -15214,6 +15237,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -15426,6 +15450,7 @@
           "spawnSec": 1098
         }
       ],
+      "floorSplits": [],
       "hpMin": 653,
       "shieldMin": 400,
       "dodgeEva": 0,
@@ -15612,6 +15637,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -15836,6 +15862,7 @@
           "spawnSec": 1210
         }
       ],
+      "floorSplits": [],
       "hpMin": 530,
       "shieldMin": 53,
       "dodgeEva": 0,
@@ -16030,6 +16057,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -16226,6 +16254,7 @@
           "spawnSec": 1100
         }
       ],
+      "floorSplits": [],
       "hpMin": 653,
       "shieldMin": 460,
       "dodgeEva": 0,
@@ -16397,6 +16426,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -16635,6 +16665,7 @@
           "spawnSec": 1206
         }
       ],
+      "floorSplits": [],
       "hpMin": 530,
       "shieldMin": 0,
       "dodgeEva": 5,
@@ -16829,6 +16860,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -17066,6 +17098,7 @@
           "spawnSec": 1217
         }
       ],
+      "floorSplits": [],
       "hpMin": 482,
       "shieldMin": 0,
       "dodgeEva": 9,
@@ -17261,6 +17294,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -17497,6 +17531,7 @@
           "spawnSec": 1212
         }
       ],
+      "floorSplits": [],
       "hpMin": 517,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -17691,6 +17726,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -17926,6 +17962,7 @@
           "spawnSec": 1177
         }
       ],
+      "floorSplits": [],
       "hpMin": 505,
       "shieldMin": 0,
       "dodgeEva": 5,
@@ -18121,6 +18158,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -18345,6 +18383,7 @@
           "spawnSec": 1099
         }
       ],
+      "floorSplits": [],
       "hpMin": 653,
       "shieldMin": 419,
       "dodgeEva": 0,
@@ -18531,6 +18570,7 @@
       "clsLabel": "王族",
       "route": "龍之谷深處",
       "map": "龍之谷深處",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -18757,6 +18797,7 @@
           "spawnSec": 1121
         }
       ],
+      "floorSplits": [],
       "hpMin": 22,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -18931,6 +18972,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -19168,6 +19210,7 @@
           "spawnSec": 1218
         }
       ],
+      "floorSplits": [],
       "hpMin": 505,
       "shieldMin": 0,
       "dodgeEva": 2,
@@ -19362,6 +19405,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -19583,6 +19627,7 @@
           "spawnSec": 1119
         }
       ],
+      "floorSplits": [],
       "hpMin": 638,
       "shieldMin": 358,
       "dodgeEva": 0,
@@ -19771,6 +19816,7 @@
       "clsLabel": "王族",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "骷髏神射手 (51)",
@@ -19831,6 +19877,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 20,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -20005,6 +20052,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -20235,6 +20283,7 @@
           "spawnSec": 1216
         }
       ],
+      "floorSplits": [],
       "hpMin": 492,
       "shieldMin": 0,
       "dodgeEva": 6,
@@ -20430,6 +20479,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -20650,6 +20700,7 @@
           "spawnSec": 1098
         }
       ],
+      "floorSplits": [],
       "hpMin": 734,
       "shieldMin": 379,
       "dodgeEva": 0,
@@ -20836,6 +20887,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -21068,6 +21120,7 @@
           "spawnSec": 1146
         }
       ],
+      "floorSplits": [],
       "hpMin": 478,
       "shieldMin": 0,
       "dodgeEva": 3,
@@ -21263,6 +21316,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -21477,6 +21531,7 @@
           "spawnSec": 1109
         }
       ],
+      "floorSplits": [],
       "hpMin": 717,
       "shieldMin": 332,
       "dodgeEva": 0,
@@ -21663,6 +21718,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -21899,6 +21955,7 @@
           "spawnSec": 1210
         }
       ],
+      "floorSplits": [],
       "hpMin": 353,
       "shieldMin": 0,
       "dodgeEva": 4,
@@ -22093,6 +22150,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -22289,6 +22347,7 @@
           "spawnSec": 1098
         }
       ],
+      "floorSplits": [],
       "hpMin": 703,
       "shieldMin": 422,
       "dodgeEva": 0,
@@ -22477,6 +22536,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -22703,6 +22763,7 @@
           "spawnSec": 1102
         }
       ],
+      "floorSplits": [],
       "hpMin": 672,
       "shieldMin": 378,
       "dodgeEva": 0,
@@ -22891,6 +22952,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -23127,6 +23189,7 @@
           "spawnSec": 1198
         }
       ],
+      "floorSplits": [],
       "hpMin": 417,
       "shieldMin": 0,
       "dodgeEva": 7,
@@ -23321,6 +23384,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -23559,6 +23623,7 @@
           "spawnSec": 1331
         }
       ],
+      "floorSplits": [],
       "hpMin": 406,
       "shieldMin": 0,
       "dodgeEva": 4,
@@ -23753,6 +23818,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "巨大兵蟻 (41)",
@@ -23820,6 +23886,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 7,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -24008,6 +24075,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "巨大兵蟻（菁英） (144)",
@@ -24075,6 +24143,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 67,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -24263,6 +24332,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -24484,6 +24554,7 @@
           "spawnSec": 1104
         }
       ],
+      "floorSplits": [],
       "hpMin": 655,
       "shieldMin": 317,
       "dodgeEva": 0,
@@ -24670,6 +24741,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -24894,6 +24966,7 @@
           "spawnSec": 1316
         }
       ],
+      "floorSplits": [],
       "hpMin": 320,
       "shieldMin": 0,
       "dodgeEva": 3,
@@ -25086,6 +25159,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -25298,6 +25372,7 @@
           "spawnSec": 1102
         }
       ],
+      "floorSplits": [],
       "hpMin": 641,
       "shieldMin": 369,
       "dodgeEva": 0,
@@ -25485,6 +25560,7 @@
       "clsLabel": "黑暗妖精",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "強化巨蟻 (98)",
@@ -25679,6 +25755,7 @@
         "強化 自我加速藥水": 8
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 101,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -25870,6 +25947,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -26091,6 +26169,7 @@
           "spawnSec": 1129
         }
       ],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -26299,6 +26378,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -26510,6 +26590,7 @@
           "spawnSec": 1116
         }
       ],
+      "floorSplits": [],
       "hpMin": 20,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -26718,6 +26799,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -26934,6 +27016,7 @@
           "spawnSec": 1116
         }
       ],
+      "floorSplits": [],
       "hpMin": 766,
       "shieldMin": 181,
       "dodgeEva": 0,
@@ -27142,6 +27225,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -27366,6 +27450,7 @@
           "spawnSec": 1118
         }
       ],
+      "floorSplits": [],
       "hpMin": 757,
       "shieldMin": 194,
       "dodgeEva": 0,
@@ -27574,6 +27659,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -27787,6 +27873,7 @@
           "spawnSec": 1111
         }
       ],
+      "floorSplits": [],
       "hpMin": 754,
       "shieldMin": 121,
       "dodgeEva": 0,
@@ -27993,6 +28080,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -28211,6 +28299,7 @@
           "spawnSec": 1100
         }
       ],
+      "floorSplits": [],
       "hpMin": 16,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -28417,6 +28506,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -28634,6 +28724,7 @@
           "spawnSec": 1187
         }
       ],
+      "floorSplits": [],
       "hpMin": 728,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -28842,6 +28933,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -29059,6 +29151,7 @@
           "spawnSec": 1100
         }
       ],
+      "floorSplits": [],
       "hpMin": 731,
       "shieldMin": 216,
       "dodgeEva": 0,
@@ -29265,6 +29358,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -29473,6 +29567,7 @@
           "spawnSec": 1136
         }
       ],
+      "floorSplits": [],
       "hpMin": 704,
       "shieldMin": 165,
       "dodgeEva": 0,
@@ -29681,6 +29776,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -29894,6 +29990,7 @@
           "spawnSec": 1120
         }
       ],
+      "floorSplits": [],
       "hpMin": 704,
       "shieldMin": 161,
       "dodgeEva": 0,
@@ -30100,6 +30197,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -30330,6 +30428,7 @@
           "spawnSec": 1118
         }
       ],
+      "floorSplits": [],
       "hpMin": 644,
       "shieldMin": 136,
       "dodgeEva": 0,
@@ -30538,6 +30637,7 @@
       "clsLabel": "妖精",
       "route": "沙漠綠洲",
       "map": "沙漠綠洲",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -30740,6 +30840,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 670,
       "shieldMin": 187,
       "dodgeEva": 0,
@@ -30948,6 +31049,7 @@
       "clsLabel": "妖精",
       "route": "沙漠綠洲",
       "map": "沙漠綠洲",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -31126,6 +31228,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 648,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -31334,6 +31437,7 @@
       "clsLabel": "妖精",
       "route": "奇岩村外",
       "map": "奇岩村外",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -31496,6 +31600,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 645,
       "shieldMin": 211,
       "dodgeEva": 0,
@@ -31704,6 +31809,7 @@
       "clsLabel": "妖精",
       "route": "沙漠綠洲",
       "map": "沙漠綠洲",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -31877,6 +31983,7 @@
         "[受祝福]對武器施法的卷軸": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 27,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -32083,6 +32190,7 @@
       "clsLabel": "幻術士",
       "route": "歐瑞週邊",
       "map": "歐瑞週邊",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "毒圈 (274)",
@@ -32317,6 +32425,7 @@
         "[受詛咒]對盔甲施法的卷軸": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 15,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -32479,6 +32588,7 @@
       "clsLabel": "妖精",
       "route": "沙漠綠洲",
       "map": "沙漠綠洲",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -32633,6 +32743,7 @@
         "強化 自我加速藥水": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 108,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -32839,6 +32950,7 @@
       "clsLabel": "妖精",
       "route": "沙漠綠洲",
       "map": "沙漠綠洲",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -33031,6 +33143,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 636,
       "shieldMin": 107,
       "dodgeEva": 0,
@@ -33238,6 +33351,7 @@
       "clsLabel": "幻術士",
       "route": "傲慢之塔 1～10 樓",
       "map": "傲慢之塔 1～10 樓",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -33437,6 +33551,7 @@
           "spawnSec": 238
         }
       ],
+      "floorSplits": [],
       "hpMin": 98,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -33598,6 +33713,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -33815,6 +33931,7 @@
           "spawnSec": 1201
         }
       ],
+      "floorSplits": [],
       "hpMin": 636,
       "shieldMin": 126,
       "dodgeEva": 0,
@@ -34020,6 +34137,7 @@
       "clsLabel": "妖精",
       "route": "龍之谷地監 3F",
       "map": "龍之谷地監 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -34210,6 +34328,7 @@
           "spawnSec": 1957
         }
       ],
+      "floorSplits": [],
       "hpMin": 48,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -34417,6 +34536,7 @@
       "clsLabel": "妖精",
       "route": "龍之谷地監 1F",
       "map": "龍之谷地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "史巴托 (30)",
@@ -34479,6 +34599,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 28,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -34684,6 +34805,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -34876,6 +34998,7 @@
         "強化 自我加速藥水": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 289,
       "shieldMin": 9,
       "dodgeEva": 0,
@@ -35007,6 +35130,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -35227,6 +35351,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 366,
       "shieldMin": 17,
       "dodgeEva": 0,
@@ -35393,6 +35518,7 @@
       "clsLabel": "幻術士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -35651,6 +35777,7 @@
           "spawnSec": 1592
         }
       ],
+      "floorSplits": [],
       "hpMin": 311,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -35787,6 +35914,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -36038,6 +36166,7 @@
           "spawnSec": 1670
         }
       ],
+      "floorSplits": [],
       "hpMin": 317,
       "shieldMin": 34,
       "dodgeEva": 0,
@@ -36199,6 +36328,7 @@
       "clsLabel": "黑暗妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -36434,6 +36564,7 @@
           "spawnSec": 1455
         }
       ],
+      "floorSplits": [],
       "hpMin": 100,
       "shieldMin": 0,
       "dodgeEva": 24,
@@ -36540,6 +36671,7 @@
       "clsLabel": "幻術士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -36799,6 +36931,7 @@
           "spawnSec": 1678
         }
       ],
+      "floorSplits": [],
       "hpMin": 100,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -36904,6 +37037,7 @@
       "clsLabel": "騎士",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -37095,6 +37229,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 29,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -37234,6 +37369,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 6F",
       "map": "古魯丁地監 6F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -37456,6 +37592,7 @@
           "spawnSec": 733
         }
       ],
+      "floorSplits": [],
       "hpMin": 541,
       "shieldMin": 147,
       "dodgeEva": 0,
@@ -37630,6 +37767,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -37853,6 +37991,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 503,
       "shieldMin": 26,
       "dodgeEva": 0,
@@ -37996,6 +38135,7 @@
       "clsLabel": "法師",
       "route": "海音地監 1F",
       "map": "海音地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -38159,6 +38299,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 568,
       "shieldMin": 353,
       "dodgeEva": 0,
@@ -38297,6 +38438,7 @@
       "clsLabel": "法師",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -38507,6 +38649,7 @@
           "spawnSec": 759
         }
       ],
+      "floorSplits": [],
       "hpMin": 560,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -38643,6 +38786,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 3F",
       "map": "奇岩地監 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "魔狼的衝鋒 (125)",
@@ -38830,6 +38974,7 @@
           "spawnSec": 996
         }
       ],
+      "floorSplits": [],
       "hpMin": 21,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -38970,6 +39115,7 @@
       "clsLabel": "騎士",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -39169,6 +39315,7 @@
           "spawnSec": 835
         }
       ],
+      "floorSplits": [],
       "hpMin": 354,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -39310,6 +39457,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "食人妖精 (49)",
@@ -39427,6 +39575,7 @@
         "金幣": 914
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 1,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -39600,6 +39749,7 @@
       "clsLabel": "法師",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "卡司特 (22)",
@@ -39667,6 +39817,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 21,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -39805,6 +39956,7 @@
       "clsLabel": "王族",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -40022,6 +40174,7 @@
           "spawnSec": 1113
         }
       ],
+      "floorSplits": [],
       "hpMin": 342,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -40195,6 +40348,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -40436,6 +40590,7 @@
           "spawnSec": 1825
         }
       ],
+      "floorSplits": [],
       "hpMin": 255,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -40575,6 +40730,7 @@
       "clsLabel": "王族",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "強化巨蟻 (137)",
@@ -40709,6 +40865,7 @@
         "自我加速藥水": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -40880,6 +41037,7 @@
       "clsLabel": "妖精",
       "route": "古魯丁地監 2F",
       "map": "古魯丁地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -41073,6 +41231,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 503,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -41215,6 +41374,7 @@
       "clsLabel": "法師",
       "route": "古魯丁地監 3F",
       "map": "古魯丁地監 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -41425,6 +41585,7 @@
           "spawnSec": 764
         }
       ],
+      "floorSplits": [],
       "hpMin": 441,
       "shieldMin": 168,
       "dodgeEva": 0,
@@ -41560,6 +41721,7 @@
       "clsLabel": "王族",
       "route": "奇岩地監 4F",
       "map": "奇岩地監 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -41791,6 +41953,7 @@
           "spawnSec": 1535
         }
       ],
+      "floorSplits": [],
       "hpMin": 454,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -41962,6 +42125,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 3F",
       "map": "古魯丁地監 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -42192,6 +42356,7 @@
           "spawnSec": 1417
         }
       ],
+      "floorSplits": [],
       "hpMin": 252,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -42332,6 +42497,7 @@
       "clsLabel": "妖精",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "地底巨王龜的寒冰氣息 (51)",
@@ -42516,6 +42682,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -42650,6 +42817,7 @@
       "clsLabel": "法師",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -42852,6 +43020,7 @@
           "spawnSec": 763
         }
       ],
+      "floorSplits": [],
       "hpMin": 396,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -42986,6 +43155,7 @@
       "clsLabel": "王族",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "安普（菁英）的落雷 (54)",
@@ -43089,6 +43259,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 2,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -43262,6 +43433,7 @@
       "clsLabel": "王族",
       "route": "海音地監 1F",
       "map": "海音地監 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "巨鼠 (102)",
@@ -43436,6 +43608,7 @@
         "強化 自我加速藥水": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 44,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -43607,6 +43780,7 @@
       "clsLabel": "王族",
       "route": "海音地監 1F",
       "map": "海音地監 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "奇諾之監視者（首領）的斬擊 (223)",
@@ -43796,6 +43970,7 @@
         "強化 自我加速藥水": 7
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 40,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -43967,6 +44142,7 @@
       "clsLabel": "騎士",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "長者 (35)",
@@ -44112,6 +44288,7 @@
         "高品質綠寶石": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -44250,6 +44427,7 @@
       "clsLabel": "王族",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -44465,6 +44643,7 @@
           "spawnSec": 762
         }
       ],
+      "floorSplits": [],
       "hpMin": 542,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -44638,6 +44817,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -44849,6 +45029,7 @@
           "spawnSec": 1171
         }
       ],
+      "floorSplits": [],
       "hpMin": 62,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -44982,6 +45163,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "巨蟻女皇（首領） (722)",
@@ -45196,6 +45378,7 @@
           "spawnSec": 1052
         }
       ],
+      "floorSplits": [],
       "hpMin": 54,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -45330,6 +45513,7 @@
       "clsLabel": "騎士",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "地底巨王龜的寒冰氣息 (57)",
@@ -45519,6 +45703,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 14,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -45659,6 +45844,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -45893,6 +46079,7 @@
           "spawnSec": 762
         }
       ],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -46033,6 +46220,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -46263,6 +46451,7 @@
           "spawnSec": 1105
         }
       ],
+      "floorSplits": [],
       "hpMin": 548,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -46436,6 +46625,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -46599,6 +46789,7 @@
         "粗糙的米索莉塊": 12
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 503,
       "shieldMin": 150,
       "dodgeEva": 0,
@@ -46734,6 +46925,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -46897,6 +47089,7 @@
         "強化 自我加速藥水": 5
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 435,
       "shieldMin": 367,
       "dodgeEva": 0,
@@ -47026,6 +47219,7 @@
       "clsLabel": "法師",
       "route": "奇岩地監 3F",
       "map": "奇岩地監 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -47225,6 +47419,7 @@
           "spawnSec": 745
         }
       ],
+      "floorSplits": [],
       "hpMin": 382,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -47360,6 +47555,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 3F",
       "map": "奇岩地監 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -47563,6 +47759,7 @@
           "spawnSec": 819
         }
       ],
+      "floorSplits": [],
       "hpMin": 17,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -47698,6 +47895,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -47934,6 +48132,7 @@
           "spawnSec": 1173
         }
       ],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -48074,6 +48273,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -48320,6 +48520,7 @@
           "spawnSec": 1481
         }
       ],
+      "floorSplits": [],
       "hpMin": 487,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -48494,6 +48695,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -48681,6 +48883,7 @@
         "強化 自我加速藥水": 2
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 257,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -48815,6 +49018,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -49011,6 +49215,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 209,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -49145,6 +49350,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "骷髏斧手 (54)",
@@ -49202,6 +49408,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 9,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -49345,6 +49552,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -49541,6 +49749,7 @@
         "強化 自我加速藥水": 4
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -49646,6 +49855,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -49845,6 +50055,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 486,
       "shieldMin": 162,
       "dodgeEva": 0,
@@ -49983,6 +50194,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -50154,6 +50366,7 @@
         "對武器施法的卷軸": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 441,
       "shieldMin": 303,
       "dodgeEva": 0,
@@ -50250,6 +50463,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -50342,6 +50556,7 @@
         "金幣": 237
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 503,
       "shieldMin": 95,
       "dodgeEva": 0,
@@ -50438,6 +50653,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -50666,6 +50882,7 @@
           "spawnSec": 1818
         }
       ],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -50771,6 +50988,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -51014,6 +51232,7 @@
           "spawnSec": 1485
         }
       ],
+      "floorSplits": [],
       "hpMin": 230,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -51152,6 +51371,7 @@
       "clsLabel": "龍騎士",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -51241,6 +51461,7 @@
         "粗糙的米索莉塊": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 317,
       "shieldMin": 64,
       "dodgeEva": 0,
@@ -51366,6 +51587,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -51581,6 +51803,7 @@
           "spawnSec": 804
         }
       ],
+      "floorSplits": [],
       "hpMin": 62,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -51668,6 +51891,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -51857,6 +52081,7 @@
         "強化 自我加速藥水": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 345,
       "shieldMin": 299,
       "dodgeEva": 0,
@@ -51952,6 +52177,7 @@
       "clsLabel": "法師",
       "route": "奇岩地監 2F",
       "map": "奇岩地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "蟑螂人（菁英）的反彈 (15)",
@@ -52148,6 +52374,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 4,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -52243,6 +52470,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "地獄犬 (95)",
@@ -52313,6 +52541,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 11,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -52451,6 +52680,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "穴居人 (15)",
@@ -52581,6 +52811,7 @@
         "護盾藥水": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -52668,6 +52899,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -52879,6 +53111,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 428,
       "shieldMin": 221,
       "dodgeEva": 0,
@@ -52974,6 +53207,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -53202,6 +53436,7 @@
           "spawnSec": 890
         }
       ],
+      "floorSplits": [],
       "hpMin": 195,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -53289,6 +53524,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -53427,6 +53663,7 @@
         "粗糙的米索莉塊": 8
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -53532,6 +53769,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -53699,6 +53937,7 @@
         "粗糙的米索莉塊": 16
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 457,
       "shieldMin": 128,
       "dodgeEva": 0,
@@ -53837,6 +54076,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -54084,6 +54324,7 @@
           "spawnSec": 1652
         }
       ],
+      "floorSplits": [],
       "hpMin": 725,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -54189,6 +54430,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "史萊姆 (64)",
@@ -54286,6 +54528,7 @@
         "金幣": 150
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 28,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -54424,6 +54667,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -54673,6 +54917,7 @@
           "spawnSec": 1478
         }
       ],
+      "floorSplits": [],
       "hpMin": 257,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -54811,6 +55056,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "掃除蟻 (50)",
@@ -54873,6 +55119,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 65,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -54968,6 +55215,7 @@
       "clsLabel": "法師",
       "route": "奇岩地監 2F",
       "map": "奇岩地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "長者（菁英） (23)",
@@ -55161,6 +55409,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 3,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -55256,6 +55505,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "巨蟻 (51)",
@@ -55337,6 +55587,7 @@
         "金幣": 57
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 1,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -55424,6 +55675,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "穴居人 (15)",
@@ -55568,6 +55820,7 @@
         "品質綠寶石": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 2,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -55655,6 +55908,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "人形殭屍 (36)",
@@ -55725,6 +55979,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 5,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -55863,6 +56118,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "骷髏弓箭手 (16)",
@@ -55964,6 +56220,7 @@
         "金幣": 1117
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 6,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -56069,6 +56326,7 @@
       "clsLabel": "騎士",
       "route": "奇岩地監 3F",
       "map": "奇岩地監 3F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "放棄",
       "deathReason": null,
@@ -56259,6 +56517,7 @@
           "spawnSec": 751
         }
       ],
+      "floorSplits": [],
       "hpMin": 759,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -56364,6 +56623,7 @@
       "clsLabel": "王族",
       "route": "奇岩地監 2F",
       "map": "奇岩地監 2F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "放棄",
       "deathReason": null,
@@ -56561,6 +56821,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 486,
       "shieldMin": 135,
       "dodgeEva": 0,
@@ -56699,6 +56960,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -56927,6 +57189,7 @@
           "spawnSec": 740
         }
       ],
+      "floorSplits": [],
       "hpMin": 428,
       "shieldMin": 57,
       "dodgeEva": 0,
@@ -57022,6 +57285,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -57221,6 +57485,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 153,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -57308,6 +57573,7 @@
       "clsLabel": "龍騎士",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -57505,6 +57771,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 117,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -57618,6 +57885,7 @@
       "clsLabel": "王族",
       "route": "奇岩地監 3F",
       "map": "奇岩地監 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "長者 (11)",
@@ -57812,6 +58080,7 @@
           "spawnSec": 764
         }
       ],
+      "floorSplits": [],
       "hpMin": 7,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -57950,6 +58219,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -58196,6 +58466,7 @@
           "spawnSec": 1727
         }
       ],
+      "floorSplits": [],
       "hpMin": 721,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -58301,6 +58572,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -58546,6 +58818,7 @@
           "spawnSec": 1750
         }
       ],
+      "floorSplits": [],
       "hpMin": 375,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -58633,6 +58906,7 @@
       "clsLabel": "龍騎士",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -58820,6 +59094,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": 177,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -58933,6 +59208,7 @@
       "clsLabel": "王族",
       "route": "奇岩地監 4F",
       "map": "奇岩地監 4F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -59160,6 +59436,7 @@
           "spawnSec": 1461
         }
       ],
+      "floorSplits": [],
       "hpMin": 428,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -59297,6 +59574,7 @@
       "clsLabel": "龍騎士",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "飛龍的火風暴 (497)",
@@ -59496,6 +59774,7 @@
         "[受祝福]對武器施法的卷軸": 4
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 3,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -59609,6 +59888,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -59847,6 +60127,7 @@
           "spawnSec": 1502
         }
       ],
+      "floorSplits": [],
       "hpMin": 68,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -59942,6 +60223,7 @@
       "clsLabel": "龍騎士",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "骷髏神射手 (76)",
@@ -60022,6 +60304,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 3,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -60135,6 +60418,7 @@
       "clsLabel": "龍騎士",
       "route": "龍之谷外圍",
       "map": "龍之谷外圍",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "骷髏神射手 (89)",
@@ -60264,6 +60548,7 @@
         "普通寶箱": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": 3,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -60377,6 +60662,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -60619,6 +60905,7 @@
           "spawnSec": 1633
         }
       ],
+      "floorSplits": [],
       "hpMin": 736,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -60724,6 +61011,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -60973,6 +61261,7 @@
           "spawnSec": 1474
         }
       ],
+      "floorSplits": [],
       "hpMin": 18,
       "shieldMin": 0,
       "dodgeEva": 0,
@@ -61110,6 +61399,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -61340,6 +61630,7 @@
           "spawnSec": 1383
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -61363,6 +61654,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -61603,6 +61895,7 @@
           "spawnSec": 1499
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -61626,6 +61919,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -61858,6 +62152,7 @@
           "spawnSec": 1188
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -61881,6 +62176,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -62124,6 +62420,7 @@
           "spawnSec": 1490
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -62147,6 +62444,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -62365,6 +62663,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -62388,6 +62687,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -62624,6 +62924,7 @@
           "spawnSec": 1455
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -62647,6 +62948,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 2F",
       "map": "騎士洞窟 2F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -62854,6 +63156,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -62877,6 +63180,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -63105,6 +63409,7 @@
           "spawnSec": 734
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -63128,6 +63433,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -63374,6 +63680,7 @@
           "spawnSec": 1467
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -63397,6 +63704,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 3F",
       "map": "騎士洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -63617,6 +63925,7 @@
           "spawnSec": 769
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -63640,6 +63949,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -63876,6 +64186,7 @@
           "spawnSec": 1099
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -63899,6 +64210,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -64134,6 +64446,7 @@
           "spawnSec": 1514
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -64157,6 +64470,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -64410,6 +64724,7 @@
           "spawnSec": 1827
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -64433,6 +64748,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -64653,6 +64969,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -64676,6 +64993,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -64920,6 +65238,7 @@
           "spawnSec": 1463
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -64943,6 +65262,7 @@
       "clsLabel": "龍騎士",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "史萊姆（菁英） (138)",
@@ -64992,6 +65312,7 @@
         "金幣": 90
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -65015,6 +65336,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -65257,6 +65579,7 @@
           "spawnSec": 1475
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -65280,6 +65603,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -65513,6 +65837,7 @@
           "spawnSec": 1488
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -65536,6 +65861,7 @@
       "clsLabel": "王族",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -65764,6 +66090,7 @@
           "spawnSec": 1461
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -65787,6 +66114,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -65829,6 +66157,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -65852,6 +66181,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "放棄",
       "deathReason": null,
@@ -66089,6 +66419,7 @@
           "spawnSec": 1214
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -66112,6 +66443,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "放棄",
       "deathReason": null,
@@ -66260,6 +66592,7 @@
         "粗糙的米索莉塊": 6
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -66283,6 +66616,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 4F",
       "map": "古魯丁地監 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "骷髏斧手（菁英）的落雷 (60)",
@@ -66345,6 +66679,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -66368,6 +66703,7 @@
       "clsLabel": "法師",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -66605,6 +66941,7 @@
           "spawnSec": 1484
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -66628,6 +66965,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -66858,6 +67196,7 @@
           "spawnSec": 1738
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -66881,6 +67220,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -67120,6 +67460,7 @@
           "spawnSec": 1501
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -67143,6 +67484,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "長者 (12)",
@@ -67285,6 +67627,7 @@
         "品質綠寶石": 1
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -67308,6 +67651,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -67528,6 +67872,7 @@
           "spawnSec": 1559
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -67551,6 +67896,7 @@
       "clsLabel": "王族",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -67783,6 +68129,7 @@
           "spawnSec": 1469
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -67806,6 +68153,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "陣亡",
       "deathReason": "巨大兵蟻 (156)",
@@ -67895,6 +68243,7 @@
         "金幣": 382
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -67918,6 +68267,7 @@
       "clsLabel": "法師",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -68130,6 +68480,7 @@
           "spawnSec": 1178
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -68153,6 +68504,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -68396,6 +68748,7 @@
           "spawnSec": 1902
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -68419,6 +68772,7 @@
       "clsLabel": "法師",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -68571,6 +68925,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -68594,6 +68949,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -68802,6 +69158,7 @@
           "spawnSec": 1275
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -68825,6 +69182,7 @@
       "clsLabel": "王族",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -69040,6 +69398,7 @@
           "spawnSec": 1137
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -69063,6 +69422,7 @@
       "clsLabel": "法師",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -69223,6 +69583,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -69246,6 +69607,7 @@
       "clsLabel": "法師",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -69396,6 +69758,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -69419,6 +69782,7 @@
       "clsLabel": "王族",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -69639,6 +70003,7 @@
           "spawnSec": 1092
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -69662,6 +70027,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -69868,6 +70234,7 @@
           "spawnSec": 1117
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -69891,6 +70258,7 @@
       "clsLabel": "妖精",
       "route": "騎士洞窟 1F",
       "map": "騎士洞窟 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -70085,6 +70453,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70108,6 +70477,7 @@
       "clsLabel": "法師",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -70267,6 +70637,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70290,6 +70661,7 @@
       "clsLabel": "王族",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -70383,6 +70755,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70406,6 +70779,7 @@
       "clsLabel": "妖精",
       "route": "奇岩地監 1F",
       "map": "奇岩地監 1F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "陣亡",
       "deathReason": "安普長老 (30)",
@@ -70453,6 +70827,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70476,6 +70851,7 @@
       "clsLabel": "王族",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -70659,6 +71035,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70682,6 +71059,7 @@
       "clsLabel": "妖精",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -70915,6 +71293,7 @@
           "spawnSec": 1605
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -70938,6 +71317,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -71146,6 +71526,7 @@
           "spawnSec": 1749
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -71169,6 +71550,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -71408,6 +71790,7 @@
           "spawnSec": 1835
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -71431,6 +71814,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -71666,6 +72050,7 @@
           "spawnSec": 1671
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -71689,6 +72074,7 @@
       "clsLabel": "騎士",
       "route": "古魯丁地監 7F",
       "map": "古魯丁地監 7F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "放棄",
       "deathReason": null,
@@ -71898,6 +72284,7 @@
           "spawnSec": 1451
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -71921,6 +72308,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -72159,6 +72547,7 @@
           "spawnSec": 1933
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -72182,6 +72571,7 @@
       "clsLabel": "騎士",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "地底巨王龜的寒冰氣息 (45)",
@@ -72364,6 +72754,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -72387,6 +72778,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -72627,6 +73019,7 @@
           "spawnSec": 1905
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -72650,6 +73043,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -72882,6 +73276,7 @@
           "spawnSec": 1601
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -72905,6 +73300,7 @@
       "clsLabel": "騎士",
       "route": "騎士洞窟 4F",
       "map": "騎士洞窟 4F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -73130,6 +73526,7 @@
           "spawnSec": 1535
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -73153,6 +73550,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "惡夢",
       "result": "通關",
       "deathReason": null,
@@ -73370,6 +73768,7 @@
           "spawnSec": 1491
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -73393,6 +73792,7 @@
       "clsLabel": "妖精",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "陣亡",
       "deathReason": "地底巨王龜的寒冰氣息 (40)",
@@ -73591,6 +73991,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -73614,6 +74015,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "困難",
       "result": "通關",
       "deathReason": null,
@@ -73797,6 +74199,7 @@
           "spawnSec": 1208
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -73820,6 +74223,7 @@
       "clsLabel": "妖精",
       "route": "海音地監 2F",
       "map": "海音地監 2F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "陣亡",
       "deathReason": "地底巨王龜（首領）的極道落雷 (30)",
@@ -74012,6 +74416,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74035,6 +74440,7 @@
       "clsLabel": "騎士",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "通關",
       "deathReason": null,
@@ -74237,6 +74643,7 @@
           "spawnSec": 1366
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74260,6 +74667,7 @@
       "clsLabel": "妖精",
       "route": "海音地監 1F",
       "map": "海音地監 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "蜥蜴人（菁英） (19)",
@@ -74322,6 +74730,7 @@
       "pickedCards": [],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74345,6 +74754,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 3F",
       "map": "螞蟻洞窟 3F",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -74566,6 +74976,7 @@
           "spawnSec": 1157
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74589,6 +75000,7 @@
       "clsLabel": "騎士",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -74751,6 +75163,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74774,6 +75187,7 @@
       "clsLabel": "騎士",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -74928,6 +75342,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -74951,6 +75366,7 @@
       "clsLabel": "妖精",
       "route": "螞蟻洞窟 1F",
       "map": "螞蟻洞窟 1F",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "巨蟻 (18)",
@@ -75013,6 +75429,7 @@
       ],
       "drops": {},
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75036,6 +75453,7 @@
       "clsLabel": "妖精",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -75222,6 +75640,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75245,6 +75664,7 @@
       "clsLabel": "騎士",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -75388,6 +75808,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75411,6 +75832,7 @@
       "clsLabel": "騎士",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -75560,6 +75982,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75583,6 +76006,7 @@
       "clsLabel": "妖精",
       "route": "說話之島",
       "map": "說話之島",
+      "floorNo": null,
       "difficulty": "簡單",
       "result": "通關",
       "deathReason": null,
@@ -75759,6 +76183,7 @@
           "spawnSec": 360
         }
       ],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75782,6 +76207,7 @@
       "clsLabel": "妖精",
       "route": "奇岩村外",
       "map": "奇岩村外",
+      "floorNo": null,
       "difficulty": "普通",
       "result": "陣亡",
       "deathReason": "長者 (13)",
@@ -75932,6 +76358,7 @@
         "純粹的米索莉塊": 3
       },
       "bossSplits": [],
+      "floorSplits": [],
       "hpMin": null,
       "shieldMin": null,
       "dodgeEva": null,
@@ -75949,6 +76376,341 @@
     }
   ],
   "trades": [
+    {
+      "id": 812,
+      "slotId": "AI-02",
+      "charName": "騎士王",
+      "direction": "buy_from_npc",
+      "status": "pending",
+      "npcId": "npc_59",
+      "npcName": "奇岩擺攤王",
+      "npcTier": "scalper",
+      "itemId": 148,
+      "mcardId": null,
+      "mcardStar": 0,
+      "itemKind": "weapon",
+      "ench": 0,
+      "qty": 1,
+      "price": 154315,
+      "refPrice": 81780,
+      "aff": null,
+      "wx": null,
+      "appliedTick": null,
+      "note": null,
+      "createdAt": "2026-12-21T04:20:10.027863+00:00"
+    },
+    {
+      "id": 811,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_58",
+      "npcName": "龍谷礦工",
+      "npcTier": "casual",
+      "itemId": 131,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "weapon",
+      "ench": 0,
+      "qty": 1,
+      "price": 25960,
+      "refPrice": 86535,
+      "aff": null,
+      "wx": {
+        "a": [
+          [
+            "con",
+            4
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "r": 1,
+        "t": [
+          [
+            "體質",
+            "+4"
+          ],
+          [
+            "智力",
+            "+1"
+          ]
+        ]
+      },
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:07.599368+00:00"
+    },
+    {
+      "id": 801,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_22",
+      "npcName": "御風聽海",
+      "npcTier": "casual",
+      "itemId": 40044,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 10,
+      "price": 14335,
+      "refPrice": 44100,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 808,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_09",
+      "npcName": "亞丁小公主",
+      "npcTier": "regular",
+      "itemId": 40055,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 3,
+      "price": 71900,
+      "refPrice": 175365,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 806,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_55",
+      "npcName": "半夜不睡覺",
+      "npcTier": "casual",
+      "itemId": 40051,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 9,
+      "price": 30565,
+      "refPrice": 94050,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 809,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_23",
+      "npcName": "週末不想出門",
+      "npcTier": "regular",
+      "itemId": 40513,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 8,
+      "price": 2179755,
+      "refPrice": 5316480,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 804,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_46",
+      "npcName": "歐洲機票過期",
+      "npcTier": "casual",
+      "itemId": 40049,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 10,
+      "price": 138140,
+      "refPrice": 425050,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 802,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_67",
+      "npcName": "海音魔導男",
+      "npcTier": "regular",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 33,
+      "price": 104790,
+      "refPrice": 255585,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 810,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_17",
+      "npcName": "爆裝想喝珍奶",
+      "npcTier": "regular",
+      "itemId": 40519,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 1,
+      "price": 285,
+      "refPrice": 700,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 805,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_61",
+      "npcName": "奇岩盤子哥",
+      "npcTier": "scalper",
+      "itemId": 40050,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 10,
+      "price": 550320,
+      "refPrice": 1487350,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 803,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_65",
+      "npcName": "我只是路過補血",
+      "npcTier": "casual",
+      "itemId": 40048,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 1,
+      "price": 10960,
+      "refPrice": 33725,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 807,
+      "slotId": "AI-07",
+      "charName": "慕斯幻靈",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_16",
+      "npcName": "銀鎧小甜心",
+      "npcTier": "regular",
+      "itemId": 40054,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 6,
+      "price": 1279165,
+      "refPrice": 3119910,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:51:03.035536+00:00"
+    },
+    {
+      "id": 800,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_45",
+      "npcName": "老張收武捲",
+      "npcTier": "scalper",
+      "itemId": 169,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "weapon",
+      "ench": 0,
+      "qty": 1,
+      "price": 100790,
+      "refPrice": 272402,
+      "aff": null,
+      "wx": {
+        "a": [
+          [
+            "spd",
+            6
+          ]
+        ],
+        "r": 1,
+        "t": [
+          [
+            "移動速度",
+            "+6%"
+          ]
+        ]
+      },
+      "appliedTick": 318,
+      "note": null,
+      "createdAt": "2026-12-21T03:46:28.272412+00:00"
+    },
     {
       "id": 799,
       "slotId": "AI-05",
@@ -76161,22 +76923,22 @@
       "createdAt": "2026-12-21T01:37:45.124955+00:00"
     },
     {
-      "id": 793,
+      "id": 790,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_18",
-      "npcName": "銀月女騎士",
-      "npcTier": "casual",
-      "itemId": 40494,
+      "npcId": "npc_30",
+      "npcName": "一箭一個小朋友",
+      "npcTier": "regular",
+      "itemId": 40045,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 1,
-      "price": 455,
-      "refPrice": 1405,
+      "qty": 3,
+      "price": 5915,
+      "refPrice": 14430,
       "aff": null,
       "wx": null,
       "appliedTick": 302,
@@ -76230,29 +76992,6 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 794,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_42",
-      "npcName": "小資百貨姐",
-      "npcTier": "scalper",
-      "itemId": 40496,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 239,
-      "price": 42445,
-      "refPrice": 114720,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 302,
-      "note": null,
-      "createdAt": "2026-12-21T01:37:22.751719+00:00"
-    },
-    {
       "id": 792,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -76276,22 +77015,45 @@
       "createdAt": "2026-12-21T01:37:22.751719+00:00"
     },
     {
-      "id": 790,
+      "id": 793,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_30",
-      "npcName": "一箭一個小朋友",
-      "npcTier": "regular",
-      "itemId": 40045,
+      "npcId": "npc_18",
+      "npcName": "銀月女騎士",
+      "npcTier": "casual",
+      "itemId": 40494,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 3,
-      "price": 5915,
-      "refPrice": 14430,
+      "qty": 1,
+      "price": 455,
+      "refPrice": 1405,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 302,
+      "note": null,
+      "createdAt": "2026-12-21T01:37:22.751719+00:00"
+    },
+    {
+      "id": 794,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_42",
+      "npcName": "小資百貨姐",
+      "npcTier": "scalper",
+      "itemId": 40496,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 239,
+      "price": 42445,
+      "refPrice": 114720,
       "aff": null,
       "wx": null,
       "appliedTick": 302,
@@ -76418,52 +77180,6 @@
       "createdAt": "2026-12-21T00:43:25.515225+00:00"
     },
     {
-      "id": 779,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_47",
-      "npcName": "乂煞氣a狂風乂",
-      "npcTier": "regular",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 16,
-      "price": 31555,
-      "refPrice": 76960,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
-      "id": 783,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
-      "npcTier": "casual",
-      "itemId": 40496,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 213,
-      "price": 46380,
-      "refPrice": 142710,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
       "id": 782,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -76487,68 +77203,22 @@
       "createdAt": "2026-12-21T00:42:43.476173+00:00"
     },
     {
-      "id": 785,
+      "id": 779,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_45",
-      "npcName": "老張收武捲",
-      "npcTier": "scalper",
-      "itemId": 40509,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 13635,
-      "refPrice": 36855,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
-      "id": 778,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_57",
-      "npcName": "龍騎美眉",
-      "npcTier": "casual",
-      "itemId": 40044,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 2,
-      "price": 1780,
-      "refPrice": 5470,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 298,
-      "note": null,
-      "createdAt": "2026-12-21T00:42:43.476173+00:00"
-    },
-    {
-      "id": 781,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_24",
-      "npcName": "花漾精靈妹",
+      "npcId": "npc_47",
+      "npcName": "乂煞氣a狂風乂",
       "npcTier": "regular",
-      "itemId": 40318,
+      "itemId": 40045,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 26,
-      "price": 57140,
-      "refPrice": 139360,
+      "qty": 16,
+      "price": 31555,
+      "refPrice": 76960,
       "aff": null,
       "wx": null,
       "appliedTick": 298,
@@ -76579,6 +77249,75 @@
       "createdAt": "2026-12-21T00:42:43.476173+00:00"
     },
     {
+      "id": 781,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_24",
+      "npcName": "花漾精靈妹",
+      "npcTier": "regular",
+      "itemId": 40318,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 26,
+      "price": 57140,
+      "refPrice": 139360,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
+      "id": 778,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_57",
+      "npcName": "龍騎美眉",
+      "npcTier": "casual",
+      "itemId": 40044,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 2,
+      "price": 1780,
+      "refPrice": 5470,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
+      "id": 785,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_45",
+      "npcName": "老張收武捲",
+      "npcTier": "scalper",
+      "itemId": 40509,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 1,
+      "price": 13635,
+      "refPrice": 36855,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
       "id": 780,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -76595,6 +77334,29 @@
       "qty": 13,
       "price": 111520,
       "refPrice": 343135,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 298,
+      "note": null,
+      "createdAt": "2026-12-21T00:42:43.476173+00:00"
+    },
+    {
+      "id": 783,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_12",
+      "npcName": "加班還要追劇",
+      "npcTier": "casual",
+      "itemId": 40496,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 213,
+      "price": 46380,
+      "refPrice": 142710,
       "aff": null,
       "wx": null,
       "appliedTick": 298,
@@ -76745,22 +77507,22 @@
       "createdAt": "2026-12-20T23:24:23.258235+00:00"
     },
     {
-      "id": 772,
+      "id": 769,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_25",
-      "npcName": "精靈餅乾控",
-      "npcTier": "casual",
-      "itemId": 40318,
+      "npcId": "npc_30",
+      "npcName": "一箭一個小朋友",
+      "npcTier": "regular",
+      "itemId": 88,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 30,
-      "price": 52260,
-      "refPrice": 160800,
+      "qty": 1,
+      "price": 670,
+      "refPrice": 1635,
       "aff": null,
       "wx": null,
       "appliedTick": 294,
@@ -76791,68 +77553,22 @@
       "createdAt": "2026-12-20T23:24:13.832133+00:00"
     },
     {
-      "id": 774,
+      "id": 772,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_02",
-      "npcName": "奇岩女城主",
-      "npcTier": "regular",
-      "itemId": 40496,
+      "npcId": "npc_25",
+      "npcName": "精靈餅乾控",
+      "npcTier": "casual",
+      "itemId": 40318,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 262,
-      "price": 71970,
-      "refPrice": 175540,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 294,
-      "note": null,
-      "createdAt": "2026-12-20T23:24:13.832133+00:00"
-    },
-    {
-      "id": 769,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_30",
-      "npcName": "一箭一個小朋友",
-      "npcTier": "regular",
-      "itemId": 88,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 670,
-      "refPrice": 1635,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 294,
-      "note": null,
-      "createdAt": "2026-12-20T23:24:13.832133+00:00"
-    },
-    {
-      "id": 773,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_48",
-      "npcName": "無形奪命刃",
-      "npcTier": "whale",
-      "itemId": 40494,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 2,
-      "price": 1195,
-      "refPrice": 2810,
+      "qty": 30,
+      "price": 52260,
+      "refPrice": 160800,
       "aff": null,
       "wx": null,
       "appliedTick": 294,
@@ -76876,6 +77592,52 @@
       "qty": 18,
       "price": 194795,
       "refPrice": 475110,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 294,
+      "note": null,
+      "createdAt": "2026-12-20T23:24:13.832133+00:00"
+    },
+    {
+      "id": 774,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_02",
+      "npcName": "奇岩女城主",
+      "npcTier": "regular",
+      "itemId": 40496,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 262,
+      "price": 71970,
+      "refPrice": 175540,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 294,
+      "note": null,
+      "createdAt": "2026-12-20T23:24:13.832133+00:00"
+    },
+    {
+      "id": 773,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_48",
+      "npcName": "無形奪命刃",
+      "npcTier": "whale",
+      "itemId": 40494,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 2,
+      "price": 1195,
+      "refPrice": 2810,
       "aff": null,
       "wx": null,
       "appliedTick": 294,
@@ -77495,29 +78257,6 @@
       "createdAt": "2026-12-20T22:04:30.054796+00:00"
     },
     {
-      "id": 739,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_22",
-      "npcName": "御風聽海",
-      "npcTier": "casual",
-      "itemId": 40044,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 3,
-      "price": 3745,
-      "refPrice": 11520,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 290,
-      "note": null,
-      "createdAt": "2026-12-20T22:04:21.341717+00:00"
-    },
-    {
       "id": 745,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -77633,22 +78372,22 @@
       "createdAt": "2026-12-20T22:04:21.341717+00:00"
     },
     {
-      "id": 740,
+      "id": 739,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
+      "npcId": "npc_22",
+      "npcName": "御風聽海",
       "npcTier": "casual",
-      "itemId": 40045,
+      "itemId": 40044,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 25,
-      "price": 52325,
-      "refPrice": 161000,
+      "qty": 3,
+      "price": 3745,
+      "refPrice": 11520,
       "aff": null,
       "wx": null,
       "appliedTick": 290,
@@ -77672,6 +78411,29 @@
       "qty": 2,
       "price": 795,
       "refPrice": 1940,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 290,
+      "note": null,
+      "createdAt": "2026-12-20T22:04:21.341717+00:00"
+    },
+    {
+      "id": 740,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_12",
+      "npcName": "加班還要追劇",
+      "npcTier": "casual",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 25,
+      "price": 52325,
+      "refPrice": 161000,
       "aff": null,
       "wx": null,
       "appliedTick": 290,
@@ -78360,29 +79122,6 @@
       "createdAt": "2026-12-20T20:47:51.59196+00:00"
     },
     {
-      "id": 708,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_59",
-      "npcName": "奇岩擺攤王",
-      "npcTier": "scalper",
-      "itemId": 40496,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 178,
-      "price": 34245,
-      "refPrice": 92560,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 282,
-      "note": null,
-      "createdAt": "2026-12-20T20:47:51.59196+00:00"
-    },
-    {
       "id": 709,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -78406,22 +79145,68 @@
       "createdAt": "2026-12-20T20:47:51.59196+00:00"
     },
     {
-      "id": 707,
+      "id": 708,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_39",
-      "npcName": "魔結晶收藏",
-      "npcTier": "casual",
-      "itemId": 40318,
+      "npcId": "npc_59",
+      "npcName": "奇岩擺攤王",
+      "npcTier": "scalper",
+      "itemId": 40496,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 20,
-      "price": 24020,
-      "refPrice": 73900,
+      "qty": 178,
+      "price": 34245,
+      "refPrice": 92560,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 282,
+      "note": null,
+      "createdAt": "2026-12-20T20:47:51.59196+00:00"
+    },
+    {
+      "id": 705,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_67",
+      "npcName": "海音魔導男",
+      "npcTier": "regular",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 19,
+      "price": 50170,
+      "refPrice": 122360,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 282,
+      "note": null,
+      "createdAt": "2026-12-20T20:47:51.59196+00:00"
+    },
+    {
+      "id": 706,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_62",
+      "npcName": "發光奇古妹",
+      "npcTier": "regular",
+      "itemId": 40049,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 16,
+      "price": 231865,
+      "refPrice": 565520,
       "aff": null,
       "wx": null,
       "appliedTick": 282,
@@ -78475,45 +79260,22 @@
       "createdAt": "2026-12-20T20:47:51.59196+00:00"
     },
     {
-      "id": 705,
+      "id": 707,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_67",
-      "npcName": "海音魔導男",
-      "npcTier": "regular",
-      "itemId": 40045,
+      "npcId": "npc_39",
+      "npcName": "魔結晶收藏",
+      "npcTier": "casual",
+      "itemId": 40318,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "material",
       "ench": 0,
-      "qty": 19,
-      "price": 50170,
-      "refPrice": 122360,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 282,
-      "note": null,
-      "createdAt": "2026-12-20T20:47:51.59196+00:00"
-    },
-    {
-      "id": 706,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_62",
-      "npcName": "發光奇古妹",
-      "npcTier": "regular",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 16,
-      "price": 231865,
-      "refPrice": 565520,
+      "qty": 20,
+      "price": 24020,
+      "refPrice": 73900,
       "aff": null,
       "wx": null,
       "appliedTick": 282,
@@ -78656,6 +79418,29 @@
       "createdAt": "2026-12-20T19:33:13.076402+00:00"
     },
     {
+      "id": 692,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_02",
+      "npcName": "奇岩女城主",
+      "npcTier": "regular",
+      "itemId": 88,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 1,
+      "price": 465,
+      "refPrice": 1130,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 278,
+      "note": null,
+      "createdAt": "2026-12-20T19:33:05.267693+00:00"
+    },
+    {
       "id": 699,
       "slotId": "AI-05",
       "charName": "慕斯黑妖",
@@ -78695,6 +79480,52 @@
       "qty": 4,
       "price": 1260,
       "refPrice": 3880,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 278,
+      "note": null,
+      "createdAt": "2026-12-20T19:33:05.267693+00:00"
+    },
+    {
+      "id": 697,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_33",
+      "npcName": "甜心小補師",
+      "npcTier": "regular",
+      "itemId": 40318,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 32,
+      "price": 48480,
+      "refPrice": 118240,
+      "aff": null,
+      "wx": null,
+      "appliedTick": 278,
+      "note": null,
+      "createdAt": "2026-12-20T19:33:05.267693+00:00"
+    },
+    {
+      "id": 694,
+      "slotId": "AI-05",
+      "charName": "慕斯黑妖",
+      "direction": "sell_to_npc",
+      "status": "applied",
+      "npcId": "npc_57",
+      "npcName": "龍騎美眉",
+      "npcTier": "casual",
+      "itemId": 40045,
+      "mcardId": null,
+      "mcardStar": null,
+      "itemKind": "material",
+      "ench": 0,
+      "qty": 29,
+      "price": 60695,
+      "refPrice": 186760,
       "aff": null,
       "wx": null,
       "appliedTick": 278,
@@ -78764,75 +79595,6 @@
       "qty": 9,
       "price": 103385,
       "refPrice": 318105,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 278,
-      "note": null,
-      "createdAt": "2026-12-20T19:33:05.267693+00:00"
-    },
-    {
-      "id": 694,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_57",
-      "npcName": "龍騎美眉",
-      "npcTier": "casual",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 29,
-      "price": 60695,
-      "refPrice": 186760,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 278,
-      "note": null,
-      "createdAt": "2026-12-20T19:33:05.267693+00:00"
-    },
-    {
-      "id": 692,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_02",
-      "npcName": "奇岩女城主",
-      "npcTier": "regular",
-      "itemId": 88,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 465,
-      "refPrice": 1130,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 278,
-      "note": null,
-      "createdAt": "2026-12-20T19:33:05.267693+00:00"
-    },
-    {
-      "id": 697,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_33",
-      "npcName": "甜心小補師",
-      "npcTier": "regular",
-      "itemId": 40318,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 32,
-      "price": 48480,
-      "refPrice": 118240,
       "aff": null,
       "wx": null,
       "appliedTick": 278,
@@ -79571,449 +80333,70 @@
       "appliedTick": 270,
       "note": null,
       "createdAt": "2026-12-20T18:16:44.774331+00:00"
-    },
-    {
-      "id": 662,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_31",
-      "npcName": "粉紅小惡魔",
-      "npcTier": "casual",
-      "itemId": 125,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 8665,
-      "refPrice": 28877,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "dex",
-            4
-          ],
-          [
-            "hit",
-            5
-          ]
-        ],
-        "r": 1,
-        "t": [
-          [
-            "敏捷",
-            "+4"
-          ],
-          [
-            "命中",
-            "+5"
-          ]
-        ]
-      },
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:39.31304+00:00"
-    },
-    {
-      "id": 661,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_34",
-      "npcName": "滅世大魔導",
-      "npcTier": "whale",
-      "itemId": 104,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 118080,
-      "refPrice": 310740,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "exp",
-            12
-          ],
-          [
-            "mpTR",
-            4
-          ]
-        ],
-        "r": 1,
-        "t": [
-          [
-            "經驗加成",
-            "+12%"
-          ],
-          [
-            "每秒回魔",
-            "+4"
-          ]
-        ]
-      },
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:33.031883+00:00"
-    },
-    {
-      "id": 656,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_58",
-      "npcName": "龍谷礦工",
-      "npcTier": "casual",
-      "itemId": 40048,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 1,
-      "price": 15550,
-      "refPrice": 47845,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 659,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_44",
-      "npcName": "工程師修肝中",
-      "npcTier": "regular",
-      "itemId": 40494,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 3,
-      "price": 1195,
-      "refPrice": 2910,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 654,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_57",
-      "npcName": "龍騎美眉",
-      "npcTier": "casual",
-      "itemId": 40044,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 8,
-      "price": 11715,
-      "refPrice": 36040,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 655,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_67",
-      "npcName": "海音魔導男",
-      "npcTier": "regular",
-      "itemId": 40045,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 22,
-      "price": 58090,
-      "refPrice": 141680,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 657,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_01",
-      "npcName": "現貨不用等",
-      "npcTier": "scalper",
-      "itemId": 40049,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 14,
-      "price": 183085,
-      "refPrice": 494830,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 660,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_08",
-      "npcName": "王城大小姐",
-      "npcTier": "casual",
-      "itemId": 40496,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 191,
-      "price": 36005,
-      "refPrice": 110780,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 658,
-      "slotId": "AI-05",
-      "charName": "慕斯黑妖",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_13",
-      "npcName": "阿伯騎山豬",
-      "npcTier": "casual",
-      "itemId": 40318,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "material",
-      "ench": 0,
-      "qty": 38,
-      "price": 45635,
-      "refPrice": 140410,
-      "aff": null,
-      "wx": null,
-      "appliedTick": 270,
-      "note": null,
-      "createdAt": "2026-12-20T18:16:26.225822+00:00"
-    },
-    {
-      "id": 653,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_49",
-      "npcName": "三歲抬頭",
-      "npcTier": "regular",
-      "itemId": 385,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 179670,
-      "refPrice": 544449,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "dex",
-            3
-          ],
-          [
-            "str",
-            3
-          ]
-        ],
-        "r": 1,
-        "t": [
-          [
-            "敏捷",
-            "+3"
-          ],
-          [
-            "力量",
-            "+3"
-          ]
-        ]
-      },
-      "appliedTick": 266,
-      "note": null,
-      "createdAt": "2026-12-20T17:48:49.154716+00:00"
-    },
-    {
-      "id": 652,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_12",
-      "npcName": "加班還要追劇",
-      "npcTier": "casual",
-      "itemId": 145,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 77340,
-      "refPrice": 214839,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "dmgP",
-            14
-          ],
-          [
-            "crit",
-            4
-          ]
-        ],
-        "r": 2,
-        "t": [
-          [
-            "技能傷害",
-            "+14%"
-          ],
-          [
-            "暴擊機率",
-            "+4%"
-          ]
-        ]
-      },
-      "appliedTick": 266,
-      "note": null,
-      "createdAt": "2026-12-20T17:27:09.070288+00:00"
-    },
-    {
-      "id": 651,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_63",
-      "npcName": "虛空支配者",
-      "npcTier": "whale",
-      "itemId": 139,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 43085,
-      "refPrice": 91668,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "ltGust",
-            19
-          ],
-          [
-            "hp",
-            193
-          ]
-        ],
-        "r": 3,
-        "t": [
-          [
-            "擊殺疾風斬機率",
-            "+19%"
-          ],
-          [
-            "最大體力",
-            "+193"
-          ]
-        ]
-      },
-      "appliedTick": 266,
-      "note": null,
-      "createdAt": "2026-12-20T17:27:04.241991+00:00"
-    },
-    {
-      "id": 650,
-      "slotId": "AI-06",
-      "charName": "慕斯龍戰",
-      "direction": "sell_to_npc",
-      "status": "applied",
-      "npcId": "npc_47",
-      "npcName": "乂煞氣a狂風乂",
-      "npcTier": "regular",
-      "itemId": 143,
-      "mcardId": null,
-      "mcardStar": null,
-      "itemKind": "weapon",
-      "ench": 0,
-      "qty": 1,
-      "price": 12730,
-      "refPrice": 38577,
-      "aff": null,
-      "wx": {
-        "a": [
-          [
-            "rzRes",
-            11
-          ],
-          [
-            "dr",
-            5
-          ],
-          [
-            "crit",
-            7
-          ]
-        ],
-        "r": 2,
-        "t": [
-          [
-            "毒圈傷害抗性",
-            "+11%"
-          ],
-          [
-            "傷害減免",
-            "+5"
-          ],
-          [
-            "暴擊機率",
-            "+7%"
-          ]
-        ]
-      },
-      "appliedTick": 266,
-      "note": null,
-      "createdAt": "2026-12-20T17:27:00.389421+00:00"
     }
   ],
   "marketDaily": [],
   "worldTicks": [
+    {
+      "tick": 322,
+      "worldVer": "sim_00322",
+      "avgLv": 31.9,
+      "avgGold": 10830034,
+      "totalListings": 606,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 291,
+        "armor": 55,
+        "mcard": 0,
+        "scroll": 46,
+        "weapon": 214
+      },
+      "dailyEvent": {
+        "title": "🔮【象牙塔法師研討會】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.5,
+        "craftBias": {
+          "mid": 0.45,
+          "armor": 0.05,
+          "weapon": 0.01
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.8,
+        "midBatchMax": 160,
+        "sellUrgency": 0.75,
+        "scalperBuyMax": 0.85,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.05,
+          "40495": 5.0,
+          "40497": 0.01,
+          "40502": 3.0,
+          "40508": 0.02,
+          "40509": 0.01,
+          "40520": 8.0,
+          "40521": 8.0
+        }
+      },
+      "aiDirector": {
+        "tier": "fallback_0tok",
+        "model": "gemini-3.8-flash",
+        "applied": null,
+        "priceAdj": null,
+        "purged": null
+      },
+      "createdAt": "2026-12-21T04:20:39.032793+00:00"
+    },
     {
       "tick": 318,
       "worldVer": "sim_00318",
@@ -82833,65 +83216,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-19T12:06:21.035589+00:00"
-    },
-    {
-      "tick": 130,
-      "worldVer": "sim_00130",
-      "avgLv": 28.1,
-      "avgGold": 4007068,
-      "totalListings": 623,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 301,
-        "armor": 103,
-        "mcard": 0,
-        "scroll": 36,
-        "weapon": 183
-      },
-      "dailyEvent": {
-        "title": "🚨【警衛隊查緝走私】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.6,
-        "upgMood": 1.5,
-        "craftBias": {
-          "mid": 3.2,
-          "armor": 0.3,
-          "weapon": 0.3
-        },
-        "gambleMood": 0.5,
-        "enchantMood": 1.1,
-        "midBatchMax": 55,
-        "sellUrgency": 1.15,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "hard"
-        },
-        "matExchangeBias": {
-          "40494": 1.5,
-          "40495": 3.8,
-          "40502": 0.2,
-          "40508": 0.2,
-          "40509": 0.2,
-          "40520": 4.0,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 18,
-        "priceAdj": 10,
-        "purged": 3
-      },
-      "createdAt": "2026-12-19T11:06:49.21903+00:00"
     }
   ]
 }
