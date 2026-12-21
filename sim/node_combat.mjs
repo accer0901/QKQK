@@ -505,6 +505,9 @@ async function initGameContext(clientDir) {
           `(function(){
             var tMatch = ${JSON.stringify(sc.code)}.match(/var T=(\\{[\\s\\S]*?\\});/);
             var tbl = tMatch ? JSON.parse(tMatch[1]) : {};
+            var hMatch = ${JSON.stringify(sc.code)}.match(/var HOOK=(\\{[^\\r\\n]*\\});/);
+            var hookTbl = {};
+            try { if (hMatch) hookTbl = (0, eval)('(' + hMatch[1] + ')'); } catch(e) {}
             var loadedM = new Set();
             var mKey = function(id){ return ((id>=4201&&id<=4203)||id===4301)?4201:id; };
             window.__mapReady = function(id){ id = mKey(id); return id===0||id===4100||tbl[id]==null||loadedM.has(id); };
@@ -512,7 +515,7 @@ async function initGameContext(clientDir) {
               id = mKey(id);
               if (!loadedM.has(id) && tbl[id]) {
                 for (var i=0;i<tbl[id].length;i++) __nodeLoadRelScript(tbl[id][i]);
-                try { if (typeof HOOK !== 'undefined' && HOOK[id]) HOOK[id](); } catch(e) {}
+                try { if (hookTbl && hookTbl[id]) hookTbl[id](); else if (typeof HOOK !== 'undefined' && HOOK[id]) HOOK[id](); } catch(e) {}
                 loadedM.add(id);
               }
               if (cb) cb(true);
