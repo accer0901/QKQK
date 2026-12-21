@@ -4683,6 +4683,47 @@ def _apply_headless_run_result(
     return prof
 
 
+_TICKER_RE_TRADE = re.compile(r"【市集成交】|【怪卡成交】|【雲端市集】|【雲端收購】|【總監復刻】|【經典復刻】|【總監下架】")
+_TICKER_RE_COMBAT = re.compile(r"【實戰傳奇】|【惡夢傳奇】|【實戰掉寶】|【打王掉寶】|【實戰娃娃】|【屠龍捷報】|【滿級賀電】|【挑戰失利】|【怪物金卡】|【傳承交棒】")
+_TICKER_RE_CRAFT = re.compile(r"【巧手鍛造】|【防具神話】|【化為光影】|【商人加工】|【加工成灰】|【武器強化】|【神兵現世】|【基礎鍛鍊】|強化成功|武器神話")
+_TICKER_RE_GAMBLE = re.compile(r"【奇岩賭坊】|【賭場風雲】|【賽西賽狗場】|【賽狗翻車】|【商會豪賭】|【豪賭成灰】|【商會鉅虧】")
+
+
+def _classify_ticker_cat(txt: str) -> str:
+    s = str(txt or "")
+    if _TICKER_RE_TRADE.search(s):
+        return "trade"
+    if _TICKER_RE_COMBAT.search(s):
+        return "combat"
+    if _TICKER_RE_CRAFT.search(s):
+        return "craft"
+    if _TICKER_RE_GAMBLE.search(s):
+        return "gamble"
+    return "news"
+
+
+def _trim_ticker_per_cat(ticker: list[str], per_cat: int = 20) -> list[str]:
+    """每個分類各自保留最新 per_cat (預設 20) 則（雲端 AI 快報另保底最多 per_cat 則），維持舊→新順序。"""
+    cat_cnt: dict[str, int] = {"trade": 0, "combat": 0, "craft": 0, "gamble": 0, "news": 0}
+    cloud_cnt = 0
+    kept_rev: list[str] = []
+    for line in reversed(ticker):
+        s = str(line or "").strip()
+        if not s:
+            continue
+        cat = _classify_ticker_cat(s)
+        is_cloud = ("【雲端市集】" in s) or ("【雲端收購】" in s)
+        if is_cloud:
+            if cloud_cnt < per_cat:
+                cloud_cnt += 1
+                kept_rev.append(s)
+        elif cat_cnt[cat] < per_cat:
+            cat_cnt[cat] += 1
+            kept_rev.append(s)
+    kept_rev.reverse()
+    return kept_rev
+
+
 def simulate_tick(
     state: dict[str, Any],
     db: GameDatabase,
@@ -5360,8 +5401,7 @@ def simulate_tick(
         npc["talk"] = talk
         npc["shout"] = shout
 
-    if len(ticker) > 100:
-        state["ticker"] = ticker[-100:]
+    state["ticker"] = _trim_ticker_per_cat(ticker, 20)
 
     return state
 
@@ -7211,16 +7251,17 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     "craftBias": {
                         "type": "object",
                         "properties": {
-                            "mid": {"type": "number", "minimum": 0.01, "maximum": 5.0},
-                            "weapon": {"type": "number", "minimum": 0.01, "maximum": 5.0},
-                            "armor": {"type": "number", "minimum": 0.01, "maximum": 5.0},
+                            "mid": {"type": "number"},
+                            "weapon": {"type": "number"},
+                            "armor": {"type": "number"},
                         },
+                        "required": ["mid", "weapon", "armor"],
                     },
-                    "midBatchMax": {"type": "integer", "minimum": 1, "maximum": 200},
+                    "midBatchMax": {"type": "integer"},
                     "matExchangeBias": {
                         "type": "object",
                         "properties": {
-                            str(mid_k): {"type": "number", "minimum": 0.01, "maximum": 8.0}
+                            str(mid_k): {"type": "number"}
                             for mid_k in EXCHANGE_MAT_IDS
                         },
                     },
@@ -7230,39 +7271,39 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                             tk: {"type": "string", "enum": ["none", "hard", "nightmare"]}
                             for tk in ("casual", "scalper", "regular", "whale")
                         },
+                        "required": ["casual", "scalper", "regular", "whale"],
                     },
-                    "sellUrgency": {"type": "number", "minimum": 0.50, "maximum": 1.50},
-                    "scalperBuyMax": {"type": "number", "minimum": 0.50, "maximum": 0.98},
-                    "gambleMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
-                    "upgMood": {"type": "number", "minimum": 0.0, "maximum": 3.0},
-                    "enchantMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
-                    "boxMood": {"type": "number", "minimum": 0.01, "maximum": 3.0},
+                    "sellUrgency": {"type": "number"},
+                    "scalperBuyMax": {"type": "number"},
+                    "gambleMood": {"type": "number"},
+                    "upgMood": {"type": "number"},
+                    "enchantMood": {"type": "number"},
+                    "boxMood": {"type": "number"},
                 },
+                "required": ["craftBias", "midBatchMax", "sellUrgency", "scalperBuyMax", "gambleMood", "upgMood"],
             },
             "priceAdjust": {
                 "type": "array",
-                "maxItems": 25,
                 "items": {
                     "type": "object",
                     "properties": {
                         "id": {"type": "integer"},
-                        "scale": {"type": "number", "minimum": 0.10, "maximum": 5.0},
+                        "scale": {"type": "number"},
                         "reason": {"type": "string"},
                     },
-                    "required": ["id", "scale"],
+                    "required": ["id", "scale", "reason"],
                 },
             },
             "purgeItems": {
                 "type": "array",
-                "maxItems": 12,
                 "items": {
                     "type": "object",
                     "properties": {
                         "id": {"type": "integer"},
-                        "maxEnch": {"type": "integer", "minimum": 0, "maximum": 5},
+                        "maxEnch": {"type": "integer"},
                         "reason": {"type": "string"},
                     },
-                    "required": ["id", "maxEnch"],
+                    "required": ["id", "maxEnch", "reason"],
                 },
             },
             "unpurgeIds": {
@@ -7271,25 +7312,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             },
             "orders": {
                 "type": "array",
-                "maxItems": 40,
                 "items": {
                     "type": "object",
                     "properties": {
                         "id": {"type": "string"},
-                        "talRoute": {"type": "array", "items": {"type": "string", "enum": ["S", "C", "A", "G", "T"]}},
+                        "talRoute": {"type": "array", "items": {"type": "string"}},
                         "talReset": {"type": "boolean"},
                         "useDoll": {"type": "string", "enum": ["push", "always", "save"]},
-                        "diffBias": {"type": "integer", "minimum": -1, "maximum": 2},
+                        "diffBias": {"type": "integer"},
                         "diffUnlock": {"type": "string", "enum": ["none", "hard", "nightmare", "lock"]},
                         "farmMode": {"type": "string", "enum": ["normal", "push", "safe", "gold", "elf_mat"]},
                         "avoidLastFail": {"type": "boolean"},
                         "mode": {"type": "string", "enum": ["herd_kite", "orbit_kite", "chase", "snipe_ranged"]},
-                        "kiteDist": {"type": "integer", "minimum": 100, "maximum": 250},
-                        "aiLevel": {"type": "integer", "minimum": 2, "maximum": 5},
+                        "kiteDist": {"type": "integer"},
+                        "aiLevel": {"type": "integer"},
                         "buildPreset": {"type": "string", "enum": ["bal", "swd", "crt", "tnk", "mag"]},
-                        "pots": {"type": "integer", "minimum": 25, "maximum": 100},
+                        "pots": {"type": "integer"},
                         "potTier": {"type": "string", "enum": ["auto", "red", "orange", "white"]},
-                        "autoPotPct": {"type": "integer", "minimum": 70, "maximum": 90},
+                        "autoPotPct": {"type": "integer"},
                         "shopBias": {"type": "string", "enum": ["dump", "hoard", "normal"]},
                         "gamble": {"type": "string", "enum": ["skip", "play", "high"]},
                         "upgFocus": {"type": "string", "enum": ["hp", "mp", "atk", "spd", "int", "mag", "mv"]},
@@ -7303,8 +7343,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             },
             "news": {
                 "type": "array",
-                "minItems": 5,
-                "maxItems": 5,
                 "items": {"type": "string"},
             },
         },
@@ -7314,18 +7352,25 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     try:
         import urllib.error
 
-        payload = {
+        gen_cfg_base = {
+            "temperature": 0.15,
+            "maxOutputTokens": 8192,
+            "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingLevel": "low"},
+        }
+        payload_schema = {
             "systemInstruction": {"parts": [{"text": system_instruction_txt}]},
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.15,
-                "maxOutputTokens": 8192,
-                "responseMimeType": "application/json",
-                "responseSchema": director_schema,
-                "thinkingConfig": {"thinkingLevel": "low"},
-            },
+            "generationConfig": dict(gen_cfg_base, responseSchema=director_schema),
         }
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        payload_noschema = {
+            "systemInstruction": {"parts": [{"text": system_instruction_txt}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": dict(gen_cfg_base),
+        }
+        body_schema = json.dumps(payload_schema, ensure_ascii=False).encode("utf-8")
+        body_noschema = json.dumps(payload_noschema, ensure_ascii=False).encode("utf-8")
+        use_schema = True
         data: dict[str, Any] = {}
         parsed: Any = None
         last_err: Exception | None = None
@@ -7347,11 +7392,13 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         for a_idx, (cand_tier, cand_model, cand_key, max_tries) in enumerate(attempt_plan):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
             last_err = None
-            for _attempt in range(max_tries):
+            schema_retried = False
+            _attempt = 0
+            while _attempt < max_tries:
                 try:
                     req = urllib.request.Request(
                         url,
-                        data=body,
+                        data=(body_schema if use_schema else body_noschema),
                         headers={"Content-Type": "application/json", "x-goog-api-key": cand_key},
                         method="POST",
                     )
@@ -7364,20 +7411,27 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                         used_tier = cand_tier
                         used_model = cand_model
                         break
+                    _attempt += 1
                 except urllib.error.HTTPError as exc_http:
                     err_body = ""
                     try:
-                        err_body = exc_http.read().decode("utf-8", errors="ignore")[:140]
+                        err_body = exc_http.read().decode("utf-8", errors="ignore")[:180]
                     except Exception:
                         pass
                     last_err = RuntimeError(f"HTTP {exc_http.code}: {err_body}")
                     parsed = None
+                    if exc_http.code == 400 and use_schema and not schema_retried and any(k in err_body.lower() for k in ("schema", "state", "constraint")):
+                        use_schema = False
+                        schema_retried = True
+                        print(f"[AI 總監 @tick={tick_now}] {cand_model} responseSchema 超出狀態限制，自動改用純 JSON 模式重試！")
+                        continue
                     if exc_http.code in (400, 401, 403, 404, 429):
                         break
                     if exc_http.code in (500, 502, 503, 504) and _attempt + 1 < max_tries:
                         import time as _t_mod
 
                         _t_mod.sleep(3 * (_attempt + 1))
+                    _attempt += 1
                 except Exception as exc_try:
                     last_err = exc_try
                     parsed = None
@@ -7385,6 +7439,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                         import time as _t_mod
 
                         _t_mod.sleep(3 * (_attempt + 1))
+                    _attempt += 1
             if isinstance(parsed, dict):
                 if cand_tier == "free" and cand_model != director_model:
                     reason_tag = free_errs[0] if free_errs else "fallback"
@@ -7706,8 +7761,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             news_list = [str(x).strip() for x in news[:5] if str(x).strip()]
             for line in reversed(news_list):
                 ticker.append(f"🗞️【奇岩日報】{line}")
-            if len(ticker) > 100:
-                state["ticker"] = ticker[-100:]
+            state["ticker"] = _trim_ticker_per_cat(ticker, 20)
 
         ai_hist = state.setdefault("aiHistory", [])
         ai_hist.append({
@@ -7902,7 +7956,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
         "npcs": npcs_pub,
-        "ticker": list(reversed(state.get("ticker", [])[-100:])),
+        "ticker": list(reversed(_trim_ticker_per_cat(state.get("ticker") or [], 20))),
     }
     return world
 

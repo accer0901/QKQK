@@ -1269,7 +1269,7 @@
     </details>
 
     <details class="ticker-box" open>
-      <summary>奇岩世界近期快報（顯示 <span id="cTicker">0</span> 則，最多 100 則）</summary>
+      <summary>奇岩世界近期快報（顯示 <span id="cTicker">0</span> 則，每個分類 20 則 · 10 則/頁）</summary>
       <div class="ticker-tabs" id="tickerTabs" role="group" aria-label="篩選世界快報分類"></div>
       <ul class="ticker-list" id="tickerList"></ul>
       <div class="pager" id="pgTicker" aria-label="世界快報分頁"></div>
@@ -2781,12 +2781,36 @@
         return s.includes('【雲端市集】') || s.includes('【雲端收購】');
       }
       function renderTicker() {
-        const rawList = (WORLD && Array.isArray(WORLD.ticker)) ? WORLD.ticker.slice(0, 100) : [];
-        const counts = { all: rawList.length, trade: 0, combat: 0, craft: 0, gamble: 0, news: 0, cloud: 0 };
+        const rawList = (WORLD && Array.isArray(WORLD.ticker)) ? WORLD.ticker : [];
+        const perCat = 20;
+        const catCnt = { trade: 0, combat: 0, craft: 0, gamble: 0, news: 0 };
+        let cloudCnt = 0;
+        const byCat = { all: [], trade: [], combat: [], craft: [], gamble: [], news: [], cloud: [] };
         for (const t of rawList) {
-          counts[classifyTickerCat(t)]++;
-          if (isCloudTicker(t)) counts.cloud++;
+          const cat = classifyTickerCat(t);
+          const cld = isCloudTicker(t);
+          let keep = false;
+          if (cld && cloudCnt < perCat) {
+            cloudCnt++;
+            byCat.cloud.push(t);
+            keep = true;
+          }
+          if (catCnt[cat] < perCat) {
+            catCnt[cat]++;
+            byCat[cat].push(t);
+            keep = true;
+          }
+          if (keep) byCat.all.push(t);
         }
+        const counts = {
+          all: byCat.all.length,
+          trade: byCat.trade.length,
+          combat: byCat.combat.length,
+          craft: byCat.craft.length,
+          gamble: byCat.gamble.length,
+          news: byCat.news.length,
+          cloud: byCat.cloud.length,
+        };
         const tabsEl = document.getElementById('tickerTabs');
         if (tabsEl) {
           tabsEl.innerHTML = TICKER_CATS.map(c =>
@@ -2801,11 +2825,7 @@
             });
           });
         }
-        const tkList = TICKER_CAT === 'all'
-          ? rawList
-          : TICKER_CAT === 'cloud'
-            ? rawList.filter(isCloudTicker)
-            : rawList.filter(t => classifyTickerCat(t) === TICKER_CAT);
+        const tkList = byCat[TICKER_CAT] || byCat.all;
         const tkCntEl = document.getElementById('cTicker');
         if (tkCntEl) tkCntEl.textContent = fmtNum(tkList.length);
         const pg = paginateSlice(tkList, 'ticker');
