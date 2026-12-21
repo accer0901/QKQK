@@ -7,7 +7,7 @@
   const hasMapZoomOpt = z => MAP_ZOOM_OPTS.some(o => o[1] === z);
   const DROP_MULT = 1, EQ_MULT = 1, GOLD_MULT = 1, ETC_MULT = 1, SCR_MULT = 1;   // 已取消作者掉寶砍率懲罰，全部改回 1（原廠真實機率）
   const GMM = (() => {
-    const def = { on: true, dmg: 1.5, spd: 1, dr: 0.04, km: 1, gm: 1, god: false, vac: false, autoLvl: false, godAtk: false, ultTest: false, coll: false, allyAi: 3, balMode: 'special' };
+    const def = { on: true, dmg: 1.5, spd: 1, dr: 0.04, km: 1, gm: 1, god: false, vac: false, autoLvl: false, godAtk: false, ultTest: false, allyAi: 3, balMode: 'special' };
     const s = Object.assign({}, def);
     try { localStorage.removeItem('l1s_gmm'); } catch (e) {}   // 不記憶 GM Mode 設定：每次重新進入頁面都回到預設值
     s.save = () => {};
@@ -12525,7 +12525,7 @@ function hv(m,dt,d){
     shop: [['購買物品', n => shopBuy(n)], ['賣出物品', n => shopSell(n)]],
     gate: [['選擇樓層傳送（每次 2 枚倖存者金幣）', n => floorMenu(n)], ['出發冒險（說話之島）', n => renderGate(n)], ['出發冒險（古魯丁）', n => renderGateGL(n)], ['出發冒險（沙漠）', n => renderGateDS(n)], ['出發冒險（奇岩）', n => renderGateGI(n)], ['出發冒險（龍之谷）', n => renderGateDV(n)], ['出發冒險（龍之谷地監）', n => renderGateDD(n)]],
     wh: [['存入物品', n => whIn(n)], ['取出物品', n => whOut(n)]],
-    up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')], ['武器／裝備收藏加成（GM測試）', n => collOpen(n)]],
+    up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')], ['武器／裝備收藏加成', n => collOpen(n)]],
     clan: [['血盟（創立／加入／管理）', n => clanMenu(n)]],
     duel: [['登記決鬥／取消登記', n => duelRegToggle(false)], ['挑戰對手（登記名單）', n => duelNpcList(n)], ['輸入名字挑戰', n => duelNpcName(n)], ['決鬥規則', n => duelRules(n)]],
     get auc() {
@@ -12543,7 +12543,7 @@ function hv(m,dt,d){
     wx: [['打開武器鑑定視窗', () => { npcClose(); wxOpen(); }]],
     gm: [['★ 領取傳奇武器（21 把）', n => gmLegendary(n)], ['拿武器', n => gmCats(n, 'weapon')], ['拿防具', n => gmCats(n, 'armor')], ['拿金色必成功強化卷軸', n => gmScroll(n)], ['拿道具保護／解除卷軸（GM專用）', () => { if (gmGive(49601, 10) && gmGive(49602, 10)) { saveSave(); addChat('【GM】已獲得道具保護卷軸 ×10、解除保護卷軸 ×10', 'loot'); } }], ['⚙ 開啟 GM 控制台與按鈕', () => { window.__unlockGmBar && window.__unlockGmBar(true); }]],   // 【測試用，測完刪除】
     craft: [['製作武器', n => craftList(n, 'weapon')], ['製作防具', n => craftList(n, 'armor')], ['製作裝備', n => craftList(n, 'equip')], ['製作箭矢與消耗品', n => craftList(n, 'arrow')], ['製作其他妖精森林道具', n => craftList(n, 'other')]],
-    codex: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['武器／裝備收藏加成（GM測試）', n => collOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()]],
+    codex: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['武器／裝備收藏加成', n => collOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()]],
     info: [], enh: [], guard: [],
   };
 
@@ -12979,7 +12979,7 @@ function hv(m,dt,d){
     ruleGet({ k: 'colls' }).then(function (r) { collApply(r); if (cb) cb(r); }).catch(function () { collLoadLocal(); if (cb) cb(); });
   }
   function collStats(st) {
-    if (SRV() ? !(window.CLOUD && CLOUD.gm) : !(gmmOn() && GMM.coll)) return;
+    if (SRV() && !(window.CLOUD && CLOUD.gm)) return;
     const b = MCOLL.bonus; if (!b) return;
     for (const k in b) { const v = b[k] || 0; if (!v) continue; if (k === 'ac') st.ac -= v; else st[k] = (st[k] || 0) + v; }
   }
@@ -12991,7 +12991,7 @@ function hv(m,dt,d){
   function collRender(n) {
     var e = function (x) { return String(x).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
     var cats = MCOLL.cats || [], ws = cats.filter(function (c) { return c.w; }), as = cats.filter(function (c) { return !c.w; });
-    var activeOn = SRV() ? !!(window.CLOUD && CLOUD.gm) : (gmmOn() && !!GMM.coll);
+    var activeOn = SRV() ? !!(window.CLOUD && CLOUD.gm) : true;
     function sec(title, arr) {
       var h = '<div style="font-size:14px;color:#ffd24a;margin:10px 0 4px">' + title + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
       arr.forEach(function (c) {
@@ -13006,12 +13006,7 @@ function hv(m,dt,d){
       + '<b style="color:#ffd24a">怎麼拿收藏加成</b>：某一類武器／裝備，只要你<b>曾經擁有過</b>（打到、買到、做到都算，之後賣掉也不會消失）該類的<b>全部種類</b>，就永久獲得該類加成，<b>自動生效</b>。<br>'
       + '灰字「<span style="color:#c98a6a">暫不發放</span>」= 該類道具太少（目前只有 1 件）暫時不給獎勵，日後該類道具變多會自動開放。<br>'
       + (!SRV() ? '<span style="color:#ffd27a">【單機模擬規則】官方尚未公開真實數據（伺服器端限定），目前依現有 ITEMS 自動分組模擬；日後公開真實數據時請替換規則表。</span><br>' : '')
-      + '已完成 <b style="color:#ffd24a">' + doneN + '</b> / ' + cats.length + ' 類｜狀態：<b style="color:' + (activeOn ? '#7dff6a' : '#ff9a8a') + '">' + (activeOn ? 'GM 已開放生效中' : '未開放生效（僅累計進度）') + '</b>。</div>';
-    if (!SRV()) {
-      h += '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">'
-        + '<button class="dgo" id="coGmTog" style="padding:4px 14px;font-size:13px;border-color:' + (GMM.coll ? '#7dff6a' : '#b79a55') + '">' + (GMM.coll ? '✅ 單機 GM 收藏加成：ON（點此關閉）' : '⬜ 單機 GM 收藏加成：OFF（點此開放）') + '</button>'
-        + '</div>';
-    }
+      + '已完成 <b style="color:#ffd24a">' + doneN + '</b> / ' + cats.length + ' 類｜狀態：<b style="color:' + (activeOn ? '#7dff6a' : '#ff9a8a') + '">' + (activeOn ? (SRV() ? 'GM 已開放生效中' : '已自動生效中') : '未開放生效（僅累計進度）') + '</b>。</div>';
     h += '<div style="max-height:46vh;overflow:auto;padding-right:4px">' + sec('武器', ws) + sec('防具／飾品', as) + '</div>';
     if (!SRV() && _collDetailKey) {
       var curC = cats.find(function (c) { return c.k === _collDetailKey; });
@@ -13042,19 +13037,11 @@ function hv(m,dt,d){
         grant: c.grant !== false,
         sel: !SRV() ? '.collCat[data-k="' + c.k + '"]' : null,
       })),
-      gmToggleSel: !SRV() ? '#coGmTog' : null,
+      gmToggleSel: null,
       backSel: '#coBack',
     };
     $id('coBack').onclick = function () { try { talkTo(n); } catch (e) { npcClose(); } };
     if (!SRV()) {
-      var bt = $id('coGmTog');
-      if (bt) bt.onclick = function () {
-        if (!GMM.on) GMM.on = true;
-        GMM.coll = !GMM.coll; GMM.save();
-        try { if (P && P.st) recalc(); } catch (_) { }
-        addChat('【GM】武器／裝備收藏加成已' + (GMM.coll ? '開放生效' : '關閉'), 'sys');
-        collRender(n);
-      };
       Array.prototype.forEach.call($id('nwB').querySelectorAll('.collCat'), function (el) {
         el.onclick = function () { _collDetailKey = _collDetailKey === el.dataset.k ? '' : el.dataset.k; collRender(n); };
       });
@@ -17022,8 +17009,7 @@ function hv(m,dt,d){
           ['vac', '🧲 全圖全吸', '經驗球、金幣、裝備、寶箱全場自動吸來'],
           ['autoLvl', '⚡ 自動秒選升級卡', '依稀有度選卡，且變身只升不降防呆'],
           ['godAtk', '🏹 神裝多箭穿透', '射程 2000 · 8 連矢 · 999 穿透'],
-          ['ultTest', '💥 GM 大招測試列', '開啟大招／覺醒／首領／勝利演出測試列（0 冷卻與自由切階）'],
-          ['coll', '🏆 武器／裝備收藏加成', '啟用單機模擬收藏加成（TODO：官方尚未公開真實數據，取得後請更新）']
+          ['ultTest', '💥 GM 大招測試列', '開啟大招／覺醒／首領／勝利演出測試列（0 冷卻與自由切階）']
         ];
         let h = '<div class="gmm-sec"><div class="gmm-sh"><span>🔥 GM Mode（倍數與自動化總開關）</span><span style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:' + (GMM.on ? '#7fe08a' : '#ff9a8a') + '">' + (GMM.on ? '● 啟動中' : '○ 已關閉') + '</span><span class="gmm-btn" style="min-height:24px;padding:2px 8px;font-size:12px" data-act="resetGmm">🔄 恢復預設</span></span></div>'
           + '<div class="gmm-card ' + (GMM.on ? 'on' : '') + '" data-act="toggleGmm" style="margin-bottom:8px"><div class="gmm-card-t"><span>' + (GMM.on ? '✅ GM Mode 已啟動（點此關閉還原正常）' : '⬜ 點此一鍵啟動 GM Mode') + '</span><span style="font-size:12px">' + (GMM.on ? 'ON' : 'OFF') + '</span></div><div class="gmm-card-d">傷 ×' + GMM.dmg + ' · 速 ×' + Number(GMM.spd).toFixed(1) + ' · 掉寶 ×' + GMM.dr + ' · 殺怪 ×' + GMM.km + ' · 金幣 ×' + GMM.gm + '</div></div>'
@@ -17356,7 +17342,7 @@ function hv(m,dt,d){
     bd.addEventListener('click', e => {
       if (e.target === bd) { closeGmModal(); return; }
       if (e.target && e.target.closest && e.target.closest('#gmLootBlHost')) return;
-      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vddiff],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-allyai],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
+      const el = e.target.closest ? e.target.closest('[data-vdragon],[data-vdcnt],[data-vddiff],[data-vcrowd],[id],[data-tab],[data-act],[data-preset],[data-tgmm],[data-allyai],[data-balmode],[data-give],[data-sub],[data-ench],[data-icat],[data-gmform],[data-gmsk],[data-gmskm],[data-tp]') : e.target;
       if (!el) return;
       if (el.id === 'gmClose') { closeGmModal(); return; }
       if (el.dataset.tab && el.classList && el.classList.contains('gmm-tab')) { activeTab = el.dataset.tab; renderModal(); return; }
@@ -19452,7 +19438,6 @@ function hv(m,dt,d){
         localStorage.removeItem(ckey('l1s_collb'));
       } catch (_) {}
 
-      const _prevGmmColl = !!GMM.coll;
       resetGame(false);
       PARTY.length = 0;
       if (typeof upg === 'object' && upg) {
@@ -19526,8 +19511,7 @@ function hv(m,dt,d){
       const _afterSpendDollTok = dollTok;
 
       P._cardCodexBonus = Math.max(0, Math.min(30, Number((c.cardCodex && c.cardCodex.bonus != null) ? c.cardCodex.bonus : (c.cardBonus || 0))));
-      GMM.coll = (c.collOn != null) ? !!c.collOn : (Array.isArray(c.collSeen) && c.collSeen.length > 0);
-      if (GMM.coll && typeof collRebuildLocal === 'function') {
+      if (c.collOn !== false && typeof collRebuildLocal === 'function') {
         COLL_SEEN = new Set((Array.isArray(c.collSeen) ? c.collSeen : []).map(Number).filter(Boolean));
         for (const it of inv) {
           if (!it) continue;
@@ -19666,7 +19650,7 @@ function hv(m,dt,d){
       PARTY.length = 0; P.doll = null; P.dollE = null; P._cardCodexBonus = 0; SCR_REV = 0;
       if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
       pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
-      GMM.coll = _prevGmmColl; COLL_SEEN = null; MCOLL = { bonus: {}, cats: [] };
+      COLL_SEEN = null; MCOLL = { bonus: {}, cats: [] };
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
       try { localStorage.removeItem(ckey('l1s_tal')); } catch (_) {}
       mons = []; hidMons = []; gems = []; gitems = [];
@@ -20097,7 +20081,7 @@ function hv(m,dt,d){
           if (fkArr.indexOf(stg.mapId) < 0) fkMissing.push({ mapId: stg.mapId, name: stg.name || ('地圖 ' + stg.mapId), boss: (stg.boss && stg.boss.name) || '首領' });
         }
       }
-      const collActive = (typeof SRV === 'function' && SRV()) ? !!(window.CLOUD && CLOUD.gm) : (typeof gmmOn === 'function' && gmmOn() && typeof GMM === 'object' && !!GMM.coll);
+      const collActive = (typeof SRV === 'function' && SRV()) ? !!(window.CLOUD && CLOUD.gm) : true;
       const collCats = (typeof MCOLL === 'object' && MCOLL && Array.isArray(MCOLL.cats)) ? MCOLL.cats : [];
       let dailySum = null;
       if (!(typeof SRV === 'function' && SRV()) && typeof dqLocalLoad === 'function') {
@@ -20957,6 +20941,7 @@ function hv(m,dt,d){
       diagnosis: Array.isArray(rec.diagnosis) ? rec.diagnosis.slice() : [],
       floorNo: rec.floorNo != null ? (rec.floorNo | 0) : null,
       floorSplits: Array.isArray(rec.floorSplits) ? rec.floorSplits.slice() : [],
+      pxp: Math.max(0, Math.round(Number(rec.pxp || 0))),
     };
     const pnTop = (typeof window !== 'undefined' && Array.isArray(window.PATCHNOTES) && window.PATCHNOTES[0]) ? window.PATCHNOTES[0] : null;
     const gameVer = pnTop ? (String(pnTop.v || '') + (pnTop.d ? (' (' + pnTop.d + ')') : '')) : null;

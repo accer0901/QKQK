@@ -3935,14 +3935,14 @@ def survival_prob(eff_power: float, req: float) -> float:
     return max(0.005, min(0.97, 1.0 / (1.0 + math.exp(-z))))
 
 
-def _npc_build_sig(npc: dict[str, Any], diff_idx: int, doll_id: str, carry_revive: bool) -> str:
+def _npc_build_sig(npc: dict[str, Any], diff_idx: int, doll_id: str, carry_revive: bool, db: GameDatabase | None = None) -> str:
     eq = npc.get("eq") or {}
     wpn = eq.get("weapon") or {}
     eq_sum = sum(int(v.get("ench") or 0) for v in eq.values()) // 3
     upg_sum = sum(ensure_npc_upg(npc).values()) // 4
     tal_used = tal_summary(npc)["used"] // 5
     card_t = (npc.get("card") or {}).get("tier", "white")
-    coll_b = len(npc.get("collSeen") or []) // 10
+    coll_b = npc_coll_summary(npc, db)["d"] if db is not None else (len(npc.get("collSeen") or []) // 10)
     cb_n = int((npc.get("cardCodex") or {}).get("bonus") or 0) // 3
     return (
         f"{int(npc.get('lv', 1)) // 5}|{wpn.get('id', 0)}+{int(wpn.get('ench', 0)) // 2}"
@@ -3961,7 +3961,7 @@ def _can_reuse_headless_cache(
     tac_sig: str = "",
 ) -> tuple[str, str, float, dict[str, Any] | None]:
     c_key = f"{seg['label']}|{int(diff['idx'])}"
-    sig = _npc_build_sig(npc, int(diff["idx"]), doll_id, carry_revive)
+    sig = _npc_build_sig(npc, int(diff["idx"]), doll_id, carry_revive, db)
     cur_pwr = round(npc_combat_power(npc, db), 2)
     ent = (npc.get("simCache") or {}).get(c_key)
     if not isinstance(ent, dict):
@@ -7011,21 +7011,29 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     )
 
     # 彙總商品滯銷 Top 10 與熱銷 Top 10，供 AI 總監校準物價基準倍率 & 下架刪除過剩基礎裝
+    # 注意：sup_by_iid 記掛單格數、sup_qty_by_iid 記實際貨架總件數；tr_cnt_iid 排除雲端玩家向 NPC 兜售（st=="cloud"），避免大量拋售誤導成搶購熱銷
     sup_by_iid: dict[int, int] = {}
+    sup_qty_by_iid: dict[int, int] = {}
     for npc in npcs:
         for lst in npc.get("shop") or []:
             if "mcard" in lst:
                 continue
             iid_s = int(lst.get("item", 0))
             sup_by_iid[iid_s] = sup_by_iid.get(iid_s, 0) + 1
+            sup_qty_by_iid[iid_s] = sup_qty_by_iid.get(iid_s, 0) + max(1, int(lst.get("n", 1)))
     tr_cnt_iid: dict[int, int] = {}
     tr_sum_iid: dict[int, int] = {}
+    cloud_in_iid: dict[int, int] = {}
     tick_now = int(state.get("tick", 0))
     for tr in state.get("tradeLog") or []:
         if "mcard" in tr or int(tr.get("t", 0)) < tick_now - 24:
             continue
         iid_t = int(tr.get("id", 0))
         q_t = max(1, int(tr.get("n", 1)))
+        if tr.get("st") == "cloud":
+            # 雲端玩家向 NPC 兜售：屬於供給流入而非 NPC 買氣，分開統計避免膨脹熱銷排行
+            cloud_in_iid[iid_t] = cloud_in_iid.get(iid_t, 0) + q_t
+            continue
         tr_cnt_iid[iid_t] = tr_cnt_iid.get(iid_t, 0) + q_t
         tr_sum_iid[iid_t] = tr_sum_iid.get(iid_t, 0) + int(tr.get("p", 0))
     press_by_iid: dict[int, int] = {}
@@ -7042,16 +7050,25 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     purged_until_now = state.get("purgedShopUntil") or {}
 
     all_tracked = set(sup_by_iid.keys()) | set(tr_cnt_iid.keys()) | set(press_by_iid.keys())
+    # 統計全服背包存量（關鍵素材 + 配方原料 + 熱門／滯銷追踨品項），讓 LLM 同時看到貨架＋背包真實水位
+    bag_by_iid: dict[int, int] = {}
+    track_bag_ids = EXCHANGE_MAT_SET | set(db.recipe_inputs) | all_tracked
+    for npc_b in npcs:
+        for bk, q_b in (npc_b.get("bag") or {}).items():
+            bi_b, _, _, _ = bag_key_parse(bk)
+            if bi_b in track_bag_ids:
+                bag_by_iid[bi_b] = bag_by_iid.get(bi_b, 0) + int(q_b)
+
     # 架上數量 == 0（含已停產）的品項不進滯銷前 10，避免幽靈滯銷一直佔據 LLM 版面造成重複壓價／重複清場
     stale_pool = [iid for iid in all_tracked if sup_by_iid.get(iid, 0) > 0 and str(iid) not in purged_now]
     stale_cands = sorted(
         stale_pool,
-        key=lambda iid: (sup_by_iid.get(iid, 0) * 2 + press_by_iid.get(iid, 0) - tr_cnt_iid.get(iid, 0) * 3, sup_by_iid.get(iid, 0)),
+        key=lambda iid: (sup_qty_by_iid.get(iid, 0) + sup_by_iid.get(iid, 0) + press_by_iid.get(iid, 0) - tr_cnt_iid.get(iid, 0) * 3, sup_qty_by_iid.get(iid, 0)),
         reverse=True,
     )[:10]
     hot_cands = sorted(
         all_tracked,
-        key=lambda iid: (tr_cnt_iid.get(iid, 0) * 3 - sup_by_iid.get(iid, 0), tr_cnt_iid.get(iid, 0)),
+        key=lambda iid: (tr_cnt_iid.get(iid, 0) * 3 - sup_qty_by_iid.get(iid, 0) - bag_by_iid.get(iid, 0) // 4, tr_cnt_iid.get(iid, 0)),
         reverse=True,
     )[:10]
 
@@ -7061,7 +7078,14 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         p_now = market_now.get(f"{iid}_0", db.market_base.get(iid, 0))
         avg_tr = (tr_sum_iid[iid] // tr_cnt_iid[iid]) if tr_cnt_iid.get(iid, 0) > 0 else 0
         sc_now = float(scales_now.get(str(iid), 1.0))
-        return f"{iid}:{nm}({kd[0]}/架{sup_by_iid.get(iid,0)}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
+        q_s = sup_qty_by_iid.get(iid, 0)
+        sl_s = sup_by_iid.get(iid, 0)
+        sup_txt = f"{q_s}({sl_s}格)" if q_s != sl_s else str(q_s)
+        bg_s = bag_by_iid.get(iid, 0)
+        bg_txt = f"/背{bg_s}" if (kd == "etc" or bg_s >= 10) else ""
+        cl_s = cloud_in_iid.get(iid, 0)
+        cl_txt = f"/雲賣{cl_s}" if cl_s > 0 else ""
+        return f"{iid}:{nm}({kd[0]}/架{sup_txt}{bg_txt}/滯{press_by_iid.get(iid,0)}/成{tr_cnt_iid.get(iid,0)}{cl_txt}/價{p_now:,}/均{avg_tr:,}/倍{sc_now:.2f})"
 
     rookie_cnt = sum(1 for n in npcs if int(n.get("lv", 1)) <= 18)
     retired_cnt = int(state.get("retiredCount", 0) or 0)
@@ -7075,12 +7099,6 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         except Exception:
             purged_desc_list.append(f"{pk}(≤+{pv})")
     # 彙總關鍵 11 項素材兌換配方供需（僅傳這 11 項素材與原料總量，不傳全部 112 張裝備配方省 Token）
-    bag_by_iid: dict[int, int] = {}
-    for npc_b in npcs:
-        for bk, q_b in (npc_b.get("bag") or {}).items():
-            bi_b, _, _, _ = bag_key_parse(bk)
-            if bi_b in EXCHANGE_MAT_SET or bi_b in db.recipe_inputs:
-                bag_by_iid[bi_b] = bag_by_iid.get(bi_b, 0) + int(q_b)
     mat_bias_now = cur_macro.get("matExchangeBias") or {}
     ex_lines: list[str] = []
     for mid_out in EXCHANGE_MAT_IDS:
@@ -7090,11 +7108,11 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         rm = recs_m[0]
         onm = (db.items.get(mid_out) or {}).get("name", f"#{mid_out}")
         in_txt = "+".join(
-            f"{cnt}×{iid_in}:{(db.items.get(iid_in) or {}).get('name', iid_in)}(背{bag_by_iid.get(iid_in, 0)}/架{sup_by_iid.get(iid_in, 0)})"
+            f"{cnt}×{iid_in}:{(db.items.get(iid_in) or {}).get('name', iid_in)}(背{bag_by_iid.get(iid_in, 0)}/架{sup_qty_by_iid.get(iid_in, 0)})"
             for iid_in, cnt in rm["inputs"]
         )
         mw_cur = float(mat_bias_now.get(str(mid_out), 1.0))
-        ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_by_iid.get(mid_out, 0)},w={mw_cur:.2f})<-[{in_txt}]")
+        ex_lines.append(f"{mid_out}:{onm}(背{bag_by_iid.get(mid_out, 0)}/架{sup_qty_by_iid.get(mid_out, 0)},w={mw_cur:.2f})<-[{in_txt}]")
     # 統計農料與特殊模式人數、急缺素材預警（供 LLM 第一眼決策）
     farm_cnt: dict[str, int] = {"elf_mat": 0, "gold": 0, "push": 0, "safe": 0}
     for npc_f in npcs:
@@ -7112,11 +7130,24 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         (40494, "純粹的米索莉塊", 30),
         (40507, "安特的樹枝", 60),
     ):
-        tot_have = bag_by_iid.get(chk_id, 0) + sup_by_iid.get(chk_id, 0)
+        tot_have = bag_by_iid.get(chk_id, 0) + sup_qty_by_iid.get(chk_id, 0)
         if tot_have < chk_min:
-            urgent_items.append(f"{chk_id}:{chk_nm}(背{bag_by_iid.get(chk_id, 0)}/架{sup_by_iid.get(chk_id, 0)}<{chk_min})")
+            urgent_items.append(f"{chk_id}:{chk_nm}(背{bag_by_iid.get(chk_id, 0)}/架{sup_qty_by_iid.get(chk_id, 0)}<{chk_min})")
+    saturated_items: list[str] = []
+    for sat_id, sat_nm, sat_max in (
+        (40515, "元素石", 200),
+        (40520, "精靈粉末", 300),
+        (40521, "精靈羽翼", 60),
+        (40495, "米索莉線", 600),
+        (40494, "純粹的米索莉塊", 300),
+        (40496, "粗糙的米索莉塊", 2000),
+        (40519, "潘的鬃毛", 2000),
+    ):
+        tot_sat = bag_by_iid.get(sat_id, 0) + sup_qty_by_iid.get(sat_id, 0)
+        if tot_sat >= sat_max:
+            saturated_items.append(f"{sat_id}:{sat_nm}(背{bag_by_iid.get(sat_id, 0)}/架{sup_qty_by_iid.get(sat_id, 0)}>={sat_max})")
     elf_short = any(
-        (bag_by_iid.get(x_id, 0) + sup_by_iid.get(x_id, 0)) < x_min
+        (bag_by_iid.get(x_id, 0) + sup_qty_by_iid.get(x_id, 0)) < x_min
         for x_id, x_min in ((40515, 25), (40520, 80), (40521, 8))
     )
     scarce_equip_zero = [
@@ -7132,6 +7163,12 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     if scarce_equip_zero:
         alert_parts.append("核心裝架上缺貨: " + "、".join(scarce_equip_zero[:6]))
     urgent_banner = ("⚠️【急缺預警】" + " ｜ ".join(alert_parts) + "\n") if alert_parts else ""
+    if saturated_items:
+        urgent_banner += (
+            "🟢【庫存過剩降溫】以下素材全服總量(背+架)已遠超合理水位，請將對應 matExchangeBias 調回 0.10~1.00（勿維持 8.0）、"
+            "priceAdjust 調回 ≤1.00（勿繼續漲價），且勿再指派新的 elf_mat 農料："
+            + "、".join(saturated_items) + "\n"
+        )
 
     market_diag = (
         urgent_banner +
@@ -7282,7 +7319,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "2. 職業走位 mode 硬性配對（嚴禁跨界）：elf/mage/ill 僅可用 herd_kite 或 orbit_kite（嚴禁 snipe_ranged/chase）；knight 用 orbit_kite|snipe_ranged|chase；dk 用 chase|snipe_ranged；darkelf 用 snipe_ranged|chase；royal 用 herd_kite|chase。\n"
         "3. buildPreset 流派：bal均衡 / swd劍氣吸血(騎龍) / crt暴擊攻速(妖黑) / tnk坦度減傷(王) / mag法術範圍(法幻)；aiLevel=2(偶閃)~5(極限神走位)；藥水 pots(25~100)、potTier(auto/red/orange/white)、autoPotPct(70~90)。\n"
         "4. upgFocus 專精：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設 upgUnlockOff:true；常卡死可 talReset:true 改走 S 流。\n"
-        "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應針對過剩/短缺品調 matExchangeBias(0.01~8.0，設0.01~0.02即停製)；缺元素石(40515)/精靈粉末/羽翼/潘鬃毛時，從【穩定組】挑戰力足夠者設 farmMode:\"elf_mat\"；缺金幣設 \"gold\"、想衝層設 \"push\"、常翻車改 \"safe\" 並可設 avoidLastFail:true 避圖 12t；戰力足夠卡普通可設 macro.tierDiffUnlock 或個別 diffUnlock/diffBias。\n"
+        "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應先對照(背+架)真實總庫存調整 matExchangeBias(0.01~8.0，過剩即降回0.1~1.0)；熱銷欄「成」已排除雲端玩家大量兜售(雲賣)以免誤判。出現「🟢【庫存過剩降溫】」時嚴禁繼續哄抬該素材價格或維持8.0倍兌換，應降溫並取消多餘的 elf_mat；僅在「⚠️【急缺預警】」缺元素石/精靈粉末/羽翼時，從【穩定組】挑2~4位戰力足夠者設 farmMode:\"elf_mat\"。\n"
         f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
         "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績）。"
     )

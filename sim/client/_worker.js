@@ -288,6 +288,7 @@ export default {
           battle_lv: nInt(b.battleLv, 0),
           perm_lv_before: nInt(b.permLvBefore, null),
           perm_lv_after: nInt(b.permLvAfter, null),
+          pxp: b.pxp != null ? nInt(b.pxp, null) : null,
           kills: nInt(b.kills, 0),
           elite_kills: nInt(b.eliteKills, 0),
           boss_kills: nInt(b.bossKills, 0),

@@ -424,6 +424,13 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
     if not isinstance(raw_floor_splits, list) and snap and isinstance(snap.get("floorSplits"), list):
         raw_floor_splits = snap.get("floorSplits")
     floor_no = (snap.get("floorNo") if snap and snap.get("floorNo") is not None else None)
+    pxp_val = row.get("pxp")
+    if pxp_val is None and snap and snap.get("pxp") is not None:
+        pxp_val = snap.get("pxp")
+    try:
+        pxp_out = int(pxp_val) if pxp_val is not None else None
+    except Exception:
+        pxp_out = None
     return {
         "id": row.get("id"),
         "slotId": slot_id,
@@ -440,6 +447,7 @@ def sanitize_run(row: dict[str, Any], slot_map: dict[str, str]) -> dict[str, Any
         "battleLv": int(row.get("battle_lv") or 0),
         "permLvBefore": row.get("perm_lv_before"),
         "permLvAfter": row.get("perm_lv_after"),
+        "pxp": pxp_out,
         "kills": int(row.get("kills") or 0),
         "eliteKills": int(row.get("elite_kills") or 0),
         "bossKills": int(row.get("boss_kills") or 0),
@@ -592,7 +600,7 @@ def main() -> int:
                 sb_url,
                 sb_key,
                 "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
-                "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+                "time_sec,battle_lv,perm_lv_before,perm_lv_after,pxp,kills,elite_kills,boss_kills,"
                 "gold_gain,dps_avg,dodge,dodge_eva,dodge_blk,dodge_zone,hp_in,shield_in,hp_healed,hp_min,shield_min,"
                 "pots_used,pots_left,auto_pot_pct,revive_used,revive_at_sec,ai_level,ai_mode,ult_mode,build_preset,is_resumed,game_ver,"
                 "last_hits,build_snapshot,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
@@ -601,15 +609,29 @@ def main() -> int:
         except urllib.error.HTTPError as e:
             if e.code != 400:
                 raise
-            runs_raw = sb_get(
-                sb_url,
-                sb_key,
-                "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
-                "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
-                "gold_gain,dps_avg,dodge,hp_in,shield_in,hp_healed,pots_used,revive_used,"
-                "ai_level,ai_mode,build_preset,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
-                f"&order=created_at.desc&limit={run_limit}",
-            )
+            try:
+                runs_raw = sb_get(
+                    sb_url,
+                    sb_key,
+                    "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
+                    "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+                    "gold_gain,dps_avg,dodge,dodge_eva,dodge_blk,dodge_zone,hp_in,shield_in,hp_healed,hp_min,shield_min,"
+                    "pots_used,pots_left,auto_pot_pct,revive_used,revive_at_sec,ai_level,ai_mode,ult_mode,build_preset,is_resumed,game_ver,"
+                    "last_hits,build_snapshot,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+                    f"&order=created_at.desc&limit={run_limit}",
+                )
+            except urllib.error.HTTPError as e2:
+                if e2.code != 400:
+                    raise
+                runs_raw = sb_get(
+                    sb_url,
+                    sb_key,
+                    "ai_runs?select=id,account,char_name,cls,route,map,difficulty,result,death_reason,"
+                    "time_sec,battle_lv,perm_lv_before,perm_lv_after,kills,elite_kills,boss_kills,"
+                    "gold_gain,dps_avg,dodge,hp_in,shield_in,hp_healed,pots_used,revive_used,"
+                    "ai_level,ai_mode,build_preset,top_skills,hurt_by,picked_cards,drops,boss_splits,created_at"
+                    f"&order=created_at.desc&limit={run_limit}",
+                )
     except urllib.error.HTTPError as e:
         print(f"[ai-dashboard] Supabase HTTP {e.code}", file=sys.stderr)
         return 1

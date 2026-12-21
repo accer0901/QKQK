@@ -2073,6 +2073,12 @@
         if (card && (card.tier === 'red' || card.tier === 'purple' || card.tier === 'gold')) {
           ac += { red: -8, purple: -10, gold: -15 }[card.tier];
         }
+        const cbB = n && n.coll && n.coll.b ? n.coll.b : null;
+        if (cbB) {
+          ac -= Number(cbB.ac || 0);
+          mr += Number(cbB.mr || 0);
+          dr += Number(cbB.dr || 0);
+        }
         return { ac: Math.round(ac), mr: Math.round(mr), dr: Math.round(dr) };
       }
       function mcardDisp(mid, star) {
@@ -2398,6 +2404,10 @@
         const upgHtml = upgParts.length ? ('<span>基礎能力：<span class="badge">' + esc(upgParts.join(' · ')) + '</span></span>') : '';
         const coinHtml = (n.coin > 0) ? ('<span>倖存幣：<span class="badge">×' + fmtNum(n.coin) + '</span></span>') : '';
         const dqHtml = (n.dqDone != null) ? ('<span>每日任務：<span class="badge">' + fmtNum(n.dqDone) + '/4</span></span>') : '';
+        const collStZh = { dmg: '傷', hp: '血', mp: '盾', ac: 'AC', mr: '魔防', dr: '減傷', hpr: '回血', mpr: '回盾' };
+        const collBonusTxt = (n.coll && n.coll.b) ? Object.entries(n.coll.b).filter(([, v]) => v > 0).map(([k, v]) => (collStZh[k] || k) + '+' + v).join(' · ') : '';
+        const collHtml = (n.coll && (n.coll.d > 0 || n.coll.s > 0)) ? ('<span>裝備收藏：<span class="badge" title="' + esc(collBonusTxt || '累積收集中') + '">' + fmtNum(n.coll.d || 0) + '/' + fmtNum(n.coll.t || 0) + '類 (' + fmtNum(n.coll.s || 0) + '件)' + (collBonusTxt ? (' · ' + esc(collBonusTxt)) : '') + '</span></span>') : '';
+        const codexHtml = (n.cardCodex && n.cardCodex.bonus > 0) ? ('<span>變身圖鑑：<span class="badge">+' + fmtNum(n.cardCodex.bonus) + '</span></span>') : '';
         const aiTitleHtml = n.aiTitle ? ('<span>AI稱號：<span class="badge whale">' + esc(n.aiTitle) + '</span></span>') : '';
         const wrHtml = n.whaleRetire ? '<span><span class="badge scalper">★元老保護</span></span>' : '';
 
@@ -2437,7 +2447,7 @@
           '<span>正義值：<strong style="color:' + lfCol + '">' + (lfNow >= 0 ? '+' : '') + fmtNum(lfNow) + '（' + lawfulDesc(lfNow) + '）</strong></span>' +
           '<span>變身卡：' + cardBadge + '</span>' +
           '<span>持有金幣：<strong style="color:var(--accent)">' + fmtNum(n.gold) + '</strong></span>' +
-          wrHtml + aiTitleHtml + talHtml + dollHtml + revHtml + upgHtml + coinHtml + dqHtml +
+          wrHtml + aiTitleHtml + talHtml + dollHtml + revHtml + upgHtml + collHtml + codexHtml + coinHtml + dqHtml +
           '<div class="dlg-stats"><span style="color:var(--accent);font-weight:700">防禦 AC ' + defSt.ac + '</span><span style="color:#7fd8ff;font-weight:700">魔防 MR ' + defSt.mr + '%</span>' + (defSt.dr > 0 ? ('<span style="color:var(--ok);font-weight:700">減傷 DR ' + defSt.dr + '</span>') : '') + '<span>力 ' + (st.str || 0) + '</span><span>敏 ' + (st.dex || 0) + '</span><span>體 ' + (st.con || 0) + '</span><span>精 ' + (st.wis || 0) + '</span><span>魅 ' + (st.cha || 0) + '</span><span>智 ' + (st.int || 0) + '</span></div>' +
           '</div>' +
           extraDetailHtml +
@@ -2601,6 +2611,7 @@
           if (n.tal && n.tal.u > 0) buildBadges.push('<span class="badge">天賦 ' + n.tal.u + '/' + n.tal.t + '</span>');
           if (n.doll && (n.doll.nm || n.doll.c)) buildBadges.push('<span class="badge">🧸' + esc(n.doll.nm || (n.doll.c + '隻')) + '</span>');
           if (upgSum > 0) buildBadges.push('<span class="badge">基礎+' + upgSum + '</span>');
+          if (n.coll && n.coll.d > 0) buildBadges.push('<span class="badge" title="武器／裝備收藏已完成 ' + n.coll.d + '/' + n.coll.t + ' 類（共 ' + (n.coll.s || 0) + ' 件）">收藏' + n.coll.d + '/' + n.coll.t + '</span>');
           if (n.coin > 0) buildBadges.push('<span class="badge">幣×' + fmtNum(n.coin) + '</span>');
           if (n.rev > 0) buildBadges.push('<span class="badge">復×' + n.rev + '</span>');
           if (n.dqDone) buildBadges.push('<span class="badge">任' + n.dqDone + '/4</span>');
