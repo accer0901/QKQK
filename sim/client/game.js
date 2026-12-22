@@ -1284,6 +1284,9 @@
     }
     hurts.sort((a, b) => b[1] - a[1]);
     const ST = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const floorName = (typeof aiCurFloorName === 'function') ? aiCurFloorName() : (ST.name || '');
+    const routeLabel = (typeof aiCurRouteLabel === 'function') ? aiCurRouteLabel() : floorName;
+    const floorNo = (typeof TW !== 'undefined' && TW && ST.tw && typeof twFloorNo === 'function') ? (twFloorNo() || null) : null;
     const potsLeftNow = (typeof aiCountPots === 'function') ? aiCountPots() : null;
     const pots0Val = (typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null;
     const recOut = {
@@ -1292,7 +1295,9 @@
       acct: typeof curTabAcct === 'function' ? curTabAcct() : '',
       cls: window.__ck || 'elf',
       name: curTabName(),
-      map: ST.name || '',
+      route: routeLabel || floorName,
+      map: floorName,
+      floorNo,
       diff: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
       sec: Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0)),
       lv: level | 0,
@@ -2051,7 +2056,13 @@
     if (ck === 'knight') st.dmg += KNIGHT_BASE_DMG;   // 騎士起始傷害 +25（加上武器、力量、強化）
     st.mr += STAT.mr(st.wis); st.ac -= STAT.acDex(st.dex, PLI.lv);   // 精神→抗魔、敏捷→防禦（隨等級）
     if (T.form) { st.hp += formHp(T.form, T); st.ac += formAc(T.form, T); }
-    cardStats(st, T.cardOwn); if (ck === 'darkelf') st.ac -= actCkLv(T, 'e_armor'); if (ck === 'dk') { st.ac -= DK.arm * actCkLv(T, 'k2_arm'); st.hp += DK.hp * actCkLv(T, 'k2_hp'); } if (ck === 'ill') { st.ac -= IL.arm * actCkLv(T, 'i2_arm'); st.hp += IL.php * actCkLv(T, 'i2_php'); }
+    cardStats(st, T.cardOwn);
+    if (T._cardCodexBonus > 0) {
+      const _kb = T._cardCodexBonus;
+      for (const _a of ['str', 'dex', 'con', 'int', 'wis', 'cha', 'hp', 'mp', 'hpr', 'mpr', 'dmg', 'bowDmg', 'hit', 'bowHit', 'dr', 'mr']) st[_a] = (st[_a] || 0) + _kb;
+      st.ac -= _kb;
+    }
+    if (ck === 'darkelf') st.ac -= actCkLv(T, 'e_armor'); if (ck === 'dk') { st.ac -= DK.arm * actCkLv(T, 'k2_arm'); st.hp += DK.hp * actCkLv(T, 'k2_hp'); } if (ck === 'ill') { st.ac -= IL.arm * actCkLv(T, 'i2_arm'); st.hp += IL.php * actCkLv(T, 'i2_php'); }
     dollStats(st, T);
     T.dx.affAtk = _affAtk; T.dx.affSpd = _affSpd; T.dx.affCrit = _affCrit;
     mcardSockStats(st, T);
@@ -2996,8 +3007,9 @@
     if(!((kills-TW.k0>=TW.need&&TW.t>=TWK.minT)||TW.t>=TWK.maxT))return;
     TW.f++;TW.k0=kills;TW.t=0;TW.need=TWK.q0+TWK.qs*(TW.f-1);
     try{P.hp=(Math.min(P.maxhp,P.hp+P.maxhp*0.08));SND.play(517,0.7,0);}catch(e){}
-    if(TW.f>=10){TW.f=10;if(typeof scnTower==="function")scnTower(twFloorNo());
+    if(TW.f>=10){TW.f=10;if(typeof aiStartFloorSplit==="function")aiStartFloorSplit();if(typeof scnTower==="function")scnTower(twFloorNo());
       bossSpawned=true;boss=spawnMon(ST.boss,true);if(boss)bossEntry(boss);bossAlert(ST.boss.name,ST.boss.gfx);addChat('傲慢之塔 '+twFloorNo()+' 樓：首領「'+ST.boss.name+'」登場了！','warn');return;}
+    if(typeof aiStartFloorSplit==="function")aiStartFloorSplit();
     showPlace('傲慢之塔 '+twFloorNo()+' 樓',TW.f===5?'鐮刀死神的監視者出現了':'怪物變強了');pop(P.x,P.y-110,'▲ '+twFloorNo()+' 樓','#ffd75e',2.0);
     if(TW.f===5){const d=DATA.monsters.find(x=>x.id===970201);if(d){const k=spawnMon(d,false,true,null);if(k){k.hp*=6;k.maxhp=k.hp;addChat('「鐮刀死神的監視者」盯上你了！','warn');}}}
   }
@@ -5040,6 +5052,12 @@ function hv(m,dt,d){
       const _scorer = _useGmAuto ? (x => scoreCardAuto(x, P)) : aiScoreCard;
       let u = pick[0], bs = _scorer(u);
       for (let i = 1; i < pick.length; i++) { const s = _scorer(pick[i]); if (s > bs) { bs = s; u = pick[i]; } }
+      const _rerollLeft = (!fixedPick && !_useGmAuto) ? ((TM.reroll || 0) + ((RCH && RCH.reroll) || 0) - (P.rerolled || 0)) : 0;
+      if (_rerollLeft > 0 && bs < 150) {
+        P.rerolled = (P.rerolled || 0) + 1;
+        showLevelUp();
+        return;
+      }
       if (AI_MET && AI_MET.pickedLog) AI_MET.pickedLog[u.name] = (AI_MET.pickedLog[u.name] || 0) + 1;
       u.fx(P); P.ups[u.key] = u.have + 1; recalc(); pendingLv--;
       if (!fixedPick && RCH && RCH.lucky > 0) { RCH.lucky--; rcHud(); }
@@ -7576,7 +7594,7 @@ function hv(m,dt,d){
           const spSec = m._spawnSec != null ? (m._spawnSec | 0) : nowSec;
           const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
           AI_MET.bossSplits.push({
-            map: stObj.name || '',
+            map: (typeof aiCurFloorName === 'function') ? aiCurFloorName() : (stObj.name || ''),
             boss: (m.def && m.def.name) || '',
             spawnSec: spSec,
             killSec: nowSec,
@@ -14683,7 +14701,7 @@ function hv(m,dt,d){
     const seg = (SEGMENTS[key] || [])[i]; if (!seg) return;
     if (key === 'tw' && typeof twLocked === 'function' && twLocked(i)) { try { addChat('要先打倒前一段的首領，才能挑戰這一段。', 'warn'); } catch (e) { } return; }
     const rt = key === 'main' ? undefined : key; window.__rlSeg = i; window.__rlName = seg.label;
-    const _go = () => { NEXTSEG = { s: seg.s, e: seg.e }; npcClose(); startRun(rt); };
+    const _go = () => { NEXTSEG = { s: seg.s, e: seg.e, label: seg.label }; npcClose(); startRun(rt); };
     routeLootPreview(rt, key === 'tw' ? () => twWarn(_go) : _go);
   };
   function twWarn(go) {
@@ -16851,7 +16869,11 @@ function hv(m,dt,d){
     if (route !== 'ev') EVEND = 0;    // 從村莊出發冒險（route==='gl'：古魯丁路線，直接從遠古戰場開始）
     RUNROUTE = route; SCR_REV = 0; RUNON = false; EVRUN = false; if (SRV()) { runRepReset(); RUNON = true; const _dl = !!(DOLL_ON && dollSel && dollTok > 0); if (route === 'ev') { EVRUN = true; CLOUD.runStart(1, _dl); } else CLOUD.runStart(0, _dl); }   // 無限刷怪區、刷錢區也走伺服器結算（以前這兩區撿到的東西不回報給伺服器，存檔時就被伺服器修正掉＝東西消失）   // 活動專區（測試中）不進伺服器結算；無限刷怪區只開一個「計時用」的伺服器戰局，用來記排行榜的存活時間
     netLeave(); npcClose(); saveSave(); saveVill(); resetGame(false); if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(); let useDoll = ''; if (DOLL_ON) { useDoll = dollSel; if (useDoll) { if (dollTok > 0) { dollTok--; saveVill(); } else useDoll = ''; } } setDoll(useDoll); $id('chat').innerHTML = ''; if (dollSel) addChat(useDoll ? '消耗 1 張召喚符，帶上「' + DOLLBY[useDoll].name + '」（剩 ' + dollTok + ' 張）' : '沒有魔法娃娃召喚符了，這局不帶娃娃。', 'sys'); invDirty = true; closeAll(); $id('ui').classList.remove('hidden');
-    RUNSEGE = -1; const _seg = NEXTSEG; NEXTSEG = null; if (!_seg) RUNDIFF = 1; window.__lastSeg = _seg ? { r: route, s: _seg.s, e: _seg.e } : null;
+    RUNSEGE = -1; const _seg = NEXTSEG; NEXTSEG = null; if (!_seg) RUNDIFF = 1; window.__lastSeg = _seg ? { r: route, s: _seg.s, e: _seg.e, label: _seg.label || '' } : null;
+    const _rlSegs = (typeof SEGMENTS === 'object' && SEGMENTS && SEGMENTS[route || 'main']) || null;
+    const _matchedSeg = (_seg && _rlSegs) ? _rlSegs.find(sg => sg.s === _seg.s && sg.e === _seg.e) : null;
+    window.__curRouteLabel = (_seg && _seg.label) || (_matchedSeg && _matchedSeg.label) || (window.__rlName && _seg ? window.__rlName : '');
+    window.__rlName = null;
     if (_seg) {
       RUNSEGE = _seg.e; const _dtxt = RUNDIFF !== 1 ? '（難度：' + DIFF_NAMES[RUNDIFF] + '）' : '';
       if (_seg.s === 0) { SND.music(mapMusic(STAGES[0].mapId)); changeMap('說話之島', '探索並生存下去'); addChat('出發：說話之島！' + _dtxt, 'sys'); }
@@ -16878,6 +16900,7 @@ function hv(m,dt,d){
     $id('bossbar').style.display = 'none'; hideLayers();
     if (typeof aiResetMetrics === 'function') {
       aiResetMetrics();
+      if (typeof aiStartFloorSplit === 'function') aiStartFloorSplit();
       if (typeof AI_TAC === 'object' && AI_TAC._btnThought) { AI_TAC.thought = ''; AI_TAC._btnThought = false; }
     }
   }
@@ -18360,17 +18383,50 @@ function hv(m,dt,d){
   function aiCurFightSec() {
     return Math.max(0, Math.round(((typeof BSTAT === 'object' && BSTAT && BSTAT.fightT > 0) ? BSTAT.fightT : (typeof time === 'number' ? time : 0)) || 0));
   }
+  function aiCurFloorName() {
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const base = stObj.name || '';
+    if (typeof TW !== 'undefined' && TW && stObj.tw && typeof twFloorNo === 'function') {
+      const fn = twFloorNo();
+      if (fn > 0) return base + ' · 第 ' + fn + ' 樓';
+    }
+    return base;
+  }
+  function aiCurRouteLabel() {
+    if (typeof window !== 'undefined' && window.__curRouteLabel) return window.__curRouteLabel;
+    const rk = (typeof RUNROUTE !== 'undefined' && RUNROUTE) ? RUNROUTE : 'main';
+    const segs = (typeof SEGMENTS === 'object' && SEGMENTS && Array.isArray(SEGMENTS[rk])) ? SEGMENTS[rk] : null;
+    if (segs && segs.length) {
+      const ls = (typeof window !== 'undefined' && window.__lastSeg && window.__lastSeg.r === RUNROUTE) ? window.__lastSeg : null;
+      if (ls) {
+        if (ls.label) return ls.label;
+        const hitLs = segs.find(sg => sg.s === ls.s && sg.e === ls.e);
+        if (hitLs && hitLs.label) return hitLs.label;
+      }
+      if (typeof RUNSEGE === 'number' && RUNSEGE >= 0) {
+        const hitE = segs.find(sg => stageIdx >= sg.s && stageIdx <= sg.e && sg.e === RUNSEGE);
+        if (hitE && hitE.label) return hitE.label;
+      }
+      const hitIdx = segs.find(sg => stageIdx >= sg.s && stageIdx <= sg.e);
+      if (hitIdx && hitIdx.label) return hitIdx.label;
+    }
+    const rTitles = { main: '說話之島', gl: '古魯丁', ds: '沙漠', gi: '奇岩', dv: '龍之谷', dd: '龍之谷地監', fo: '妖精森林', hy: '海音', hl: '火龍窟', or: '歐瑞', ad: '亞丁王國', tw: '傲慢之塔', cash: '活動專區：櫻花刷錢區', ev: '活動專區：無限刷怪區' };
+    if (rTitles[rk]) return rTitles[rk];
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    return stObj.name || '';
+  }
   function aiStartFloorSplit() {
     if (typeof AI_MET !== 'object' || !AI_MET) return;
     if (!Array.isArray(AI_MET.floorSplits)) AI_MET.floorSplits = [];
-    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const floorNm = aiCurFloorName();
     const nowSec = aiCurFightSec();
     const last = AI_MET.floorSplits[AI_MET.floorSplits.length - 1];
+    if (last && last.exitSec == null && last.map === floorNm) return;
     if (last && last.exitSec == null) {
       last.exitSec = nowSec;
       last.durSec = Math.max(0, nowSec - (last.enterSec | 0));
     }
-    AI_MET.floorSplits.push({ map: stObj.name || '', enterSec: nowSec, exitSec: null, durSec: 0 });
+    AI_MET.floorSplits.push({ map: floorNm, enterSec: nowSec, exitSec: null, durSec: 0 });
   }
   function aiFinishFloorSplit() {
     if (typeof AI_MET !== 'object' || !AI_MET || !Array.isArray(AI_MET.floorSplits)) return;
@@ -18397,12 +18453,14 @@ function hv(m,dt,d){
     const dk = Math.max(0, (kills | 0) - AI_MET.k0);
     const dg = ((typeof gold === 'function' ? gold() : 0) | 0) - AI_MET.gold0;
     const lootGold = Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0)));
-    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const floorNm = aiCurFloorName();
+    const routeNm = aiCurRouteLabel();
     const _w = why || 'end';
     const _resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[_w] || '結算';
     AI_MET.lastRun = {
       why: _w,
-      map: stObj.name || '',
+      route: routeNm || floorNm,
+      map: floorNm,
       fightSec: Math.round(dtSec),
       kills: dk,
       goldDelta: dg,
@@ -18411,7 +18469,8 @@ function hv(m,dt,d){
     };
     AI_MET.lastSettlement = {
       result: _resLbl,
-      map: stObj.name || '',
+      route: routeNm || floorNm,
+      map: floorNm,
       difficulty: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
       timeSec: Math.round(dtSec),
       level: level | 0,
@@ -19594,6 +19653,9 @@ function hv(m,dt,d){
         localStorage.removeItem(ckey('l1s_dolls'));
         localStorage.removeItem(ckey('l1s_doll'));
         localStorage.removeItem(ckey('l1s_dtok'));
+        localStorage.removeItem(ckey('l1s_pots'));
+        localStorage.removeItem(ckey('l1s_coll_seen'));
+        localStorage.removeItem(ckey('l1s_collb'));
       } catch (_) {}
 
       resetGame(false);
@@ -19602,6 +19664,15 @@ function hv(m,dt,d){
         for (const k in upg) upg[k] = 0;
         if (c.upg && typeof c.upg === 'object') {
           for (const k in c.upg) if (k in upg) upg[k] = Math.max(0, Math.min(UPMAX, c.upg[k] | 0));
+        }
+      }
+      pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
+      if (c.pana && typeof c.pana === 'object') {
+        let _panaLeft = PANA_TOTAL_MAX;
+        for (const k of ['str', 'con', 'dex', 'int', 'wis', 'cha']) {
+          const pv = Math.max(0, Math.min(PANA_STAT_MAX, Math.min(_panaLeft, (c.pana[k] | 0))));
+          pots[k] = pv;
+          _panaLeft -= pv;
         }
       }
       P.baseSpeed = 125 + 3 * (upg.mv || 0); P.speed = P.baseSpeed; P.magnet = 60 + 8 * (upg.mag || 0);
@@ -19621,14 +19692,19 @@ function hv(m,dt,d){
         }
       }
 
+      const potId = ([40010, 40011, 40012].includes(c.potId | 0) && ITEMS[c.potId | 0]) ? (c.potId | 0) : 40010;
       const initPots = Math.max(0, c.pots != null ? (c.pots | 0) : 35);
-      const initHaste = c.useHaste ? 1 : 0;
+      const initHaste = Math.max(0, Math.min(10, c.haste != null ? (c.haste | 0) : (c.useHaste ? 1 : 0)));
+      const initAdvHaste = Math.max(0, Math.min(10, c.advHaste != null ? (c.advHaste | 0) : 0));
       const secId = (c.cls === 'elf') ? 40068 : (['mage', 'ill'].includes(c.cls) ? 40016 : 40014);
-      const initSec = c.useSecond ? 1 : 0;
+      const initSec = Math.max(0, Math.min(10, c.sec != null ? (c.sec | 0) : (c.useSecond ? 1 : 0)));
+      const initBlue = Math.max(0, Math.min(10, c.blue != null ? (c.blue | 0) : 0));
       const initRevive = c.reviveScrolls ? 1 : 0;
-      if (initPots > 0 && ITEMS[40010]) addItem(40010, initPots);
+      if (initPots > 0 && ITEMS[potId]) addItem(potId, initPots);
       if (initHaste > 0 && ITEMS[40013]) addItem(40013, initHaste);
+      if (initAdvHaste > 0 && ITEMS[40018]) addItem(40018, initAdvHaste);
       if (initSec > 0 && ITEMS[secId]) addItem(secId, initSec);
+      if (initBlue > 0 && ITEMS[40015]) addItem(40015, initBlue);
       if (initRevive > 0 && ITEMS[40089]) addItem(40089, initRevive);
 
       PL.setLv(c.lv || 1);
@@ -19653,6 +19729,20 @@ function hv(m,dt,d){
         P.dollE = null;
       }
       const _afterSpendDollTok = dollTok;
+
+      P._cardCodexBonus = Math.max(0, Math.min(30, Number((c.cardCodex && c.cardCodex.bonus != null) ? c.cardCodex.bonus : (c.cardBonus || 0))));
+      if (c.collOn !== false && typeof collRebuildLocal === 'function') {
+        COLL_SEEN = new Set((Array.isArray(c.collSeen) ? c.collSeen : []).map(Number).filter(Boolean));
+        for (const it of inv) {
+          if (!it) continue;
+          const d = ITEMS[it.id];
+          if (d && (d.kind === 'weapon' || d.kind === 'armor')) COLL_SEEN.add(it.id | 0);
+        }
+        collRebuildLocal();
+      } else {
+        COLL_SEEN = null;
+        MCOLL = { bonus: {}, cats: [] };
+      }
 
       if (c.mcards && typeof c.mcards === 'object') mcardApply(c.mcards.own || {}, _simSock);
       if (typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
@@ -19680,7 +19770,7 @@ function hv(m,dt,d){
       AP._k = ckey('l1s_ap');
       AP.on = initPots > 0;
       AP.pct = tac.autoPotPct != null ? tac.autoPotPct : 50;
-      AP.buf = { haste: initHaste, second: initSec };
+      AP.buf = { haste: (initHaste > 0 || initAdvHaste > 0) ? 1 : 0, second: initSec > 0 ? 1 : 0, blue: initBlue > 0 ? 1 : 0 };
       AP.t = 0; AP.bt = 0; AP.warnT = -99;
 
       SCR_REV = 0;
@@ -19689,10 +19779,12 @@ function hv(m,dt,d){
       RUNROUTE = routeKey;
       RUNSEGE = seg.e;
       NEXTSEG = null;
-      aiResetMetrics();
-      enterStage0(seg.s);
+      window.__curRouteLabel = seg.label || '';
       BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
+      aiResetMetrics();
+      enterStage0(seg.s);
+      aiStartFloorSplit();
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
 
@@ -19725,14 +19817,31 @@ function hv(m,dt,d){
       }
 
       const why = (over && P.hp <= 0) ? 'dead' : (_stageClearedWait ? 'win' : (over ? 'end' : 'timeout'));
+      aiFinishFloorSplit();
+      const hlMapName = aiCurFloorName();
+      const hlFloorNo = (typeof TW !== 'undefined' && TW && STAGES[stageIdx] && STAGES[stageIdx].tw && typeof twFloorNo === 'function') ? (twFloorNo() || null) : null;
+      const hlFloorSplits = aiFinalizeFloorSplits(false);
+      const hlBossSplits = Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [];
       const stat = aiCompactRunStat(buildRunRecord(why));
       const goldGained = gold();
-      const potsLeft = countItem(40010);
+      const potsLeft = countItem(potId);
       const potsUsed = Math.max(0, initPots - potsLeft);
+      const hasteLeft = countItem(40013);
+      const advHasteLeft = countItem(40018);
+      const secLeft = countItem(secId);
+      const blueLeft = countItem(40015);
+      const hasteUsed = Math.max(0, initHaste - hasteLeft);
+      const advHasteUsed = Math.max(0, initAdvHaste - advHasteLeft);
+      const secUsed = Math.max(0, initSec - secLeft);
+      const blueUsed = Math.max(0, initBlue - blueLeft);
       const reviveUsed = SCR_REV ? 1 : 0;
       const revLeftInBag = Math.max(0, initRevive - reviveUsed);
-      const skipCons = { 40010: potsLeft, 40013: countItem(40013) };
-      if (initSec > 0) skipCons[secId] = countItem(secId);
+      const skipCons = {};
+      if (initPots > 0) skipCons[potId] = Math.min(potsLeft, initPots);
+      if (initHaste > 0) skipCons[40013] = Math.min(hasteLeft, initHaste);
+      if (initAdvHaste > 0) skipCons[40018] = Math.min(advHasteLeft, initAdvHaste);
+      if (initSec > 0) skipCons[secId] = Math.min(secLeft, initSec);
+      if (initBlue > 0) skipCons[40015] = Math.min(blueLeft, initBlue);
       if (revLeftInBag > 0) skipCons[40089] = Math.min(countItem(40089), revLeftInBag);
 
       const drops = [];
@@ -19758,8 +19867,10 @@ function hv(m,dt,d){
       const talReviveUsed = (P && P._tlRev) ? 1 : 0;
 
       over = true; running = false; RUNSEGE = -1; NEXTSEG = null; AI_TAC.on = false; AI_TAC.aiLevel = 3; AI_TAC.dodgePriority = 1; AI_TAC._pickNoise = 0;
-      PARTY.length = 0; P.doll = null; P.dollE = null; SCR_REV = 0;
+      PARTY.length = 0; P.doll = null; P.dollE = null; P._cardCodexBonus = 0; SCR_REV = 0;
       if (typeof upg === 'object' && upg) for (const k in upg) upg[k] = 0;
+      pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 };
+      COLL_SEEN = null; MCOLL = { bonus: {}, cats: [] };
       TALST = { n: {}, fk: [], total: 0, used: 0 }; TM = TM0();
       try { localStorage.removeItem(ckey('l1s_tal')); } catch (_) {}
       mons = []; hidMons = []; gems = []; gitems = [];
@@ -19767,6 +19878,11 @@ function hv(m,dt,d){
         ok: true,
         why,
         route: routeKey,
+        routeLabel: seg.label || '',
+        map: hlMapName,
+        floorNo: hlFloorNo,
+        floorSplits: hlFloorSplits,
+        bossSplits: hlBossSplits,
         segIdx: si,
         diff: RUNDIFF,
         sec: Math.round(time),
@@ -19779,7 +19895,13 @@ function hv(m,dt,d){
         ek: BSTAT.ek | 0,
         bk: BSTAT.bk | 0,
         goldGained,
+        potId,
         potsUsed,
+        hasteUsed,
+        advHasteUsed,
+        secId,
+        secUsed,
+        blueUsed,
         reviveUsed,
         talReviveUsed,
         dollUsed: _usedDollId,
@@ -21044,6 +21166,8 @@ function hv(m,dt,d){
       pots0: rec.pots0 != null ? (rec.pots0 | 0) : ((typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null),
       autoBuffs: (typeof AP === 'object' && AP && AP.buf) ? Object.assign({}, AP.buf) : null,
       diagnosis: Array.isArray(rec.diagnosis) ? rec.diagnosis.slice() : [],
+      floorNo: rec.floorNo != null ? (rec.floorNo | 0) : null,
+      floorSplits: Array.isArray(rec.floorSplits) ? rec.floorSplits.slice() : [],
       pxp: Math.max(0, Math.round(Number(rec.pxp || 0))),
     };
     const pnTop = (typeof window !== 'undefined' && Array.isArray(window.PATCHNOTES) && window.PATCHNOTES[0]) ? window.PATCHNOTES[0] : null;
@@ -21052,13 +21176,13 @@ function hv(m,dt,d){
     const body = {
       charName: rec.name || curTabName() || null,
       cls: rec.cls || window.__ck || 'elf',
-      route: stObj.name || rec.map || '',
+      route: rec.route || rec.map || stObj.name || '',
       map: rec.map || stObj.name || '',
       difficulty: rec.diff || '普通',
       result: resLbl,
       deathReason: (why === 'win' || why === 'home' || why === 'home_cp' || why === 'quit' || !lastHit)
         ? null
-        : (String(lastHit.n || '') + ' (' + Math.round(Number(lastHit.d || 0)) + ')'),
+        : (((rec.map || stObj.name) ? ('[' + (rec.map || stObj.name) + '] ') : '') + String(lastHit.n || '') + ' (' + Math.round(Number(lastHit.d || 0)) + ')'),
       timeSec,
       battleLv: rec.lv | 0,
       permLvBefore: permBefore,
