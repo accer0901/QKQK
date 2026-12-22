@@ -6576,7 +6576,7 @@ def upgrade_npc_gear_and_enchant(
         return min(ENCH_MAX_B, (8 + surge_extra) if surge_extra > 0 else ENCH_MAX)
 
     def _oversafe_cfg(slot_key: str, kind: str) -> tuple[bool, int, str | None]:
-        """寫法 A：安定+1 內只用一般卷，安定+2 起與安定=0 飾品/骷髏裝強制只用祝福卷。"""
+        """過安定強化（含安定值到安定值+1 與安定=0 飾品/骷髏裝）強制只用祝福卷。"""
         obj = eq.get(slot_key)
         if not obj:
             return False, 0, None
@@ -6584,9 +6584,7 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
-        n_k = w_scr if kind == "weapon" else a_scr
         b_k = bw_scr if kind == "weapon" else ba_scr
-        has_n = bag.get(n_k, 0) > 0
         has_b = bag.get(b_k, 0) > 0
         surge_on = weapon_surge if kind == "weapon" else armor_surge
         s_extra = w_surge_extra if kind == "weapon" else a_surge_extra
@@ -6605,12 +6603,7 @@ def upgrade_npc_gear_and_enchant(
         max_try = max(norm_cap, _bless_cap_for(kind, s_extra)) if has_b else norm_cap
         if cur_e < safe or cur_e >= max_try:
             return surge_on, max_try, None
-        if cur_e == safe:
-            scr_cost = _town_scroll_cost(db, kind)
-            can_buy_n = npc["gold"] >= scr_cost + gold_reserve
-            use_key = n_k if (has_n or can_buy_n) else None
-        else:
-            use_key = b_k if has_b else None
+        use_key = b_k if has_b else None
         return surge_on, max_try, use_key
 
     def _try_oversafe_slot(slot_key: str, kind: str) -> bool:
