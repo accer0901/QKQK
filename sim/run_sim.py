@@ -8033,7 +8033,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "4. upgFocus 專精：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設 upgUnlockOff:true；常卡死可 talReset:true 改走 S 流。\n"
         "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應先對照(背+架)真實總庫存調整 matExchangeBias(0.01~8.0，過剩即降回0.1~1.0)；熱銷欄「成」已排除雲端玩家大量兜售(雲賣)以免誤判。出現「🟢【庫存過剩降溫】」時嚴禁繼續哄抬該素材價格或維持8.0倍兌換，應降溫並取消多餘的 elf_mat/leather；僅在「⚠️【急缺預警】」缺元素石/精靈粉末/羽翼時，從【穩定組】挑2~4位戰力足夠者設 farmMode:\"elf_mat\"；缺皮革(40405)時則設 farmMode:\"leather\"。\n"
         f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
-        "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績）。"
+        "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績；內文只寫角色名稱，嚴禁寫出 npc_XX 或內部編號）。"
     )
     prompt = (
         f"=== 第 {tick_now} 小時全服決策摘要（重點置前） ===\n"
@@ -8575,7 +8575,10 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         news_list: list[str] = []
         ticker_ai = state.setdefault("ticker", [])
         if isinstance(news, list):
-            news_list = [str(x).strip() for x in news[:5] if str(x).strip()]
+            for x in news[:5]:
+                clean_n = re.sub(r"[(\[（【]?\s*npc_\d+\s*[)\]）】]?", "", str(x), flags=re.I).strip()
+                if clean_n:
+                    news_list.append(clean_n)
             for line in reversed(news_list):
                 ticker_ai.append(f"🗞️【奇岩日報】{line}")
         _prefix_ticker_tick(ticker_ai, ai_tk_start, tick_now)
