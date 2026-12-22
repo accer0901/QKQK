@@ -219,6 +219,7 @@ ENCH_MAX_B = 10
 ENCH_MAX_BW = 21
 ENCH_BLESS_W = [0.50] * 12
 ENCH_BLESS_A9 = 0.015
+SIM_PLAYER_DR = 0.04  # 對齊單機玩家預設 GMM.dr = 0.04 掉寶倍率（cached 與純 Python 備援共用）
 LAWFUL_MIN = -32768
 LAWFUL_MAX = 32767
 
@@ -651,6 +652,31 @@ class GameDatabase:
                     self.items[iid] = v
         except Exception:
             pass
+        # 2b-2. V184 + V357 內嵌道具（含 3 條腰帶、四靈戒、黑暗之劍、鎖鏈劍、藍/綠寶石等）
+        v184_357_m = re.search(r"/\*V184.*?\*/(.*?)/\*V390", game_txt, re.S)
+        if v184_357_m:
+            vtxt_early = v184_357_m.group(1)
+            for om in re.finditer(r"Object\.assign\(ITEMS,\s*\{", vtxt_early):
+                try:
+                    blk_it = _extract_js_object(vtxt_early[om.start():], "Object.assign(ITEMS,")
+                    for k, v in blk_it.items():
+                        self.items[int(k)] = v
+                except Exception:
+                    pass
+            for um in re.finditer(r"Object\.assign\(ITEMUSE,\s*\{", vtxt_early):
+                try:
+                    blk_use = _extract_js_object(vtxt_early[um.start():], "Object.assign(ITEMUSE,")
+                    for k, v in blk_use.items():
+                        self.itemuse[int(k)] = str(v)
+                except Exception:
+                    pass
+            if 23 in self.items and 272 in self.items:
+                b23 = self.items[23]
+                self.items[272] = {**self.items[272], "dmgS": b23.get("dmgS", 0), "dmgL": b23.get("dmgL", 0), "hit": b23.get("hit", 0), "dmg": b23.get("dmg", 0), "add": {}}
+            for nid_s, bid_s, s_nm in re.findall(r"sc\(\s*(\d+)\s*,\s*(\d+)\s*,\s*'([^']+)'\s*\)", vtxt_early):
+                bid_i, nid_i = int(bid_s), int(nid_s)
+                if bid_i in self.items and nid_i not in self.items:
+                    self.items[nid_i] = {**self.items[bid_i], "id": nid_i, "name": s_nm}
         for iid, nm in [(90074, "必成功對盔甲施法的卷軸"), (90087, "必成功對武器施法的卷軸")]:
             self.items.setdefault(iid, {"id": iid, "name": nm, "kind": "etc", "type": "scroll", "use": "zel" if iid == 90074 else "dai", "stack": 1})
         self.items.setdefault(40079, {"id": 40079, "name": "傳送回家的卷軸", "kind": "etc", "type": "scroll", "use": "home", "stack": 1})
@@ -826,15 +852,29 @@ class GameDatabase:
 
     def _parse_item_fx(self, game_txt: str) -> None:
         m_fx = re.search(r"const ITEMFX\s*=\s*\{(.*?)\n\s*\};", game_txt, re.S)
-        if not m_fx:
-            return
-        body = re.sub(r"/\*.*?\*/", "", m_fx.group(1))
-        for iid_s, kv_s in re.findall(r"(\d+)\s*:\s*\{([^}]+)\}", body):
-            fx: dict[str, float] = {}
-            for k, v in re.findall(r"([A-Za-z_]+)\s*:\s*([0-9.+-]+)", kv_s):
-                fx[k] = float(v)
-            if fx:
-                self.item_fx[int(iid_s)] = fx
+        if m_fx:
+            body = re.sub(r"/\*.*?\*/", "", m_fx.group(1))
+            for iid_s, kv_s in re.findall(r"(\d+)\s*:\s*\{([^}]+)\}", body):
+                fx: dict[str, float] = {}
+                for k, v in re.findall(r"([A-Za-z_]+)\s*:\s*([0-9.+-]+)", kv_s):
+                    fx[k] = float(v)
+                if fx:
+                    self.item_fx[int(iid_s)] = fx
+        v184_357_m = re.search(r"/\*V184.*?\*/(.*?)/\*V390", game_txt, re.S)
+        if v184_357_m:
+            vtxt_fx = v184_357_m.group(1)
+            for fx_marker in ("const _v184Fx =", "const F ="):
+                if fx_marker in vtxt_fx:
+                    try:
+                        fx_obj = _extract_js_object(vtxt_fx, fx_marker)
+                        for k_s, kv_o in fx_obj.items():
+                            if isinstance(kv_o, dict):
+                                iid_fx = int(k_s)
+                                self.item_fx[iid_fx] = {str(ak): float(av) for ak, av in kv_o.items() if isinstance(av, (int, float))}
+                                if iid_fx in self.items:
+                                    self.items[iid_fx] = {**self.items[iid_fx], "fx": kv_o, "uq": 1}
+                    except Exception:
+                        pass
 
     def _parse_mcards(self, game_txt: str) -> None:
         m_fx = re.search(r"const MCARD_FX\s*=\s*\{([^\n]+)\};", game_txt)
@@ -1216,6 +1256,17 @@ class GameDatabase:
             is_b = bool(self.monsters_by_id.get(mid, {}).get("boss"))
             for wid in (368, 369):
                 _inject_drop(mid, wid, 22000 if is_b else 3500)
+        # 補齊 game.js V357 動態注入掉落（含泰坦皮帶 20320、精神腰帶 20319、黑暗腰帶 20313 等）
+        v357_drop_m = re.search(r"/\*\s*V357\s*單機模擬掉落補齊.*?\*/(.*?)/\*\s*V390", game_txt, re.S)
+        if v357_drop_m:
+            dblk = v357_drop_m.group(1)
+            for gm in re.finditer(r"giveIds\(\[([^\]]+)\],\s*(\d+),\s*(\d+)\)", dblk):
+                wid_g, ch_g = int(gm.group(2)), int(gm.group(3))
+                for mid_s in gm.group(1).split(","):
+                    if mid_s.strip().isdigit():
+                        _inject_drop(int(mid_s.strip()), wid_g, ch_g)
+            for am in re.finditer(r"addDrop\(BX\((\d+)\),\s*(\d+),\s*(\d+)\)", dblk):
+                _inject_drop(int(am.group(1)), int(am.group(2)), int(am.group(3)))
 
     def _compute_all_base_prices(self) -> None:
         # 蒐集每個道具的所有掉落來源，同時區分是否在主線 43 張地圖內可刷到
@@ -4168,6 +4219,123 @@ def _can_reuse_headless_cache(
     return c_key, sig, cur_pwr, tpl
 
 
+def _roll_scaled_mob_drops(
+    db: GameDatabase,
+    rng: random.Random,
+    pool: list[int],
+    actual_kills: int,
+    diff: dict[str, Any],
+    st_rec_lv: int,
+    *,
+    drop_pause_ids: set[int] | None = None,
+    allow_affix: bool = False,
+) -> list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]]:
+    """依真實擊殺數 × SIM_PLAYER_DR(0.04) 進行等價抽樣（0隻不抽、1隻抽1次、高擊殺封頂16次並以整數必掉+餘數擲骰保留期望值）。"""
+    if actual_kills <= 0 or not pool:
+        return []
+    rolls = min(16, actual_kills)
+    kill_scale = SIM_PLAYER_DR * (float(actual_kills) / float(rolls))
+    out: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]] = []
+    for _ in range(rolls):
+        mon = db.monsters_by_id.get(rng.choice(pool))
+        if not mon:
+            continue
+        for dr in mon.get("drops", []):
+            iid = int(dr["item"])
+            if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or (drop_pause_ids and iid in drop_pause_ids):
+                continue
+            it = db.items[iid]
+            if it.get("lg"):
+                continue
+            drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
+            ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
+            eff = ch * kill_scale
+            hits = int(eff) + (1 if rng.random() < (eff - int(eff)) else 0)
+            if hits <= 0:
+                continue
+            kind = it.get("kind")
+            if kind in ("weapon", "armor"):
+                for _h in range(min(hits, 64)):
+                    ench = 1 if rng.random() < 0.08 else 0
+                    wx_o = None
+                    aff = None
+                    if kind == "weapon":
+                        xr = rng.random()
+                        if xr < 0.14:
+                            wx_o = wx_roll_py(rng, unid=True)
+                        elif st_rec_lv >= 15 and xr < 0.30:
+                            wx_o = wx_roll_py(rng)
+                    elif allow_affix and st_rec_lv >= 20 and rng.random() < 0.08:
+                        aff = rng.choice(AFFIX_POOL)
+                    out.append((iid, ench, 1, aff, wx_o))
+            else:
+                d_min = int(dr.get("min", 1))
+                d_max = max(d_min, int(dr.get("max", d_min)))
+                if hits <= 64:
+                    qty = sum(rng.randint(d_min, d_max) for _h in range(hits))
+                else:
+                    avg_q = (d_min + d_max) * 0.5
+                    qty = max(hits, int(round(hits * avg_q * rng.uniform(0.92, 1.08))))
+                out.append((iid, 0, max(1, qty), None, None))
+    return out
+
+
+def _roll_boss_scaled_drops(
+    bmon: dict[str, Any],
+    db: GameDatabase,
+    rng: random.Random,
+    diff: dict[str, Any],
+    *,
+    st_tw: int = 0,
+    drop_pause_ids: set[int] | None = None,
+    allow_affix: bool = False,
+    unid_p: float = 0.22,
+    rolled_p: float = 0.45,
+    affix_p: float = 0.18,
+    lg_unid_p: float = 0.45,
+) -> tuple[list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]], int | None]:
+    """依首領倍率 × SIM_PLAYER_DR(0.04) 骰首領一般掉落與惡夢傲慢傳奇武器（傳奇武器與玩家端同為 1×）。"""
+    out: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]] = []
+    for dr in bmon.get("drops", []):
+        iid = int(dr["item"])
+        if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or (drop_pause_ids and iid in drop_pause_ids):
+            continue
+        it = db.items[iid]
+        if it.get("lg"):
+            continue
+        ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"] * SIM_PLAYER_DR) / 1_000_000.0
+        hits = int(ch) + (1 if rng.random() < min(1.0, ch - int(ch)) else 0)
+        if hits <= 0:
+            continue
+        kind = it.get("kind")
+        if kind in ("weapon", "armor"):
+            for _h in range(min(hits, 16)):
+                wx_o = None
+                aff = None
+                if kind == "weapon":
+                    xr = rng.random()
+                    wx_o = wx_roll_py(rng, unid=True) if xr < unid_p else (wx_roll_py(rng) if xr < rolled_p else None)
+                elif allow_affix and rng.random() < affix_p:
+                    aff = rng.choice(AFFIX_POOL)
+                out.append((iid, 0, 1, aff, wx_o))
+        else:
+            d_min = int(dr.get("min", 1))
+            d_max = max(d_min, int(dr.get("max", d_min)))
+            qty = sum(rng.randint(d_min, d_max) for _h in range(min(hits, 64)))
+            out.append((iid, 0, max(1, qty), None, None))
+    lg_pick: int | None = None
+    if int(diff.get("idx", 1)) == 3 and st_tw >= 1:
+        lg_ch = max(0.01, min(0.65, 0.025 + st_tw * 0.015))
+        if rng.random() < lg_ch:
+            lg_pool = [iid for iid in range(601, 622) if iid in db.items and db.items[iid].get("lg") and iid not in db.no_drop]
+            if lg_pool:
+                lid = rng.choice(lg_pool)
+                wx_lg = wx_roll_py(rng, unid=True) if rng.random() < lg_unid_p else None
+                out.append((lid, 0, 1, None, wx_lg))
+                lg_pick = lid
+    return out, lg_pick
+
+
 def _replay_headless_from_cache(
     npc: dict[str, Any],
     tpl: dict[str, Any],
@@ -4177,12 +4345,13 @@ def _replay_headless_from_cache(
     db: GameDatabase,
     rng: random.Random,
     retire_lv: int,
+    drop_pause_ids: set[int] | None = None,
 ) -> dict[str, Any]:
-    """依據該 NPC 自己最近在同圖同難度實戰通關的紀錄複用數值，省略重複的瀏覽器演算。"""
+    """依據該 NPC 自己最近在同圖同難度實戰通關的紀錄複用數值，省略重複的瀏覽器演算，並以真實 kills/bk × 0.04 等比例生成掉落。"""
     luck = rng.uniform(0.90, 1.10)
-    kills = max(1, int(tpl.get("kills", 120) * luck))
+    kills = max(0, int(tpl.get("kills", 120) * luck))
     ek = max(0, int(tpl.get("ek", 0) * luck))
-    bk = max(1, int(tpl.get("bk", 1)))
+    bk = max(0, int(tpl.get("bk", 1)))
     pxp = max(0, int(tpl.get("pxp", 0) * luck))
     gold_g = max(0, int(tpl.get("goldGained", 0) * luck))
     pots_u = max(0, int(round(tpl.get("potsUsed", 0) * rng.uniform(0.85, 1.15))))
@@ -4200,36 +4369,30 @@ def _replay_headless_from_cache(
 
     drops: list[dict[str, Any]] = []
     floors = seg.get("stages") or []
-    floor_scale = 0.62 if len(floors) >= 3 else 0.78 if len(floors) == 2 else 1.0
-    for st in floors:
-        pool = st.get("pool") or []
-        if st.get("nopool") or not pool:
-            continue
-        drop_rolls = max(3, min(14, int((6 + lv_n // 4) * floor_scale)))
-        for _ in range(drop_rolls):
-            mon = db.monsters_by_id.get(rng.choice(pool))
-            if not mon:
-                continue
-            for dr in mon.get("drops", []):
-                iid = int(dr["item"])
-                if iid == GOLD_ID or iid in db.no_drop or iid not in db.items:
-                    continue
-                it = db.items[iid]
-                if it.get("lg"):
-                    continue
-                drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
-                ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
-                if rng.random() < min(0.26, ch * 2.2):
-                    ench = 1 if it.get("kind") in ("weapon", "armor") and rng.random() < 0.08 else 0
-                    wx_o = None
-                    if it.get("kind") == "weapon":
-                        xr = rng.random()
-                        if xr < 0.14:
-                            wx_o = wx_roll_py(rng, unid=True)
-                        elif st.get("recLv", 1) >= 15 and xr < 0.30:
-                            wx_o = wx_roll_py(rng)
-                    qty = 1 if it.get("kind") in ("weapon", "armor") else rng.randint(int(dr.get("min", 1)), int(dr.get("max", 1)))
-                    drops.append({"id": iid, "ench": ench, "n": max(1, qty), "wx": wx_o})
+    active_floors = [st for st in floors if not st.get("nopool") and st.get("pool")]
+    if kills > 0 and active_floors:
+        n_act = len(active_floors)
+        base_fk = kills // n_act
+        rem_fk = kills % n_act
+        for idx_f, st in enumerate(active_floors):
+            fk = base_fk + (1 if idx_f < rem_fk else 0)
+            for iid_m, e_m, q_m, _aff_m, wx_m in _roll_scaled_mob_drops(
+                db, rng, st["pool"], fk, diff, int(st.get("recLv", 1)),
+                drop_pause_ids=drop_pause_ids, allow_affix=False,
+            ):
+                drops.append({"id": iid_m, "ench": e_m, "n": q_m, "wx": wx_m})
+
+    boss_stages = [st for st in floors if st.get("bossId") and st["bossId"] in db.monsters_by_id]
+    if bk > 0 and boss_stages:
+        for bi in range(bk):
+            st_b = boss_stages[bi % len(boss_stages)]
+            bmon = db.monsters_by_id[st_b["bossId"]]
+            b_items, _ = _roll_boss_scaled_drops(
+                bmon, db, rng, diff, st_tw=int(st_b.get("tw", 0)),
+                drop_pause_ids=drop_pause_ids, allow_affix=False,
+            )
+            for iid_b, e_b, q_b, _aff_b, wx_b in b_items:
+                drops.append({"id": iid_b, "ench": e_b, "n": q_b, "wx": wx_b})
 
     return {
         "ok": True,
@@ -5031,7 +5194,7 @@ def simulate_tick(
                 mcfg["_cacheSig"] = c_sig
                 mcfg["_cachePwr"] = c_pwr
                 if cached_tpl is not None:
-                    hres_c = _replay_headless_from_cache(npc, cached_tpl, seg, diff, doll_id, db, rng, retire_lv)
+                    hres_c = _replay_headless_from_cache(npc, cached_tpl, seg, diff, doll_id, db, rng, retire_lv, drop_pause_ids=active_drop_pause_ids)
                     cached_jobs.append((ctx, seg, diff, doll_id, mcfg, hres_c))
                 else:
                     real_jobs.append((ctx, seg, diff, doll_id, mcfg))
@@ -5126,70 +5289,49 @@ def simulate_tick(
                     upkeep_fl = 850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70)
 
                     if not st.get("nopool") and pool:
-                        # 1) 小怪推進與掉落預骰（擊殺數與經驗連動實際清怪比，清不動就不會虛高暴升）
+                        # 1) 小怪推進與掉落（打不動 clr < 0.08 記 0 隻；先判定生存得出實殺數後再依 kills × SIM_PLAYER_DR 骰掉落）
                         fl_res = eval_floor_combat(prof, st, diff, run_luck)
                         surv_p = fl_res["surv_p"]
-                        kill_eff = max(0.15, min(1.05, fl_res["clr"] * 0.90))
-                        kills = int(rng.randint(850, 1550) * power_factor * floor_scale * kill_eff)
+                        if fl_res["clr"] < 0.08:
+                            kill_eff = 0.0
+                            kills = 0
+                        else:
+                            kill_eff = min(1.05, fl_res["clr"] * 0.90)
+                            kills = int(rng.randint(850, 1550) * power_factor * floor_scale * kill_eff)
                         sample_mons = [db.monsters_by_id[rng.choice(pool)] for _ in range(10)]
                         avg_mexp = sum(db.mexp.get(int(m["id"]), 2) for m in sample_mons) / max(1, len(sample_mons))
-                        exp_gain = int(kills * avg_mexp * 0.78 * diff["exp"] * mc_exp_mul)
+                        exp_gain = int(kills * avg_mexp * 0.78 * diff["exp"] * mc_exp_mul) if kills > 0 else 0
 
-                        drop_rolls = max(4, min(16, int((7 + npc["lv"] // 4) * floor_scale * max(0.45, kill_eff))))
-                        fl_gold = int((rng.randint(3200, 7800) + st["recLv"] * rng.randint(360, 720)) * diff_gold_mult * floor_scale * max(0.35, kill_eff))
-                        rolled_loot: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]] = []
-                        for _r in range(drop_rolls):
-                            mon = db.monsters_by_id[rng.choice(pool)]
-                            for dr in mon.get("drops", []):
-                                iid = int(dr["item"])
-                                if iid == GOLD_ID:
-                                    fl_gold += int(rng.randint(int(dr.get("min", 25)), int(dr.get("max", 90))) * 3.5 * diff_gold_mult * floor_scale)
-                                    continue
-                                if iid in db.no_drop or iid not in db.items or iid in active_drop_pause_ids:
-                                    continue
-                                it = db.items[iid]
-                                if it.get("lg"):
-                                    continue
-                                drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
-                                ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
-                                eff_roll = min(0.28, ch * 2.4)
-                                if rng.random() < eff_roll:
-                                    ench = 0
-                                    aff = None
-                                    wx_o = None
-                                    if it.get("kind") == "weapon":
-                                        if rng.random() < 0.08:
-                                            ench = 1
-                                        xr = rng.random()
-                                        if xr < 0.14:
-                                            wx_o = wx_roll_py(rng, unid=True)
-                                        elif st["recLv"] >= 15 and xr < 0.30:
-                                            wx_o = wx_roll_py(rng)
-                                        rolled_loot.append((iid, ench, 1, None, wx_o))
-                                    elif it.get("kind") == "armor":
-                                        if rng.random() < 0.08:
-                                            ench = 1
-                                        if st["recLv"] >= 20 and rng.random() < 0.08:
-                                            aff = rng.choice(AFFIX_POOL)
-                                        rolled_loot.append((iid, ench, 1, aff, None))
-                                    else:
-                                        qty = rng.randint(int(dr.get("min", 1)), int(dr.get("max", 1)))
-                                        rolled_loot.append((iid, 0, qty, None, None))
+                        fl_gold = int((rng.randint(3200, 7800) + st["recLv"] * rng.randint(360, 720)) * diff_gold_mult * floor_scale * max(0.0, kill_eff)) if kills > 0 else 0
+                        if kills > 0:
+                            gold_draws = min(16, kills)
+                            gold_scale = SIM_PLAYER_DR * (float(kills) / float(gold_draws))
+                            for _rg in range(gold_draws):
+                                mon = db.monsters_by_id[rng.choice(pool)]
+                                for dr in mon.get("drops", []):
+                                    if int(dr["item"]) == GOLD_ID:
+                                        ch_g = (int(dr.get("chance", 10000)) * diff["drop"] * gold_scale) / 1_000_000.0
+                                        g_hits = int(ch_g) + (1 if rng.random() < (ch_g - int(ch_g)) else 0)
+                                        if g_hits > 0:
+                                            fl_gold += int(g_hits * rng.randint(int(dr.get("min", 25)), int(dr.get("max", 90))) * 3.5 * diff_gold_mult * floor_scale)
 
-                        # 小怪層撐不撐得過檢定（沒撐過就半途翻車：擊殺／經驗／金幣／掉落嚴格懲罰）
-                        if rng.random() > surv_p:
+                        # 小怪層撐不撐得過檢定（沒撐過就半途翻車：只算翻車前 25% 實殺數，不抽假保底也不重複打折）
+                        if kills <= 0 or rng.random() > surv_p:
                             kills_kept = int(kills * 0.25)
                             npc["kills"] = npc.get("kills", 0) + kills_kept
                             run_kills_acc += kills_kept
-                            roll_npc_mcard_drops(npc, db, rng, pool, kills_kept, rec_lv=st["recLv"])
+                            if kills_kept > 0:
+                                roll_npc_mcard_drops(npc, db, rng, pool, kills_kept, rec_lv=st["recLv"])
+                                for iid_l, e_l, q_l, aff_l, wx_l in _roll_scaled_mob_drops(
+                                    db, rng, pool, kills_kept, diff, int(st["recLv"]),
+                                    drop_pause_ids=active_drop_pause_ids, allow_affix=True,
+                                ):
+                                    self_bag_add(npc, iid_l, e_l, q_l, aff_l, wx_l)
+                                    _rec_drop(iid_l, e_l, q_l)
                             exp_gain = int(exp_gain * 0.30)
                             run_exp_acc += exp_gain
                             fl_gold_net = max(0, int(fl_gold * 0.20) - upkeep_fl)
                             run_gold_acc += fl_gold_net
-                            for iid_l, e_l, q_l, aff_l, wx_l in rolled_loot:
-                                if rng.random() < 0.20:
-                                    self_bag_add(npc, iid_l, e_l, q_l, aff_l, wx_l)
-                                    _rec_drop(iid_l, e_l, q_l)
                             wiped = True
                             stop_reason = f"{st['name']}·怪潮"
                             run_floors.append({
@@ -5198,7 +5340,7 @@ def simulate_tick(
                             })
                             if diff["idx"] >= 2 or st["recLv"] >= 30:
                                 new_events.append(f"在{diff['name']}【{st['name']}】不敵怪潮飲恨撤退")
-                            if npc["lv"] < retire_lv:
+                            if npc["lv"] < retire_lv and exp_gain > 0:
                                 npc["exp"] += exp_gain
                                 while npc["lv"] < retire_lv and npc["exp"] >= (db.expt[npc["lv"]] - db.expt[npc["lv"] - 1]):
                                     npc["exp"] -= db.expt[npc["lv"]] - db.expt[npc["lv"] - 1]
@@ -5209,7 +5351,10 @@ def simulate_tick(
                         npc["kills"] = npc.get("kills", 0) + kills
                         run_kills_acc += kills
                         roll_npc_mcard_drops(npc, db, rng, pool, kills, rec_lv=st["recLv"])
-                        for iid_l, e_l, q_l, aff_l, wx_l in rolled_loot:
+                        for iid_l, e_l, q_l, aff_l, wx_l in _roll_scaled_mob_drops(
+                            db, rng, pool, kills, diff, int(st["recLv"]),
+                            drop_pause_ids=active_drop_pause_ids, allow_affix=True,
+                        ):
                             self_bag_add(npc, iid_l, e_l, q_l, aff_l, wx_l)
                             _rec_drop(iid_l, e_l, q_l)
 
@@ -5228,46 +5373,27 @@ def simulate_tick(
                                     new_events.append(f"推倒{bmon['name']}掉落怪物卡【{mc_nm}】！")
                                 fl_gold += int(rng.randint(12000, 36000) * diff_gold_mult)
                                 _f_chest_mats = [m for m in db.chest_mats if m not in active_drop_pause_ids]
-                                if rng.random() < min(0.85, 0.38 * diff["bossrw"]) and _f_chest_mats:
+                                if rng.random() < min(0.85, 0.38 * diff["bossrw"] * SIM_PLAYER_DR) and _f_chest_mats:
                                     mat_id = rng.choice(_f_chest_mats)
                                     if mat_id in db.items:
                                         self_bag_add(npc, mat_id, 0, 1, None)
                                         _rec_drop(mat_id, 0, 1)
-                                if 84072 not in db.no_drop and rng.random() < 0.014 * diff["bossrw"]:
+                                if 84072 not in db.no_drop and rng.random() < 0.014 * diff["bossrw"] * SIM_PLAYER_DR:
                                     self_bag_add(npc, 84072, 0, 1, None)
                                     _rec_drop(84072, 0, 1)
-                                for dr in bmon.get("drops", []):
-                                    iid = int(dr["item"])
-                                    if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or iid in active_drop_pause_ids:
-                                        continue
-                                    ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"]) / 1_000_000.0
-                                    if rng.random() < min(0.45, ch):
-                                        it = db.items[iid]
-                                        if it.get("lg"):
-                                            continue
-                                        if it.get("kind") == "weapon":
-                                            xr = rng.random()
-                                            wx_o = wx_roll_py(rng, unid=True) if xr < 0.22 else (wx_roll_py(rng) if xr < 0.45 else None)
-                                            self_bag_add(npc, iid, 0, 1, None, wx_o)
-                                        else:
-                                            aff = rng.choice(AFFIX_POOL) if (it.get("kind") == "armor" and rng.random() < 0.18) else None
-                                            self_bag_add(npc, iid, 0, 1, aff)
-                                        _rec_drop(iid, 0, 1)
-                                        if db.market_base.get(iid, 0) >= 250_000:
-                                            ticker.append(f"💎【打王掉寶】「{npc['name']}」推倒{diff['name']}{bmon['name']}喜獲【{it['name']}】！")
-                                st_tw = int(st.get("tw", 0))
-                                if diff["idx"] == 3 and st_tw >= 1:
-                                    lg_ch = max(0.01, min(0.65, 0.025 + st_tw * 0.015))
-                                    if rng.random() < lg_ch:
-                                        lg_pool = [iid for iid in range(601, 622) if iid in db.items and db.items[iid].get("lg") and iid not in db.no_drop]
-                                        if lg_pool:
-                                            lid = rng.choice(lg_pool)
-                                            ld = db.items[lid]
-                                            wx_lg = wx_roll_py(rng, unid=True) if rng.random() < 0.45 else None
-                                            self_bag_add(npc, lid, 0, 1, None, wx_lg)
-                                            _rec_drop(lid, 0, 1)
-                                            new_events.append(f"推倒惡夢{bmon['name']}獲得傳奇武器【{ld['name']}】！")
-                                            ticker.append(f"🔥【惡夢傳奇】「{npc['name']}」推倒惡夢{bmon['name']}喜獲傳奇武器【{ld['name']}】！")
+                                b_items, lg_lid = _roll_boss_scaled_drops(
+                                    bmon, db, rng, diff, st_tw=int(st.get("tw", 0)),
+                                    drop_pause_ids=active_drop_pause_ids, allow_affix=True,
+                                )
+                                for iid_b, e_b, q_b, aff_b, wx_b in b_items:
+                                    self_bag_add(npc, iid_b, e_b, q_b, aff_b, wx_b)
+                                    _rec_drop(iid_b, e_b, q_b)
+                                    it_b = db.items[iid_b]
+                                    if lg_lid is not None and iid_b == lg_lid:
+                                        new_events.append(f"推倒惡夢{bmon['name']}獲得傳奇武器【{it_b['name']}】！")
+                                        ticker.append(f"🔥【惡夢傳奇】「{npc['name']}」推倒惡夢{bmon['name']}喜獲傳奇武器【{it_b['name']}】！")
+                                    elif db.market_base.get(iid_b, 0) >= 250_000:
+                                        ticker.append(f"💎【打王掉寶】「{npc['name']}」推倒{diff['name']}{bmon['name']}喜獲【{it_b['name']}】！")
                             else:
                                 # 在該層尾王倒下：小怪成果保留，但該層金幣打折、結束這趟流程
                                 boss_ok = False
@@ -5321,32 +5447,23 @@ def simulate_tick(
                             fl_gold = int(rng.randint(60000, 140000) * diff_gold_mult)
                             run_gold_acc += fl_gold - upkeep_fl
                             _d_chest_mats = [m for m in db.chest_mats if m not in active_drop_pause_ids]
-                            if rng.random() < min(0.95, 0.65 * diff["bossrw"]) and _d_chest_mats:
+                            if rng.random() < min(0.95, 0.65 * diff["bossrw"] * SIM_PLAYER_DR) and _d_chest_mats:
                                 for _c in range(2):
                                     mat_id = rng.choice(_d_chest_mats)
                                     if mat_id in db.items:
                                         self_bag_add(npc, mat_id, 0, 1, None)
                                         _rec_drop(mat_id, 0, 1)
-                            if 84072 not in db.no_drop and rng.random() < 0.04 * diff["bossrw"]:
+                            if 84072 not in db.no_drop and rng.random() < 0.04 * diff["bossrw"] * SIM_PLAYER_DR:
                                 self_bag_add(npc, 84072, 0, 1, None)
                                 _rec_drop(84072, 0, 1)
-                            for dr in bmon.get("drops", []):
-                                iid = int(dr["item"])
-                                if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or iid in active_drop_pause_ids:
-                                    continue
-                                ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"]) / 1_000_000.0
-                                if rng.random() < min(0.55, ch):
-                                    it = db.items[iid]
-                                    if it.get("lg"):
-                                        continue
-                                    if it.get("kind") == "weapon":
-                                        xr = rng.random()
-                                        wx_o = wx_roll_py(rng, unid=True) if xr < 0.25 else (wx_roll_py(rng) if xr < 0.50 else None)
-                                        self_bag_add(npc, iid, 0, 1, None, wx_o)
-                                    else:
-                                        aff = rng.choice(AFFIX_POOL) if (it.get("kind") == "armor" and rng.random() < 0.25) else None
-                                        self_bag_add(npc, iid, 0, 1, aff)
-                                    _rec_drop(iid, 0, 1)
+                            b_items_d, _ = _roll_boss_scaled_drops(
+                                bmon, db, rng, diff, st_tw=0,
+                                drop_pause_ids=active_drop_pause_ids, allow_affix=True,
+                                unid_p=0.25, rolled_p=0.50, affix_p=0.25,
+                            )
+                            for iid_b, e_b, q_b, aff_b, wx_b in b_items_d:
+                                self_bag_add(npc, iid_b, e_b, q_b, aff_b, wx_b)
+                                _rec_drop(iid_b, e_b, q_b)
                             run_floors.append({
                                 "m": st["name"], "n": 1, "clr": None, "tk": None,
                                 "p": None, "ok": True, "bp": round(dragon_p, 2), "bok": True,
