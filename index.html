@@ -860,8 +860,46 @@
     .npc-sub-badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px 4px;
       margin-block-start: 4px;
+    }
+
+    .npc-sub-badges .badge {
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    .npc-sub-badges .badge.badge-doll {
+      max-inline-size: 165px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (min-width: 761px) {
+      #tblNpcs th,
+      #tblNpcs td {
+        padding: 8px 9px;
+      }
+
+      #tblNpcs th[scope="row"] {
+        min-inline-size: 200px;
+      }
+
+      #tblNpcs td:nth-child(2),
+      #tblNpcs td:nth-child(3),
+      #tblNpcs td:nth-child(4),
+      #tblNpcs td:nth-child(5),
+      #tblNpcs td:nth-child(6),
+      #tblNpcs td:nth-child(8),
+      #tblNpcs td:nth-child(9) {
+        white-space: nowrap;
+      }
+
+      #tblNpcs td:nth-child(7) {
+        min-inline-size: 250px;
+      }
     }
 
     .npc-talk-line {
@@ -871,7 +909,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-inline-size: min(300px, 100%);
+      max-inline-size: min(240px, 100%);
     }
 
     .dlg-hdr {
@@ -1453,6 +1491,8 @@
         <select id="sNpc" aria-label="冒險者排序方式">
           <option value="2:descending">排序：等級 高→低</option>
           <option value="2:ascending">排序：等級 低→高</option>
+          <option value="lawful:descending">排序：正義值 高→低</option>
+          <option value="lawful:ascending">排序：正義值 低→高</option>
           <option value="7:ascending">排序：防禦 AC 最硬(低→高)</option>
           <option value="8:descending">排序：魔防 MR 高→低</option>
           <option value="3:descending">排序：金幣 多→少</option>
@@ -2059,6 +2099,7 @@
       let TRADE_MAP = new Map();     // npcId -> tradeLog[] involving this NPC (newest first)
       let RAW_NPC_MAP = new Map();   // npcId -> full npc entry from sim/npc_state.json
       let MKT_SCALE_MAP = {};        // itemId -> AI price scale
+      let ITEM_QUAL_MAP = {};        // itemId -> [pwr0, qual] for weapons/armors
       let PURGED_SHOP_MAP = {};      // itemId -> maxEnch
       let PURGED_UNTIL_MAP = {};     // itemId -> expireTick
       let SURGE_UNTIL_MAP = {};      // weapon|armor -> expireTick
@@ -2268,7 +2309,7 @@
         if (!table || !table.tHead || !table.tHead.rows[0]) return;
         const cells = table.tHead.rows[0].cells;
         for (const h of cells) h.removeAttribute('aria-sort');
-        if (cells[idx]) cells[idx].setAttribute('aria-sort', dir);
+        if (typeof idx === 'number' && cells[idx]) cells[idx].setAttribute('aria-sort', dir);
         const selId = TABLE_SORT_SELECT[table.id];
         const selEl = selId && document.getElementById(selId);
         if (selEl) {
@@ -2329,8 +2370,9 @@
       }
 
       function applyTableSort(table, idx, dir, announce) {
-        const th = table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[idx];
-        if (!th) return;
+        const isVirtual = typeof idx !== 'number';
+        const th = !isVirtual && table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[idx];
+        if (!isVirtual && !th) return;
         SORT_STATE[table.id] = { idx, dir };
         syncTableSortHeader(table, idx, dir);
         const fn = TABLE_RERENDER[table.id];
@@ -2340,7 +2382,8 @@
           fn();
         }
         if (announce) {
-          sortStatus.textContent = '已依「' + th.textContent.trim() + '」' + (dir === 'ascending' ? '遞增' : '遞減') + '排序';
+          const lbl = th ? th.textContent.trim() : (idx === 'lawful' ? '正義值' : String(idx));
+          sortStatus.textContent = '已依「' + lbl + '」' + (dir === 'ascending' ? '遞增' : '遞減') + '排序';
         }
       }
       function sortTableByButton(table, button) {
@@ -2363,7 +2406,8 @@
       for (const [tblId, selId] of Object.entries(TABLE_SORT_SELECT)) {
         document.getElementById(selId).addEventListener('change', (e) => {
           const [i, d] = e.target.value.split(':');
-          applyTableSort(document.getElementById(tblId), Number(i), d, true);
+          const idxVal = /^\d+$/.test(i) ? Number(i) : i;
+          applyTableSort(document.getElementById(tblId), idxVal, d, true);
         });
       }
 
@@ -2673,17 +2717,19 @@
           if (!v) { v = computeNpcDefStats(n, RAW_NPC_MAP.get(n.id) || null); defCache.set(n.id, v); }
           return v;
         };
-        const keySpec = [
-          [n => n.name, 'text'],
-          [n => CLS_ZH[n.cls] || n.cls, 'text'],
-          [n => n.lv, 'number'],
-          [n => n.gold, 'number'],
-          [n => (n.shop || []).length, 'number'],
-          [n => (BAG_MAP.get(n.id) ? BAG_MAP.get(n.id).items.length : 0), 'number'],
-          [n => (n.state === 'village' ? '村莊' : '練功'), 'text'],
-          [n => getDef(n).ac, 'number'],
-          [n => getDef(n).mr, 'number'],
-        ][s.idx] || [n => n.lv, 'number'];
+        const keySpec = s.idx === 'lawful'
+          ? [n => Number(n.lawful) || 0, 'number']
+          : ([
+              [n => n.name, 'text'],
+              [n => CLS_ZH[n.cls] || n.cls, 'text'],
+              [n => n.lv, 'number'],
+              [n => n.gold, 'number'],
+              [n => (n.shop || []).length, 'number'],
+              [n => (BAG_MAP.get(n.id) ? BAG_MAP.get(n.id).items.length : 0), 'number'],
+              [n => (n.state === 'village' ? '村莊' : '練功'), 'text'],
+              [n => getDef(n).ac, 'number'],
+              [n => getDef(n).mr, 'number'],
+            ][s.idx] || [n => n.lv, 'number']);
         const sorted = sortRowsData(filtered, keySpec[0], keySpec[1], s.dir);
         const pg = paginateSlice(sorted, 'npcs');
         document.getElementById('nNpc').textContent = '符合 ' + pg.total + ' / ' + WORLD.npcs.length + ' 人';
@@ -2705,7 +2751,11 @@
           const upgSum = n.upg ? Object.values(n.upg).reduce((a, b) => a + Number(b || 0), 0) : 0;
           const buildBadges = [];
           if (n.tal && n.tal.u > 0) buildBadges.push('<span class="badge">天賦 ' + n.tal.u + '/' + n.tal.t + '</span>');
-          if (n.doll && (n.doll.nm || n.doll.c)) buildBadges.push('<span class="badge">🧸' + esc(n.doll.nm || (n.doll.c + '隻')) + '</span>');
+          if (n.doll && (n.doll.nm || n.doll.c)) {
+            const rawDoll = String(n.doll.nm || (n.doll.c + '隻'));
+            const shortDoll = rawDoll.replace(/的?魔法娃娃[：:]\s*/g, '');
+            buildBadges.push('<span class="badge badge-doll" title="' + esc(rawDoll) + '">🧸' + esc(shortDoll) + '</span>');
+          }
           if (upgSum > 0) buildBadges.push('<span class="badge">基礎+' + upgSum + '</span>');
           if (n.coll && n.coll.d > 0) buildBadges.push('<span class="badge" title="武器／裝備收藏已完成 ' + n.coll.d + '/' + n.coll.t + ' 類（共 ' + (n.coll.s || 0) + ' 件）">收藏' + n.coll.d + '/' + n.coll.t + '</span>');
           if (n.coin > 0) buildBadges.push('<span class="badge">幣×' + fmtNum(n.coin) + '</span>');
@@ -2719,7 +2769,7 @@
             '<td data-align="end" data-value="' + n.gold + '"><span class="cell-val">' + fmtNum(n.gold) + '</span></td>' +
             '<td data-align="end" data-value="' + shopCnt + '"><span class="cell-val">' + shopCnt + ' 件</span></td>' +
             '<td data-align="end" data-value="' + bagTypes + '"><span class="cell-val">' + (bagInfo ? (bagTypes + ' 種') : '-') + '</span></td>' +
-            '<td><div class="cell-val"><span class="badge ' + (n.state === 'village' ? 'village' : '') + '">' + (n.state === 'village' ? '村莊' : '練功') + '</span> ' + esc(wTxt) + (buildBadges.length ? ('<div class="npc-sub-badges">' + buildBadges.join('') + '</div>') : '') + '</div></td>' +
+            '<td><div class="cell-val"><div><span class="badge ' + (n.state === 'village' ? 'village' : '') + '">' + (n.state === 'village' ? '村莊' : '練功') + '</span> <strong>' + esc(wTxt) + '</strong></div>' + (buildBadges.length ? ('<div class="npc-sub-badges">' + buildBadges.join('') + '</div>') : '') + '</div></td>' +
             '<td data-align="end" data-value="' + defSt.ac + '"><div class="cell-val"><strong style="color:var(--accent)">' + defSt.ac + '</strong>' + (defSt.dr > 0 ? '<br><span style="color:var(--muted);font-size:0.76rem">DR +' + defSt.dr + '</span>' : '') + '</div></td>' +
             '<td data-align="end" data-value="' + defSt.mr + '"><span class="cell-val"><strong style="color:#60a5fa">' + defSt.mr + '%</strong></span></td>' +
             '</tr>';
@@ -2746,12 +2796,16 @@
         const pg = paginateSlice(sorted, 'market');
         document.getElementById('nMkt').textContent = '符合 ' + fmtNum(pg.total) + ' / ' + fmtNum(ALL_MKT.length) + ' 項';
         document.getElementById('tbMarket').innerHTML = pg.slice.map(m => {
+          const iq = ITEM_QUAL_MAP[String(m.id)];
+          const qTag = iq
+            ? (' <span class="badge' + (Number(iq[1]) < 0.5 ? ' scalper' : '') + '" title="基礎戰力 pwr0=' + Number(iq[0]).toFixed(1) + ' · 強化品質係數 qual=' + Number(iq[1]).toFixed(2) + '">戰力' + Number(iq[0]).toFixed(1) + ' · qual ' + Number(iq[1]).toFixed(2) + '</span>')
+            : '';
           const sc = Number(MKT_SCALE_MAP[String(m.id)] || 1);
           const scTag = (m.ench === 0 && Math.abs(sc - 1) >= 0.05) ? (' <span class="ev-pill ' + (sc > 1 ? 'up' : 'down') + '" title="AI總監基準校準">AI ×' + sc.toFixed(2) + '</span>') : '';
           const isPurged = (String(m.id) in PURGED_SHOP_MAP) && m.ench <= Number(PURGED_SHOP_MAP[String(m.id)] || 0);
           const pgTag = isPurged ? ' <span class="ev-pill down">已清場停產</span>' : '';
           return '<tr>' +
-            '<th scope="row" data-value="' + esc(m.disp) + '"><span class="item-cell">' + iconHtml(m.id) + '<span>' + esc(m.disp) + scTag + pgTag + '</span></span></th>' +
+            '<th scope="row" data-value="' + esc(m.disp) + '"><span class="item-cell">' + iconHtml(m.id) + '<span>' + esc(m.disp) + qTag + scTag + pgTag + '</span></span></th>' +
             '<td data-value="' + esc(m.key) + '"><div class="cell-val"><code>' + m.id + '</code>' + (m.ench > 0 ? ' <span class="badge">+' + m.ench + '</span>' : '') + '</div></td>' +
             '<td><span class="cell-val"><span class="badge">' + esc(m.catLabel) + '</span></span></td>' +
             '<td data-align="end" data-value="' + m.price + '"><span class="cell-val"><strong style="color:var(--accent)">' + fmtNum(m.price) + '</strong></span></td>' +
@@ -3211,6 +3265,7 @@
           const macro = WORLD.aiMacro || (rawState && rawState.aiMacro) || null;
           const aiDir = WORLD.aiDirector || (rawState && rawState.lastAi) || null;
           MKT_SCALE_MAP = (rawState && rawState.marketBaseScale) || {};
+          ITEM_QUAL_MAP = (WORLD && WORLD.itemQual) || {};
           PURGED_SHOP_MAP = (rawState && rawState.purgedShopIds) || {};
           PURGED_UNTIL_MAP = (rawState && rawState.purgedShopUntil) || {};
           SURGE_UNTIL_MAP = (WORLD && WORLD.scrollSurgeUntil) || (rawState && rawState.scrollSurgeUntil) || {};

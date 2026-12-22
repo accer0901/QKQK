@@ -4748,9 +4748,9 @@ def _apply_headless_run_result(
     if not wiped:
         npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
     elif cur_lf < 0:
-        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 150 + (run_kills_acc // 10)))
+        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 10)))
     else:
-        npc["lawful"] = max(LAWFUL_MIN, cur_lf - 200)
+        npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
 
     run_drops: dict[tuple[int, int], int] = {}
     for dr_it in hres.get("drops") or []:
@@ -5378,9 +5378,9 @@ def simulate_tick(
                 if not wiped:
                     npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
                 elif cur_lf < 0:
-                    npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 150 + (run_kills_acc // 10)))
+                    npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 10)))
                 else:
-                    npc["lawful"] = max(LAWFUL_MIN, cur_lf - 200)
+                    npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
                 dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
                 dq_progress(npc, "g", max(0, run_gold_acc), tick_id, db, rng, new_events)
                 boss_wins_run = sum(1 for _fl in run_floors if _fl.get("bok"))
@@ -8758,6 +8758,15 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         out_k = str(iid_mk) if ench_mk == 0 else mk
         price_map[out_k] = val_mk
 
+    item_qual_map: dict[str, list[float]] = {}
+    for iid_q, it_q in db.items.items():
+        if it_q.get("kind") not in ("weapon", "armor"):
+            continue
+        b0_q = float(market.get(f"{iid_q}_0", db.market_base.get(iid_q, 1000)))
+        pwr0_q = round(float(db.item_base_power0.get(iid_q, 0.0)), 1)
+        qual_q = round(_item_ench_quality_weight(db, iid_q, it_q, b0_q), 2)
+        item_qual_map[str(iid_q)] = [pwr0_q, qual_q]
+
     now_iso = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="seconds")
     world = {
         "version": f"sim_{state['tick']:05d}",
@@ -8780,6 +8789,7 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "dropPauseUntil": state.get("dropPauseUntil") or {},
         "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
+        "itemQual": item_qual_map,
         "npcs": npcs_pub,
         "ticker": list(reversed(_trim_ticker_per_cat(state.get("ticker") or [], 20))),
     }
