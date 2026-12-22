@@ -7199,7 +7199,7 @@ def restock_npc_shop(
                 if dc <= 0:
                     continue
                 di, de, _, _ = bag_key_parse(dk)
-                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg"):
+                if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg") and not (npc["cls"] != "ill" and db.items[di].get("type") == "kiringku"):
                     d_est = calc_expected_price(db, di, de, market)
                     if d_est < 350_000:
                         d_unit = _system_sell_unit_price(db, di, de, market, est_override=d_est)
@@ -7225,7 +7225,7 @@ def restock_npc_shop(
         if not g_it or g_it.get("kind") not in ("weapon", "armor"):
             continue
         total_bag_gear += g_cnt
-        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg"):
+        if gi in db.no_sell or gi in db.no_drop or g_it.get("lg") or (npc["cls"] != "ill" and g_it.get("type") == "kiringku"):
             continue
         g_est = int(calc_expected_price(db, gi, ge, market) * wx_price_mult(g_wx))
         if g_est >= HIGH_VALUE_KEEP:
@@ -7280,6 +7280,39 @@ def restock_npc_shop(
             del bag[key]
             continue
         clean_keys.append(key)
+
+    # 非幻術師 NPC 開箱或打到的奇古獸優先釋出上架（不讓它卡在滿包雜物後排，必要時把架上最便宜的非奇古獸雜貨退回背包騰出格位）
+    if npc["cls"] != "ill":
+        kir_keys = [k for k in clean_keys if (db.items.get(int(k.split(":")[0])) or {}).get("type") == "kiringku"]
+        if kir_keys:
+            kir_set = set(kir_keys)
+            clean_keys = kir_keys + [k for k in clean_keys if k not in kir_set]
+            need_kir = 0
+            for kk in kir_keys:
+                ki, ke, _, kw = bag_key_parse(kk)
+                k_lim = 1 if (ke == 0 and not kw) else 2
+                k_same = sum(1 for s in shop if s.get("item") == ki and s.get("ench", 0) == ke and bool(s.get("wx")) == bool(kw))
+                if k_same < k_lim:
+                    need_kir += 1
+            free_slots = max(0, bag_slot_cap - len(shop))
+            evict_need = max(0, need_kir - free_slots)
+            if evict_need > 0 and shop:
+                evict_cands = [
+                    s for s in shop
+                    if "mcard" not in s
+                    and not (db.items.get(int(s.get("item", 0))) or {}).get("lg")
+                    and (db.items.get(int(s.get("item", 0))) or {}).get("type") != "kiringku"
+                ]
+                evict_cands.sort(key=lambda s: int(s.get("price", 0)))
+                evict_ids = {s["id"] for s in evict_cands[:evict_need]}
+                if evict_ids:
+                    new_shop: list[dict[str, Any]] = []
+                    for s in shop:
+                        if s["id"] in evict_ids:
+                            self_bag_add(npc, s["item"], s.get("ench", 0), s.get("n", 1), s.get("aff"), s.get("wx"))
+                        else:
+                            new_shop.append(s)
+                    shop[:] = new_shop
 
     for key in clean_keys:
         cnt = bag.get(key, 0)
