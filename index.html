@@ -1354,8 +1354,9 @@
         <span class="event-meta" id="aiMacroMeta">-</span>
       </div>
       <div class="event-badges" id="aiMacroBadges"></div>
-      <div class="event-meta" id="aiMacroPurge"></div>
-      <div class="event-meta" id="aiMacroMats"></div>
+      <div class="event-meta" id="aiMacroPurge" style="margin-block-start:6px"></div>
+      <div class="event-meta" id="aiMacroDropPause" style="margin-block-start:6px" hidden></div>
+      <div class="event-meta" id="aiMacroMats" style="margin-block-start:6px"></div>
     </section>
 
     <details class="ticker-box" open>
@@ -3338,8 +3339,17 @@
               return dispName(Number(iid), 0, null) + '(餘' + remD + 't)';
             });
             const purgeTxt = purgeNames.length ? ('🧹 總監清場停產：' + purgeNames.join('、')) : '目前無清場停產商品';
-            const pauseTxt = pauseNames.length ? (' · ⏸️ 暫停掉落：' + pauseNames.join('、')) : '';
-            document.getElementById('aiMacroPurge').textContent = purgeTxt + pauseTxt;
+            document.getElementById('aiMacroPurge').textContent = purgeTxt;
+            const pauseEl = document.getElementById('aiMacroDropPause');
+            if (pauseEl) {
+              if (pauseNames.length) {
+                pauseEl.textContent = '⏸️ 暫停掉落：' + pauseNames.join('、');
+                pauseEl.hidden = false;
+              } else {
+                pauseEl.textContent = '';
+                pauseEl.hidden = true;
+              }
+            }
           } else {
             macroBox.hidden = true;
           }
