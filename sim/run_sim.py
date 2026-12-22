@@ -5646,6 +5646,8 @@ def simulate_tick(
             tick_id=tick_id,
             weapon_surge=weapon_surge_on,
             armor_surge=armor_surge_on,
+            all_npcs=npcs,
+            state=state,
         )
 
         # --- 3a. V082 怪物卡片合成升星＋裝備自動插卡／換高星卡 ---
@@ -6388,6 +6390,55 @@ def craft_npc_items(
         break
 
 
+def _record_npc_trade(
+    state: dict[str, Any] | None,
+    buyer: dict[str, Any],
+    seller: dict[str, Any],
+    iid_t: int,
+    nm_t: str,
+    ench_t: int,
+    qty_t: int,
+    price_t: int,
+    ratio_t: float,
+    tax_rate: float = 0.10,
+    aff_name: str | None = None,
+    wx_tag_t: str | None = None,
+    aff_mul_t: float | None = None,
+    mcard_id: int | None = None,
+    mcard_star: int | None = None,
+) -> None:
+    """執行 NPC 買賣金額轉移與交易稅銷毀，並寫入 state['tradeLog']。"""
+    net_get = int(price_t * (1.0 - tax_rate))
+    tax_paid = max(0, price_t - net_get)
+    buyer["gold"] -= price_t
+    seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)
+    if state is None:
+        return
+    row: dict[str, Any] = {
+        "t": int(state.get("tick", 0)),
+        "bId": buyer["id"],
+        "b": buyer["name"],
+        "bt": buyer["tier"],
+        "sId": seller["id"],
+        "s": seller["name"],
+        "st": seller["tier"],
+        "id": iid_t,
+        "nm": nm_t,
+        "e": ench_t,
+        "n": qty_t,
+        "aff": aff_name,
+        "wx": wx_tag_t,
+        "affMul": aff_mul_t,
+        "p": price_t,
+        "tax": tax_paid,
+        "r": round(ratio_t, 2),
+    }
+    if mcard_id is not None:
+        row["mcard"] = mcard_id
+        row["star"] = mcard_star
+    state.setdefault("tradeLog", []).append(row)
+
+
 def upgrade_npc_gear_and_enchant(
     npc: dict[str, Any],
     db: GameDatabase,
@@ -6400,6 +6451,8 @@ def upgrade_npc_gear_and_enchant(
     tick_id: int = 0,
     weapon_surge: bool = False,
     armor_surge: bool = False,
+    all_npcs: list[dict[str, Any]] | None = None,
+    state: dict[str, Any] | None = None,
 ) -> None:
     cls = npc["cls"]
     eq = npc["eq"]
@@ -6546,8 +6599,14 @@ def upgrade_npc_gear_and_enchant(
             return True, True
         return False, False
 
-    def _enchant_to_safe(obj: dict[str, Any], kind: str, safe: int) -> None:
-        allow_shop_buy = not (kind == "weapon" and _is_plain_starter(obj))
+    def _enchant_to_safe(
+        obj: dict[str, Any],
+        kind: str,
+        safe: int,
+        allow_shop_buy: bool | None = None,
+    ) -> None:
+        if allow_shop_buy is None:
+            allow_shop_buy = not (kind == "weapon" and _is_plain_starter(obj))
         while safe > 0 and obj.get("ench", 0) < safe:
             ok, blessed = _take_or_buy_pre_safe_scroll(kind, allow_shop_buy=allow_shop_buy)
             if not ok:
@@ -6606,23 +6665,135 @@ def upgrade_npc_gear_and_enchant(
         use_key = b_k if has_b else None
         return surge_on, max_try, use_key
 
-    def _try_oversafe_slot(slot_key: str, kind: str) -> bool:
+    def _buy_best_from_market(slot_key: str, kind: str) -> bool:
+        """背包無備品時，從其他 NPC 商店買入可負擔且相容的最佳裝備直接補穿。"""
+        if not all_npcs:
+            return False
+        if slot_key == "shield" and "weapon" in eq and db.items.get(eq["weapon"].get("id"), {}).get("type") in TWO_HAND_WEAPONS:
+            return False
+        tax_rate_m = float(((state or {}).get("dailyEvent") or {}).get("taxRate", 0.10))
+        buy_tol_m = max(1.15, float(TIER_BUY_TOL.get(npc["tier"], 1.0)))
+        scr_n_key, scr_b_key = (w_scr, bw_scr) if kind == "weapon" else (a_scr, ba_scr)
+        store_cost_m = max(1, _town_scroll_cost(db, kind))
+        best: tuple[tuple[float, float, int], dict[str, Any], dict[str, Any], int, int, float, float] | None = None
+
+        for seller in all_npcs:
+            if seller["id"] == npc["id"]:
+                continue
+            for lst in seller.get("shop", []):
+                if "mcard" in lst or int(lst.get("n", 0)) <= 0:
+                    continue
+                iid = int(lst.get("item", 0))
+                if iid not in db.items or not db.can_equip(cls, iid):
+                    continue
+                it = db.items[iid]
+                if not _slot_matches(it, slot_key):
+                    continue
+                lst_n = max(1, int(lst.get("n", 1)))
+                sub_cost = int(lst["price"]) if lst_n == 1 else max(1, int(lst["price"]) // lst_n)
+                if npc["gold"] < sub_cost + gold_reserve:
+                    continue
+                ench = int(lst.get("ench", 0))
+                aff_mult_l = _listing_aff_mult(lst)
+                est = max(1, int(calc_live_price(db, iid, ench, market, state or {}) * aff_mult_l))
+                ratio = sub_cost / est
+                if ratio > buy_tol_m:
+                    continue
+                avail_after = max(0, int(npc["gold"]) - sub_cost - gold_reserve)
+                extra_steps = int(bag.get(scr_n_key, 0) or 0) + int(bag.get(scr_b_key, 0) or 0) + avail_after // store_cost_m
+                lst_wx = lst.get("wx")
+                wx_bonus = 3.5 if (isinstance(lst_wx, dict) and lst_wx.get("q")) else wx_power_bonus(lst_wx)
+                bonus_new = (2.5 if lst.get("aff") else 0.0) + wx_bonus
+                pot_s = db.item_potential_score(cls, iid, ench, extra_steps=extra_steps) + bonus_new
+                act_s = db.item_power_score(cls, iid, ench) + bonus_new
+                cand_key = (pot_s, act_s, -sub_cost)
+                if best is None or cand_key > best[0]:
+                    best = (cand_key, seller, lst, lst_n, sub_cost, ratio, aff_mult_l)
+
+        if best is None:
+            return False
+        _, seller, lst, lst_n, sub_cost, ratio, aff_mult_l = best
+        iid = int(lst["item"])
+        ench = int(lst.get("ench", 0))
+        aff_obj = lst.get("aff")
+        aff_k = aff_obj.get("k") if isinstance(aff_obj, dict) else (aff_obj if isinstance(aff_obj, str) else None)
+        lst_wx = lst.get("wx")
+        wx_o = dict(lst_wx) if isinstance(lst_wx, dict) else None
+        if wx_o and wx_o.get("q") and npc["gold"] >= sub_cost + 35_000 + gold_reserve:
+            npc["gold"] -= 25_000
+            wx_o = wx_roll_py(rng)
+
+        if lst_n <= 1:
+            seller["shop"] = [x for x in seller["shop"] if x["id"] != lst["id"]]
+        else:
+            lst["n"] = lst_n - 1
+            lst["price"] = max(1, int(lst["price"]) - sub_cost)
+
+        nm_t = db.items.get(iid, {}).get("name", f"#{iid}")
+        wx_tag_t = _wx_short_tag(lst.get("wx"))
+        _record_npc_trade(
+            state, npc, seller, iid, nm_t, ench, 1, sub_cost, ratio, tax_rate=tax_rate_m,
+            aff_name=aff_obj.get("name") if isinstance(aff_obj, dict) else None,
+            wx_tag_t=wx_tag_t,
+            aff_mul_t=round(aff_mult_l, 2) if aff_mult_l != 1.0 else None,
+        )
+        new_eq: dict[str, Any] = {"id": iid, "ench": ench, "n": 1}
+        if aff_k:
+            new_eq["aff"] = aff_k
+        if wx_o and (wx_o.get("q") or wx_o.get("a")):
+            new_eq["wx"] = wx_o
+        eq[slot_key] = new_eq
+        if iid in _GEAR_ITEM_IDS:
+            coll = npc.setdefault("collSeen", [])
+            if iid not in coll:
+                coll.append(iid)
+        if slot_key == "weapon" and db.items[iid].get("type") in TWO_HAND_WEAPONS and "shield" in eq:
+            sanitize_npc_two_hand(npc, db)
+        disp = f"+{ench} {nm_t}" if ench > 0 else nm_t
+        new_events.append(f"向「{seller['name']}」買下【{disp}】({sub_cost:,}金)補穿！")
+        if sub_cost >= 400_000:
+            if wx_tag_t:
+                disp = f"{disp}·{wx_tag_t}"
+            ticker.append(f"💰【市集成交】「{npc['name']}」向「{seller['name']}」買下【{disp}】({sub_cost:,}金)！")
+        return True
+
+    def _recover_exploded_slot(slot_key: str, kind: str) -> None:
+        """爆裝後統一補穿：先看背包 -> 再去市場買 -> 都沒有時防具不買、武器買新手+0，最後皆衝至安定值。"""
+        _equip_best_from_bag({slot_key})
+        if slot_key not in eq:
+            _buy_best_from_market(slot_key, kind)
+        if slot_key not in eq and kind == "weapon":
+            sw_id = db.startw.get(cls, 172)
+            sw_cost = int(db.shop_anchor.get(sw_id, 10_000))
+            if npc["gold"] >= sw_cost:
+                npc["gold"] -= sw_cost
+            eq["weapon"] = {"id": sw_id, "ench": 0, "n": 1}
+            if db.items.get(sw_id, {}).get("type") in TWO_HAND_WEAPONS and "shield" in eq:
+                sanitize_npc_two_hand(npc, db)
+        if slot_key in eq:
+            _rep = eq[slot_key]
+            _def_safe = 6 if kind == "weapon" else 4
+            _rsafe = max(0, int(db.items.get(_rep["id"], {}).get("safe", _def_safe)))
+            if _rsafe > 0:
+                _enchant_to_safe(_rep, kind, _rsafe, allow_shop_buy=True)
+
+    def _try_oversafe_slot(slot_key: str, kind: str) -> str:
         obj = eq.get(slot_key)
         if not obj:
-            return False
+            return "fail"
         surge_on, _, use_key = _oversafe_cfg(slot_key, kind)
         if not use_key:
-            return False
+            return "fail"
         if not surge_on and enchant_mood < 0.75 and rng.random() > enchant_mood:
-            return False
+            return "fail"
         it = db.items.get(obj["id"], {})
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
         stop_at = 2 if safe == 0 else (10 if kind == "weapon" else safe + 3)
-        # 高強化見好就收：武器 >= +10、防具 >= 安定+3、安定0 >= +2 皆保留 10% 機率停手（平時與加強衝皆適用）
+        # 高強化見好就收：武器 >= +10、防具 >= 安定+3、安定0 >= +2 皆保留 10% 機率停手（平時與加強衝皆適用，不扣額度）
         if cur_e >= stop_at and rng.random() < 0.10:
-            return False
+            return "quit_ahead"
         b_k = bw_scr if kind == "weapon" else ba_scr
         blessed = use_key == b_k
         if bag.get(use_key, 0) > 0:
@@ -6632,10 +6803,10 @@ def upgrade_npc_gear_and_enchant(
         elif not blessed:
             scr_cost = _town_scroll_cost(db, kind)
             if npc["gold"] < scr_cost + gold_reserve:
-                return False
+                return "fail"
             npc["gold"] -= scr_cost
         else:
-            return False
+            return "fail"
         dq_progress(npc, "en", 1, tick_id, db, rng, new_events)
         p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=blessed)
         if rng.random() < p:
@@ -6647,24 +6818,19 @@ def upgrade_npc_gear_and_enchant(
                     new_events.append(f"剛把 {it['name']} 衝到 +{obj['ench']}，心情超好！")
                 else:
                     ticker.append(f"✨【防具神話】「{npc['name']}」強化出【+{obj['ench']} {it.get('name', '防具')}】！")
-            return True
+            return "ok"
         if kind == "weapon":
             ticker.append(f"💥【化為光影】「{npc['name']}」衝 +{cur_e+1} {it['name']} 失敗爆掉了……")
             new_events.append(f"剛衝 +{cur_e+1} {it['name']} 爆了，正在奇岩發呆療傷…")
-            eq["weapon"] = {"id": db.startw.get(cls, 172), "ench": 0, "n": 1}
         else:
             arm_nm = it.get("name", "防具")
             if cur_e >= 6 or (safe == 0 and cur_e >= 2):
                 ticker.append(f"💥【化為光影】「{npc['name']}」衝 +{cur_e+1} {arm_nm} 失敗爆掉了……")
             new_events.append(f"剛衝 +{cur_e+1} {arm_nm} 爆掉了…")
-            del eq[slot_key]
-            ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
-            if _equip_best_from_bag({slot_key}) and slot_key in eq:
-                _rep = eq[slot_key]
-                _rsafe = max(0, int(db.items.get(_rep["id"], {}).get("safe", 4)))
-                if _rsafe > 0:
-                    _enchant_to_safe(_rep, "armor", _rsafe)
-        return False
+        del eq[slot_key]
+        ((npc.get("mcards") or {}).get("sock") or {}).pop(slot_key, None)
+        _recover_exploded_slot(slot_key, kind)
+        return "fail"
 
     # B1. 先將身上武器與所有可安全強化防具補滿至安定值（全員皆點滿）
     w_obj = eq.get("weapon")
@@ -6681,15 +6847,18 @@ def upgrade_npc_gear_and_enchant(
         if _asafe > 0:
             _enchant_to_safe(_a_obj, "armor", _asafe)
 
-    # B2. 過安定高風險強化：一般每 tick 武/防各 1 次；卷軸 <0.7 加強衝期間可連點 2~4 次（保留防裸奔保護）
+    # B2. 過安定高風險強化：武/防皆套用防裸奔保護；防具骰中 10% 見好就收停手者跳過且不扣額度
     w_attempts = rng.randint(2, 4) if weapon_surge else 1
     for _ in range(w_attempts):
-        if not _try_oversafe_slot("weapon", "weapon"):
+        if "weapon" not in eq or not (npc["gold"] >= 3_000_000 or _has_bag_backup_for_slot("weapon")):
+            break
+        if _try_oversafe_slot("weapon", "weapon") != "ok":
             break
 
     a_attempts = rng.randint(2, 4) if armor_surge else 1
     skipped_arm_slots: set[str] = set()
-    for _ in range(a_attempts):
+    done_a = 0
+    while done_a < a_attempts:
         over_arm_slots = [
             _sl for _sl in arm_slots
             if _sl in eq
@@ -6700,8 +6869,13 @@ def upgrade_npc_gear_and_enchant(
         if not over_arm_slots:
             break
         _picked_arm = rng.choice(over_arm_slots)
-        if not _try_oversafe_slot(_picked_arm, "armor"):
+        _arm_res = _try_oversafe_slot(_picked_arm, "armor")
+        if _arm_res == "quit_ahead":
             skipped_arm_slots.add(_picked_arm)
+            continue
+        if _arm_res == "fail":
+            skipped_arm_slots.add(_picked_arm)
+        done_a += 1
 
 
 def scalper_gamble_resell_gear(
@@ -7305,35 +7479,11 @@ def run_npc_market_clearing(
         mcard_id: int | None = None,
         mcard_star: int | None = None,
     ) -> None:
-        net_get = int(price_t * (1.0 - tax_rate))
-        tax_paid = max(0, price_t - net_get)
-        buyer["gold"] -= price_t
-        seller["gold"] = min(TIER_GOLD_CAP[seller["tier"]], seller["gold"] + net_get)  # 交易稅直接銷毀（金幣黑洞）
-        if state is None:
-            return
-        row: dict[str, Any] = {
-            "t": int(state.get("tick", 0)),
-            "bId": buyer["id"],
-            "b": buyer["name"],
-            "bt": buyer["tier"],
-            "sId": seller["id"],
-            "s": seller["name"],
-            "st": seller["tier"],
-            "id": iid_t,
-            "nm": nm_t,
-            "e": ench_t,
-            "n": qty_t,
-            "aff": aff_name,
-            "wx": wx_tag_t,
-            "affMul": aff_mul_t,
-            "p": price_t,
-            "tax": tax_paid,
-            "r": round(ratio_t, 2),
-        }
-        if mcard_id is not None:
-            row["mcard"] = mcard_id
-            row["star"] = mcard_star
-        state.setdefault("tradeLog", []).append(row)
+        _record_npc_trade(
+            state, buyer, seller, iid_t, nm_t, ench_t, qty_t, price_t, ratio_t,
+            tax_rate=tax_rate, aff_name=aff_name, wx_tag_t=wx_tag_t,
+            aff_mul_t=aff_mul_t, mcard_id=mcard_id, mcard_star=mcard_star,
+        )
 
     def _can_buy_coll_gear(
         buyer: dict[str, Any],
