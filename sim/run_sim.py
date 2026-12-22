@@ -6619,6 +6619,9 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
+        # 高強化見好就收：+10 含以上保留 10% 機率停手不繼續點（平時與加強衝皆適用）
+        if cur_e >= 10 and rng.random() < 0.10:
+            return False
         b_k = bw_scr if kind == "weapon" else ba_scr
         blessed = use_key == b_k
         if bag.get(use_key, 0) > 0:
