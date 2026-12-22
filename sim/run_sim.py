@@ -1181,10 +1181,11 @@ class GameDatabase:
             parsed_dn = re.findall(r"['\"]([^'\"]+)['\"]", dn_m.group(1))
             if len(parsed_dn) == 4:
                 diff_names = parsed_dn
-        dt_m = re.search(r"const DIFFT\s*=\s*\[([^\n]+)\];", game_txt)
+        dt_m = re.search(r"const DIFFT\s*=\s*\[(.*?)\];", game_txt, re.S)
         hard_scale = [0.58, 1.00, 1.42, 1.98]
         if dt_m:
-            parsed_dt = json.loads(re.sub(r"([a-zA-Z_]+)\s*:", r'"\1":', re.sub(r"1\s*/\s*3", "0.3333", re.sub(r"1\s*/\s*4", "0.25", "[" + dt_m.group(1) + "]"))))
+            dt_body = re.sub(r"//[^\n]*", "", dt_m.group(1))
+            parsed_dt = json.loads(re.sub(r"([a-zA-Z_]+)\s*:", r'"\1":', re.sub(r"1\s*/\s*3", "0.3333", re.sub(r"1\s*/\s*4", "0.25", "[" + dt_body + "]"))))
             for di, row in enumerate(parsed_dt[:4]):
                 self.diffs.append({
                     "idx": di,
@@ -1200,9 +1201,9 @@ class GameDatabase:
         if not self.diffs:
             self.diffs = [
                 {"idx": 0, "name": "簡單", "mon": 0.3333, "boss": 0.25, "exp": 2.0, "drop": 1.0, "rare": 0.5, "bossrw": 0.5, "hard": 0.58},
-                {"idx": 1, "name": "普通", "mon": 1.0, "boss": 1.0, "exp": 1.0, "drop": 1.0, "rare": 1.0, "bossrw": 1.0, "hard": 1.00},
-                {"idx": 2, "name": "困難", "mon": 2.0, "boss": 2.0, "exp": 1.5, "drop": 1.3, "rare": 2.0, "bossrw": 2.0, "hard": 1.42},
-                {"idx": 3, "name": "惡夢", "mon": 4.0, "boss": 4.0, "exp": 2.5, "drop": 1.8, "rare": 4.0, "bossrw": 4.0, "hard": 1.98},
+                {"idx": 1, "name": "普通", "mon": 1.0, "boss": 1.0, "exp": 2.0, "drop": 2.0, "rare": 2.0, "bossrw": 2.0, "hard": 1.00},
+                {"idx": 2, "name": "困難", "mon": 2.0, "boss": 2.0, "exp": 4.0, "drop": 3.5, "rare": 4.0, "bossrw": 4.0, "hard": 1.42},
+                {"idx": 3, "name": "惡夢", "mon": 4.0, "boss": 4.0, "exp": 7.0, "drop": 6.0, "rare": 8.0, "bossrw": 6.0, "hard": 1.98},
             ]
 
         # 解析 SEGMENTS 完整流程路線（與前端選單完全一致）
@@ -1217,15 +1218,18 @@ class GameDatabase:
                     if seg_sts:
                         entry_rec = seg_sts[0]["recLv"]
                         peak_rec = max(st["recLv"] for st in seg_sts)
+                        hi_mids = {2601, 2602, 2603, 360, 2701, 2702, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 2711, 2712, 3031, 3032, 3033, 3034, 101, 111, 121, 131, 141, 151, 161, 171, 181, 191}
                         self.segments.append({
                             "label": label,
                             "stages": seg_sts,
                             "entryRec": entry_rec,
                             "peakRec": peak_rec,
+                            "minDiff": 1 if any(int(st.get("mapId", 0)) in hi_mids for st in seg_sts) else 0,
                         })
         if not self.segments:
+            hi_mids = {2601, 2602, 2603, 360, 2701, 2702, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 2711, 2712, 3031, 3032, 3033, 3034, 101, 111, 121, 131, 141, 151, 161, 171, 181, 191}
             for st in self.stages:
-                self.segments.append({"label": st["name"], "stages": [st], "entryRec": st["recLv"], "peakRec": st["recLv"]})
+                self.segments.append({"label": st["name"], "stages": [st], "entryRec": st["recLv"], "peakRec": st["recLv"], "minDiff": 1 if int(st.get("mapId", 0)) in hi_mids else 0})
 
         self.stages.sort(key=lambda s: (s["recLv"], s["mapId"]))
         self.segments.sort(key=lambda g: (g["entryRec"], g["peakRec"]))
@@ -3435,18 +3439,24 @@ def choose_segment_and_diff(
                 weights = [weights[0] * 0.5, weights[0] * 0.5 + weights[1] * 0.65, weights[1] * 0.35 + weights[2] + weights[3] * 0.3, weights[3] * 0.5]
 
     # combatLog 連敗退階機制：同一張圖同一難度連敗 >= 2 次時大幅壓低該難度及更高難度權重，把機率退回低一階安全難度
+    min_diff = min(max(0, int(seg.get("minDiff", 0))), max(0, len(db.diffs) - 1))
     diff_streaks, _ = _recent_loss_streaks(npc, seg["label"], [d["name"] for d in db.diffs])
     if len(weights) == len(diff_streaks) and len(weights) >= 2:
         max_bad = 0
-        for d_i in range(1, len(weights)):
+        for d_i in range(max(1, min_diff + 1), len(weights)):
             max_bad = max(max_bad, diff_streaks[d_i])
             if max_bad >= 2:
                 pen = 0.02 if max_bad >= 3 else 0.12
                 cut = weights[d_i] * (1.0 - pen)
                 weights[d_i] *= pen
                 weights[d_i - 1] += cut
-        if sum(weights) <= 0:
-            weights[0] = 1.0
+    for z_i in range(min_diff):
+        if z_i < len(weights):
+            if min_diff < len(weights):
+                weights[min_diff] += weights[z_i]
+            weights[z_i] = 0.0
+    if sum(weights) <= 0 and min_diff < len(weights):
+        weights[min_diff] = 1.0
     diff = rng.choices(db.diffs, weights=weights, k=1)[0]
     return seg, diff
 
@@ -4258,7 +4268,7 @@ def _roll_scaled_mob_drops(
             it = db.items[iid]
             if it.get("lg"):
                 continue
-            drop_mult = diff["rare"] if it.get("kind") in ("weapon", "armor") else diff["drop"]
+            drop_mult = diff["drop"]
             ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
             eff = ch * kill_scale
             hits = int(eff) + (1 if rng.random() < (eff - int(eff)) else 0)
@@ -4314,7 +4324,7 @@ def _roll_boss_scaled_drops(
         it = db.items[iid]
         if it.get("lg"):
             continue
-        ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["bossrw"] * SIM_PLAYER_DR) / 1_000_000.0
+        ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["drop"] * SIM_PLAYER_DR) / 1_000_000.0
         hits = int(ch) + (1 if rng.random() < min(1.0, ch - int(ch)) else 0)
         if hits <= 0:
             continue
@@ -4851,6 +4861,13 @@ def _apply_headless_run_result(
     if not hres.get("ok"):
         print(f"[WARN] headless 戰局失敗({npc['name']} / {seg['label']}): {hres.get('error')}", file=sys.stderr)
         return prof
+    if hres.get("diff") is not None:
+        try:
+            _hd_i = int(hres["diff"])
+            if 0 <= _hd_i < len(db.diffs):
+                diff = db.diffs[_hd_i]
+        except Exception:
+            pass
 
     wiped = hres.get("why") != "win"
     if wiped:
