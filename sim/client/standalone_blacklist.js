@@ -2521,6 +2521,9 @@
     const revSub = rec.reviveUsed
       ? ` ｜ 復活${rec.reviveAtSec != null ? '(' + fmtDurSec(rec.reviveAtSec) + ')' : ''}`
       : '';
+    const defSub = (rec.ac != null || rec.mr != null)
+      ? ` ｜ 防禦 AC ${rec.ac ?? '-'} / 魔防 ${rec.mr ?? '-'}%${rec.dr > 0 ? ' / DR ' + rec.dr : ''}`
+      : '';
 
     const lastHitsArr = (!isLive && rec.why === 'dead' && Array.isArray(rec.lastHits)) ? rec.lastHits : [];
     const lastHitsHtml = lastHitsArr.length ? `
@@ -2570,7 +2573,7 @@
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">🛡️ 受傷承傷</div>
             <div class="l1s-sb-stat-val" style="color:#f87171;">-${fmtBig(totalDmgIn)}</div>
-            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}${ddTxt}${(rec.hpMin != null || rec.shieldMin != null) ? ` ｜ 最低血/盾 ${rec.hpMin != null ? fmtBig(rec.hpMin) : '-'}/${rec.shieldMin != null ? fmtBig(rec.shieldMin) : '-'}` : ''}</div>
+            <div class="l1s-sb-stat-sub">扣血 ${fmtBig(rec.hpIn)} ｜ 護盾 ${fmtBig(rec.mpIn)} ｜ 閃擋 ${fmtBig(rec.dodge)}${ddTxt}${(rec.hpMin != null || rec.shieldMin != null) ? ` ｜ 最低血/盾 ${rec.hpMin != null ? fmtBig(rec.hpMin) : '-'}/${rec.shieldMin != null ? fmtBig(rec.shieldMin) : '-'}` : ''}${defSub}</div>
           </div>
           <div class="l1s-sb-stat-item">
             <div class="l1s-sb-stat-label">💚 回血／回盾</div>
@@ -2641,7 +2644,7 @@
     const liveRec = (typeof window.__l1sGetLiveStat === 'function') ? window.__l1sGetLiveStat() : null;
     const curClsNow = (typeof window !== 'undefined' && window.__ck) || (liveRec && liveRec.cls) || (_runHistory[0] && _runHistory[0].cls) || '';
     const topH = (liveRec && Array.isArray(liveRec.hurtBy) && liveRec.hurtBy[0]) ? `${liveRec.hurtBy[0][0]}:${liveRec.hurtBy[0][1]}` : '';
-    const sig = (_loadedHistKey || '') + '|' + curClsNow + '|' + (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${topH}` : '0')
+    const sig = (_loadedHistKey || '') + '|' + curClsNow + '|' + (liveRec ? `${liveRec.sec}:${liveRec.kills}:${liveRec.rxp}:${liveRec.pxp}:${liveRec.dmg}:${liveRec.hpIn}:${liveRec.mpIn}:${liveRec.hpH}:${liveRec.ac}:${liveRec.mr}:${topH}` : '0')
       + '|' + _runHistory.map(r => `${r.id}:${r.at}`).join(',');
     if (!force && sig === histLastSig) return;
     histLastSig = sig;

@@ -1143,19 +1143,39 @@
     return pool;
   }
   function buildPool() { return buildPoolFor(P); }
-  function grantStartMagnet(a) {
-    if (!a || a.isAlly) return;
+  function grantStartUp(a, id, targetLv) {
+    if (!a) return;
     if (!a.ups) a.ups = {};
-    const cur = a.ups.magnet | 0;
-    if (cur >= 3) return;
-    a.ups.magnet = 3;
-    const mg = UP_POOL.find(u => u.id === 'magnet');
-    if (mg && typeof mg.fx === 'function') {
-      for (let i = cur; i < 3; i++) mg.fx(a);
+    const cur = a.ups[id] | 0;
+    if (cur >= targetLv) return;
+    a.ups[id] = targetLv;
+    const u = UP_POOL.find(x => x.id === id);
+    if (u && typeof u.fx === 'function') {
+      for (let i = cur; i < targetLv; i++) u.fx(a);
     }
   }
+  function grantStartMagnet(a) {
+    if (!a || a.isAlly) return;
+    grantStartUp(a, 'magnet', 3);
+  }
+  // 【特別版限定】職業開局天生自帶技能：法師施法速度 Lv.1、妖精疾風步 Lv.1、王族光箭 Lv.1
+  function grantStartClassSkills(a) {
+    if (!a) return;
+    const ck = actCk(a);
+    if (!a.ups) a.ups = {};
+    if (ck === 'mage') grantStartUp(a, 'cast', 1);
+    else if (ck === 'elf') grantStartUp(a, 'speed', 1);
+    else if (ck === 'royal' && !((a.ups.m4 | 0) >= 1)) a.ups.m4 = 1;
+  }
   let DSRC = '', DREC = {}, DRT0 = 0;
-  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+  let BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
+  function bstatDodge(kind) {
+    if (village || over || !P) return;
+    BSTAT.dodge++;
+    if (kind === 'eva') BSTAT.dodgeEva = (BSTAT.dodgeEva | 0) + 1;
+    else if (kind === 'blk') BSTAT.dodgeBlk = (BSTAT.dodgeBlk | 0) + 1;
+    else if (kind === 'zone') BSTAT.dodgeZone = (BSTAT.dodgeZone | 0) + 1;
+  }
   function bstatHp(T, b4) { if (T === P && !village && P.hp > b4) BSTAT.hpH += P.hp - b4; }
   function bstatMp(T, b4) { if (T === P && !village && P.mp > b4) BSTAT.mpH += P.mp - b4; }
   function bstatHurt(ab, dHp) {
@@ -1167,15 +1187,23 @@
     const rec = BSTAT.hurtBy[nm] || (BSTAT.hurtBy[nm] = [0, 0]);
     rec[0] += tot;
     rec[1] += 1;
+    const isRng = Boolean((_att && _att.def && (_att.rg || _att.far || _att.orx || (typeof SPFAR === 'object' && SPFAR && SPFAR[_att.def.id]))) ||
+      /光箭|火球|火風暴|緩速|落雷|地裂|龍捲|毒|射手|弓箭手|長者|法師|哈維|飛龍|亞力安/.test(nm));
+    if (isRng) BSTAT.rangedIn = (BSTAT.rangedIn || 0) + tot;
+    if (!Array.isArray(BSTAT.lastHits)) BSTAT.lastHits = [];
+    const hitSec = Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0));
+    BSTAT.lastHits.push([nm, Math.round(tot), hitSec]);
+    if (BSTAT.lastHits.length > 5) BSTAT.lastHits.shift();
   }
   const DREC_EXTRA = {
     _atk: '普通攻擊', _form: '變身技能', _doll: '魔法娃娃', _lg: '傳奇效果', _rc: '奇岩賭卡',
-    _sum: '王族傭兵', _lt: '神話詞綴', m_blood: '嗜血術', m_holy: '神聖護盾',
+    _sum: '王族傭兵', _lt: '神話詞綴', _ult: '大絕招', m_blood: '嗜血術', m_holy: '神聖護盾',
     x_bolt: '閃電箭矢', x_boom: '爆炸箭矢', x_ice: '冰凍箭矢',
     x_sf: '召喚：火之精靈', x_sa: '召喚：風之精靈', x_sw: '召喚：水之精靈', x_se: '召喚：土之精靈',
     bolt: '閃電箭矢', boom: '爆炸箭矢', ice: '冰凍箭矢',
   };
   function drecName(k) {
+    if (k === '_ult') return (typeof ultDef === 'function' && ultDef() && ultDef().n) ? ultDef().n : (DREC_EXTRA[k] || '大絕招');
     if (DREC_EXTRA[k]) return DREC_EXTRA[k];
     if (/^m(\d+)$/.test(k)) { const id = +RegExp.$1; if (typeof MAGIC !== 'undefined' && MAGIC[id]) return MAGIC[id].name; }
     if (/^p(\d+)$/.test(k)) { const id = +RegExp.$1, u = typeof PASS !== 'undefined' && PASS.find(x => x.id === id); if (u) return u.name; }
@@ -1184,6 +1212,62 @@
     const skxL = (typeof window !== 'undefined' && window.__SKX && window.__SKX.cards) || (typeof skxCards === 'function' ? skxCards(P) : []);
     for (const c of skxL) if (c.key === k) return c.name;
     return k;
+  }
+  function aiDiagnoseRun(rec, why) {
+    const tips = [];
+    try {
+      const talL = (typeof talLeft === 'function' ? talLeft() : 0) | 0;
+      if (talL > 0) tips.push('有 ' + talL + ' 點永久天賦未分配');
+      const permLv = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+      const hasDoll = Boolean((typeof dollSel === 'string' && dollSel) || (typeof P !== 'undefined' && P && P.doll));
+      if (!hasDoll) {
+        if (typeof ownDolls !== 'undefined' && Array.isArray(ownDolls) && ownDolls.length) tips.push('已有魔法娃娃但未裝備出戰');
+        else if (permLv >= 10) tips.push('尚未擁有魔法娃娃（王有機會掉娃娃袋）');
+      }
+      if (typeof eqOf === 'function') {
+        const w = eqOf('weapon');
+        if (!w) tips.push('未裝備武器');
+        else if ((w.ench | 0) <= 0) tips.push('武器強化 +0，建議買武卷強化到安全值');
+        let emptySlots = 0;
+        for (const sl of ['helm', 'armor', 'cloak', 'boots', 'glove', 'amulet', 'belt']) {
+          if (!eqOf(sl)) emptySlots++;
+        }
+        if (emptySlots >= 3) tips.push('身上尚有 ' + emptySlots + ' 格防具／飾品空著');
+      }
+      const apOn = (typeof AP === 'object' && AP && AP.on);
+      const potsLeft = rec.potsLeft != null ? (rec.potsLeft | 0) : 0;
+      const pots0 = rec.pots0 != null ? (rec.pots0 | 0) : 0;
+      const potsUsed = rec.potsUsed != null ? (rec.potsUsed | 0) : 0;
+      if (typeof AP === 'object' && AP && !apOn) {
+        tips.push('自動喝水未開啟');
+      } else if (apOn) {
+        if (potsLeft <= 0 && pots0 <= 0) tips.push('未攜帶補血藥水出門');
+        else if (potsLeft <= 0) tips.push('補血藥水已耗盡（斷水），請多補水或降難度');
+        else if ((why === 'dead' || why === 'quit') && potsLeft >= 15 && potsUsed <= 5) {
+          tips.push('剩 ' + potsLeft + ' 瓶水幾乎沒喝就結束，疑被高傷秒殺或喝水線(' + (AP.pct | 0) + '%)偏低');
+        }
+        if (AP.buf && (!AP.buf.haste || !AP.buf.second)) {
+          tips.push('建議開啟自動一／二段加速藥水提升攻速與跑速');
+        }
+      }
+      const ck = rec.cls || window.__ck || 'elf';
+      const dmgIn = Math.max(0, Number(rec.hpIn || 0) + Number(rec.mpIn || 0));
+      const rngPct = dmgIn > 0 ? Math.round((Number(BSTAT.rangedIn || 0) / dmgIn) * 100) : 0;
+      if (typeof AI_TAC === 'object' && AI_TAC && AI_TAC.on) {
+        if (ck === 'elf' && AI_TAC.mode === 'snipe_ranged') {
+          tips.push('妖精為遠程弓手，建議改用「聚怪拉打」或「繞圈風箏」');
+        } else if (['knight', 'dk', 'darkelf', 'royal'].includes(ck) && rngPct >= 45 && AI_TAC.mode !== 'snipe_ranged') {
+          tips.push('遠程／法術承傷佔 ' + rngPct + '%，近戰可試切「切後排破遠程」模式');
+        }
+      }
+      if (why === 'dead' && (rec.sec | 0) < 120 && (rec.kills | 0) < 20) {
+        tips.push('存活不到 2 分鐘且擊殺僅 ' + (rec.kills | 0) + ' 隻，目前難度「' + (rec.diff || '普通') + '」過於勉強');
+      }
+      if (why === 'dead' && dmgIn > 0 && typeof P !== 'undefined' && P && P.maxmp > 0 && (rec.mpIn || 0) < dmgIn * 0.18) {
+        tips.push('護盾吸收偏低（' + Math.round((rec.mpIn || 0) / dmgIn * 100) + '%），可補抗魔／護盾之泉');
+      }
+    } catch (_) {}
+    return tips.slice(0, 6);
   }
   function buildRunRecord(why) {
     let dmg = 0; const skills = [], hurts = [];
@@ -1200,16 +1284,20 @@
     }
     hurts.sort((a, b) => b[1] - a[1]);
     const ST = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
-    return {
+    const potsLeftNow = (typeof aiCountPots === 'function') ? aiCountPots() : null;
+    const pots0Val = (typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null;
+    const recOut = {
       why: why || 'end',
       at: Date.now(),
+      acct: typeof curTabAcct === 'function' ? curTabAcct() : '',
       cls: window.__ck || 'elf',
-      name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
+      name: curTabName(),
       map: ST.name || '',
       diff: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
       sec: Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0)),
       lv: level | 0,
       kills: kills | 0,
+      goldGain: Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0))),
       ek: BSTAT.ek | 0,
       bk: BSTAT.bk | 0,
       rxp: Math.round(BSTAT.rxp),
@@ -1219,10 +1307,26 @@
       hurtBy: hurts.slice(0, 6),
       hpIn: Math.round(BSTAT.hpIn),
       mpIn: Math.round(BSTAT.mpIn),
+      hpMin: (typeof AI_MET === 'object' && AI_MET && AI_MET.minHp != null) ? (AI_MET.minHp | 0) : null,
+      shieldMin: (typeof AI_MET === 'object' && AI_MET && AI_MET.minShield != null) ? (AI_MET.minShield | 0) : null,
       dodge: BSTAT.dodge | 0,
+      dodgeDetail: { eva: BSTAT.dodgeEva | 0, block: BSTAT.dodgeBlk | 0, zone: BSTAT.dodgeZone | 0 },
       hpH: Math.round(BSTAT.hpH),
       mpH: Math.round(BSTAT.mpH),
+      pots0: pots0Val,
+      potsLeft: potsLeftNow,
+      potsUsed: (pots0Val != null && potsLeftNow != null) ? Math.max(0, pots0Val - potsLeftNow) : 0,
+      reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
+      reviveAtSec: (typeof AI_MET === 'object' && AI_MET && AI_MET.reviveAtSec != null) ? (AI_MET.reviveAtSec | 0) : null,
+      lastHits: Array.isArray(BSTAT.lastHits) ? BSTAT.lastHits.slice(-5) : [],
+      ac: (typeof P !== 'undefined' && P && P.st) ? (P.st.ac | 0) : null,
+      mr: (typeof P !== 'undefined' && P && P.st) ? (P.st.mr | 0) : null,
+      dr: (typeof P !== 'undefined' && P && P.st) ? (P.st.dr | 0) : null,
+      floorSplits: (typeof aiFinalizeFloorSplits === 'function') ? aiFinalizeFloorSplits(why === 'live') : [],
+      bossSplits: (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) ? AI_MET.bossSplits.slice() : [],
     };
+    if (why !== 'live') recOut.diagnosis = aiDiagnoseRun(recOut, why);
+    return recOut;
   }
   window.__l1sGetLiveStat = () => (!P || village) ? null : buildRunRecord('live');
   function dsr(d, k, own) { if ((own && own !== P) || !(d > 0) || village) return; const key = k || DSRC || '_'; DREC[key] = (DREC[key] || 0) + d; }
@@ -1265,7 +1369,7 @@
   }
   function resetGame(vill, restoring) {
     DREC = {}; DSRC = ''; DRT0 = 0;
-    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+    BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
     if (typeof resetVillageRaidState === 'function') resetVillageRaidState(true);
     try { talRefresh(); } catch (e) { } DPSW.b.length = 0; DPSW.t0 = 0; P3 = false; lastHit = null; _src = "";
     hideClearWin();
@@ -1279,12 +1383,12 @@
     mons = []; hidMons = []; arrows = []; mproj = []; PROAM = []; BLIZ = []; SPIR = []; SPPROJ = []; HZ = []; window.__wallz = 0; eprojs = []; sarrows = []; fxs = []; gems = []; gitems = []; pops = []; lootLog = []; sessionLoot = {};
     try { if (window.__l1sOnRunReset) window.__l1sOnRunReset(!!vill); } catch (e) {}
     loadVill(); loadBest(); if (cardSel) { cardSel = 0; saveVill(); try { localStorage.setItem(ckey('l1s_csel'), '0'); } catch (e) { } }   // 變身圖鑑已移除：舊存檔裡選的卡片外觀一律取消，回到玩家本來的樣子
-    applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!vill && !restoring) grantStartMagnet(P); recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
+    applyUpg(); PL.load(); { const h = PL.hpMp(); P.baseHp += h.hp; P.baseMp += h.mp; } loadSave(); if (!vill && !restoring) { grantStartMagnet(P); grantStartClassSkills(P); } recalc(); P.hp = P.maxhp; P.mp = P.maxmp;
     PHASEQ.length = 0; LINGER.length = 0; if (typeof TWFS !== 'undefined') TWFS = null;
     paused = false; stageIdx = 0; waveN = 0; waveDone = false; siegeQ = 0; siegeAcc = 0; zones = []; campT = 0; movT = 0; lastHurtAt = 0; lastPressAt = 0; _adTch = 0; runStats = []; stageT = 0; transT = 0; _stageClearedWait = false; pendingLv = 0; kills = 0; _stageLawfulKills = 0; _curStageCleared = false; _stageLawfulSettled = false; time = 0; level = 1; xp = 0; _lsMsg = -1; xpNeed = 9; running = true; paused = false; boss = null; bossSpawned = false; spawnAcc = 0; over = false;
     if (vill) { PARTY.length = 0; enterVillage(); }
     else buildPartyForRun();
-    if (!vill && window.__ck === 'mage') P.openPick = 1;   // 【V050】法師戰局開始→三選一（2級光箭/冰箭/風刃）
+    if (!vill && window.__ck === 'mage') P.openPick = 1;   // 【特別版限定】法師戰局開始→三選一（3級光箭/2級冰箭/2級風刃）
   }
   const TI_IDS = [45005, 45008, 45009, 45010, 45011, 45012, 45016, 45021, 45023, 45065, 45060, 45024, 45068, 45107, 45121, 45122, 45126, 45136, 45157, 45161, 45173, 45184, 45215], TI_SET = new Set(TI_IDS), TI_POOL = TI_IDS.map(id => DATA.monsters.find(m => m.id === id)).filter(Boolean);
   const MON = DATA.monsters.filter(m => !m.boss && !m.x && TI_SET.has(m.id)).sort((a, b) => a.lvl - b.lvl || a.hp - b.hp);
@@ -1353,13 +1457,13 @@
     })();
   } catch (e) { }
   /*V182 亞丁王國怪物(動作表照原版 sprite 清單；單機模擬完整掉寶率表)*/
-  try{DATA.monsters.push.apply(DATA.monsters,[{"id":961477,"x":1,"name":"冰原狼人","lvl":50,"hp":550,"gfx":1477,"shadow":1478,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40050,1,1,30000,0],[40048,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20101,1,1,10000,0],[20182,1,1,10000,0]],"ac":-30,"mr":20,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false]]},"idle":{"name":"breath","seq":[[0,11,4,false],[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,3,false],[0,9,3,false],[0,10,4,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,5,false],[16,2,2,false],[16,3,2,false],[16,4,5,true]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,6,false],[32,1,3,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,3,false],[40,2,3,false],[40,3,3,false],[40,4,3,false],[40,5,5,false],[40,6,3,false],[40,7,4,false]]}}},{"id":961642,"x":1,"name":"熊","lvl":50,"hp":600,"gfx":1642,"shadow":1643,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40052,1,1,20000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20122,1,1,10000,0],[20149,1,1,10000,0]],"ac":-30,"mr":20,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,3,false],[0,2,2,false],[0,3,3,false],[0,4,2,false],[0,5,3,false],[0,6,2,false],[0,7,3,false]]},"idle":{"name":"breath","seq":[[8,4,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[16,0,6,false],[16,1,5,false],[16,2,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,5,false],[24,3,6,false],[24,4,5,false],[24,5,3,false],[24,6,2,false],[24,7,4,true],[24,8,5,false],[24,9,4,false],[24,10,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false]]},"death":{"name":"death","seq":[[48,8,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false]]}}},{"id":961542,"x":1,"name":"巨人","lvl":65,"hp":800,"gfx":1542,"shadow":1543,"drops":[[40308,120,180,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40052,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,10000,0],[148,1,1,10000,0],[20149,1,1,10000,0],[20154,1,1,10000,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false]]}}},{"id":961555,"x":1,"name":"巨人戰士","lvl":65,"hp":1000,"gfx":1555,"shadow":1556,"drops":[[40308,150,220,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40052,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,12000,0],[148,1,1,12000,0],[180,1,1,10000,0],[20154,1,1,12000,0],[20264,1,1,3000,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false],[48,12,3,false]]}}},{"id":961569,"x":1,"name":"巨人咒術師","lvl":65,"hp":800,"gfx":1569,"shadow":1570,"drops":[[40308,150,200,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40052,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[131,1,1,12000,0],[169,1,1,10000,0],[20014,1,1,10000,0],[20122,1,1,10000,0],[20264,1,1,2500,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false]]}}},{"id":962727,"x":1,"name":"閃電球","lvl":54,"hp":600,"gfx":92727,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[169,1,1,10000,0],[180,1,1,10000,0],[20101,1,1,10000,0]],"ac":-35,"mr":60,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,3,false],[8,0,3,false],[8,1,3,false],[8,2,3,false],[8,3,3,false],[8,4,3,false],[8,5,3,false],[8,6,3,false],[8,7,3,false],[8,8,3,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,2,false],[16,1,4,true],[16,2,4,false],[16,3,3,false],[16,4,3,false],[16,5,3,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,3,false],[40,1,3,false],[40,2,3,false],[40,3,3,false],[40,4,3,false],[40,5,4,false],[40,6,4,false],[40,7,2,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,true],[24,2,4,false],[24,3,4,true],[24,4,4,false],[24,5,4,false],[24,6,4,false]]}}},{"id":962788,"x":1,"name":"殺人蜂","lvl":54,"hp":550,"gfx":2788,"shadow":2789,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,10000,0],[20182,1,1,10000,0],[20122,1,1,10000,0]],"ac":-36,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,true],[16,4,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]}}},{"id":960852,"x":1,"name":"夢幻蘑菇","lvl":52,"hp":650,"gfx":852,"shadow":853,"drops":[[40308,80,120,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[148,1,1,10000,0],[20149,1,1,10000,0],[20264,1,1,2000,0]],"ac":-32,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,5,false],[0,2,2,false],[0,3,4,false],[0,4,2,false],[0,5,5,false],[0,6,2,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[8,0,4,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,8,false],[16,1,4,false],[16,2,12,false],[16,3,6,false],[16,4,5,true]]},"damage":{"name":"damage","seq":[[0,0,4,false],[24,0,6,false]]},"death":{"name":"death","seq":[[32,4,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[16,0,8,false],[16,1,4,false],[16,2,12,false],[16,3,6,false],[16,4,5,true]]}}},{"id":962972,"x":1,"name":"鬼火","lvl":56,"hp":700,"gfx":92972,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[131,1,1,10000,0],[20154,1,1,8000,0]],"ac":-36,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962973,"x":1,"name":"鬼火","lvl":56,"hp":700,"gfx":92973,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[131,1,1,10000,0],[20149,1,1,10000,0]],"ac":-36,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962974,"x":1,"name":"鬼火","lvl":53,"hp":550,"gfx":92974,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[169,1,1,10000,0],[20122,1,1,10000,0]],"ac":-35,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962752,"x":1,"name":"鬼火","lvl":53,"hp":550,"gfx":92752,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,10000,0],[20182,1,1,10000,0]],"ac":-35,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962747,"x":1,"name":"火精靈王","lvl":60,"hp":22000,"gfx":92747,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[52,1,1,100000,0],[131,1,1,100000,0],[148,1,1,100000,0],[20149,1,1,100000,0],[20154,1,1,100000,0],[20264,1,1,30000,0],[20304,1,1,20000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,3,false],[16,0,3,false],[16,1,3,false],[16,2,4,false],[16,3,3,false],[16,4,3,false],[16,5,6,true],[16,6,5,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,8,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[40,0,5,false],[40,1,6,false],[40,2,3,false],[40,3,3,false],[40,4,4,true],[40,5,4,false]]}},"boss":true},{"id":962741,"x":1,"name":"風精靈王","lvl":60,"hp":22000,"gfx":92741,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40047,1,1,300000,0],[40051,1,1,150000,0],[40055,1,1,75000,0],[169,1,1,100000,0],[180,1,1,100000,0],[20101,1,1,100000,0],[20122,1,1,100000,0],[20182,1,1,100000,0],[20302,1,1,20000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,12,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false]]},"attack":{"name":"attack","seq":[[8,0,3,false],[16,0,3,false],[16,1,3,false],[16,2,4,false],[16,3,4,false],[16,4,5,false],[16,5,3,false],[16,6,2,false],[16,7,4,false],[16,8,4,true],[16,9,4,false],[16,10,3,false],[16,11,3,false],[16,12,3,false],[16,13,2,false],[16,14,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,4,false],[24,3,3,false],[24,4,3,false],[24,5,3,false],[24,6,3,false],[24,7,3,false],[24,8,3,false],[24,9,4,true],[24,10,4,false],[24,11,4,false],[24,12,4,false]]}},"boss":true},{"id":962738,"x":1,"name":"水精靈王","lvl":60,"hp":22000,"gfx":92738,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[131,1,1,100000,0],[20122,1,1,100000,0],[20149,1,1,100000,0],[20154,1,1,100000,0],[20285,1,1,20000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,18,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false],[8,14,4,false],[8,15,4,false],[8,16,4,false],[8,17,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,3,false],[16,6,2,false],[16,7,3,false],[16,8,4,true],[16,9,4,false],[16,10,4,false],[16,11,4,false],[16,12,4,false],[16,13,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,15,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,false],[24,7,2,false],[24,8,2,true],[24,9,4,false],[24,10,4,false],[24,11,4,false],[24,12,4,false],[24,13,4,false]]}},"boss":true},{"id":962749,"x":1,"name":"土精靈王","lvl":60,"hp":22000,"gfx":92749,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[52,1,1,100000,0],[148,1,1,100000,0],[20101,1,1,100000,0],[20149,1,1,100000,0],[20182,1,1,100000,0],[20300,1,1,20000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,3,false],[16,4,2,false],[16,5,6,true],[16,6,5,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,8,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[40,0,4,false],[40,1,6,false],[40,2,5,false],[40,3,4,false],[40,4,4,true],[40,5,4,false]]}},"boss":true,"next":962755},{"id":962755,"x":1,"name":"獨角獸","lvl":62,"hp":30000,"gfx":2755,"shadow":2756,"drops":[[40308,30000,90000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[40047,1,1,300000,0],[40051,1,1,150000,0],[40055,1,1,75000,0],[52,1,1,100000,0],[131,1,1,100000,0],[148,1,1,100000,0],[169,1,1,100000,0],[180,1,1,100000,0],[20154,1,1,100000,0],[20264,1,1,40000,0],[20285,1,1,25000,0],[20300,1,1,25000,0],[20302,1,1,25000,0],[20304,1,1,25000,0]],"ac":-62,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,2,false],[16,1,2,false],[16,2,3,false],[16,3,5,false],[16,4,3,false],[16,5,2,false],[16,6,2,false],[16,7,3,true],[16,8,3,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,3,false],[16,13,3,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]}},"boss":true},{"id":962421,"x":1,"name":"泰坦．米洛斯","lvl":65,"hp":45000,"gfx":2421,"shadow":2422,"drops":[[40308,30000,90000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[52,1,1,100000,0],[131,1,1,100000,0],[148,1,1,100000,0],[169,1,1,100000,0],[180,1,1,100000,0],[20014,1,1,100000,0],[20101,1,1,100000,0],[20122,1,1,100000,0],[20149,1,1,100000,0],[20154,1,1,100000,0],[20182,1,1,100000,0],[20264,1,1,40000,0]],"ac":-63,"mr":99,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false],[8,8,2,false],[8,9,2,false],[8,10,2,false],[8,11,2,false]]},"idle":{"name":"breath","seq":[[0,9,5,false],[0,0,5,false],[0,1,5,false],[0,2,5,false],[0,3,5,false],[0,4,5,false],[0,5,5,false],[0,6,5,false],[0,7,5,false],[0,8,5,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,5,false],[16,6,4,false],[16,7,2,false],[16,8,8,true],[16,9,4,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[0,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,5,false],[24,6,4,false],[24,7,2,false],[24,8,8,true],[24,9,4,false]]}},"boss":true}]);}catch(e){console.error("aden mon",e);}
+  try{DATA.monsters.push.apply(DATA.monsters,[{"id":961477,"x":1,"name":"冰原狼人","lvl":50,"hp":550,"gfx":1477,"shadow":1478,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40050,1,1,30000,0],[40048,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0]],"ac":-30,"mr":20,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false]]},"idle":{"name":"breath","seq":[[0,11,4,false],[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,3,false],[0,9,3,false],[0,10,4,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,5,false],[16,2,2,false],[16,3,2,false],[16,4,5,true]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,6,false],[32,1,3,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,3,false],[40,2,3,false],[40,3,3,false],[40,4,3,false],[40,5,5,false],[40,6,3,false],[40,7,4,false]]}}},{"id":961642,"x":1,"name":"熊","lvl":50,"hp":600,"gfx":1642,"shadow":1643,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40052,1,1,20000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0],[20122,1,1,4000,0]],"ac":-30,"mr":20,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,3,false],[0,2,2,false],[0,3,3,false],[0,4,2,false],[0,5,3,false],[0,6,2,false],[0,7,3,false]]},"idle":{"name":"breath","seq":[[8,4,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[16,0,6,false],[16,1,5,false],[16,2,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,5,false],[24,3,6,false],[24,4,5,false],[24,5,3,false],[24,6,2,false],[24,7,4,true],[24,8,5,false],[24,9,4,false],[24,10,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false]]},"death":{"name":"death","seq":[[48,8,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false]]}}},{"id":961542,"x":1,"name":"巨人","lvl":65,"hp":800,"gfx":1542,"shadow":1543,"drops":[[40308,120,180,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40052,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0],[20154,1,1,4000,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false]]}}},{"id":961555,"x":1,"name":"巨人戰士","lvl":65,"hp":1000,"gfx":1555,"shadow":1556,"drops":[[40308,150,220,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40052,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2500,0],[140087,1,1,3000,0],[20154,1,1,4000,0],[20264,1,1,3000,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false],[48,12,3,false]]}}},{"id":961569,"x":1,"name":"巨人咒術師","lvl":65,"hp":800,"gfx":1569,"shadow":1570,"drops":[[40308,150,200,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40052,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2500,0],[140087,1,1,3000,0],[20122,1,1,4000,0],[20264,1,1,2500,0]],"ac":-45,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[24,9,5,false],[24,0,5,false],[24,1,5,false],[24,2,5,false],[24,3,5,false],[24,4,5,false],[24,5,5,false],[24,6,5,false],[24,7,5,false],[24,8,5,false]]},"attack":{"name":"attack","seq":[[24,0,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,true],[8,10,6,false]]},"damage":{"name":"damage","seq":[[24,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]},"spell":{"name":"spell","seq":[[24,0,3,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,3,false],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,true],[48,11,3,false]]}}},{"id":962727,"x":1,"name":"閃電球","lvl":54,"hp":600,"gfx":92727,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0]],"ac":-35,"mr":60,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,3,false],[8,0,3,false],[8,1,3,false],[8,2,3,false],[8,3,3,false],[8,4,3,false],[8,5,3,false],[8,6,3,false],[8,7,3,false],[8,8,3,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,2,false],[16,1,4,true],[16,2,4,false],[16,3,3,false],[16,4,3,false],[16,5,3,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,3,false],[40,1,3,false],[40,2,3,false],[40,3,3,false],[40,4,3,false],[40,5,4,false],[40,6,4,false],[40,7,2,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,true],[24,2,4,false],[24,3,4,true],[24,4,4,false],[24,5,4,false],[24,6,4,false]]}}},{"id":962788,"x":1,"name":"殺人蜂","lvl":54,"hp":550,"gfx":2788,"shadow":2789,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2500,0],[140087,1,1,3000,0],[20122,1,1,4000,0]],"ac":-36,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,true],[16,4,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]}}},{"id":960852,"x":1,"name":"夢幻蘑菇","lvl":52,"hp":650,"gfx":852,"shadow":853,"drops":[[40308,80,120,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2500,0],[140087,1,1,3000,0],[20264,1,1,2000,0]],"ac":-32,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,5,false],[0,2,2,false],[0,3,4,false],[0,4,2,false],[0,5,5,false],[0,6,2,false],[0,7,4,false]]},"idle":{"name":"breath","seq":[[8,0,4,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,8,false],[16,1,4,false],[16,2,12,false],[16,3,6,false],[16,4,5,true]]},"damage":{"name":"damage","seq":[[0,0,4,false],[24,0,6,false]]},"death":{"name":"death","seq":[[32,4,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[16,0,8,false],[16,1,4,false],[16,2,12,false],[16,3,6,false],[16,4,5,true]]}}},{"id":962972,"x":1,"name":"鬼火","lvl":56,"hp":700,"gfx":92972,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0],[20154,1,1,4000,0]],"ac":-36,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962973,"x":1,"name":"鬼火","lvl":56,"hp":700,"gfx":92973,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0]],"ac":-36,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962974,"x":1,"name":"鬼火","lvl":53,"hp":550,"gfx":92974,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0],[20122,1,1,4000,0]],"ac":-35,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962752,"x":1,"name":"鬼火","lvl":53,"hp":550,"gfx":92752,"shadow":null,"drops":[[40308,100,150,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2500,0]],"ac":-35,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,2,false],[16,2,2,false],[16,3,5,true],[16,4,4,false],[16,5,4,false],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false]]}}},{"id":962747,"x":1,"name":"火精靈王","lvl":60,"hp":22000,"gfx":92747,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[52,1,1,40000,0],[131,1,1,40000,0],[20264,1,1,30000,0],[20304,1,1,30000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,3,false],[16,0,3,false],[16,1,3,false],[16,2,4,false],[16,3,3,false],[16,4,3,false],[16,5,6,true],[16,6,5,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,8,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[40,0,5,false],[40,1,6,false],[40,2,3,false],[40,3,3,false],[40,4,4,true],[40,5,4,false]]}},"boss":true},{"id":962741,"x":1,"name":"風精靈王","lvl":60,"hp":22000,"gfx":92741,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40047,1,1,300000,0],[40051,1,1,150000,0],[40055,1,1,75000,0],[169,1,1,40000,0],[180,1,1,40000,0],[20302,1,1,30000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,12,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false]]},"attack":{"name":"attack","seq":[[8,0,3,false],[16,0,3,false],[16,1,3,false],[16,2,4,false],[16,3,4,false],[16,4,5,false],[16,5,3,false],[16,6,2,false],[16,7,4,false],[16,8,4,true],[16,9,4,false],[16,10,3,false],[16,11,3,false],[16,12,3,false],[16,13,2,false],[16,14,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,4,false],[24,3,3,false],[24,4,3,false],[24,5,3,false],[24,6,3,false],[24,7,3,false],[24,8,3,false],[24,9,4,true],[24,10,4,false],[24,11,4,false],[24,12,4,false]]}},"boss":true},{"id":962738,"x":1,"name":"水精靈王","lvl":60,"hp":22000,"gfx":92738,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[131,1,1,40000,0],[20154,1,1,40000,0],[20285,1,1,30000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,18,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false],[8,14,4,false],[8,15,4,false],[8,16,4,false],[8,17,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,3,false],[16,6,2,false],[16,7,3,false],[16,8,4,true],[16,9,4,false],[16,10,4,false],[16,11,4,false],[16,12,4,false],[16,13,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,15,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,false],[24,7,2,false],[24,8,2,true],[24,9,4,false],[24,10,4,false],[24,11,4,false],[24,12,4,false],[24,13,4,false]]}},"boss":true},{"id":962749,"x":1,"name":"土精靈王","lvl":60,"hp":22000,"gfx":92749,"shadow":null,"drops":[[40308,10000,30000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[52,1,1,40000,0],[148,1,1,40000,0],[20300,1,1,30000,0]],"ac":-60,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,3,false],[16,4,2,false],[16,5,6,true],[16,6,5,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,8,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[40,0,4,false],[40,1,6,false],[40,2,5,false],[40,3,4,false],[40,4,4,true],[40,5,4,false]]}},"boss":true,"next":962755},{"id":962755,"x":1,"name":"獨角獸","lvl":62,"hp":30000,"gfx":2755,"shadow":2756,"drops":[[40308,30000,90000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,250000,0],[140087,1,1,250000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[40047,1,1,300000,0],[40051,1,1,150000,0],[40055,1,1,75000,0],[52,1,1,40000,0],[131,1,1,40000,0],[20264,1,1,40000,0],[20285,1,1,30000,0],[20300,1,1,30000,0],[20302,1,1,30000,0],[20304,1,1,30000,0]],"ac":-62,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,2,false],[16,1,2,false],[16,2,3,false],[16,3,5,false],[16,4,3,false],[16,5,2,false],[16,6,2,false],[16,7,3,true],[16,8,3,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,3,false],[16,13,3,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,18,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false]]}},"boss":true},{"id":962421,"x":1,"name":"泰坦．米洛斯","lvl":65,"hp":45000,"gfx":2421,"shadow":2422,"drops":[[40308,30000,90000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,200000,0],[140087,1,1,200000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40045,1,1,300000,0],[40049,1,1,150000,0],[40053,1,1,75000,0],[52,1,1,40000,0],[131,1,1,40000,0],[20264,1,1,40000,0]],"ac":-63,"mr":99,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false],[8,8,2,false],[8,9,2,false],[8,10,2,false],[8,11,2,false]]},"idle":{"name":"breath","seq":[[0,9,5,false],[0,0,5,false],[0,1,5,false],[0,2,5,false],[0,3,5,false],[0,4,5,false],[0,5,5,false],[0,6,5,false],[0,7,5,false],[0,8,5,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,5,false],[16,6,4,false],[16,7,2,false],[16,8,8,true],[16,9,4,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[0,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,5,false],[24,6,4,false],[24,7,2,false],[24,8,8,true],[24,9,4,false]]}},"boss":true}]);}catch(e){console.error("aden mon",e);}
   try{(function(){const SH={"961477":1478,"961642":1643,"961542":1543,"961555":1556,"961569":1570,"962788":2789,"960852":853,"962755":2756,"962421":2422},AU={"961477":{"attack":[510],"skill":[510],"damage":[513],"death":[757]},"961642":{"attack":[685],"skill":[685],"damage":[688],"death":[689]},"961542":{"attack":[522],"skill":[3361],"damage":[518],"death":[3282]},"961555":{"attack":[522],"skill":[3361],"damage":[518],"death":[3282]},"961569":{"attack":[522],"skill":[3361],"damage":[518],"death":[3282]},"962727":{"attack":[956],"skill":[957],"damage":[1021],"death":[958]},"962788":{"attack":[1013],"skill":[1013],"damage":[1023],"death":[1015]},"960852":{"attack":[161],"skill":[161],"damage":[162],"death":[163]},"962972":{"attack":[980],"skill":[981],"damage":[1027],"death":[982]},"962973":{"attack":[980],"skill":[981],"damage":[1027],"death":[982]},"962974":{"attack":[980],"skill":[981],"damage":[1027],"death":[982]},"962752":{"attack":[980],"skill":[981],"damage":[1027],"death":[982]},"962747":{"attack":[966],"skill":[967],"damage":[954],"death":[968]},"962741":{"attack":[974],"skill":[975],"damage":[1025],"death":[976]},"962738":{"attack":[970],"skill":[971],"damage":[955],"death":[972]},"962749":{"attack":[962],"skill":[963],"damage":[953],"death":[964]},"962755":{"attack":[1018],"skill":[1018],"damage":[941],"death":[1020]},"962421":{"attack":[853],"skill":[854],"damage":[910],"death":[855]}};for(const m of DATA.monsters){if(SH[m.id]&&!m.shadow)m.shadow=SH[m.id];if(AU[m.id]&&typeof AUDIO_MON!=='undefined'&&!AUDIO_MON[m.id])AUDIO_MON[m.id]=AU[m.id];}
   if(typeof AUDIO_MUSIC!=="undefined"&&AUDIO_MUSIC.map){for(const k of [2711,2712,3031,3032,3033,3034])if(!AUDIO_MUSIC.map[k])AUDIO_MUSIC.map[k]=[20];}})();}catch(e){}
   /*V184 傲慢之塔怪物(單機模擬完整掉寶率表)*/
-  try{DATA.monsters.push.apply(DATA.monsters,[{"id":970004,"x":1,"name":"梅杜莎","lvl":36,"hp":420,"gfx":2535,"shadow":2536,"drops":[[40308,132,208,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,5000,0],[41,1,1,8000,0],[20187,1,1,6000,0]],"ac":-16,"mr":50,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,4,true],[16,4,4,false],[16,5,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,10,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,false]]}}},{"id":970005,"x":1,"name":"傲慢的奇美拉","lvl":39,"hp":550,"gfx":2407,"shadow":2408,"drops":[[40308,138,217,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,10000,0],[52,1,1,10000,0],[20154,1,1,10000,0],[20187,1,1,8000,0]],"ac":-25,"mr":35,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,2,false],[16,4,4,true],[16,5,4,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,13,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false]]},"spell":{"name":"spell","seq":[[8,0,5,false],[24,0,6,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,2,false],[24,5,2,true],[24,6,4,false],[24,7,4,false],[24,8,4,false]]}}},{"id":970011,"x":1,"name":"死亡之劍","lvl":37,"hp":380,"gfx":11319,"shadow":11320,"drops":[[40308,134,211,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40046,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,5000,0],[41,1,1,10000,0],[52,1,1,10000,0]],"ac":-43,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,2,false],[0,7,2,false]]},"idle":{"name":"breath","seq":[[8,11,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,6,true],[16,4,4,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[0,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,0,false],[24,3,2,false],[24,4,6,true],[24,5,3,false]]}}},{"id":970015,"x":1,"name":"傲慢的魔狼","lvl":40,"hp":600,"gfx":2392,"shadow":2393,"drops":[[40308,140,220,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40046,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20110,1,1,10000,0],[20154,1,1,10000,0],[20187,1,1,8000,0]],"ac":-30,"mr":35,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,2,false],[16,4,2,false],[16,5,6,true],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,5,false],[24,1,4,false],[24,2,4,false],[24,3,5,false],[24,4,4,false],[24,5,2,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}}},{"id":970022,"x":1,"name":"夢魘","lvl":40,"hp":450,"gfx":2332,"shadow":null,"drops":[[40308,140,220,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[41,1,1,10000,0],[131,1,1,10000,0],[20063,1,1,8000,0]],"ac":-42,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,4,true],[16,6,4,false],[16,7,4,false],[16,8,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,13,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,11,4,false],[40,12,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,5,false],[24,4,6,false],[24,5,2,false],[24,6,4,true],[24,7,6,false],[24,8,5,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}}},{"id":970024,"x":1,"name":"小惡魔","lvl":44,"hp":420,"gfx":2524,"shadow":2525,"drops":[[40308,148,232,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20110,1,1,10000,0],[20285,1,1,2000,0],[20300,1,1,2000,0],[20302,1,1,2000,0],[20304,1,1,2000,0]],"ac":-38,"mr":80,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,1,false],[8,2,2,false],[8,3,1,false],[8,4,2,false],[8,5,1,false],[8,6,2,false],[8,7,1,false],[8,8,2,false],[8,9,1,false],[8,10,2,false],[8,11,1,false]]},"idle":{"name":"breath","seq":[[0,7,5,false],[0,0,5,false],[0,1,5,false],[0,2,5,false],[0,3,5,false],[0,4,5,false],[0,5,5,false],[0,6,5,false]]},"attack":{"name":"attack","seq":[[0,0,2,false],[16,0,2,false],[16,1,2,false],[16,2,3,false],[16,3,2,false],[16,4,2,false],[16,5,3,true],[16,6,2,false]]},"damage":{"name":"damage","seq":[[0,0,3,false],[40,0,4,false],[40,1,3,false]]},"death":{"name":"death","seq":[[48,14,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false]]},"spell":{"name":"spell","seq":[[0,0,3,false],[32,0,3,false],[32,1,4,false],[32,2,2,false],[32,3,4,true],[32,4,3,false],[32,5,4,false],[32,6,3,false]]}}},{"id":970045,"x":1,"name":"幼龍","lvl":45,"hp":800,"gfx":2379,"shadow":2381,"drops":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,4000,0]],"ac":-45,"mr":60,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,13,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false],[8,10,5,false],[8,11,5,false],[8,12,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,4,false],[24,3,4,false],[24,4,5,true],[24,5,4,false],[24,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[16,0,5,false],[16,1,6,false],[16,2,2,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]}}},{"id":970046,"x":1,"name":"骨龍","lvl":47,"hp":720,"gfx":2409,"shadow":2410,"drops":[[40308,154,241,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40052,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,5000,0]],"ac":-48,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,13,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false],[8,10,5,false],[8,11,5,false],[8,12,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,5,false],[24,1,6,false],[24,2,3,false],[24,3,2,false],[24,4,4,true],[24,5,4,false],[24,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[16,0,4,false],[16,1,6,false],[16,2,2,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]}}},{"id":970051,"x":1,"name":"受詛咒的妖魔殭屍","lvl":42,"hp":800,"gfx":1121,"shadow":1122,"drops":[[40308,144,226,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20285,1,1,2500,0],[20300,1,1,2500,0],[20302,1,1,2500,0],[20304,1,1,2500,0]],"ac":-60,"mr":25,"acts":{"walk":{"name":"walk","seq":[[8,0,4,false],[8,1,4,false],[8,2,5,false],[8,3,4,false],[8,4,2,false],[8,5,1,false],[8,6,2,false],[8,7,5,false],[8,8,4,false],[8,9,2,false],[8,10,1,false],[8,11,2,false]]},"idle":{"name":"breath","seq":[[0,5,6,false],[0,0,6,false],[0,1,6,false],[0,2,6,false],[0,3,6,false],[0,4,6,false]]},"attack":{"name":"attack","seq":[[0,0,6,false],[16,0,6,false],[16,1,6,false],[16,2,4,true],[16,3,4,false],[16,2,4,false],[16,3,4,false],[16,4,5,false],[16,5,6,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,7,5,false],[32,0,4,false],[32,1,4,false],[32,2,3,false],[32,3,2,false],[32,4,3,false],[32,5,4,false],[32,6,4,false]]}}},{"id":970081,"x":1,"name":"傲慢的潔尼斯女王","lvl":53,"hp":1800,"gfx":2807,"shadow":2808,"drops":[[40308,166,259,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,12000,0],[20110,1,1,12000,0],[20298,1,1,5000,0],[20266,1,1,4000,0]],"ac":-65,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,2,false],[16,3,2,false],[16,4,4,false],[16,5,3,false],[16,6,2,false],[16,7,2,true],[16,8,2,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,16,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false],[48,14,4,false],[48,15,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,3,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,4,false],[24,5,2,false],[24,6,2,false],[24,7,2,false],[24,8,4,true],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}}},{"id":970082,"x":1,"name":"小幻象眼魔","lvl":54,"hp":1600,"gfx":2773,"shadow":2774,"drops":[[40308,168,262,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20149,1,1,12000,0],[20266,1,1,5000,0],[20285,1,1,3500,0],[20302,1,1,3500,0]],"ac":-63,"mr":99,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,5,false],[16,1,5,false],[16,2,4,false],[16,3,4,true],[16,4,4,true],[16,5,6,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,2,false],[48,1,1,false],[48,2,3,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,6,false],[24,3,6,true],[24,4,4,false],[24,5,4,false]]}}},{"id":970083,"x":1,"name":"恐怖的殭屍王","lvl":55,"hp":3500,"gfx":2803,"shadow":2804,"drops":[[40308,170,265,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,15000,0],[57,1,1,5000,0],[20128,1,1,6000,0],[20300,1,1,4000,0]],"ac":-68,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,3,false],[0,1,3,false],[0,2,3,false],[0,3,3,false],[0,4,3,false],[0,5,3,false],[0,6,3,false],[0,7,3,false],[0,8,3,false],[0,9,3,false],[0,10,3,false],[0,11,3,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,3,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,2,false],[16,6,2,true],[16,7,4,false],[16,8,5,false],[16,9,4,false],[16,10,4,false],[16,11,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,0,false],[24,0,0,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}}},{"id":970084,"x":1,"name":"馬昆斯吸血鬼","lvl":56,"hp":2500,"gfx":2757,"shadow":2758,"drops":[[40308,172,268,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,15000,0],[20074,1,1,6000,0],[20304,1,1,4000,0]],"ac":-63,"mr":65,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,7,false],[16,3,2,true],[16,4,1,false],[16,5,1,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,8,false],[40,0,6,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]}}},{"id":970091,"x":1,"name":"艾莉絲","lvl":55,"hp":2500,"gfx":3180,"shadow":3181,"drops":[[40308,170,265,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,15000,0],[20128,1,1,8000,0],[20266,1,1,6000,0],[20260,1,1,3000,0]],"ac":-70,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,4,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,3,false],[16,3,5,false],[16,4,1,false],[16,5,1,false],[16,6,2,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,5,false],[24,5,6,false],[24,6,2,true],[24,7,4,false],[24,8,4,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}}},{"id":970092,"x":1,"name":"木乃伊王","lvl":58,"hp":4000,"gfx":3086,"shadow":3088,"drops":[[40308,176,274,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,6000,0],[20074,1,1,6000,0],[20017,1,1,3000,0],[20285,1,1,4000,0],[20300,1,1,4000,0]],"ac":-55,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,3,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,3,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,10,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,1,false],[16,1,1,false],[16,2,3,false],[16,3,0,false],[16,4,2,true],[16,5,1,false],[16,6,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,12,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,6,false],[40,5,6,false],[40,6,5,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,0,false],[24,4,0,false],[24,5,4,true],[24,6,2,false],[24,7,2,false]]}}},{"id":970097,"x":1,"name":"騎士范德","lvl":60,"hp":5000,"gfx":3066,"shadow":3067,"drops":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,8000,0],[59,1,1,3000,0],[20128,1,1,8000,0],[20302,1,1,4000,0],[20304,1,1,4000,0]],"ac":-65,"mr":55,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,3,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,4,false],[0,8,3,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,3,false],[16,3,1,false],[16,4,0,false],[16,5,3,true],[16,6,1,false],[16,7,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,3,false],[40,4,3,false],[40,5,3,false],[40,6,3,false],[40,7,3,false],[40,8,3,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,6,false],[24,3,3,false],[24,4,6,true],[24,5,5,false],[24,6,4,false]]}}},{"id":970101,"x":1,"name":"扭曲的潔尼斯女王","lvl":60,"hp":15000,"gfx":2807,"shadow":2808,"drops":[[40308,20000,50000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,200000,0],[2,1,1,60000,0],[41,1,1,100000,0],[52,1,1,100000,0],[57,1,1,30000,0],[20128,1,1,30000,0],[20154,1,1,100000,0],[20187,1,1,50000,0],[20298,1,1,50000,0]],"ac":-50,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,2,false],[16,3,2,false],[16,4,4,false],[16,5,3,false],[16,6,2,false],[16,7,2,true],[16,8,2,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,16,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false],[48,14,4,false],[48,15,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,3,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,4,false],[24,5,2,false],[24,6,2,false],[24,7,2,false],[24,8,4,true],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}},"boss":true},{"id":970102,"x":1,"name":"不幸的幻象眼魔","lvl":60,"hp":16000,"gfx":2773,"shadow":2774,"drops":[[40308,20000,50000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40046,1,1,300000,0],[40048,1,1,200000,0],[2,1,1,60000,0],[41,1,1,100000,0],[52,1,1,100000,0],[57,1,1,30000,0],[20110,1,1,60000,0],[20128,1,1,35000,0],[20154,1,1,100000,0],[20187,1,1,50000,0],[20266,1,1,50000,0]],"ac":-53,"mr":75,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,5,false],[16,1,5,false],[16,2,4,false],[16,3,4,true],[16,4,4,true],[16,5,6,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,2,false],[48,1,1,false],[48,2,3,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,6,false],[24,3,6,true],[24,4,4,false],[24,5,4,false]]}},"boss":true},{"id":970103,"x":1,"name":"恐怖的吸血鬼","lvl":60,"hp":15000,"gfx":2757,"shadow":2758,"drops":[[40308,20000,50000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[2,1,1,60000,0],[41,1,1,100000,0],[57,1,1,35000,0],[131,1,1,100000,0],[20063,1,1,80000,0],[20074,1,1,50000,0],[20110,1,1,60000,0],[20266,1,1,45000,0],[20285,1,1,25000,0],[20300,1,1,25000,0],[20302,1,1,25000,0],[20304,1,1,25000,0]],"ac":-53,"mr":85,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,7,false],[16,3,2,true],[16,4,1,false],[16,5,1,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,8,false],[40,0,6,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]}},"boss":true},{"id":970104,"x":1,"name":"死亡的殭屍王","lvl":60,"hp":18000,"gfx":2803,"shadow":2804,"drops":[[40308,30000,60000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,250000,0],[2,1,1,60000,0],[41,1,1,100000,0],[52,1,1,100000,0],[57,1,1,40000,0],[84,1,1,40000,0],[20110,1,1,60000,0],[20128,1,1,40000,0],[20154,1,1,100000,0],[20285,1,1,25000,0],[20300,1,1,25000,0],[20302,1,1,25000,0],[20304,1,1,25000,0]],"ac":-58,"mr":50,"acts":{"walk":{"name":"walk","seq":[[0,0,3,false],[0,1,3,false],[0,2,3,false],[0,3,3,false],[0,4,3,false],[0,5,3,false],[0,6,3,false],[0,7,3,false],[0,8,3,false],[0,9,3,false],[0,10,3,false],[0,11,3,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,3,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,2,false],[16,6,2,true],[16,7,4,false],[16,8,5,false],[16,9,4,false],[16,10,4,false],[16,11,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,0,false],[24,0,0,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}},"boss":true},{"id":970105,"x":1,"name":"地獄的黑豹","lvl":65,"hp":20000,"gfx":3049,"shadow":null,"drops":[[40308,30000,60000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[20264,1,1,80000,0],[57,1,1,30000,0],[20128,1,1,30000,0]],"ac":-65,"mr":75,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,12,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,0,false],[16,1,1,false],[16,2,1,false],[16,3,2,false],[16,4,3,false],[16,5,0,false],[16,6,1,true],[16,7,1,false],[16,8,1,false],[16,9,1,false],[16,10,0,false],[16,11,0,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,19,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false],[40,18,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,3,false],[24,1,2,false],[24,2,2,false],[24,3,2,false],[24,4,4,false],[24,5,4,false],[24,6,2,false],[24,7,2,true],[24,8,4,false],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}},"boss":true},{"id":970106,"x":1,"name":"不死的木乃伊王","lvl":65,"hp":15000,"gfx":3086,"shadow":3088,"drops":[[40308,30000,70000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[20017,1,1,50000,0],[20285,1,1,30000,0],[20300,1,1,30000,0],[20302,1,1,30000,0],[20304,1,1,30000,0]],"ac":-60,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,3,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,3,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,10,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,1,false],[16,1,1,false],[16,2,3,false],[16,3,0,false],[16,4,2,true],[16,5,1,false],[16,6,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,12,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,6,false],[40,5,6,false],[40,6,5,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,0,false],[24,4,0,false],[24,5,4,true],[24,6,2,false],[24,7,2,false]]}},"boss":true},{"id":970107,"x":1,"name":"冷酷的艾莉絲","lvl":65,"hp":10000,"gfx":3180,"shadow":3181,"drops":[[40308,40000,80000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,75000,0],[40045,1,1,300000,0],[40049,1,1,300000,0],[40053,1,1,300000,0],[20187,1,1,80000,0],[20260,1,1,50000,0]],"ac":-75,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,4,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,3,false],[16,3,5,false],[16,4,1,false],[16,5,1,false],[16,6,2,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,5,false],[24,5,6,false],[24,6,2,true],[24,7,4,false],[24,8,4,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}},"boss":true},{"id":970108,"x":1,"name":"闇黑的騎士范德","lvl":75,"hp":20000,"gfx":3066,"shadow":3067,"drops":[[40308,40000,80000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[57,1,1,50000,0],[59,1,1,45000,0],[20187,1,1,80000,0]],"ac":-70,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,3,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,4,false],[0,8,3,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,3,false],[16,3,1,false],[16,4,0,false],[16,5,3,true],[16,6,1,false],[16,7,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,3,false],[40,4,3,false],[40,5,3,false],[40,6,3,false],[40,7,3,false],[40,8,3,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,6,false],[24,3,3,false],[24,4,6,true],[24,5,5,false],[24,6,4,false]]}},"boss":true},{"id":970109,"x":1,"name":"不滅的巫妖","lvl":80,"hp":25000,"gfx":2495,"shadow":2496,"drops":[[40308,50000,100000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,250000,0],[41,1,1,120000,0],[52,1,1,120000,0],[57,1,1,50000,0],[20074,1,1,60000,0],[20107,1,1,50000,0],[20110,1,1,80000,0],[20128,1,1,60000,0],[20149,1,1,100000,0],[20266,1,1,60000,0],[20285,1,1,35000,0],[20300,1,1,35000,0],[20302,1,1,35000,0],[20304,1,1,35000,0]],"ac":-75,"mr":110,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false],[0,8,4,false],[0,9,4,false],[0,10,4,false],[0,11,4,false]]},"idle":{"name":"breath","seq":[[8,15,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false],[8,14,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,false],[16,7,4,true]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,4,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,true],[32,6,4,false],[32,7,4,false]]}},"boss":true},{"id":970110,"x":1,"name":"邪惡的鐮刀死神","lvl":80,"hp":40000,"gfx":3391,"shadow":3388,"drops":[[40308,50000,100000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,300000,0],[41,1,1,120000,0],[57,1,1,60000,0],[20074,1,1,60000,0],[20128,1,1,60000,0],[20266,1,1,60000,0],[20285,1,1,35000,0],[20300,1,1,35000,0],[20302,1,1,35000,0],[20304,1,1,35000,0],[20107,1,1,15000,0],[59,1,1,15000,0],[84,1,1,15000,0]],"ac":-80,"mr":80,"acts":{"walk":{"name":"walk","seq":[[56,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,4,false],[16,1,5,false],[16,2,4,false],[16,3,3,false],[16,4,1,true],[16,5,3,false],[16,6,4,false],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[32,24,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false],[32,8,4,false],[32,9,4,false],[32,10,4,false],[32,11,4,false],[32,12,4,false],[32,13,4,false],[32,14,4,false],[32,15,4,false],[32,16,4,false],[32,17,4,false],[32,18,4,false],[32,19,4,false],[32,20,4,false],[32,21,4,false],[32,22,4,false],[32,23,4,false]]},"spell":{"name":"spell","seq":[[8,0,0,false],[48,0,0,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,2,true],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,false]]}},"boss":true,"next":970111},{"id":970111,"x":1,"name":"傲慢的烏格奴斯","lvl":75,"hp":30000,"gfx":7723,"shadow":4467,"drops":[[40308,80000,160000,1000000,1],[40010,1,1,300000,0],[40011,1,1,300000,0],[40012,1,1,300000,0],[40013,1,1,300000,0],[40014,1,1,300000,0],[40015,1,1,300000,0],[40016,1,1,300000,0],[40018,1,1,300000,0],[40068,1,1,150000,0],[40079,1,1,300000,0],[40100,1,1,300000,0],[40089,1,1,300000,0],[40074,1,1,300000,0],[40087,1,1,300000,0],[140074,1,1,180000,0],[140087,1,1,180000,0],[84072,1,1,20000,0],[40048,1,1,300000,0],[40052,1,1,300000,0],[41,1,1,120000,0],[57,1,1,70000,0],[59,1,1,30000,0],[84,1,1,30000,0],[20017,1,1,25000,0],[20074,1,1,70000,0],[20107,1,1,25000,0],[20128,1,1,70000,0],[20260,1,1,20000,0],[20266,1,1,70000,0],[20285,1,1,40000,0],[20298,1,1,20000,0],[20300,1,1,40000,0],[20302,1,1,40000,0],[20304,1,1,40000,0]],"ac":-60,"mr":120,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false]]},"idle":{"name":"breath","seq":[[0,17,4,false],[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false],[0,8,4,false],[0,9,4,false],[0,10,4,false],[0,11,4,false],[0,12,4,false],[0,13,4,false],[0,14,4,false],[0,15,4,false],[0,16,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,1,false],[16,1,1,false],[16,2,2,false],[16,3,4,false],[16,4,3,false],[16,5,5,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[48,0,6,false],[48,1,4,false]]},"death":{"name":"death","seq":[[56,22,4,false],[56,0,4,false],[56,1,4,false],[56,2,4,false],[56,3,4,false],[56,4,4,false],[56,5,4,false],[56,6,4,false],[56,7,4,false],[56,8,4,false],[56,9,4,false],[56,10,4,false],[56,11,4,false],[56,12,4,false],[56,13,4,false],[56,14,4,false],[56,15,4,false],[56,16,4,false],[56,17,4,false],[56,18,4,false],[56,19,4,false],[56,20,4,false],[56,21,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[32,0,2,false],[32,1,1,false],[32,2,1,false],[32,3,2,false],[32,4,2,false],[32,5,3,false],[32,6,4,false],[32,7,3,false],[32,8,2,false],[32,9,3,true],[32,10,4,false],[32,11,3,false],[32,12,3,false]]}},"boss":true},{"id":970201,"x":1,"name":"鐮刀死神的監視者","lvl":60,"hp":3000,"gfx":3387,"shadow":3388,"drops":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,120000,0],[40074,1,1,80000,0],[40087,1,1,80000,0],[140074,1,1,45000,0],[140087,1,1,45000,0],[40089,1,1,100000,0],[41,1,1,40000,0],[57,1,1,15000,0],[20128,1,1,15000,0],[84072,1,1,5000,0]],"ac":-80,"mr":130,"acts":{"walk":{"name":"walk","seq":[[56,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,4,false],[16,1,5,false],[16,2,4,false],[16,3,3,false],[16,4,1,true],[16,5,3,false],[16,6,4,false],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[32,24,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false],[32,8,4,false],[32,9,4,false],[32,10,4,false],[32,11,4,false],[32,12,4,false],[32,13,4,false],[32,14,4,false],[32,15,4,false],[32,16,4,false],[32,17,4,false],[32,18,4,false],[32,19,4,false],[32,20,4,false],[32,21,4,false],[32,22,4,false],[32,23,4,false]]},"spell":{"name":"spell","seq":[[8,0,0,false],[48,0,0,false],[48,0,3,false],[48,1,3,false],[48,2,5,false],[48,3,3,false],[48,4,3,false],[48,5,2,true],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,false]]}}}]);}catch(e){console.error("tower mon",e);}
+  try{DATA.monsters.push.apply(DATA.monsters,[{"id":970004,"x":1,"name":"梅杜莎","lvl":36,"hp":420,"gfx":2535,"shadow":2536,"drops":[[40308,132,208,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0],[20187,1,1,6000,0]],"ac":-16,"mr":50,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,4,true],[16,4,4,false],[16,5,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,10,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,true],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,false]]}}},{"id":970005,"x":1,"name":"傲慢的奇美拉","lvl":39,"hp":550,"gfx":2407,"shadow":2408,"drops":[[40308,138,217,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0],[20154,1,1,4000,0],[20187,1,1,8000,0]],"ac":-25,"mr":35,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,2,false],[16,4,4,true],[16,5,4,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,13,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false]]},"spell":{"name":"spell","seq":[[8,0,5,false],[24,0,6,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,2,false],[24,5,2,true],[24,6,4,false],[24,7,4,false],[24,8,4,false]]}}},{"id":970011,"x":1,"name":"死亡之劍","lvl":37,"hp":380,"gfx":11319,"shadow":11320,"drops":[[40308,134,211,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40046,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0]],"ac":-43,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,2,false],[0,7,2,false]]},"idle":{"name":"breath","seq":[[8,11,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false]]},"attack":{"name":"attack","seq":[[0,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,6,true],[16,4,4,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[32,0,4,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,8,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false]]},"spell":{"name":"spell","seq":[[0,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,0,false],[24,3,2,false],[24,4,6,true],[24,5,3,false]]}}},{"id":970015,"x":1,"name":"傲慢的魔狼","lvl":40,"hp":600,"gfx":2392,"shadow":2393,"drops":[[40308,140,220,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40046,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[20110,1,1,10000,0],[20154,1,1,4000,0],[20187,1,1,8000,0]],"ac":-30,"mr":35,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,6,false],[16,3,2,false],[16,4,2,false],[16,5,6,true],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,5,false],[24,1,4,false],[24,2,4,false],[24,3,5,false],[24,4,4,false],[24,5,2,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}}},{"id":970022,"x":1,"name":"夢魘","lvl":40,"hp":450,"gfx":2332,"shadow":null,"drops":[[40308,140,220,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[20063,1,1,8000,0]],"ac":-42,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,9,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,4,true],[16,6,4,false],[16,7,4,false],[16,8,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,13,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,11,4,false],[40,12,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,5,false],[24,4,6,false],[24,5,2,false],[24,6,4,true],[24,7,6,false],[24,8,5,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}}},{"id":970024,"x":1,"name":"小惡魔","lvl":44,"hp":420,"gfx":2524,"shadow":2525,"drops":[[40308,148,232,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40046,1,1,60000,0],[40050,1,1,30000,0],[40054,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[20110,1,1,10000,0],[20285,1,1,2000,0],[20300,1,1,2000,0],[20302,1,1,2000,0],[20304,1,1,2000,0]],"ac":-38,"mr":80,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,1,false],[8,2,2,false],[8,3,1,false],[8,4,2,false],[8,5,1,false],[8,6,2,false],[8,7,1,false],[8,8,2,false],[8,9,1,false],[8,10,2,false],[8,11,1,false]]},"idle":{"name":"breath","seq":[[0,7,5,false],[0,0,5,false],[0,1,5,false],[0,2,5,false],[0,3,5,false],[0,4,5,false],[0,5,5,false],[0,6,5,false]]},"attack":{"name":"attack","seq":[[0,0,2,false],[16,0,2,false],[16,1,2,false],[16,2,3,false],[16,3,2,false],[16,4,2,false],[16,5,3,true],[16,6,2,false]]},"damage":{"name":"damage","seq":[[0,0,3,false],[40,0,4,false],[40,1,3,false]]},"death":{"name":"death","seq":[[48,14,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false]]},"spell":{"name":"spell","seq":[[0,0,3,false],[32,0,3,false],[32,1,4,false],[32,2,2,false],[32,3,4,true],[32,4,3,false],[32,5,4,false],[32,6,3,false]]}}},{"id":970045,"x":1,"name":"幼龍","lvl":45,"hp":800,"gfx":2379,"shadow":2381,"drops":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,4000,0]],"ac":-45,"mr":60,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,13,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false],[8,10,5,false],[8,11,5,false],[8,12,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,4,false],[24,3,4,false],[24,4,5,true],[24,5,4,false],[24,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[16,0,5,false],[16,1,6,false],[16,2,2,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]}}},{"id":970046,"x":1,"name":"骨龍","lvl":47,"hp":720,"gfx":2409,"shadow":2410,"drops":[[40308,154,241,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40052,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,5000,0]],"ac":-48,"mr":90,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,13,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false],[8,10,5,false],[8,11,5,false],[8,12,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[24,0,5,false],[24,1,6,false],[24,2,3,false],[24,3,2,false],[24,4,4,true],[24,5,4,false],[24,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[16,0,4,false],[16,1,6,false],[16,2,2,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]}}},{"id":970051,"x":1,"name":"受詛咒的妖魔殭屍","lvl":42,"hp":800,"gfx":1121,"shadow":1122,"drops":[[40308,144,226,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20285,1,1,2500,0],[20300,1,1,2500,0],[20302,1,1,2500,0],[20304,1,1,2500,0]],"ac":-60,"mr":25,"acts":{"walk":{"name":"walk","seq":[[8,0,4,false],[8,1,4,false],[8,2,5,false],[8,3,4,false],[8,4,2,false],[8,5,1,false],[8,6,2,false],[8,7,5,false],[8,8,4,false],[8,9,2,false],[8,10,1,false],[8,11,2,false]]},"idle":{"name":"breath","seq":[[0,5,6,false],[0,0,6,false],[0,1,6,false],[0,2,6,false],[0,3,6,false],[0,4,6,false]]},"attack":{"name":"attack","seq":[[0,0,6,false],[16,0,6,false],[16,1,6,false],[16,2,4,true],[16,3,4,false],[16,2,4,false],[16,3,4,false],[16,4,5,false],[16,5,6,false]]},"damage":{"name":"damage","seq":[[0,0,4,false],[24,0,6,false],[24,1,4,false]]},"death":{"name":"death","seq":[[32,7,5,false],[32,0,4,false],[32,1,4,false],[32,2,3,false],[32,3,2,false],[32,4,3,false],[32,5,4,false],[32,6,4,false]]}}},{"id":970081,"x":1,"name":"傲慢的潔尼斯女王","lvl":53,"hp":1800,"gfx":2807,"shadow":2808,"drops":[[40308,166,259,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[41,1,1,4000,0],[20110,1,1,12000,0],[20298,1,1,5000,0],[20266,1,1,4000,0]],"ac":-65,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,2,false],[16,3,2,false],[16,4,4,false],[16,5,3,false],[16,6,2,false],[16,7,2,true],[16,8,2,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,16,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false],[48,14,4,false],[48,15,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,3,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,4,false],[24,5,2,false],[24,6,2,false],[24,7,2,false],[24,8,4,true],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}}},{"id":970082,"x":1,"name":"小幻象眼魔","lvl":54,"hp":1600,"gfx":2773,"shadow":2774,"drops":[[40308,168,262,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[20266,1,1,5000,0],[20285,1,1,3500,0],[20302,1,1,3500,0]],"ac":-63,"mr":99,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,5,false],[16,1,5,false],[16,2,4,false],[16,3,4,true],[16,4,4,true],[16,5,6,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,2,false],[48,1,1,false],[48,2,3,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,6,false],[24,3,6,true],[24,4,4,false],[24,5,4,false]]}}},{"id":970083,"x":1,"name":"恐怖的殭屍王","lvl":55,"hp":3500,"gfx":2803,"shadow":2804,"drops":[[40308,170,265,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[57,1,1,5000,0],[20128,1,1,6000,0],[20300,1,1,4000,0]],"ac":-68,"mr":40,"acts":{"walk":{"name":"walk","seq":[[0,0,3,false],[0,1,3,false],[0,2,3,false],[0,3,3,false],[0,4,3,false],[0,5,3,false],[0,6,3,false],[0,7,3,false],[0,8,3,false],[0,9,3,false],[0,10,3,false],[0,11,3,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,3,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,2,false],[16,6,2,true],[16,7,4,false],[16,8,5,false],[16,9,4,false],[16,10,4,false],[16,11,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,0,false],[24,0,0,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}}},{"id":970084,"x":1,"name":"馬昆斯吸血鬼","lvl":56,"hp":2500,"gfx":2757,"shadow":2758,"drops":[[40308,172,268,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[41,1,1,4000,0],[20074,1,1,6000,0],[20304,1,1,4000,0]],"ac":-63,"mr":65,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,7,false],[16,3,2,true],[16,4,1,false],[16,5,1,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,8,false],[40,0,6,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]}}},{"id":970091,"x":1,"name":"艾莉絲","lvl":55,"hp":2500,"gfx":3180,"shadow":3181,"drops":[[40308,170,265,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[41,1,1,4000,0],[20128,1,1,8000,0],[20266,1,1,6000,0],[20260,1,1,3000,0]],"ac":-70,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,4,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,3,false],[16,3,5,false],[16,4,1,false],[16,5,1,false],[16,6,2,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,5,false],[24,5,6,false],[24,6,2,true],[24,7,4,false],[24,8,4,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}}},{"id":970092,"x":1,"name":"木乃伊王","lvl":58,"hp":4000,"gfx":3086,"shadow":3088,"drops":[[40308,176,274,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[57,1,1,6000,0],[20074,1,1,6000,0],[20017,1,1,3000,0],[20285,1,1,4000,0],[20300,1,1,4000,0]],"ac":-55,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,3,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,3,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,10,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,1,false],[16,1,1,false],[16,2,3,false],[16,3,0,false],[16,4,2,true],[16,5,1,false],[16,6,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,12,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,6,false],[40,5,6,false],[40,6,5,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,0,false],[24,4,0,false],[24,5,4,true],[24,6,2,false],[24,7,2,false]]}}},{"id":970097,"x":1,"name":"騎士范德","lvl":60,"hp":5000,"gfx":3066,"shadow":3067,"drops":[[40308,180,280,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[57,1,1,8000,0],[59,1,1,3000,0],[20128,1,1,8000,0],[20302,1,1,4000,0],[20304,1,1,4000,0]],"ac":-65,"mr":55,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,3,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,4,false],[0,8,3,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,3,false],[16,3,1,false],[16,4,0,false],[16,5,3,true],[16,6,1,false],[16,7,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,3,false],[40,4,3,false],[40,5,3,false],[40,6,3,false],[40,7,3,false],[40,8,3,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,6,false],[24,3,3,false],[24,4,6,true],[24,5,5,false],[24,6,4,false]]}}},{"id":970101,"x":1,"name":"扭曲的潔尼斯女王","lvl":60,"hp":15000,"gfx":2807,"shadow":2808,"drops":[[40308,20000,50000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,450000,0],[40087,1,1,450000,0],[140074,1,1,200000,0],[140087,1,1,200000,0],[40048,1,1,200000,0],[41,1,1,40000,0],[52,1,1,40000,0],[57,1,1,50000,0],[20128,1,1,50000,0],[20154,1,1,40000,0],[20187,1,1,50000,0],[20298,1,1,80000,0]],"ac":-50,"mr":70,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,2,false],[16,3,2,false],[16,4,4,false],[16,5,3,false],[16,6,2,false],[16,7,2,true],[16,8,2,false],[16,9,3,false],[16,10,2,false],[16,11,2,false],[16,12,2,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,16,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false],[48,11,4,false],[48,12,4,false],[48,13,4,false],[48,14,4,false],[48,15,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,3,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,4,false],[24,5,2,false],[24,6,2,false],[24,7,2,false],[24,8,4,true],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}},"boss":true},{"id":970102,"x":1,"name":"不幸的幻象眼魔","lvl":60,"hp":16000,"gfx":2773,"shadow":2774,"drops":[[40308,20000,50000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,480000,0],[40087,1,1,480000,0],[140074,1,1,220000,0],[140087,1,1,220000,0],[40046,1,1,300000,0],[40048,1,1,200000,0],[41,1,1,40000,0],[52,1,1,40000,0],[57,1,1,30000,0],[20110,1,1,80000,0],[20128,1,1,50000,0],[20154,1,1,40000,0],[20187,1,1,50000,0],[20266,1,1,60000,0]],"ac":-53,"mr":75,"acts":{"walk":{"name":"walk","seq":[[0,0,1,false],[0,1,1,false],[0,2,1,false],[0,3,1,false],[0,4,1,false],[0,5,1,false],[0,6,1,false],[0,7,1,false],[0,8,1,false],[0,9,1,false],[0,10,1,false],[0,11,1,false]]},"idle":{"name":"breath","seq":[[8,13,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,5,false],[16,1,5,false],[16,2,4,false],[16,3,4,true],[16,4,4,true],[16,5,6,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,2,false],[48,1,1,false],[48,2,3,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,4,false],[24,2,6,false],[24,3,6,true],[24,4,4,false],[24,5,4,false]]}},"boss":true},{"id":970103,"x":1,"name":"恐怖的吸血鬼","lvl":60,"hp":15000,"gfx":2757,"shadow":2758,"drops":[[40308,20000,50000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,520000,0],[40087,1,1,520000,0],[140074,1,1,240000,0],[140087,1,1,240000,0],[40048,1,1,150000,0],[40052,1,1,75000,0],[40044,1,1,300000,0],[40046,1,1,300000,0],[40050,1,1,150000,0],[40054,1,1,75000,0],[41,1,1,40000,0],[57,1,1,35000,0],[131,1,1,40000,0],[20063,1,1,80000,0],[20074,1,1,60000,0],[20110,1,1,80000,0],[20266,1,1,45000,0],[20285,1,1,25000,0],[20300,1,1,25000,0],[20302,1,1,25000,0],[20304,1,1,25000,0]],"ac":-53,"mr":85,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,7,false],[16,3,2,true],[16,4,1,false],[16,5,1,false],[16,6,4,false],[16,7,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,14,8,false],[40,0,6,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false]]}},"boss":true},{"id":970104,"x":1,"name":"死亡的殭屍王","lvl":60,"hp":18000,"gfx":2803,"shadow":2804,"drops":[[40308,30000,60000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,560000,0],[40087,1,1,560000,0],[140074,1,1,260000,0],[140087,1,1,260000,0],[40048,1,1,250000,0],[41,1,1,40000,0],[52,1,1,40000,0],[57,1,1,60000,0],[84,1,1,60000,0],[20110,1,1,60000,0],[20128,1,1,60000,0],[20154,1,1,40000,0],[20285,1,1,25000,0],[20300,1,1,25000,0],[20302,1,1,25000,0],[20304,1,1,25000,0]],"ac":-58,"mr":50,"acts":{"walk":{"name":"walk","seq":[[0,0,3,false],[0,1,3,false],[0,2,3,false],[0,3,3,false],[0,4,3,false],[0,5,3,false],[0,6,3,false],[0,7,3,false],[0,8,3,false],[0,9,3,false],[0,10,3,false],[0,11,3,false]]},"idle":{"name":"breath","seq":[[8,10,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,3,false],[16,1,3,false],[16,2,5,false],[16,3,4,false],[16,4,3,false],[16,5,2,false],[16,6,2,true],[16,7,4,false],[16,8,5,false],[16,9,4,false],[16,10,4,false],[16,11,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,11,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,0,false],[24,0,0,false],[24,0,4,false],[24,1,4,false],[24,2,4,false],[24,3,4,false],[24,4,4,false],[24,5,4,false],[24,6,4,true],[24,7,4,false],[24,8,4,false],[24,9,4,false]]}},"boss":true},{"id":970105,"x":1,"name":"地獄的黑豹","lvl":65,"hp":20000,"gfx":3049,"shadow":null,"drops":[[40308,30000,60000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,600000,0],[40087,1,1,600000,0],[140074,1,1,280000,0],[140087,1,1,280000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[20264,1,1,80000,0],[57,1,1,50000,0],[20128,1,1,50000,0]],"ac":-65,"mr":75,"acts":{"walk":{"name":"walk","seq":[[0,0,2,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,12,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,0,false],[16,1,1,false],[16,2,1,false],[16,3,2,false],[16,4,3,false],[16,5,0,false],[16,6,1,true],[16,7,1,false],[16,8,1,false],[16,9,1,false],[16,10,0,false],[16,11,0,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,19,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false],[40,12,4,false],[40,13,4,false],[40,14,4,false],[40,15,4,false],[40,16,4,false],[40,17,4,false],[40,18,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,3,false],[24,1,2,false],[24,2,2,false],[24,3,2,false],[24,4,4,false],[24,5,4,false],[24,6,2,false],[24,7,2,true],[24,8,4,false],[24,9,3,false],[24,10,3,false],[24,11,2,false],[24,12,2,false],[24,13,2,false]]}},"boss":true},{"id":970106,"x":1,"name":"不死的木乃伊王","lvl":65,"hp":15000,"gfx":3086,"shadow":3088,"drops":[[40308,30000,70000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,620000,0],[40087,1,1,620000,0],[140074,1,1,300000,0],[140087,1,1,300000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[20017,1,1,70000,0],[20285,1,1,30000,0],[20300,1,1,30000,0],[20302,1,1,30000,0],[20304,1,1,30000,0]],"ac":-60,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,3,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,3,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,10,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false],[8,7,5,false],[8,8,5,false],[8,9,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,1,false],[16,1,1,false],[16,2,3,false],[16,3,0,false],[16,4,2,true],[16,5,1,false],[16,6,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,12,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,6,false],[40,5,6,false],[40,6,5,false],[40,7,4,false],[40,8,4,false],[40,9,4,false],[40,10,4,false],[40,11,4,false]]},"spell":{"name":"spell","seq":[[8,0,2,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,0,false],[24,4,0,false],[24,5,4,true],[24,6,2,false],[24,7,2,false]]}},"boss":true},{"id":970107,"x":1,"name":"冷酷的艾莉絲","lvl":65,"hp":10000,"gfx":3180,"shadow":3181,"drops":[[40308,40000,80000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,150000,0],[40074,1,1,650000,0],[40087,1,1,650000,0],[140074,1,1,320000,0],[140087,1,1,320000,0],[40048,1,1,300000,0],[40052,1,1,75000,0],[40045,1,1,300000,0],[40049,1,1,300000,0],[40053,1,1,300000,0],[20187,1,1,80000,0],[20260,1,1,70000,0]],"ac":-75,"mr":100,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,2,false],[0,2,2,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,2,false],[0,7,2,false],[0,8,2,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,4,false],[8,0,4,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,4,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,3,false],[16,2,3,false],[16,3,5,false],[16,4,1,false],[16,5,1,false],[16,6,2,true],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,4,false],[40,4,4,false],[40,5,4,false],[40,6,4,false],[40,7,4,false],[40,8,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,2,false],[24,1,2,false],[24,2,3,false],[24,3,4,false],[24,4,5,false],[24,5,6,false],[24,6,2,true],[24,7,4,false],[24,8,4,false],[24,9,4,false],[24,10,4,false],[24,11,4,false]]}},"boss":true},{"id":970108,"x":1,"name":"闇黑的騎士范德","lvl":75,"hp":20000,"gfx":3066,"shadow":3067,"drops":[[40308,40000,80000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,700000,0],[40087,1,1,700000,0],[140074,1,1,340000,0],[140087,1,1,340000,0],[40048,1,1,300000,0],[40052,1,1,200000,0],[57,1,1,60000,0],[59,1,1,70000,0],[20187,1,1,80000,0]],"ac":-70,"mr":80,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,3,false],[0,3,2,false],[0,4,2,false],[0,5,2,false],[0,6,4,false],[0,7,4,false],[0,8,3,false],[0,9,2,false],[0,10,2,false],[0,11,2,false]]},"idle":{"name":"breath","seq":[[8,7,5,false],[8,0,5,false],[8,1,5,false],[8,2,5,false],[8,3,5,false],[8,4,5,false],[8,5,5,false],[8,6,5,false]]},"attack":{"name":"attack","seq":[[8,0,2,false],[16,0,2,false],[16,1,3,false],[16,2,3,false],[16,3,1,false],[16,4,0,false],[16,5,3,true],[16,6,1,false],[16,7,1,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[32,0,6,false],[32,1,4,false]]},"death":{"name":"death","seq":[[40,9,4,false],[40,0,4,false],[40,1,4,false],[40,2,4,false],[40,3,3,false],[40,4,3,false],[40,5,3,false],[40,6,3,false],[40,7,3,false],[40,8,3,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[24,0,4,false],[24,1,5,false],[24,2,6,false],[24,3,3,false],[24,4,6,true],[24,5,5,false],[24,6,4,false]]}},"boss":true},{"id":970109,"x":1,"name":"不滅的巫妖","lvl":80,"hp":25000,"gfx":2495,"shadow":2496,"drops":[[40308,50000,100000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,750000,0],[40087,1,1,750000,0],[140074,1,1,360000,0],[140087,1,1,360000,0],[40048,1,1,300000,0],[40052,1,1,250000,0],[57,1,1,50000,0],[20074,1,1,80000,0],[20107,1,1,80000,0],[20110,1,1,80000,0],[20128,1,1,80000,0],[20266,1,1,60000,0],[20285,1,1,35000,0],[20300,1,1,35000,0],[20302,1,1,35000,0],[20304,1,1,35000,0]],"ac":-75,"mr":110,"acts":{"walk":{"name":"walk","seq":[[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false],[0,8,4,false],[0,9,4,false],[0,10,4,false],[0,11,4,false]]},"idle":{"name":"breath","seq":[[8,15,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false],[8,14,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,4,false],[16,1,4,false],[16,2,4,false],[16,3,4,false],[16,4,4,false],[16,5,4,false],[16,6,4,false],[16,7,4,true]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,4,false],[40,1,4,false]]},"death":{"name":"death","seq":[[48,11,4,false],[48,0,4,false],[48,1,4,false],[48,2,4,false],[48,3,4,false],[48,4,4,false],[48,5,4,false],[48,6,4,false],[48,7,4,false],[48,8,4,false],[48,9,4,false],[48,10,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,true],[32,6,4,false],[32,7,4,false]]}},"boss":true},{"id":970110,"x":1,"name":"邪惡的鐮刀死神","lvl":80,"hp":40000,"gfx":3391,"shadow":3388,"drops":[[40308,50000,100000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,800000,0],[40087,1,1,800000,0],[140074,1,1,400000,0],[140087,1,1,400000,0],[40048,1,1,300000,0],[40052,1,1,300000,0],[57,1,1,60000,0],[20074,1,1,80000,0],[20128,1,1,80000,0],[20266,1,1,60000,0],[20285,1,1,35000,0],[20300,1,1,35000,0],[20302,1,1,35000,0],[20304,1,1,35000,0],[20107,1,1,70000,0],[59,1,1,70000,0],[84,1,1,70000,0]],"ac":-80,"mr":80,"acts":{"walk":{"name":"walk","seq":[[56,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,4,false],[16,1,5,false],[16,2,4,false],[16,3,3,false],[16,4,1,true],[16,5,3,false],[16,6,4,false],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[32,24,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false],[32,8,4,false],[32,9,4,false],[32,10,4,false],[32,11,4,false],[32,12,4,false],[32,13,4,false],[32,14,4,false],[32,15,4,false],[32,16,4,false],[32,17,4,false],[32,18,4,false],[32,19,4,false],[32,20,4,false],[32,21,4,false],[32,22,4,false],[32,23,4,false]]},"spell":{"name":"spell","seq":[[8,0,0,false],[48,0,0,false],[48,0,3,false],[48,1,3,false],[48,2,3,false],[48,3,3,false],[48,4,3,false],[48,5,2,true],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,false]]}},"boss":true,"next":970111},{"id":970111,"x":1,"name":"傲慢的烏格奴斯","lvl":75,"hp":30000,"gfx":7723,"shadow":4467,"drops":[[40308,80000,160000,1000000,1],[40012,1,1,150000,0],[40014,1,1,120000,0],[40016,1,1,120000,0],[40018,1,1,150000,0],[40068,1,1,120000,0],[40079,1,1,120000,0],[40100,1,1,120000,0],[40089,1,1,200000,0],[40074,1,1,800000,0],[40087,1,1,800000,0],[140074,1,1,400000,0],[140087,1,1,400000,0],[40048,1,1,300000,0],[40052,1,1,300000,0],[57,1,1,70000,0],[59,1,1,70000,0],[84,1,1,70000,0],[20017,1,1,25000,0],[20074,1,1,80000,0],[20107,1,1,70000,0],[20128,1,1,80000,0],[20260,1,1,20000,0],[20266,1,1,70000,0],[20285,1,1,40000,0],[20298,1,1,20000,0],[20300,1,1,40000,0],[20302,1,1,40000,0],[20304,1,1,40000,0]],"ac":-60,"mr":120,"acts":{"walk":{"name":"walk","seq":[[8,0,2,false],[8,1,2,false],[8,2,2,false],[8,3,2,false],[8,4,2,false],[8,5,2,false],[8,6,2,false],[8,7,2,false]]},"idle":{"name":"breath","seq":[[0,17,4,false],[0,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false],[0,6,4,false],[0,7,4,false],[0,8,4,false],[0,9,4,false],[0,10,4,false],[0,11,4,false],[0,12,4,false],[0,13,4,false],[0,14,4,false],[0,15,4,false],[0,16,4,false]]},"attack":{"name":"attack","seq":[[8,0,4,false],[16,0,1,false],[16,1,1,false],[16,2,2,false],[16,3,4,false],[16,4,3,false],[16,5,5,true],[16,6,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[48,0,6,false],[48,1,4,false]]},"death":{"name":"death","seq":[[56,22,4,false],[56,0,4,false],[56,1,4,false],[56,2,4,false],[56,3,4,false],[56,4,4,false],[56,5,4,false],[56,6,4,false],[56,7,4,false],[56,8,4,false],[56,9,4,false],[56,10,4,false],[56,11,4,false],[56,12,4,false],[56,13,4,false],[56,14,4,false],[56,15,4,false],[56,16,4,false],[56,17,4,false],[56,18,4,false],[56,19,4,false],[56,20,4,false],[56,21,4,false]]},"spell":{"name":"spell","seq":[[8,0,4,false],[32,0,2,false],[32,1,1,false],[32,2,1,false],[32,3,2,false],[32,4,2,false],[32,5,3,false],[32,6,4,false],[32,7,3,false],[32,8,2,false],[32,9,3,true],[32,10,4,false],[32,11,3,false],[32,12,3,false]]}},"boss":true},{"id":970201,"x":1,"name":"鐮刀死神的監視者","lvl":60,"hp":3000,"gfx":3387,"shadow":3388,"drops":[[40308,180,280,1000000,0],[40011,1,1,60000,0],[40012,1,1,60000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,25000,0],[40100,1,1,25000,0],[40048,1,1,120000,0],[40074,1,1,80000,0],[40087,1,1,80000,0],[140074,1,1,10000,0],[140087,1,1,10000,0],[40089,1,1,20000,0],[41,1,1,4000,0],[57,1,1,15000,0],[20128,1,1,15000,0]],"ac":-80,"mr":130,"acts":{"walk":{"name":"walk","seq":[[56,0,4,false],[0,1,4,false],[0,2,4,false],[0,3,4,false],[0,4,4,false],[0,5,4,false]]},"idle":{"name":"breath","seq":[[8,14,4,false],[8,0,4,false],[8,1,4,false],[8,2,4,false],[8,3,4,false],[8,4,4,false],[8,5,4,false],[8,6,4,false],[8,7,4,false],[8,8,4,false],[8,9,4,false],[8,10,4,false],[8,11,4,false],[8,12,4,false],[8,13,4,false]]},"attack":{"name":"attack","seq":[[8,0,0,false],[16,0,4,false],[16,1,5,false],[16,2,4,false],[16,3,3,false],[16,4,1,true],[16,5,3,false],[16,6,4,false],[16,7,4,false],[16,8,4,false],[16,9,4,false]]},"damage":{"name":"damage","seq":[[8,0,4,false],[40,0,6,false],[40,1,4,false]]},"death":{"name":"death","seq":[[32,24,4,false],[32,0,4,false],[32,1,4,false],[32,2,4,false],[32,3,4,false],[32,4,4,false],[32,5,4,false],[32,6,4,false],[32,7,4,false],[32,8,4,false],[32,9,4,false],[32,10,4,false],[32,11,4,false],[32,12,4,false],[32,13,4,false],[32,14,4,false],[32,15,4,false],[32,16,4,false],[32,17,4,false],[32,18,4,false],[32,19,4,false],[32,20,4,false],[32,21,4,false],[32,22,4,false],[32,23,4,false]]},"spell":{"name":"spell","seq":[[8,0,0,false],[48,0,0,false],[48,0,3,false],[48,1,3,false],[48,2,5,false],[48,3,3,false],[48,4,3,false],[48,5,2,true],[48,6,3,false],[48,7,3,false],[48,8,3,false],[48,9,3,false],[48,10,3,false]]}}}]);}catch(e){console.error("tower mon",e);}
   try{(function(){const G={1820:91820,1318:91318,1321:91321};for(const m of DATA.monsters){if(G[m.gfx])m.gfx=G[m.gfx];}
-  const CL=[{"id":970001,"name":"變種蛇女","lvl":32,"hp":330,"ac":-10,"mr":15,"from":45230,"gfx":null,"gold":[124,196]},{"id":970002,"name":"變種楊果里恩","lvl":33,"hp":370,"ac":-13,"mr":20,"from":45184,"gfx":null,"gold":[126,199]},{"id":970003,"name":"傲慢的亞力安","lvl":34,"hp":450,"ac":-15,"mr":30,"from":9104,"gfx":null,"gold":[128,202]},{"id":970012,"name":"傲慢的思克巴","lvl":37,"hp":400,"ac":-25,"mr":50,"from":45393,"gfx":null,"gold":[134,211]},{"id":970013,"name":"邪惡密密","lvl":38,"hp":500,"ac":-2,"mr":40,"from":941479,"gfx":null,"gold":[136,214]},{"id":970014,"name":"邪惡多眼怪","lvl":39,"hp":540,"ac":-20,"mr":55,"from":45349,"gfx":null,"gold":[138,217]},{"id":970021,"name":"恐怖的火炎蛋","lvl":37,"hp":500,"ac":-36,"mr":40,"from":45206,"gfx":91820,"gold":[134,211]},{"id":970023,"name":"恐怖的地獄犬","lvl":43,"hp":350,"ac":-35,"mr":25,"from":45241,"gfx":null,"gold":[146,229]},{"id":970025,"name":"伊弗利特","lvl":46,"hp":1100,"ac":-28,"mr":40,"from":45515,"gfx":null,"gold":[152,238]},{"id":970031,"name":"殘暴的骷髏斧兵","lvl":39,"hp":500,"ac":-30,"mr":25,"from":45130,"gfx":null,"gold":[138,217]},{"id":970032,"name":"殘暴的骷髏槍兵","lvl":39,"hp":450,"ac":-30,"mr":35,"from":45131,"gfx":null,"gold":[138,217]},{"id":970033,"name":"殘暴的史巴托","lvl":42,"hp":550,"ac":-38,"mr":40,"from":45161,"gfx":null,"gold":[144,226]},{"id":970034,"name":"殘暴的食屍鬼","lvl":42,"hp":550,"ac":-35,"mr":45,"from":45157,"gfx":null,"gold":[144,226]},{"id":970035,"name":"殘暴的骷髏神射手","lvl":45,"hp":650,"ac":-38,"mr":45,"from":9102,"gfx":null,"gold":[150,235]},{"id":970036,"name":"殘暴的骷髏鬥士","lvl":45,"hp":700,"ac":-40,"mr":45,"from":9101,"gfx":null,"gold":[150,235]},{"id":970041,"name":"火焰之魔法師","lvl":44,"hp":450,"ac":-32,"mr":90,"from":45488,"gfx":null,"gold":[148,232]},{"id":970042,"name":"恐怖的鋼鐵高侖","lvl":44,"hp":800,"ac":-37,"mr":35,"from":942147,"gfx":null,"gold":[148,232]},{"id":970043,"name":"火焰之靈魂","lvl":45,"hp":500,"ac":-45,"mr":45,"from":941321,"gfx":91321,"gold":[150,235]},{"id":970044,"name":"火焰之靈魂","lvl":46,"hp":500,"ac":-48,"mr":45,"from":941318,"gfx":91318,"gold":[152,238]},{"id":970052,"name":"受詛咒的艾爾摩法師","lvl":45,"hp":300,"ac":-62,"mr":90,"from":942112,"gfx":null,"gold":[150,235]},{"id":970053,"name":"受詛咒的艾爾摩士兵","lvl":47,"hp":700,"ac":-61,"mr":30,"from":942150,"gfx":null,"gold":[154,241]},{"id":970054,"name":"受詛咒的艾爾摩將軍","lvl":50,"hp":750,"ac":-63,"mr":40,"from":942137,"gfx":null,"gold":[160,250]},{"id":970061,"name":"暗黑萊肯","lvl":44,"hp":750,"ac":-64,"mr":45,"from":45173,"gfx":null,"gold":[148,232]},{"id":970062,"name":"火焰烈炎獸","lvl":46,"hp":830,"ac":-65,"mr":55,"from":45341,"gfx":null,"gold":[152,238]},{"id":970063,"name":"冷酷冰原老虎","lvl":48,"hp":850,"ac":-64,"mr":20,"from":942086,"gfx":null,"gold":[156,244]},{"id":970064,"name":"火焰阿西塔基奧","lvl":51,"hp":900,"ac":-65,"mr":50,"from":45359,"gfx":null,"gold":[162,253]},{"id":970071,"name":"暗黑黑騎士","lvl":45,"hp":900,"ac":-67,"mr":65,"from":97302,"gfx":null,"gold":[150,235]},{"id":970072,"name":"暗黑火焰弓箭手","lvl":48,"hp":800,"ac":-58,"mr":45,"from":45291,"gfx":null,"gold":[156,244]},{"id":970073,"name":"暗黑火焰戰士","lvl":50,"hp":950,"ac":-64,"mr":30,"from":45284,"gfx":null,"gold":[160,250]},{"id":970074,"name":"暗黑思克巴女皇","lvl":53,"hp":1800,"ac":-70,"mr":80,"from":45451,"gfx":null,"gold":[166,259]},{"id":970093,"name":"傲慢的土精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962749,"gfx":null,"gold":[180,280]},{"id":970094,"name":"傲慢的水精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962738,"gfx":null,"gold":[180,280]},{"id":970095,"name":"傲慢的風精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962741,"gfx":null,"gold":[180,280]},{"id":970096,"name":"傲慢的火精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962747,"gfx":null,"gold":[180,280]}];for(const c of CL){const C=DATA.monsters.filter(m=>m.id===c.from),s=C.find(m=>m.acts&&m.acts.attack&&m.acts.walk)||C[0];if(!s||DATA.monsters.some(m=>m.id===c.id))continue;const d=Object.assign({},s,{id:c.id,x:1,name:c.name,lvl:c.lvl,hp:c.hp,ac:c.ac,mr:c.mr,drops:(({"970001":[[40308,124,196,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[41,1,1,8000,0],[20128,1,1,3000,0],[20187,1,1,6000,0]],"970002":[[40308,126,199,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[52,1,1,10000,0],[20154,1,1,10000,0],[20187,1,1,6000,0]],"970003":[[40308,128,202,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,10000,0],[57,1,1,2500,0],[20128,1,1,3500,0],[20298,1,1,1500,0]],"970012":[[40308,134,211,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40046,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,10000,0],[20110,1,1,8000,0],[20187,1,1,7000,0],[20266,1,1,2000,0]],"970013":[[40308,136,214,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40046,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,10000,0],[20128,1,1,4000,0],[20154,1,1,10000,0]],"970014":[[40308,138,217,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40046,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[57,1,1,3000,0],[20110,1,1,10000,0],[20266,1,1,2500,0]],"970021":[[40308,134,211,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[41,1,1,10000,0],[20063,1,1,8000,0],[20304,1,1,2500,0]],"970023":[[40308,146,229,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,10000,0],[131,1,1,10000,0],[20110,1,1,8000,0],[20300,1,1,2500,0]],"970025":[[40308,152,238,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,4000,0],[20074,1,1,3500,0],[20266,1,1,3500,0],[20302,1,1,3000,0],[20304,1,1,3000,0]],"970031":[[40308,138,217,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,6000,0],[41,1,1,10000,0],[20110,1,1,8000,0]],"970032":[[40308,138,217,1000000,0],[40010,1,1,100000,0],[40011,1,1,60000,0],[40013,1,1,80000,0],[40015,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,10000,0],[52,1,1,10000,0],[20154,1,1,10000,0]],"970033":[[40308,144,226,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[52,1,1,12000,0],[84,1,1,2500,0],[20128,1,1,4000,0],[20300,1,1,2500,0]],"970034":[[40308,144,226,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[2,1,1,8000,0],[20110,1,1,10000,0],[20285,1,1,2500,0]],"970035":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,3500,0],[20154,1,1,12000,0],[20302,1,1,2500,0]],"970036":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,12000,0],[84,1,1,3000,0],[20128,1,1,4500,0],[20304,1,1,2500,0]],"970041":[[40308,148,232,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,3500,0]],"970042":[[40308,148,232,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,3500,0]],"970043":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40052,1,1,18000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,4000,0]],"970044":[[40308,152,238,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40052,1,1,18000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20264,1,1,4500,0]],"970052":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20017,1,1,2000,0],[20285,1,1,3000,0],[20302,1,1,3000,0]],"970053":[[40308,154,241,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20300,1,1,3000,0],[20304,1,1,3000,0]],"970054":[[40308,160,250,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20017,1,1,3000,0],[20285,1,1,3500,0],[20304,1,1,3500,0]],"970061":[[40308,148,232,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40045,1,1,60000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20187,1,1,8000,0]],"970062":[[40308,152,238,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40045,1,1,60000,0],[40049,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20187,1,1,8000,0]],"970063":[[40308,156,244,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,35000,0],[40053,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20187,1,1,10000,0],[20260,1,1,2000,0]],"970064":[[40308,162,253,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40049,1,1,40000,0],[40053,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[20187,1,1,12000,0],[20260,1,1,3000,0]],"970071":[[40308,150,235,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,4000,0],[20187,1,1,10000,0]],"970072":[[40308,156,244,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,4500,0],[20187,1,1,10000,0]],"970073":[[40308,160,250,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,5000,0],[59,1,1,2500,0],[20187,1,1,12000,0]],"970074":[[40308,166,259,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,6000,0],[59,1,1,3500,0],[20187,1,1,14000,0]],"970093":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,20000,0],[20128,1,1,10000,0],[20300,1,1,6000,0]],"970094":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[41,1,1,20000,0],[20074,1,1,8000,0],[20285,1,1,6000,0]],"970095":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,8000,0],[20266,1,1,8000,0],[20302,1,1,6000,0]],"970096":[[40308,180,280,1000000,0],[40011,1,1,100000,0],[40012,1,1,70000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,60000,0],[40068,1,1,50000,0],[40079,1,1,50000,0],[40100,1,1,50000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,40000,0],[140074,1,1,10000,0],[140087,1,1,12000,0],[57,1,1,8000,0],[20074,1,1,8000,0],[20304,1,1,6000,0]]})[c.id]||[[40308,c.gold[0],c.gold[1],1000000,0]])});delete d.boss;delete d.next;delete d.hpl;if(c.gfx)d.gfx=c.gfx;DATA.monsters.push(d);
+  const CL=[{"id":970001,"name":"變種蛇女","lvl":32,"hp":330,"ac":-10,"mr":15,"from":45230,"gfx":null,"gold":[124,196]},{"id":970002,"name":"變種楊果里恩","lvl":33,"hp":370,"ac":-13,"mr":20,"from":45184,"gfx":null,"gold":[126,199]},{"id":970003,"name":"傲慢的亞力安","lvl":34,"hp":450,"ac":-15,"mr":30,"from":9104,"gfx":null,"gold":[128,202]},{"id":970012,"name":"傲慢的思克巴","lvl":37,"hp":400,"ac":-25,"mr":50,"from":45393,"gfx":null,"gold":[134,211]},{"id":970013,"name":"邪惡密密","lvl":38,"hp":500,"ac":-2,"mr":40,"from":941479,"gfx":null,"gold":[136,214]},{"id":970014,"name":"邪惡多眼怪","lvl":39,"hp":540,"ac":-20,"mr":55,"from":45349,"gfx":null,"gold":[138,217]},{"id":970021,"name":"恐怖的火炎蛋","lvl":37,"hp":500,"ac":-36,"mr":40,"from":45206,"gfx":91820,"gold":[134,211]},{"id":970023,"name":"恐怖的地獄犬","lvl":43,"hp":350,"ac":-35,"mr":25,"from":45241,"gfx":null,"gold":[146,229]},{"id":970025,"name":"伊弗利特","lvl":46,"hp":1100,"ac":-28,"mr":40,"from":45515,"gfx":null,"gold":[152,238]},{"id":970031,"name":"殘暴的骷髏斧兵","lvl":39,"hp":500,"ac":-30,"mr":25,"from":45130,"gfx":null,"gold":[138,217]},{"id":970032,"name":"殘暴的骷髏槍兵","lvl":39,"hp":450,"ac":-30,"mr":35,"from":45131,"gfx":null,"gold":[138,217]},{"id":970033,"name":"殘暴的史巴托","lvl":42,"hp":550,"ac":-38,"mr":40,"from":45161,"gfx":null,"gold":[144,226]},{"id":970034,"name":"殘暴的食屍鬼","lvl":42,"hp":550,"ac":-35,"mr":45,"from":45157,"gfx":null,"gold":[144,226]},{"id":970035,"name":"殘暴的骷髏神射手","lvl":45,"hp":650,"ac":-38,"mr":45,"from":9102,"gfx":null,"gold":[150,235]},{"id":970036,"name":"殘暴的骷髏鬥士","lvl":45,"hp":700,"ac":-40,"mr":45,"from":9101,"gfx":null,"gold":[150,235]},{"id":970041,"name":"火焰之魔法師","lvl":44,"hp":450,"ac":-32,"mr":90,"from":45488,"gfx":null,"gold":[148,232]},{"id":970042,"name":"恐怖的鋼鐵高侖","lvl":44,"hp":800,"ac":-37,"mr":35,"from":942147,"gfx":null,"gold":[148,232]},{"id":970043,"name":"火焰之靈魂","lvl":45,"hp":500,"ac":-45,"mr":45,"from":941321,"gfx":91321,"gold":[150,235]},{"id":970044,"name":"火焰之靈魂","lvl":46,"hp":500,"ac":-48,"mr":45,"from":941318,"gfx":91318,"gold":[152,238]},{"id":970052,"name":"受詛咒的艾爾摩法師","lvl":45,"hp":300,"ac":-62,"mr":90,"from":942112,"gfx":null,"gold":[150,235]},{"id":970053,"name":"受詛咒的艾爾摩士兵","lvl":47,"hp":700,"ac":-61,"mr":30,"from":942150,"gfx":null,"gold":[154,241]},{"id":970054,"name":"受詛咒的艾爾摩將軍","lvl":50,"hp":750,"ac":-63,"mr":40,"from":942137,"gfx":null,"gold":[160,250]},{"id":970061,"name":"暗黑萊肯","lvl":44,"hp":750,"ac":-64,"mr":45,"from":45173,"gfx":null,"gold":[148,232]},{"id":970062,"name":"火焰烈炎獸","lvl":46,"hp":830,"ac":-65,"mr":55,"from":45341,"gfx":null,"gold":[152,238]},{"id":970063,"name":"冷酷冰原老虎","lvl":48,"hp":850,"ac":-64,"mr":20,"from":942086,"gfx":null,"gold":[156,244]},{"id":970064,"name":"火焰阿西塔基奧","lvl":51,"hp":900,"ac":-65,"mr":50,"from":45359,"gfx":null,"gold":[162,253]},{"id":970071,"name":"暗黑黑騎士","lvl":45,"hp":900,"ac":-67,"mr":65,"from":97302,"gfx":null,"gold":[150,235]},{"id":970072,"name":"暗黑火焰弓箭手","lvl":48,"hp":800,"ac":-58,"mr":45,"from":45291,"gfx":null,"gold":[156,244]},{"id":970073,"name":"暗黑火焰戰士","lvl":50,"hp":950,"ac":-64,"mr":30,"from":45284,"gfx":null,"gold":[160,250]},{"id":970074,"name":"暗黑思克巴女皇","lvl":53,"hp":1800,"ac":-70,"mr":80,"from":45451,"gfx":null,"gold":[166,259]},{"id":970093,"name":"傲慢的土精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962749,"gfx":null,"gold":[180,280]},{"id":970094,"name":"傲慢的水精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962738,"gfx":null,"gold":[180,280]},{"id":970095,"name":"傲慢的風精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962741,"gfx":null,"gold":[180,280]},{"id":970096,"name":"傲慢的火精靈王","lvl":60,"hp":2500,"ac":-66,"mr":50,"from":962747,"gfx":null,"gold":[180,280]}];for(const c of CL){const C=DATA.monsters.filter(m=>m.id===c.from),s=C.find(m=>m.acts&&m.acts.attack&&m.acts.walk)||C[0];if(!s||DATA.monsters.some(m=>m.id===c.id))continue;const d=Object.assign({},s,{id:c.id,x:1,name:c.name,lvl:c.lvl,hp:c.hp,ac:c.ac,mr:c.mr,drops:(({"970001":[[40308,124,196,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0],[20128,1,1,3000,0],[20187,1,1,6000,0]],"970002":[[40308,126,199,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[20154,1,1,4000,0],[20187,1,1,6000,0]],"970003":[[40308,128,202,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0],[57,1,1,2500,0],[20128,1,1,3500,0],[20298,1,1,1500,0]],"970012":[[40308,134,211,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40046,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[41,1,1,4000,0],[20110,1,1,8000,0],[20187,1,1,7000,0],[20266,1,1,2000,0]],"970013":[[40308,136,214,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40046,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[20128,1,1,4000,0],[20154,1,1,4000,0]],"970014":[[40308,138,217,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40046,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,2000,0],[140087,1,1,2000,0],[57,1,1,3000,0],[20110,1,1,10000,0],[20266,1,1,2500,0]],"970021":[[40308,134,211,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[20063,1,1,8000,0],[20304,1,1,2500,0]],"970023":[[40308,146,229,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40044,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[20110,1,1,8000,0],[20300,1,1,2500,0]],"970025":[[40308,152,238,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40052,1,1,15000,0],[40045,1,1,60000,0],[40049,1,1,30000,0],[40053,1,1,15000,0],[40047,1,1,60000,0],[40051,1,1,30000,0],[40055,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[57,1,1,4000,0],[20074,1,1,3500,0],[20266,1,1,3500,0],[20302,1,1,3000,0],[20304,1,1,3000,0]],"970031":[[40308,138,217,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[20110,1,1,8000,0]],"970032":[[40308,138,217,1000000,0],[40010,1,1,30000,0],[40011,1,1,40000,0],[40013,1,1,40000,0],[40015,1,1,30000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[20154,1,1,4000,0]],"970033":[[40308,144,226,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[84,1,1,2500,0],[20128,1,1,4000,0],[20300,1,1,2500,0]],"970034":[[40308,144,226,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,30000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[20110,1,1,10000,0],[20285,1,1,2500,0]],"970035":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[57,1,1,3500,0],[20154,1,1,4000,0],[20302,1,1,2500,0]],"970036":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,3000,0],[140087,1,1,3000,0],[41,1,1,4000,0],[84,1,1,3000,0],[20128,1,1,4500,0],[20304,1,1,2500,0]],"970041":[[40308,148,232,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,3500,0]],"970042":[[40308,148,232,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40052,1,1,15000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,3500,0]],"970043":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40052,1,1,18000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,4000,0]],"970044":[[40308,152,238,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40052,1,1,18000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20264,1,1,4500,0]],"970052":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20017,1,1,2000,0],[20285,1,1,3000,0],[20302,1,1,3000,0]],"970053":[[40308,154,241,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20300,1,1,3000,0],[20304,1,1,3000,0]],"970054":[[40308,160,250,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,4000,0],[140087,1,1,4000,0],[20017,1,1,3000,0],[20285,1,1,3500,0],[20304,1,1,3500,0]],"970061":[[40308,148,232,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40045,1,1,60000,0],[40048,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[20187,1,1,8000,0]],"970062":[[40308,152,238,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40045,1,1,60000,0],[40049,1,1,35000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[20187,1,1,8000,0]],"970063":[[40308,156,244,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,35000,0],[40053,1,1,20000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[20187,1,1,10000,0],[20260,1,1,2000,0]],"970064":[[40308,162,253,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40049,1,1,40000,0],[40053,1,1,25000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[20187,1,1,12000,0],[20260,1,1,3000,0]],"970071":[[40308,150,235,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[57,1,1,4000,0],[20187,1,1,10000,0]],"970072":[[40308,156,244,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,40000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[57,1,1,4500,0],[20187,1,1,10000,0]],"970073":[[40308,160,250,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,45000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[57,1,1,5000,0],[59,1,1,2500,0],[20187,1,1,12000,0]],"970074":[[40308,166,259,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,50000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,5000,0],[140087,1,1,5000,0],[57,1,1,6000,0],[59,1,1,3500,0],[20187,1,1,14000,0]],"970093":[[40308,180,280,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[41,1,1,4000,0],[20128,1,1,10000,0],[20300,1,1,6000,0]],"970094":[[40308,180,280,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[41,1,1,4000,0],[20074,1,1,8000,0],[20285,1,1,6000,0]],"970095":[[40308,180,280,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[57,1,1,8000,0],[20266,1,1,8000,0],[20302,1,1,6000,0]],"970096":[[40308,180,280,1000000,0],[40011,1,1,40000,0],[40012,1,1,50000,0],[40014,1,1,50000,0],[40016,1,1,50000,0],[40018,1,1,50000,0],[40068,1,1,50000,0],[40079,1,1,30000,0],[40100,1,1,30000,0],[40048,1,1,60000,0],[40074,1,1,15000,0],[40087,1,1,20000,0],[40089,1,1,15000,0],[140074,1,1,6000,0],[140087,1,1,6000,0],[57,1,1,8000,0],[20074,1,1,8000,0],[20304,1,1,6000,0]]})[c.id]||[[40308,c.gold[0],c.gold[1],1000000,0]])});delete d.boss;delete d.next;delete d.hpl;if(c.gfx)d.gfx=c.gfx;DATA.monsters.push(d);
   if(typeof AUDIO_MON!=='undefined'&&AUDIO_MON[c.from]&&!AUDIO_MON[c.id])AUDIO_MON[c.id]=AUDIO_MON[c.from];if(window.NPCDB&&NPCDB[c.from]&&!NPCDB[c.id])NPCDB[c.id]=NPCDB[c.from];}
   const AU={"970004":{"attack":[923],"skill":[],"damage":[924],"death":[925]},"970005":{"attack":[859],"skill":[860],"damage":[942],"death":[861]},"970011":{"attack":[900],"skill":[943],"damage":[944],"death":[945]},"970015":{"attack":[793],"skill":[794],"damage":[946],"death":[795]},"970022":{"attack":[872],"skill":[873],"damage":[941],"death":[874]},"970024":{"attack":[862],"skill":[863],"damage":[916],"death":[865]},"970045":{"attack":[867],"skill":[866],"damage":[940],"death":[868]},"970046":{"attack":[790],"skill":[789,791],"damage":[937],"death":[792]},"970051":{"attack":[411],"skill":[411],"damage":[417],"death":[418]},"970081":{"attack":[983],"skill":[984],"damage":[1007],"death":[986]},"970082":{"attack":[993],"skill":[994],"damage":[1005],"death":[996]},"970083":{"attack":[989],"skill":[990],"damage":[1008],"death":[991]},"970084":{"attack":[998],"skill":[998],"damage":[1006],"death":[1000]},"970091":{"attack":[1047],"skill":[1058,1048],"damage":[1033],"death":[1049]},"970092":{"attack":[1041],"skill":[1042],"damage":[1008],"death":[1043]},"970097":{"attack":[1044],"skill":[1045],"damage":[1056],"death":[1046]},"970101":{"attack":[983],"skill":[984],"damage":[1007],"death":[986]},"970102":{"attack":[993],"skill":[994],"damage":[1005],"death":[996]},"970103":{"attack":[998],"skill":[998],"damage":[1006],"death":[1000]},"970104":{"attack":[989],"skill":[990],"damage":[1008],"death":[991]},"970105":{"attack":[1053],"skill":[1054],"damage":[946],"death":[1055]},"970106":{"attack":[1041],"skill":[1042],"damage":[1008],"death":[1043]},"970107":{"attack":[1047],"skill":[1058,1048],"damage":[1033],"death":[1049]},"970108":{"attack":[1044],"skill":[1045],"damage":[1056],"death":[1046]},"970109":{"attack":[917],"skill":[919],"damage":[920],"death":[921]},"970110":{"attack":[1156],"skill":[1160],"damage":[1157],"death":[1158]},"970111":{"attack":[1607],"skill":[1609],"damage":[1612],"death":[1613]},"970201":{"attack":[1156],"skill":[1160],"damage":[1157],"death":[1158]}};if(typeof AUDIO_MON!=='undefined')for(const id in AU)if(!AUDIO_MON[id])AUDIO_MON[id]=AU[id];
   if(typeof AUDIO_MUSIC!=="undefined"&&AUDIO_MUSIC.map){for(const k of [101,111,121,131,141,151,161,171,181,191])if(!AUDIO_MUSIC.map[k])AUDIO_MUSIC.map[k]=[20];}})();}catch(e){console.error("tower clone",e);}
@@ -1458,50 +1562,66 @@
     { mapId: 181, name: '傲慢之塔 81～90 樓', sub: '90 樓首領：不滅的巫妖', len: 99999, tw: 9, appear: {}, eliteBase: '馬昆斯吸血鬼', boss: BX(970109), or: 1, box: [0, 999999, 0, 999999], spawn: [96, 95], pool: () => twPool(8) },
     { mapId: 191, name: '傲慢之塔 91～100 樓', sub: '100 樓首領：邪惡的鐮刀死神', len: 99999, tw: 10, appear: {}, eliteBase: '騎士范德', boss: BX(970110), last: true, or: 1, box: [0, 999999, 0, 999999], spawn: [96, 95], pool: () => twPool(9) }
   ];
-  /* V357 單機模擬掉落補齊：受詛咒的強化卷軸與 13 件新神裝（272 於武器店購買，990912 亦入無限塔池） */
+  /* V357 單機模擬掉落補齊：受詛咒的強化卷軸與神裝分布（已套用分層調整） */
   try {
     (function () {
       const addDrop = (m, item, ch) => {
         if (!m || !ITEMS[item]) return;
         m.drops = m.drops || [];
-        if (!m.drops.some(d => d.item === item)) m.drops.push({ item, name: ITEMS[item].name, min: 1, max: 1, chance: ch });
+        const ex = m.drops.find(d => d.item === item);
+        if (ex) { ex.chance = ch; return; }
+        m.drops.push({ item, name: ITEMS[item].name, min: 1, max: 1, chance: ch });
       };
       for (const st of STAGES) {
         const mi = st.mapId;
-        const cz = (mi >= 2601 && mi <= 2603) || (mi >= 72 && mi <= 82 && mi !== 75 && mi !== 76 && mi !== 77 && mi !== 78) || mi === 360 || mi === 2701 || mi === 2702 || st.ad || st.tw;
-        if (!cz) continue;
-        const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
-        if (st.boss) mobs.push(st.boss);
-        for (const m of mobs) {
-          addDrop(m, 240074, m.boss ? 120000 : 10000);
-          addDrop(m, 240087, m.boss ? 120000 : 12000);
+        const in4Reg = (mi >= 2601 && mi <= 2603) || (mi >= 72 && mi <= 82) || mi === 360 || mi === 2701 || mi === 2702 || st.ad || st.tw;
+        if (!in4Reg) continue;
+        const czMobOk = mi === 2702 || (mi >= 72 && mi <= 74) || (mi >= 79 && mi <= 82) || st.ad || st.tw;
+        if (czMobOk) {
+          const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
+          const mCh = st.tw ? 2500 : 2000;
+          for (const m of mobs) { addDrop(m, 240074, mCh); addDrop(m, 240087, mCh); }
+        }
+        if (st.boss) {
+          addDrop(st.boss, 240074, 40000); addDrop(st.boss, 240087, 50000);
+          if (st.boss.next) { const nb = BX(st.boss.next); if (nb) { addDrop(nb, 240074, 40000); addDrop(nb, 240087, 50000); } }
         }
       }
       const giveIds = (ids, item, ch) => { for (const id of ids) addDrop(BX(id), item, ch); };
-      giveIds([45515, 45617], 367, 8000);
+      // 火龍窟首領（分層強化）
+      addDrop(BX(45515), 367, 12000); addDrop(BX(45515), 20304, 12000);
+      addDrop(BX(45617), 367, 20000); addDrop(BX(45617), 20304, 20000); addDrop(BX(45617), 368, 15000);
+      // 歐瑞首領
       giveIds([950891, 950778], 55, 10000); giveIds([950891, 950778], 107, 10000);
-      giveIds([961555, 961569], 16, 4000); giveIds([961555, 961569], 273, 5000); giveIds([961555, 961569], 20320, 3000);
-      addDrop(BX(962421), 16, 20000); addDrop(BX(962421), 273, 25000); addDrop(BX(962421), 20320, 25000);
-      giveIds([962741, 962755], 12, 20000); giveIds([962747, 962755], 160, 20000); giveIds([962738, 962755], 20319, 25000);
-      giveIds([970045, 970046], 164, 3500); addDrop(BX(970105), 164, 30000);
-      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 86, 3500);
-      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 354, 3500);
-      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 20313, 2500);
-      addDrop(BX(970110), 86, 30000); addDrop(BX(970110), 354, 30000); addDrop(BX(970110), 20313, 25000);
-      /* V390～V392 單機模擬掉落補齊（傲慢之塔每 10 樓一段、亞丁兩段；奇古獸小怪掉率 350） */
+      // 亞丁：巨人小怪下調、米洛斯與四精靈王／獨角獸提升
+      giveIds([961555, 961569], 16, 800); giveIds([961555, 961569], 273, 1000); giveIds([961555, 961569], 20320, 800);
+      addDrop(BX(962421), 16, 35000); addDrop(BX(962421), 273, 35000); addDrop(BX(962421), 20320, 35000);
+      giveIds([962741, 962755], 12, 30000); giveIds([962747, 962755], 160, 30000); giveIds([962738, 962755], 20319, 35000);
+      // 傲慢之塔：50F 黑豹與 91~100F 收斂＋100F 死神／烏格奴斯階梯強化
+      giveIds([970045, 970046], 164, 3500); addDrop(BX(970105), 164, 60000);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 86, 1200);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 354, 1200);
+      giveIds([970091, 970092, 970093, 970094, 970095, 970096, 970097], 20313, 1000);
+      addDrop(BX(970110), 86, 70000); addDrop(BX(970110), 354, 70000); addDrop(BX(970110), 20313, 70000);
+      addDrop(BX(970110), 12, 30000); addDrop(BX(970110), 16, 30000); addDrop(BX(970110), 160, 30000); addDrop(BX(970110), 20320, 30000);
+      addDrop(BX(970111), 86, 70000); addDrop(BX(970111), 354, 70000); addDrop(BX(970111), 20313, 70000);
+      /* V390～V392 單機模擬掉落補齊（傲慢之塔每 10 樓一段、亞丁兩段；奇古獸小怪 0.05%、弓/雙手劍小怪 0.20%、首領 3.5%~5%） */
       const twDrops = [[270], [368], [204], [369], [181], [355], [184], [385, 275], [190, 271], [344, 372]];
       const kiringkuDrops = new Set([270, 368, 369, 355, 385, 271, 344]);
       for (const st of STAGES) {
         if (st.tw >= 1 && st.tw <= 10) {
           const ids = twDrops[st.tw - 1] || [];
           const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
-          for (const m of mobs) for (const wid of ids) addDrop(m, wid, kiringkuDrops.has(wid) ? 350 : 3500);
-          if (st.boss) for (const wid of ids) addDrop(st.boss, wid, 25000);
+          for (const m of mobs) for (const wid of ids) addDrop(m, wid, kiringkuDrops.has(wid) ? 500 : 2000);
+          const bCh = st.tw >= 10 ? 50000 : (st.tw >= 8 ? 45000 : 40000);
+          if (st.boss) for (const wid of ids) addDrop(st.boss, wid, bCh);
+          if (st.boss && st.boss.next) { const nb = BX(st.boss.next); if (nb) for (const wid of ids) addDrop(nb, wid, bCh); }
         }
         if (st.ad) {
           const mobs = []; try { for (const d of (st.pool() || [])) if (d) mobs.push(d); } catch (e) { }
-          for (const m of mobs) for (const wid of [368, 369]) addDrop(m, wid, 350);
-          if (st.boss) for (const wid of [368, 369]) addDrop(st.boss, wid, 22000);
+          for (const m of mobs) for (const wid of [368, 369]) addDrop(m, wid, 500);
+          if (st.boss) for (const wid of [368, 369]) addDrop(st.boss, wid, 35000);
+          if (st.boss && st.boss.next) { const nb = BX(st.boss.next); if (nb) for (const wid of [368, 369]) addDrop(nb, wid, 35000); }
         }
       }
     })();
@@ -1808,7 +1928,8 @@
     if (isVillageRaid()) for (const v of VILLAGE_ALTS) if (v && v.combat && !v._raidBench && !v.dead && v.hp > 0) r.push(v);
     return r;
   }
-  function hitActor(T, d, force, tru) { if (!T) return; if (T === P) hurtPlayer(d, force, tru); else if (T.isAlly) hurtAlly(T, d, force, tru); else if (typeof T.hp === 'number') hurtSum(T, d); }
+  // 【特別版限定】hitActor 支援 opts={isMag,isBossPct} 並回傳是否命中（閃避／格擋／無敵回傳 false）
+  function hitActor(T, d, force, tru, opts) { if (!T) return false; if (T === P) return hurtPlayer(d, force, tru, opts); else if (T.isAlly) return hurtAlly(T, d, force, tru, opts); else if (typeof T.hp === 'number') { hurtSum(T, d); return true; } return false; }
   function damageActors() {
     const r = aliveActors();
     const pushList = (list, isIl) => {
@@ -1895,18 +2016,32 @@
   function unequipItem(it) { if (it.eq && SRV()) srvAct('equip', { id: it.id, ench: it.ench || 0, u: it.su || undefined, slot: '' }); it.eq = null; if (!SRV() && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true); recalc(); invDirty = true; addChat('取下了 ' + iname(it), 'sys'); }
   function weaponIt() { return eqOf('weapon'); }
   function arrowIt() { return null; let b = null; for (const i of inv) { const d = idef(i); if (d.type === 'arrow' && i.n > 0 && (!b || d.dmgS > idef(b).dmgS)) b = i; } return b; }
+  // 【特別版限定】各職業天生基底魔防（MR %）：法+25／幻+20／妖黑+15／王龍+5／騎0
+  const BASE_MR_CLS = { royal: 5, knight: 0, elf: 15, mage: 25, darkelf: 15, dk: 5, ill: 20 };
+  // 【特別版限定】抗魔法系列每級強化額外增加魔防（MR %）、法杖滿安定值 +1 SP 並隨過安定強化每 +1 再加 +1 SP
+  const MDEF_ENCH_PER = { 20011: 1, 20110: 1, 330005: 1, 20056: 2, 20074: 2 };
+  const armorMrOf = (d, ench) => (d && d.mdef || 0) + Math.max(0, ench | 0) * (MDEF_ENCH_PER[d && d.id] || 0);
+  const staffOverSpOf = (d, ench) => { if (!d || (d.type !== 'staff' && d.type !== 'tohandstaff')) return 0; const sf = Math.max(0, d.safe | 0), e = Math.max(0, ench | 0); return sf > 0 ? (e >= sf ? e - sf + 1 : 0) : e; };
   const DEXT = STAT.DEXT;   // 敏捷表在 stats.js
   function recalcActor(a) {
     const T = a || P, isL = T === P; if (!T) return;
     const ck = actCk(T), CS = actCs(T), M = actTM(T), TS = M.stat || {}, PT = actPots(T), PLI = actPl(T), B = T.buffs || {};
-    const st = { str: (CS.str || 8) + (PT.str || 0) + (TS.str || 0), dex: (CS.dex || 12) + (PT.dex || 0) + (TS.dex || 0), con: (CS.con || 12) + (PT.con || 0) + (TS.con || 0), int: (CS.int || 12) + (PT.int || 0), wis: (CS.wis || 12) + (PT.wis || 0) + (TS.wis || 0), cha: (CS.cha || 9) + (PT.cha || 0) + (TS.cha || 0), ac: 10, hit: 0, dmg: 0, bowHit: 0, bowDmg: 0, hp: 0, mp: 0, sp: 0, mr: 0, dr: 0, hpr: 0, mpr: 0 };
+    const st = { str: (CS.str || 8) + (PT.str || 0) + (TS.str || 0), dex: (CS.dex || 12) + (PT.dex || 0) + (TS.dex || 0), con: (CS.con || 12) + (PT.con || 0) + (TS.con || 0), int: (CS.int || 12) + (PT.int || 0), wis: (CS.wis || 12) + (PT.wis || 0) + (TS.wis || 0), cha: (CS.cha || 9) + (PT.cha || 0) + (TS.cha || 0), ac: 10, hit: 0, dmg: 0, bowHit: 0, bowDmg: 0, hp: 0, mp: 0, sp: 0, mr: BASE_MR_CLS[ck] || 0, dr: 0, hpr: 0, mpr: 0 };
     const WX = {}, _uq = {};
+    let _affAtk = 0, _affSpd = 0, _affCrit = 0;   // 【特別版限定】接上市場舊詞綴 it.aff 戰鬥效果
     for (const it of actInv(T)) {
       if (!it.eq) continue; const d = idef(it);
       if (d.fx && !(d.uq && (_uq[d.id] = (_uq[d.id] || 0) + 1) > 1)) for (const k in d.fx) WX[k] = (WX[k] || 0) + d.fx[k];
-      if (d.kind === 'armor') { st.ac += d.ac - (it.ench || 0); st.mr += d.mdef || 0; st.dr += d.dr || 0; st.bowHit += d.bowHit || 0; st.bowDmg += d.bowDmg || 0; st.hit += d.hit || 0; st.dmg += d.dmg || 0; }
-      else if (d.kind === 'weapon') { st.hit += d.hit || 0; st.dmg += d.dmg || 0; }
+      if (d.kind === 'armor') { st.ac += d.ac - (it.ench || 0); st.mr += armorMrOf(d, it.ench); st.dr += d.dr || 0; st.bowHit += d.bowHit || 0; st.bowDmg += d.bowDmg || 0; st.hit += d.hit || 0; st.dmg += d.dmg || 0; }
+      else if (d.kind === 'weapon') { st.hit += d.hit || 0; st.dmg += d.dmg || 0; st.sp += staffOverSpOf(d, it.ench); }
       for (const k in (d.add || {})) st[k] = (st[k] || 0) + d.add[k];
+      const af = it.aff && (typeof it.aff === 'string' ? it.aff : it.aff.k);
+      if (af === 'atk') _affAtk += 0.03;
+      else if (af === 'hit') st.hit += 2;
+      else if (af === 'hp') st.hp += 35;
+      else if (af === 'dr') st.dr += 1;
+      else if (af === 'spd') _affSpd += 0.03;
+      else if (af === 'crit') _affCrit += 0.02;
     }
     // 永久素質點（自訂效果見 plevel.js）
     st.bowDmg += 3 * rk(166, T); st.ac -= 5 * rk(151, T) + 7 * rk(168, T); st.mpr += ((T.ups && T.ups.g_mpr) || 0);
@@ -1918,9 +2053,21 @@
     if (T.form) { st.hp += formHp(T.form, T); st.ac += formAc(T.form, T); }
     cardStats(st, T.cardOwn); if (ck === 'darkelf') st.ac -= actCkLv(T, 'e_armor'); if (ck === 'dk') { st.ac -= DK.arm * actCkLv(T, 'k2_arm'); st.hp += DK.hp * actCkLv(T, 'k2_hp'); } if (ck === 'ill') { st.ac -= IL.arm * actCkLv(T, 'i2_arm'); st.hp += IL.php * actCkLv(T, 'i2_php'); }
     dollStats(st, T);
+    T.dx.affAtk = _affAtk; T.dx.affSpd = _affSpd; T.dx.affCrit = _affCrit;
     mcardSockStats(st, T);
     if (isL && typeof collStats === 'function') collStats(st);
     if (isL && typeof wxRunPre === 'function') wxRunPre(st, WX);
+    else if (!isL && typeof wxApplyMap === 'function') {
+      const allyWx = {};
+      for (const it of actInv(T)) {
+        if (!it || !it.eq || !it.wx || it.wx.q || !Array.isArray(it.wx.a)) continue;
+        for (const [k, v] of it.wx.a) {
+          if (k === 'orCrit') { const iv = v | 0; if (iv > 0) allyWx.orCrit = allyWx.orCrit ? Math.min(allyWx.orCrit, iv) : iv; }
+          else allyWx[k] = (allyWx[k] || 0) + (+v || 0);
+        }
+      }
+      wxApplyMap(st, WX, allyWx);
+    }
     st.wLeech = WX.leech || 0; st.wDrain = WX.drain || 0; st.fxMag = WX.mag || 0; st.tGold = WX.tGold || 0; st.tBlue = WX.tBlue || 0; st.tForm = WX.tForm || 0; st.rzRes = Math.min(.9, WX.rzRes || 0); st.fsRes = Math.min(.9, WX.fsRes || 0); st.dbRes = Math.min(.9, WX.dbRes || 0); st.dr += WX.dr || 0; T.dx.expMul *= 1 + (WX.exp || 0); T.dx.spd *= 1 + (WX.spd || 0); T.dx.hpTR += WX.hpTR || 0; T.dx.mpTR += WX.mpTR || 0;   // 高階裝備特效
     for (const k of LTK) st[k] = WX[k] || 0; st.ltAny = LTK.some(k => st[k] > 0);
     T.dx.eva += OR.er;
@@ -1938,8 +2085,8 @@
     T.mpRegen = T.baseMpr * (B.blue ? 2 : 1) + st.mpr * 0.5 + T.dx.mpTR + T.maxmp * PLI.mpRegenPct; T.hpRegen = (st.hpr * 0.25 + T.dx.hpTR + T.maxhp * 0.005 * rk(158, T) + T.maxhp * PLI.hpRegenPct + (fa.regen || 0)) * M.regen;   // 生命之泉：每級每秒回復最大生命 0.5%（我自訂）
     if (T.hp > T.maxhp) T.hp = T.maxhp; if (T.mp > T.maxmp) T.mp = T.maxmp;
   }
-  function recalc() { fix2H(); return recalcActor(P); }
-  function rateEffActor(a) { const T = a || P, fa = formAb(T); return deRateActor(T) * dkRateActor(T) * T.rate * T.hasteMul * (T.rateMul || 1) * actWm(T).rate * (1 + (fa.aspd || 0)) * (1 + actTM(T).aspd) * ((T === P && typeof RCB === 'object' && RCB && RCB.frenzy > time) ? 1.5 : 1); }
+  function recalc() { fix2H(); const r = recalcActor(P); if (typeof updateUI === 'function' && P && !HEADLESS_SIM && $id('hpT')) { try { updateUI(); } catch (e) { } } return r; }
+  function rateEffActor(a) { const T = a || P, fa = formAb(T); return deRateActor(T) * dkRateActor(T) * T.rate * T.hasteMul * (T.rateMul || 1) * actWm(T).rate * (1 + (fa.aspd || 0)) * (1 + actTM(T).aspd) * (1 + ((T.dx && T.dx.affSpd) || 0)) * ((T === P && typeof RCB === 'object' && RCB && RCB.frenzy > time) ? 1.5 : 1); }
   function rateEff() { return rateEffActor(P); }
   // ---- 存檔（背包、裝備、已學魔法在局與局之間保留） ----
   // ===== 第二階段：伺服器是帳房（線上版）。買賣、強化、抽獎…玩家端只送請求，結果由伺服器算 =====
@@ -2028,9 +2175,18 @@
   function saveSave() {
     if (HEADLESS_SIM) return;
     try { localStorage.setItem(saveKey(), JSON.stringify({ inv: inv.map(i => { const o = { id: i.id, n: i.n, ench: i.ench, eq: i.eq, lk: i.lk ? 1 : 0 }; if (i.su) o.u = i.su; if (i.wx) o.wx = i.wx; if (i.pl) o.pl = 1; return o; }), known: [], qs: (P && P.qs ? P.qs.map(q => q && (q.t === 'it' || q.t === 'grp') ? q : null) : []) })); } catch (e) { }
+    if (typeof aiScheduleCloudSave === 'function') aiScheduleCloudSave(3500);
   }
-  // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：key 帶帳號＋角色名
-  function ckey(b) { let a = '', n = ''; try { a = localStorage.getItem('l1s_acct') || ''; n = localStorage.getItem('l1s_name') || ''; } catch (e) { } return b + '@' + a + '@' + n; }
+  // 每個角色各自一份存檔（背包、快捷鍵、倉庫、強化、娃娃）：優先讀本分頁鎖定帳號＋角色名，避免多分頁共開互蓋
+  function curTabAcct() {
+    if (window.__l1sAcct) return window.__l1sAcct;
+    try { return sessionStorage.getItem('l1s_tab_acct') || localStorage.getItem('l1s_acct') || ''; } catch (e) { return ''; }
+  }
+  function curTabName() {
+    if (window.__l1sName) return window.__l1sName;
+    try { return sessionStorage.getItem('l1s_tab_name') || localStorage.getItem('l1s_name') || ''; } catch (e) { return ''; }
+  }
+  function ckey(b) { return b + '@' + curTabAcct() + '@' + curTabName(); }
   function lsGet(b, legacy, bare) {   // 先讀自己的；沒有才認領舊版的（共用的舊 key 只讓第一個角色認領，認領後刪除）
     try {
       const v = localStorage.getItem(ckey(b)); if (v != null) return v;
@@ -2042,7 +2198,7 @@
   function saveKey() { return ckey('l1s_save2'); }
   function loadSave() {
     inv = []; uidN = 1; let sv = null;
-    try { const nm = localStorage.getItem('l1s_name') || '', el = !window.__ck || window.__ck === 'elf'; sv = JSON.parse(lsGet('l1s_save2', el ? ['l1s_save2'] : ['l1s_save2_' + nm], el ? 'l1s_save2' : null) || 'null'); } catch (e) { }
+    try { const nm = curTabName(), el = !window.__ck || window.__ck === 'elf'; sv = JSON.parse(lsGet('l1s_save2', el ? ['l1s_save2'] : ['l1s_save2_' + nm], el ? 'l1s_save2' : null) || 'null'); } catch (e) { }
     if (sv && sv.inv && sv.inv.length) {
       let _suFix = false;
       for (const o of sv.inv) if (ITEMS[o.id]) { const it = { u: uidN++, su: typeof o.u === 'string' ? o.u : undefined, id: o.id, n: o.n, ench: o.ench || 0, eq: o.eq || null, lk: o.lk ? 1 : 0 }; if (o.wx && typeof o.wx === 'object') it.wx = o.wx; if (o.pl) it.pl = 1; if (!SRV() && !it.su) { ensureItemSu(it); if (it.su) _suFix = true; } inv.push(it); }
@@ -2095,8 +2251,9 @@
       const W = actWm(T); let d = rndi(1, Math.max(1, wd.dmgS)) + (ar.dmgS > 0 ? rndi(1, ar.dmgS) : 0) + (w ? (w.ench || 0) : 0) + st.dmg + st.bowDmg + (bow ? 0 : STAT.strDmg(st.str)) + (bow ? T.orig.bowDmg : T.orig.dmg);
       for (const [v, p] of T.dx.dmgR) if (Math.random() * 100 < p) d += v;
       const upgMul = 1 + 0.06 * (bow ? (U.spd || 0) : (U.atk || 0));
-      d = Math.max(1, d) * DMGSCALE * T.dmgMul * (1 + ((T && T.mcDmg) || 0)) * ((isL && gmmOn()) ? GMM.dmg : 1) * upgMul * (skill ? PLI.skill * formSkill(T) : (bow ? PLI.ranged : PLI.melee)) * formMul(T) * (mul || 1) * W.dmg;
+      d = Math.max(1, d) * DMGSCALE * T.dmgMul * (1 + ((T && T.mcDmg) || 0)) * (1 + ((T.dx && T.dx.affAtk) || 0)) * ((isL && gmmOn()) ? GMM.dmg : 1) * upgMul * (skill ? PLI.skill * formSkill(T) : (bow ? PLI.ranged : PLI.melee)) * formMul(T) * (mul || 1) * W.dmg;
       if (W.critCh && Math.random() < W.critCh) d *= W.critMul;
+      if (T.dx && T.dx.affCrit > 0 && Math.random() < T.dx.affCrit) d *= 1.5;
       if (m && m.brkT > time) d *= 1 + (m.brkA || 0);   // 騎士破甲劍氣：破甲中的怪受到的傷害增加
       if (m && m.lgPl > time) d *= 1 + lgV('lgPull', T);
       if (m && m.boss && ckSlayOn(T)) d *= 1 + CKV.slayer.up;
@@ -2688,10 +2845,12 @@
         for (const T of damageActors()) {
           if (fh.has(T) || Math.hypot(px - T.x, py - T.y) >= (l ? 34 : 30)) continue;
           fh.add(T); if (T === P) f.hit = true;
-          _src = f.nm; hitActor(T, f.bs ? T.maxhp * BOSS_PROJ_PCT : f.dmg);
-          if (f.slow && !f.bs) { T.curseT = Math.max(T.curseT || 0, 0.5); pop(T.x, T.y - 80, '緩速術', '#c9a8ff', 0.8); }
-          if (f.curse && !f.bs) { T.curseT = 2.5; pop(T.x, T.y - 70, '詛咒', '#c9a7ff', 0.9); }
-          if (f.drain && f.m && !f.m.dead) f.m.hp = Math.min(f.m.maxhp, f.m.hp + f.m.maxhp * 0.04);
+          _src = f.nm;
+          if (hitActor(T, f.bs ? T.maxhp * BOSS_PROJ_PCT : f.dmg, 0, 0, { isMag: true, isBossPct: !!f.bs })) {
+            if (f.slow && !f.bs) { T.curseT = Math.max(T.curseT || 0, 0.5); pop(T.x, T.y - 80, '緩速術', '#c9a8ff', 0.8); }
+            if (f.curse && !f.bs) { T.curseT = 2.5; pop(T.x, T.y - 70, '詛咒', '#c9a7ff', 0.9); }
+            if (f.drain && f.m && !f.m.dead) f.m.hp = Math.min(f.m.maxhp, f.m.hp + f.m.maxhp * 0.04);
+          }
         }
       }
     }
@@ -2859,7 +3018,7 @@
       F.nh = (F.nh || 0) + 1; window.__twHits = (window.__twHits || 0) + 1;
     }
     _src = F.nm;
-    hitActor(T, T.maxhp * pct * (1 - ((T.st && T.st.fsRes) || 0)), 1);
+    hitActor(T, T.maxhp * pct * (1 - ((T.st && T.st.fsRes) || 0)), 1, 0, { isMag: true, isBossPct: true });
     pop(T.x, T.y - 90, '被擊中！', '#ff5050', 1.0);
     return true;
   }
@@ -3424,10 +3583,20 @@
     return L;
   }
   function eDot(k, t, pct, nm) { const E = P.ed || (P.ed = {}); const o = E[k] || (E[k] = { t: 0, acc: 0 }); o.t = Math.max(o.t, t); o.d = pct; o.nm = nm; }
-  function eFreeze(t, nm, tgt) { const T = tgt || P; if (!T || (T.frzT > 0 && T.frzT > t)) return; T.frzT = t; T.frzN = nm; pop(T.x, T.y - 70, nm.slice(0, 2), '#ffe27a', 0.9); }
+  // 【特別版限定】定身抗性（MR * 0.25% + 娃娃耐性）與脫困後 1 秒內不再被連續定身
+  function eFreeze(t, nm, tgt, kind) {
+    const T = tgt || P;
+    if (!T || T._vilDown || (T.frzT > 0 && T.frzT > t)) return;
+    if (T._frzImmT > time) return;
+    const mr = Math.max(0, (T.st && T.st.mr) || 0);
+    const dollR = T.dx ? ((kind === 'frz' ? T.dx.frzRes : T.dx.stunRes) || 0) : 0;
+    const resCh = Math.min(0.75, mr * 0.0025 + dollR * 0.01);
+    if (resCh > 0 && Math.random() < resCh) { pop(T.x, T.y - 70, '抵抗定身', '#9fd8ff', 0.8); return; }
+    T.frzT = t; T.frzN = nm; pop(T.x, T.y - 70, nm.slice(0, 2), '#ffe27a', 0.9);
+  }
   function eTick(dt) {
     const E = P.ed; if (!E) return;
-    for (const k of ['psn', 'brn', 'plg']) { const o = E[k]; if (!o || !(o.t > 0)) continue; o.t -= dt; o.acc += dt; if (o.acc >= 1) { o.acc -= 1; const d = P.maxhp * o.d * (1 - ((P && P.st && P.st.dbRes) || 0)) * (typeof dePsnK === 'function' ? dePsnK() : 1); P.hp -= d; lastHit = { n: o.nm, d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), k === 'psn' ? '#8fdc4a' : k === 'brn' ? '#ff9a4a' : '#b6c94a', 0.7); } }
+    for (const k of ['psn', 'brn', 'plg']) { const o = E[k]; if (!o || !(o.t > 0)) continue; o.t -= dt; o.acc += dt; if (o.acc >= 1) { o.acc -= 1; const d = P.maxhp * o.d * (1 - ((P && P.st && P.st.dbRes) || 0)) * (typeof dePsnK === 'function' ? dePsnK() : 1); P.hp -= d; if (!village && d > 0) { BSTAT.hpIn += d; const ps = _src, pa = _att; _src = o.nm; _att = null; bstatHurt(0, d); _src = ps; _att = pa; } lastHit = { n: o.nm, d: Math.round(d) }; pop(P.x, P.y - 60, '-' + Math.round(d), k === 'psn' ? '#8fdc4a' : k === 'brn' ? '#ff9a4a' : '#b6c94a', 0.7); } }
     if (E.ad > 0) E.ad -= dt; if (E.dd > 0) E.dd -= dt;
   }
   function eZone(m, Z, pct, nm) { if (addZone(P.x + rnd(-14, 14), P.y + rnd(-8, 8), Z, 0, m.def.name + '（菁英）的' + nm) && Z.pct == null && pct) zones[zones.length - 1].pct = pct; }
@@ -3438,10 +3607,10 @@
     else if (id === 'vamp') { m.hp = Math.min(m.maxhp, m.hp + d * 0.4); pop(m.x, m.y - 60, '吸血', '#ff5a6a', 0.6); }
     else if (id === 'frost') { P.curseT = Math.max(P.curseT || 0, 2.5); }
     else if (id === 'fire') eDot('brn', 4, 0.012, '燃燒');
-    else if (id === 'thu') { if (Math.random() < 0.3) eFreeze(0.8, '麻痺（無法移動）'); }
+    else if (id === 'thu') { if (Math.random() < 0.3) eFreeze(0.8, '麻痺（無法移動）', null, 'stun'); }
     else if (id === 'curse') { const E = P.ed || (P.ed = {}); E.ad = 6; E.dd = 6; pop(P.x, P.y - 80, '詛咒', '#c58bff', 0.9); }
-    else if (id === 'soul') { const l = P.maxmp * 0.1; P.mp = Math.max(0, P.mp - l); if (m.hp > 0 && m.maxhp) { m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.03); if ((m.sk || 0) < 5) { m.sk = (m.sk || 0) + 1; m.dmgK *= 1.05; } } pop(P.x, P.y - 80, '魔力被吸取', '#6fa8ff', 0.8); }
-    else if (id === 'stone') { if (Math.random() < 0.15) eFreeze(1.2, '石化（無法移動）'); }
+    else if (id === 'soul') { const l = Math.min(P.mp, P.maxmp * 0.1); P.mp = Math.max(0, P.mp - l); if (!village && l > 0) { BSTAT.mpIn += l; const ps = _src, pa = _att; _src = (m && m.def ? m.def.name + '（菁英）的靈魂虹吸' : '靈魂虹吸'); _att = m; bstatHurt(l, 0); _src = ps; _att = pa; } if (m.hp > 0 && m.maxhp) { m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.03); if ((m.sk || 0) < 5) { m.sk = (m.sk || 0) + 1; m.dmgK *= 1.05; } } pop(P.x, P.y - 80, '魔力被吸取', '#6fa8ff', 0.8); }
+    else if (id === 'stone') { if (Math.random() < 0.15) eFreeze(1.2, '石化（無法移動）', null, 'stun'); }
   }
   function eliteTick(m, dt, dx, dy, d) {
     if (m.inv > 0) { m.inv -= dt; if (m.inv <= 0) { m.inv = 0; if (m.tpPend) { m.tpPend = false; const a = rnd(0, 6.283); const nx = P.x + Math.cos(a) * 55, ny = P.y + Math.sin(a) * 40; if (walkable(nx, ny)) { m.x = nx; m.y = ny; } pop(m.x, m.y - 60, '！', '#b9a8ff', 0.6); } } }
@@ -3456,7 +3625,7 @@
     const near = d < 520;
     if (id === 'psn') { m.eT = rnd(7, 10); if (near) eZone(m, { k: 'gas', r: 75, tele: 0.9, dur: 4.5, col: '110,210,60' }, 0.015, '毒霧'); }
     else if (id === 'ghost') { m.eT = rnd(6, 9); if (near && !m.inv) { m.inv = 1.6; m.tpPend = true; pop(m.x, m.y - 60, '隱身', '#b9a8ff', 0.8); } }
-    else if (id === 'frost') { m.eT = rnd(8, 11); if (near) eZone(m, { k: 'gas', r: 80, tele: 1.0, dur: 3, col: '110,200,255', fx: 1804, on() { eFreeze(0.4, '冰凍（無法移動）'); } }, 0.01, '冰凍領域'); }
+    else if (id === 'frost') { m.eT = rnd(8, 11); if (near) eZone(m, { k: 'gas', r: 80, tele: 1.0, dur: 3, col: '110,200,255', fx: 1804, on() { eFreeze(0.4, '冰凍（無法移動）', null, 'frz'); } }, 0.01, '冰凍領域'); }
     else if (id === 'fire') { m.eT = rnd(7, 10); if (near) eZone(m, { k: 'fire', r: 70, tele: 1.0, dur: 4, fx: 1819 }, 0.03, '地火'); }
     else if (id === 'thu') { m.eT = rnd(7, 10); if (near) { for (let i = 0; i < 3; i++)addZone(P.x + rnd(-70, 70), P.y + rnd(-40, 40), { k: 'bolt', r: 50, tele: 1, dur: 0.7, fx: 10 }, 0, m.def.name + '（菁英）的落雷'); } }
     else if (id === 'bers') { m.eT = rnd(5, 7); if (!m.chs && d > 110 && d < 400) { m.chs = 1; m.cht = 0.6; m.chx = dx / d; m.chy = dy / d; pop(m.x, m.y - 60, '！', '#ff6a3a', 0.6); } }
@@ -3540,8 +3709,8 @@
         if (z.k === 'fire') fireFill(z); else if (z.k === 'quake') rockFill(z); else if (z.k === 'gas') { if (z.fx) spawnFx(z.fx, z.x + 5, z.y - 25); } else if (z.k === 'bolt') { if (z.snd) SND.play(z.snd, 0.8, 100); else SND.spell(34); spawnFx(z.fx, z.x, z.y + 6); if (z.fx2) spawnFx(z.fx2, z.x, z.y + 6); } else spawnFx(z.fx, z.x, z.y);
         if (z.k !== 'bolt' && z.k !== 'gas') SND.play((z.k === 'quake' || z.k === 'slam') ? 128 : 129, 0.8, 150);
         if (z.k === 'quake' || z.k === 'bolt' || z.k === 'slam') {
-          if (!village && P && !over && z._thP && !inZ(z, P.x, P.y)) BSTAT.dodge++;
-          for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; const _fs = 1 - ((T && T.st && T.st.fsRes) || 0); hitActor(T, (z.k === 'bolt' ? T.maxhp * (z.bp || BOLT_PCT) : z.pct ? T.maxhp * z.pct : z.dmg) * _fs, 1, z.tru); }
+          if (!village && P && !over && z._thP && !inZ(z, P.x, P.y)) bstatDodge('zone');
+          for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; const _fs = 1 - ((T && T.st && T.st.fsRes) || 0); const _zMag = z.k === 'bolt'; hitActor(T, (z.k === 'bolt' ? T.maxhp * (z.bp || BOLT_PCT) : z.pct ? T.maxhp * z.pct : z.dmg) * _fs, 1, z.tru, _zMag ? { isMag: true, isBossPct: true } : undefined); }
         }
       }   // 極道落雷：每條打玩家最大血量的 12%，不吃無敵時間（疊在一起各算各的）
       if (z.k === 'gas') {
@@ -3550,13 +3719,13 @@
           z.tick = 0.5;
           for (const T of damageActors()) {
             if (!inZ(z, T.x, T.y)) continue;
-            _src = z.nm; if (z.pct) hitActor(T, T.maxhp * z.pct, 1); if (z.slow) T.curseT = Math.max(T.curseT || 0, 0.6);
+            _src = z.nm; if (z.pct) hitActor(T, T.maxhp * z.pct, 1, z.tru, { isMag: true, isBossPct: true }); if (z.slow) T.curseT = Math.max(T.curseT || 0, 0.6);
             if (z.hitN && T === P) { z.hitN--; if (z.hitN <= 0) z.dur = 0; }
             if (z.on && T === P) z.on();
           }
         }
       }
-      if (z.k === 'fire') { z.fxT -= dt; if (z.fxT <= 0) { z.fxT = 1.0; fireFill(z); } z.tick -= dt; if (z.tick <= 0) { z.tick = 0.5; for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; hitActor(T, z.pct ? T.maxhp * z.pct : z.dmg, 1, z.tru); } } }
+      if (z.k === 'fire') { z.fxT -= dt; if (z.fxT <= 0) { z.fxT = 1.0; fireFill(z); } z.tick -= dt; if (z.tick <= 0) { z.tick = 0.5; for (const T of damageActors()) if (inZ(z, T.x, T.y)) { _src = z.nm; hitActor(T, z.pct ? T.maxhp * z.pct : z.dmg, 1, z.tru, { isMag: true, isBossPct: !!z.pct }); } } }
     }
     zones = zones.filter(z => z.t < z.tele + (z.dur || 0.5));
     { let w = 0; for (const z of zones) if (z.wall && z.t >= z.tele) w++; window.__wallz = w; }
@@ -3709,7 +3878,7 @@
         for (const T of damageActors()) {
           if (orFogSafe(F, T.x, T.y)) continue;
           if (T === P && RCH.fogward > 0) { RCH.fogward--; pop(P.x, P.y - 90, '避雷卡擋下了！', '#8fd0ff', 1.5); rcHud(); continue; }
-          _src = F.nm; hitActor(T, T.maxhp * F.pct * (1 - ((T.st && T.st.fsRes) || 0)), 1); pop(T.x, T.y - 90, '被擊中！', '#ff5050', 1.2);
+          _src = F.nm; hitActor(T, T.maxhp * F.pct * (1 - ((T.st && T.st.fsRes) || 0)), 1, 0, { isMag: true, isBossPct: true }); pop(T.x, T.y - 90, '被擊中！', '#ff5050', 1.2);
         }
       }
       F.fxT -= dt;
@@ -3825,7 +3994,7 @@
     try { addChat('獲得「' + D.n + '」：' + D.d, 'sys'); } catch (e) { }
     rcBanner(k);
     if (k === 'poison') { RCB.poison = time + D.dur; if (RZ) { RZ.ot = 0; RZ.pct = 0; } }
-    else if (k === 'purify') { P.curseT = 0; P.frzT = 0; RCB.purify = time + D.dur; }
+    else if (k === 'purify') { P.curseT = 0; if (P.frzT > 0) P._frzImmT = time + 1.0; P.frzT = 0; P.frzN = null; RCB.purify = time + D.dur; }
     else if (k === 'stop') { RCB.stop = time + 5; RCB.stopB = time + 2; }
     else if (k === 'clear') {
       const hw = W / 2 / ZOOM + 40, hh = H / 2 / ZOOM + 40; let n = 0;
@@ -4077,7 +4246,7 @@
     m.maxhp = m.hp;
     if (BLINKER[def.id]) m.far = Math.random() < 0.5;   // 思克巴／女皇：一半遠距離放吸血鬼之吻，一半瞬移進場近戰
     if (!isBoss) { m.role = roleOv || roleOf(def); m.fs = Math.random() < 0.5 ? 1 : -1; { const r = Math.random(); m.sa = r < 0.3 ? rnd(-0.5, 0.5) : r < 0.65 ? (Math.random() < 0.5 ? 1 : -1) * rnd(0.9, 1.6) : r < 0.8 ? Math.PI + rnd(-0.6, 0.6) : rnd(-3.14, 3.14); m.sa0 = rnd(0, 6.283); m.sr = rnd(0.7, 1.3); } }   // 戰術站位：每隻怪各有自己想卡的角度
-    if (isBoss) { try { SND.play(363, 0.95, 0); } catch (e) { } scnBoss(def); }
+    if (isBoss) { try { SND.play(363, 0.95, 0); } catch (e) { } scnBoss(def); m._spawnSec = Math.round((typeof BSTAT === 'object' && BSTAT && BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0); }
     mons.push(m); try { orSpawn(m); } catch (e) { } try { adSpawnX(m); } catch (e) { } return m;
   }
 const HVIDS={45546:1,87005:1,45422:1,45487:1,45733:1};
@@ -4092,7 +4261,7 @@ function hzTick(dt){ if(!HZ.length)return;
     if(!walkable(nx,ny)){h.vx=-h.vx*0.6;h.vy=-h.vy*0.6;nx=h.x;ny=h.y;}
     h.x=nx;h.y=ny;
     h.fxT-=dt; if(h.fxT<=0){h.fxT=0.4;try{spawnFx(1819,h.x,h.y);}catch(e){}}
-    h.tick-=dt; if(h.tick<=0){h.tick=0.5; for(const T of damageActors()) if(Math.hypot(T.x-h.x,T.y-h.y)<h.r){_src=h.src;hitActor(T,T.maxhp*0.06,1);}}
+    h.tick-=dt; if(h.tick<=0){h.tick=0.5; for(const T of damageActors()) if(Math.hypot(T.x-h.x,T.y-h.y)<h.r){_src=h.src;hitActor(T,T.maxhp*0.06,1,0,{isMag:true,isBossPct:true});}}
   }
   HZ=HZ.filter(h=>h.t<h.life);
 }
@@ -4257,6 +4426,7 @@ function hv(m,dt,d){
     addChat('【無限刷怪區】首領「' + pk.def.name + '」登場了！', 'warn');
   }
   function stageClear() {
+    if (!village && typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
     if (!village && !_curStageCleared) {
       _curStageCleared = true; _stageLawfulSettled = true;
       const gain = Math.floor(_stageLawfulKills / 10);
@@ -4285,7 +4455,7 @@ function hv(m,dt,d){
       $id('bossbar').style.display = 'none';
       return;
     }
-    transT = isB ? CLEAR_WAIT : 3.2; addChat(clr, 'sys'); if (!isB) showPlace(clr, '即將前往 ' + STAGES[stageIdx + 1].name, '');
+    transT = isB ? (AI_UI_ON ? 10 : CLEAR_WAIT) : 3.2; addChat(clr, 'sys'); if (!isB) showPlace(clr, '即將前往 ' + STAGES[stageIdx + 1].name, '');
     if (isB) { showClearWin(); { const h = clearEl && clearEl.querySelector('#clrH'); if (h) h.textContent = clr; } addChat('地上的寶物已自動收進背包；背包放不下的會留在地上，不會消失。', 'sys'); if (STAGES[stageIdx].timed) { const x = clearEl && clearEl.querySelector('#clrXp'); if (x) x.innerHTML = ''; } else plSettle(); }
     $id('bossbar').style.display = 'none';
   }
@@ -4309,7 +4479,7 @@ function hv(m,dt,d){
       clearEl = document.createElement('div');
       clearEl.style.cssText = 'position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:60;border:14px solid transparent;border-image:url(' + GH_ASSETS + 'old/50.png) 14 fill / 14px stretch;padding:0 14px 2px;color:#f1e3b8;font:13px "Microsoft JhengHei","Noto Sans TC",sans-serif;text-align:center;white-space:nowrap;text-shadow:1px 1px 0 #000';
       const bs = 'margin:0 10px;cursor:pointer;color:#e8c872;font-weight:bold';
-      clearEl.innerHTML = '<span id="clrH" style="color:#ffd75e;font-weight:bold">首領被擊敗了！</span>　<span id="clrT"></span>　<span id="clrGo" style="' + bs + '">［立即前往］</span><span id="clrHome" style="' + bs + '">［回村莊］</span><br><span id="clrXp" style="font-size:12px;line-height:1.6"></span>';
+      clearEl.innerHTML = '<span id="clrH" style="color:#ffd75e;font-weight:bold">首領被擊敗了！</span>　<span id="clrT"></span>　<span id="clrGo" role="button" tabindex="0" aria-label="立即前往" style="' + bs + '">［立即前往］</span><span id="clrHome" role="button" tabindex="0" aria-label="回村莊" style="' + bs + '">［回村莊］</span><br><span id="clrXp" style="font-size:12px;line-height:1.6"></span>';
       document.body.appendChild(clearEl);
       for (const id of ['clrGo', 'clrHome']) { const e = clearEl.querySelector('#' + id); e.onmouseenter = () => e.style.color = '#fff3b0'; e.onmouseleave = () => e.style.color = '#e8c872'; }
       clearEl.querySelector('#clrGo').onclick = () => { if (_stageClearedWait) { hideClearWin(); endGame(true); } else if (transT > 0) transT = 0.01; };
@@ -4321,14 +4491,20 @@ function hv(m,dt,d){
   function updateClearWin() {
     if (!clearEl || clearEl.style.display === 'none') return;
     const nx = STAGES[stageIdx + 1];
+    const goEl = clearEl.querySelector('#clrGo');
+    const homeEl = clearEl.querySelector('#clrHome');
     if (_stageClearedWait || atRunEnd(stageIdx)) {
       clearEl.querySelector('#clrT').textContent = '已通關最後一關（不會自動回村）';
-      clearEl.querySelector('#clrGo').textContent = '［結算回村］';
-      clearEl.querySelector('#clrHome').textContent = '［繼續留在地圖］';
+      goEl.textContent = '［結算回村］';
+      goEl.setAttribute('aria-label', '結算回村');
+      homeEl.textContent = '［繼續留在地圖］';
+      homeEl.setAttribute('aria-label', '繼續留在地圖');
     } else {
       clearEl.querySelector('#clrT').textContent = Math.ceil(transT) + ' 秒後前往 ' + (nx ? nx.name : '下一關');
-      clearEl.querySelector('#clrGo').textContent = '［立即前往］';
-      clearEl.querySelector('#clrHome').textContent = '［回村莊］';
+      goEl.textContent = '［立即前往］';
+      goEl.setAttribute('aria-label', '立即前往');
+      homeEl.textContent = '［回村莊］';
+      homeEl.setAttribute('aria-label', '回村莊');
     }
   }
   function leaveToVillage() {
@@ -4336,10 +4512,15 @@ function hv(m,dt,d){
     settleFailLawful();
     if (typeof clearRunSnap === 'function') clearRunSnap();
     if (typeof aiFreezeLastRun === 'function') aiFreezeLastRun('home_cp');
-    if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord('home_cp'));
+    if (typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
+    const _rwRec = buildRunRecord('home_cp');
+    if (typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(_rwRec);
     const _rwSnap = (typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap('home_cp') : null;
     gitems = [];
-    hideClearWin(); saveLoot(); saveSave(); saveVill(); startGame();
+    hideClearWin(); saveLoot(); saveSave(); saveVill();
+    if (typeof aiCloudSyncRun === 'function') aiCloudSyncRun('home_cp', _rwRec);
+    if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
+    startGame();
     if (_rwSnap && (_rwSnap.items.length || _rwSnap.gold > 0) && typeof window.__l1sShowSettleCards === 'function') {
       setTimeout(() => window.__l1sShowSettleCards(_rwSnap), 400);
     }
@@ -4378,6 +4559,7 @@ function hv(m,dt,d){
     P.x = sp.x; P.y = sp.y; const _b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.maxhp * 0.5); bstatHp(P, _b4);
     repositionPartyNearP();
     changeMap(ST.name, ST.sub);
+    if (typeof aiStartFloorSplit === 'function') aiStartFloorSplit();
   }
   function pop(x, y, text, color, life) { if (OPT.allOff) return; if (pops.length > GQ_POP[GQ()]) return; pops.push({ x, y, text, color, t: 0, life: life || 1.2 }); }
 
@@ -4530,7 +4712,7 @@ function hv(m,dt,d){
   const GOLDIMG = new Image(); GOLDIMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAbCAYAAACEP1QvAAAEgElEQVR42s2WLXQbSRaFv5mz4DWrYl2wYIe1mBs21LCY2VDQZmvmwAxzmAwFFSYxN5uGEpOYik3BatbF+jEtcDKzu4mz45zs2a1zmvSpevdW3ft+4H+4fvoLe84/KM6rD53f35R4D77yTICqklMmxsQYPH0YOcbhuwh868D5tDMQHVIrOVSMKeK8EnagCGNhyIc9hyhsj/pqAi9tPv/2ZPDZUZgaJINLkGCyieFgmVyie1ScMWBhd1C2+/wqAj9/Dfjvc6FtKvIExkaMM5Ac4hOxHyhniWOvzFuoGovzFufsqzX/+at/Vfn4EKiuPXJhQQuMNxz6AuuFfae0M8FXFa6pKStDTNMPMdz5/i2ogveGeetwcw/iQAFGNANYlIl0GNisTwwZVt3wKqwXNV/eQB4hDWAMOCdYbxApQCElECZCUPIIpc+4NwucOYA8Z8WEMMTMpJ5fH/svMF8Ev7oomfmBeiYUApMCIhRikWKCSUmD0u+UpvHUV3NUD6QuEJLHWmGcFFUFO6LJkVLkcfunKV8Eb+sSLwOle5ZABKwFX82J8UCKAyi0c0OzuEZ1R78EiowvYdIJdYAWPK4SbeUZRxg0sto+p+XfXhLIMCAFtI3gPIgq4QQpdrTtFWL24ECCR2RH3FiqWcIIqB0RhH4DdTOik2LMCDgUB8SXU+3tRYl3QhphtVG2ayVE8DNDsyiRKmL9FRoM+0MCBGlAcBQeNELoLc1MKQyUVigKizjI4/gH0FdvnvPA/LIkxoJuFzlFiBn8IYMAOgCBdvHA29uex3dHbu4szA2qJaQZlawYk8P6kTeVYCrHqT+Qgv5nt9+/FW6vHaaqCMdE3wdiVMYREHjjYMTwsAmEfsFqFbm89lzMV+S8BCKqjmmCnCP9KnA4RMIAx/is+Tdr+/3CM/MjrgTjPr1KgjgIU8p0O7hctFzdLIGB/faJ02HPMUSEZ5I5T5SmQDXhvGOzTey/AX5+baX6bf2e9uoe2ANPQEZVURV2fUB1wk3KchXxDn79lG7/rvn54f6CpvGUrsC6HSIGHZWUIQdht8vcPYZ/luxcGEPfrSgoSGGPdxPGFOQsaBwJp8Q6ZKwVbKVfNdx5vay5urGoWnJ07J560hBhUrwV2ptf8BX4ynB5uz9/JrBZr7EamKzncvGebvWOlMLnNoExwru7mjBGnlb5C8Odn5aG+aLiuLWMEzStkkJE80SelLq19Fuo6hLfeh7vlNsP288xzvPaUHtw3tG0C8bY4R34uiSGgr470fV7toEvKtz59989QydcNI6BltNhyawBEQ/FwHGTMNbgSo9pHR8/WK7vVv8SA6CtDaUVLq9u2WyXn5oRfOyHF2v7efMA7aKC4GECJXGKmeYXw+4pUiBU3mNaTzgq3Rru/rz5XzHsF+b+Q/OuE2QMzG6hLCtUPW9son+KWOe4mDtyLjn2kV0XuPvw4tTy0/f08/O8LmlbpWksVV2CLVAFJpjySL+OdDtlu9fvnli/xfLc1gYjCsWnSsozuOrz14cfA/ziJPPfmNH/79Y/AHbETtdqgsXdAAAAAElFTkSuQmCC';   // 金幣地上圖＝最原本的原版圖（GFX 7，31×27，保留黑框、去掉外圈白框），直接內嵌
   const GRDC = {}; function groundImg(id) { const k = window.GRD && GRD[id]; if (!k) return null; let im = GRDC[k]; if (!im) { const p = 'assets/ground/' + k + '.png'; im = watchImgMiss(new Image(), p, { source: 'groundImg' }); im.src = p; GRDC[k] = im; } return im; }
   const ICONC = {}; function iconImg(id) { let im = ICONC[id]; if (!im) { im = new Image(); im.src = GH_ASSETS + 'icons/' + ICF(id) + '.png'; ICONC[id] = im; } return im; }
-  const MATK = { 40513: 1 / 3, 40499: 6.75, 40519: 12, 40507: 12, 40506: 9, 88: 7.5, 40515: 7.5, 40496: 6.75, 40494: 2.7 };   // 妖精森林製作材料掉落倍率（和伺服器 econ.js 的 MATK 一致）：初階（蘑菇汁／鬃毛／樹枝／水果）每場約 3~6 個、中階（粗糙米索莉塊／潘的角／元素石）約 2~3 個、純粹米索莉塊約 0.6 個（以一場 400 隻怪估算）
+  const MATK = { 40499: 6.75, 40519: 12, 40507: 12, 40506: 9, 88: 7.5, 40515: 7.5, 40496: 6.75, 40494: 2.7 };   // 妖精森林製作材料掉落倍率（和伺服器 econ.js 的 MATK 一致）：初階（蘑菇汁／鬃毛／樹枝／水果）每場約 3~6 個、中階（粗糙米索莉塊／潘的角／元素石）約 2~3 個、純粹米索莉塊約 0.6 個（以一場 400 隻怪估算）
   // 已取消金幣依關卡遞減懲罰，統一改為 ×1
   function goldStageMul(i) { return 1; }
   function rollDrops(m) {
@@ -4827,13 +5009,13 @@ function hv(m,dt,d){
     }
     return out;
   }
-  function mageStartPick() {   // 【V050】法師戰局開場固定三選一：2級光箭 / 冰箭 / 風刃
+  function mageStartPick() {   // 【特別版限定】法師戰局開場固定三選一：3級光箭 / 2級冰箭 / 2級風刃
     const mk = (id, have, desc) => ({ key: 'm' + id, name: MAGIC[id].name, desc, have, icon: id, sid: MGNEW.has(id) ? 'mg_' + id : undefined, tag: '職業主動技能', tier: 'white', fx: () => { } });
     pendingLv = 1;
     showLevelUp([
-      mk(4, 1, '光屬性單體箭，直接 2 級（一次射 2 發）'),
-      mk(6, 0, '冰箭，命中後投射物飛去彈射下一隻（傷害遞減）'),
-      mk(7, 0, '風刃，貫穿路線上所有怪＋追蹤；打王/血多怪會停住持續切割'),
+      mk(4, 2, '光屬性單體箭，直接 3 級（一次射 3 發）'),
+      mk(6, 1, '冰箭，直接 2 級（一次射 2 發，命中後彈射 3 隻怪，傷害遞減）'),
+      mk(7, 1, '風刃，直接 2 級（一次射 2 發，貫穿路線上所有怪＋追蹤；打王/血多怪會停住持續切割）'),
     ]);
   }
   const NOIC = new Set(['de_break', 'de_blind', 'de_final', 'de_clone']);
@@ -5027,7 +5209,7 @@ function hv(m,dt,d){
     try {
       const U = actUpg(T), PLI = actPl(T), M = actTM(T);
       let d = 0; for (let i = 0; i < k.dc; i++)d += rndi(1, k.dd);
-      let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * ((isL && gmmOn()) ? GMM.dmg : 1) * (1 + ((T && T.mcDmg) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
+      let v = (k.dv + d + T.orig.magicDmg) * DMGSCALE * 0.8 * magicDmgMul(r) * magicBoost(k, T) * ((isL && gmmOn()) ? GMM.dmg : 1) * (1 + ((T && T.mcDmg) || 0)) * (1 + ((T.dx && T.dx.affAtk) || 0)) * (1 + 0.06 * (U.int || 0)) * PLI.magic * formSkill(T) * STAT.intCoef(T.st.int, T.st.sp) * ((stfW(T) || { dmg: 1 }).dmg) * M.dmg * M.skill;
       if (k.tier <= 6 && T.orig.magicCrit && Math.random() * 100 < T.orig.magicCrit) v *= 1.5;   // 魔法暴擊（創角智力加成，1~6 階魔法）
       return v;
     } finally { _axC = _prevAxC; }
@@ -5370,9 +5552,16 @@ function hv(m,dt,d){
     time += dt;
     if (!village && running && !paused && !over && !(transT > 0) && !_stageClearedWait) {
       BSTAT.fightT = (BSTAT.fightT || 0) + dt;
-      if (typeof AI_MET === 'object' && AI_MET) AI_MET.runT = (AI_MET.runT || 0) + dt;
+      if (typeof AI_MET === 'object' && AI_MET) {
+        AI_MET.runT = (AI_MET.runT || 0) + dt;
+        if (P) {
+          const _chp = Math.max(0, Math.round(P.hp)), _cmp = Math.max(0, Math.round(P.mp));
+          if (AI_MET.minHp == null || _chp < AI_MET.minHp) AI_MET.minHp = _chp;
+          if (AI_MET.minShield == null || _cmp < AI_MET.minShield) AI_MET.minShield = _cmp;
+        }
+      }
     }
-    if (P.openPick && !village && running && !paused) { const lv = document.getElementById('lvl'); if (!lv || lv.classList.contains('hidden')) { P.openPick = 0; mageStartPick(); } }   // 【V050】法師戰局開場三選一
+    if (P.openPick && !village && running && !paused) { const lv = document.getElementById('lvl'); if (!lv || HEADLESS_SIM || lv.classList.contains('hidden')) { P.openPick = 0; mageStartPick(); } }   // 【特別版限定】法師戰局開場三選一（無頭模擬同樣觸發）
     const __OBOX = (!village) && OBX.has(AMAP()), __MWK = (!village) && MWALK.has(AMAP());
     if (__OBOX && !__MWK) { for (const m of mons) { if (m.dead) { m.inv = false; m._invHp = null; continue; } m.inv = !walkable(m.x, m.y) || !!m.flyS; m._invHp = m.inv ? m.hp : null; } }
     else { for (const m of mons) m.inv = !!m.flyS; }
@@ -5457,7 +5646,7 @@ function hv(m,dt,d){
       else if (mx || my) { const l = Math.hypot(mx, my); mx /= l; my /= l; { const cs = (P.frzT > 0 || deFlying()) ? 0 : (P.curseT > 0 ? 0.4 : 1); tryMove(P, mx * P.speed * rcSpd() * cs * dt, my * P.speed * rcSpd() * cs * dt * 0.8); } P.dir = dirFromVec(mx, my); }
       P.moving = !!(mx || my) || !!(P.dest);
       ckTick(dt);
-      P.invul = Math.max(0, P.invul - dt); if (gmmOn() && GMM.god) { P.hp = P.maxhp; P.mp = P.maxmp; } { const _dk = dt / (1 - ((P && P.st && P.st.dbRes) || 0)); if (P.curseT > 0) P.curseT -= _dk; if (P.frzT > 0) P.frzT -= _dk; else if (P.frzN) P.frzN = null; } eTick(dt);
+      P.invul = Math.max(0, P.invul - dt); if (gmmOn() && GMM.god) { P.hp = P.maxhp; P.mp = P.maxmp; } { const _dk = dt / (1 - ((P && P.st && P.st.dbRes) || 0)); if (P.curseT > 0) P.curseT -= _dk; if (P.frzT > 0) { P.frzT -= _dk; if (P.frzT <= 0) { P.frzT = 0; P.frzN = null; P._frzImmT = time + 1.0; } } else if (P.frzN) P.frzN = null; } eTick(dt);
       const _b4m = P.mp; P.mp = Math.min(P.maxmp, P.mp + P.mpRegen * dt); bstatMp(P, _b4m); P.skCd = Math.max(0, P.skCd - dt); P.potCd = Math.max(0, (P.potCd || 0) - dt);
       if (P.hpRegen) { const b4 = P.hp; P.hp = Math.min(P.maxhp, P.hp + P.hpRegen * dt); bstatHp(P, b4); P._rg = (P._rg || 0) + (P.hp - b4); P._rgT = (P._rgT || 0) + dt; if (P._rg >= 1 && P._rgT >= 1.2) { pop(P.x, P.y - 60, '+' + Math.floor(P._rg), '#7dff9a', 0.9); P._rg -= Math.floor(P._rg); P._rgT = 0; } }
       for (const k in P.cd) if (P.cd[k] > 0) P.cd[k] = Math.max(0, P.cd[k] - dt);
@@ -5554,15 +5743,17 @@ function hv(m,dt,d){
         if (!m.hitDone && m.stT >= act.hitAt * TICK) {
           m.hitDone = true; if (m.spl && m.spl.la) { castLightArrows(m); pop(m.x, m.y - 60, '光箭', '#bfe6ff', 0.8); } else if (m.spl && m.spl.fb) { castFireballs(m); pop(m.x, m.y - 60, '火球術', '#ff9a4a', 0.8); } else if (m.spl && m.spl.fiss) { castFiss(m); SND.play(128, 0.9, 150); pop(m.x, m.y - 60, '地裂術', '#ffd27a', 0.8); } else if (m.spl && m.spl.zone) { castZone(m, m.spl.zone); } else if (m.spl) {
             const s = m.spl, L = Math.hypot(mt.x - m.x, mt.y - m.y), ar = s.area || 0;
+            const _spMag = !s.stun && s.act !== 'claw' && s.act !== 'claw2' && s.act !== 'tail' && s.act !== 'neck' && s.fx !== 4223 && s.fx !== 1991 && s.proj !== 1662 && s.proj !== 1991;
+            const _spOpt = _spMag ? { isMag: true } : undefined;
             if (s.orc) { orCast(m, s); }
             else if (s.sm) { if (s.cdk) m[s.cdk] = time + (s.cdv || 20); if (mons.filter(x => !x.dead && !x.boss).length < 60) { summonMobs(m, s.sm, s.n2 || 4, s.hpm || 30, false); addChat(m.def.name + '使用了「' + s.n + '」！', 'warn'); } }
-            else if (s.line) { castLine(m, s); } else if (s.beam) { const bx = mt.x - m.x, by = (mt.y - 20) - (m.y - 24), fl = fxFile(s.beam, dirFromVec(bx, by)); if (fl != null) fxs.push({ id: s.beam, x: m.x, y: m.y - 24, t: 0, follow: false, file: fl }); if (L <= spOf(m).r + 40) { hurtSp(m, m.dmg * s.mul, mt); if (s.freeze) { mt.frzT = s.freeze; pop(mt.x, mt.y - 70, '石化', '#cfd8dc', 0.9); } } }
+            else if (s.line) { castLine(m, s); } else if (s.beam) { const bx = mt.x - m.x, by = (mt.y - 20) - (m.y - 24), fl = fxFile(s.beam, dirFromVec(bx, by)); if (fl != null) fxs.push({ id: s.beam, x: m.x, y: m.y - 24, t: 0, follow: false, file: fl }); if (L <= spOf(m).r + 40) { if (hurtSp(m, m.dmg * s.mul, mt, { isMag: true }) && s.freeze) eFreeze(s.freeze, '石化（無法移動）', mt, 'stun'); } }
             else if (s.bolts) { castBolts(m, m.hp < m.maxhp / 3 ? s.bolts3 : m.hp < m.maxhp * 0.5 ? s.bolts2 : s.bolts, s.fx, 0, s.mul, s.n, false, s.rk ? { r: BOLTZ.r * s.rk, snd: s.snd, tele: s.tele || BOLTZ.tele, scr: s.scr } : null); }
             else if (s.proj) { if (s.proj === 3705 || s.frz) SND.play(1282, 0.9, 150); const a0 = Math.atan2((mt.y - 20) - (m.y - 24), mt.x - m.x); for (const da of (s.spread || (m.boss && !s.one ? [-0.3, -0.15, 0, 0.15, 0.3] : [0]))) { const a = a0 + da; eprojs.push({ bs: !!m.boss, nm: m.def.name + (m.boss ? '（首領）' : m.elite ? '（菁英）' : '') + '的' + s.n, x: m.x, y: m.y - 24, vx: Math.cos(a) * (s.spd || 340), vy: Math.sin(a) * (s.spd || 340), rg: { gfx: s.proj, oy: s.oy || 0, ox: s.ox || 0, hit: s.hit }, curse: s.curse, frz: s.frz, slow: s.slow, drain: s.drain, m: m, hr: s.hr || 18, dmg: m.dmg * s.mul * (m.boss ? 0.8 : 1), age: 0, life: (s.life || (s.spd ? 1.8 : 1.3)) }); } }
-            else if (ar) { spawnFx(s.fx, m.x, m.y); for (const T of damageActors()) if (Math.hypot(T.x - m.x, T.y - m.y) <= ar + 20) { hurtSp(m, m.dmg * s.mul, T); if (s.stun && !(T.frzT > 0)) { T.frzT = s.stun; T.frzN = '衝擊之暈（暈眩，無法移動）'; pop(T.x, T.y - 70, '暈眩', '#ffe27a', 0.9); } } }
-            else { if (s.fr) spawnFx(s.fx, m.x + Math.cos(m.aim || 0) * 60, m.y + Math.sin(m.aim || 0) * 60, false, null, s.fd); else spawnFx(s.fx, mt.x, mt.y + 6, false, null, s.fd); if (L <= (s.rr || spOf(m).r) + 40 && (!s.cone || coneOK(m))) { hurtSp(m, m.dmg * s.mul, mt); if (s.drain) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.04); if (s.curse && !m.boss) { mt.curseT = 2.5; pop(mt.x, mt.y - 70, '詛咒', '#c9a7ff', 0.9); } } }
+            else if (ar) { spawnFx(s.fx, m.x, m.y); for (const T of damageActors()) if (Math.hypot(T.x - m.x, T.y - m.y) <= ar + 20) { if (hurtSp(m, m.dmg * s.mul, T, _spOpt) && s.stun) eFreeze(s.stun, '衝擊之暈（暈眩，無法移動）', T, 'stun'); } }
+            else { if (s.fr) spawnFx(s.fx, m.x + Math.cos(m.aim || 0) * 60, m.y + Math.sin(m.aim || 0) * 60, false, null, s.fd); else spawnFx(s.fx, mt.x, mt.y + 6, false, null, s.fd); if (L <= (s.rr || spOf(m).r) + 40 && (!s.cone || coneOK(m))) { if (hurtSp(m, m.dmg * s.mul, mt, _spOpt)) { if (s.drain) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * 0.04); if (s.curse && !m.boss) { mt.curseT = 2.5; pop(mt.x, mt.y - 70, '詛咒', '#c9a7ff', 0.9); } } } }
             pop(m.x, m.y - 60, s.n, '#ffd27a', 0.8); if (s.snd) SND.play(s.snd, 0.9, 150);
-          } else if (m.actK === 'alt') { if (d < (m.boss ? 100 : 58)) hurtT(m, m.dmg * 1.2); } else if (m.rg && m.rg.bolt && m.def.id === 9120) { const L = Math.hypot(mt.x - m.x, mt.y - m.y); if (L > 150) { castLine(m, { line: { fx: 11736, L: 8, sp: 52, iv: 0.14 }, mul: 1.5, n: '極道落雷' }); pop(m.x, m.y - 60, '極道落雷', '#ffd27a', 0.8); } else { for (let i = 0; i < 3; i++)eprojs.push({ bs: !!m.boss, wait: i * 0.4, m, spd: 330, nm: m.def.name + (m.boss ? '（首領）' : m.elite ? '（菁英）' : ''), x: m.x, y: m.y - 24, vx: 0, vy: 0, rg: { gfx: 11750, hit: 11752 }, dmg: m.dmg * 1.4, age: 0, life: 1.5 }); pop(m.x, m.y - 60, '龍捲風', '#cfe8ff', 0.8); } } else if (m.rg && m.rg.bolt && m.def.name === '黑長者' && Math.random() < 0.65) { castFiss(m, 5); SND.play(128, 0.9, 150); pop(m.x, m.y - 60, '火龍捲', '#ff9a4a', 0.8); } else if (m.rg && m.rg.bolt) { const L = Math.hypot(mt.x - m.x, mt.y - m.y); if (L > 150 || m.rg.l3) { castLightArrows(m); pop(m.x, m.y - 60, '光箭', '#bfe6ff', 0.8); } else { if (L <= m.rg.r + 40) { castBolts(m, 1, 11736, 11737, 1.5, '極道落雷', true); pop(m.x, m.y - 60, '極道落雷', '#ffd27a', 0.8); } } } else if (m.rg && m.rg.beam) { const bx = mt.x - m.x, by = (mt.y - 20) - (m.y - 24), L = Math.hypot(bx, by) || 1; fxs.push({ id: m.rg.beam, x: m.x, y: m.y - 24, t: 0, follow: false, file: fxFile(m.rg.beam, dirFromVec(bx, by)) }); if (L <= m.rg.r + 40) { _att = m; hitActor(mt, m.dmg * 1.5); _att = null; } }
+          } else if (m.actK === 'alt') { if (d < (m.boss ? 100 : 58)) hurtT(m, m.dmg * 1.2); } else if (m.rg && m.rg.bolt && m.def.id === 9120) { const L = Math.hypot(mt.x - m.x, mt.y - m.y); if (L > 150) { castLine(m, { line: { fx: 11736, L: 8, sp: 52, iv: 0.14 }, mul: 1.5, n: '極道落雷' }); pop(m.x, m.y - 60, '極道落雷', '#ffd27a', 0.8); } else { for (let i = 0; i < 3; i++)eprojs.push({ bs: !!m.boss, wait: i * 0.4, m, spd: 330, nm: m.def.name + (m.boss ? '（首領）' : m.elite ? '（菁英）' : ''), x: m.x, y: m.y - 24, vx: 0, vy: 0, rg: { gfx: 11750, hit: 11752 }, dmg: m.dmg * 1.4, age: 0, life: 1.5 }); pop(m.x, m.y - 60, '龍捲風', '#cfe8ff', 0.8); } } else if (m.rg && m.rg.bolt && m.def.name === '黑長者' && Math.random() < 0.65) { castFiss(m, 5); SND.play(128, 0.9, 150); pop(m.x, m.y - 60, '火龍捲', '#ff9a4a', 0.8); } else if (m.rg && m.rg.bolt) { const L = Math.hypot(mt.x - m.x, mt.y - m.y); if (L > 150 || m.rg.l3) { castLightArrows(m); pop(m.x, m.y - 60, '光箭', '#bfe6ff', 0.8); } else { if (L <= m.rg.r + 40) { castBolts(m, 1, 11736, 11737, 1.5, '極道落雷', true); pop(m.x, m.y - 60, '極道落雷', '#ffd27a', 0.8); } } } else if (m.rg && m.rg.beam) { const bx = mt.x - m.x, by = (mt.y - 20) - (m.y - 24), L = Math.hypot(bx, by) || 1; fxs.push({ id: m.rg.beam, x: m.x, y: m.y - 24, t: 0, follow: false, file: fxFile(m.rg.beam, dirFromVec(bx, by)) }); if (L <= m.rg.r + 40) { _att = m; hitActor(mt, m.dmg * 1.5, 0, 0, { isMag: true }); _att = null; } }
           else if (m.rg) { const a0 = m.rg.lead ? orLead(m, 420) : Math.atan2((mt.y - 20) - (m.y - 24), mt.x - m.x); for (const da of (m.boss ? [-0.3, -0.15, 0, 0.15, 0.3] : (m.rg.fan ? [-0.2, 0, 0.2] : [0]))) { const a = a0 + da; eprojs.push({ bs: !!m.boss, nm: m.def.name + (m.boss ? '（首領）' : m.elite ? '（菁英）' : ''), x: m.x, y: m.y - 24, vx: Math.cos(a) * (m.rg.arrow ? 420 : 340), vy: Math.sin(a) * (m.rg.arrow ? 420 : 340), rg: m.rg, mpi: m.rg.arrow ? mpjPick(m) : undefined, dmg: m.dmg * (m.boss ? 0.8 : 1), age: 0, life: m.rg.r / 300 + 0.6 }); } } else if (d < (m.boss ? 100 : (m.reach || 58))) hurtT(m, m.dmg);
         }
         if (m.stT >= act.total * TICK) { let _bk = 0; if (act.eff && !m.effDet && window.FXSEQ && FXSEQ[act.eff.g] && FXSEQ[act.eff.g].reduce((s, q) => s + q[1], 0) + act.eff.t > act.total) LINGER.push({ act, dir: m.dir, x: m.x, y: m.y, k: BOSSSCALE * (m.def.sc || 1), t0: performance.now() - act.total * TICK }); m.state = 'walk'; m.stT = 0; m.cd = _bk ? 0.8 : m.spl ? (m.spl.cone ? 3.6 : 1.6) / ((m.boss && m.hp < m.maxhp * 0.5) ? 1.5 : 1) : Math.max(0.05, ((m.atkMs || 900) - act.total * TICK) / 1000); m.actK = null; m.spl = null; }
@@ -5622,24 +5813,29 @@ function hv(m,dt,d){
       if (!village && P && !over && !e._dDone) {
         const dp = Math.hypot(e.x - P.x, e.y - (P.y - 22));
         if (dp <= (e.hr || 18) + 46) e._thP = 1;
-        else if (e._thP && !e._hitP && dp > 110) { e._dDone = 1; BSTAT.dodge++; }
+        else if (e._thP && !e._hitP && dp > 110) { e._dDone = 1; bstatDodge('zone'); }
       }
       for (const T of damageActors()) {
         if (Math.hypot(e.x - T.x, e.y - (T.y - 22)) < (e.hr || 18)) {
-          if (T === P) e._hitP = 1;
-          _src = e.nm || _src; _att = e.m || null; hitActor(T, e.bs ? T.maxhp * BOSS_PROJ_PCT : e.dmg, 1); _att = null;
-          if (e.slow && !e.bs) { T.curseT = Math.max(T.curseT || 0, 0.5); pop(T.x, T.y - 80, '緩速術', '#c9a8ff', 0.8); }
-          if (e.drain && e.m && !e.m.dead) e.m.hp = Math.min(e.m.maxhp, e.m.hp + e.m.maxhp * 0.04);
-          if (e.curse && !e.bs) { T.curseT = 2.5; pop(T.x, T.y - 70, '詛咒', '#c9a7ff', 0.9); }
-          if (e.frz) { T.frzT = Math.max(T.frzT || 0, e.frz); if (e.frzN) T.frzN = e.frzN; pop(T.x, T.y - 70, e.frzN || '冰矛圍籬', '#9fe3ff', 0.9); }
-          if (T === P && e.rg && (e.rg.gfx === 3705 || e.frz)) SND.play(1281, 0.9, 120);
-          if (e.rg && e.rg.hit) spawnFx(e.rg.hit, T.x, T.y);
+          if (T === P) { e._hitP = 1; e._dDone = 1; }
+          // 【特別版限定】投射物不再寫死 force=1，可觸發堅固防護／暗影閃避與物理 AC 閃避；且僅真正命中時才套用異常／吸血
+          const _physProj = !!(e.rg && (e.rg.arrow || e.rg.gfx === 1662 || e.rg.gfx === 1991));
+          const _pOpt = { isMag: !_physProj, isBossPct: !!(e.bs && !_physProj), isProj: true };
+          _src = e.nm || _src; _att = e.m || null; const _hitOk = hitActor(T, e.bs ? T.maxhp * BOSS_PROJ_PCT : e.dmg, 0, 0, _pOpt); _att = null;
+          if (_hitOk) {
+            if (e.slow && !e.bs) { T.curseT = Math.max(T.curseT || 0, 0.5); pop(T.x, T.y - 80, '緩速術', '#c9a8ff', 0.8); }
+            if (e.drain && e.m && !e.m.dead) e.m.hp = Math.min(e.m.maxhp, e.m.hp + e.m.maxhp * 0.04);
+            if (e.curse && !e.bs) { T.curseT = 2.5; pop(T.x, T.y - 70, '詛咒', '#c9a7ff', 0.9); }
+            if (e.frz) eFreeze(e.frz, e.frzN || '冰矛圍籬', T, 'frz');
+            if (T === P && e.rg && (e.rg.gfx === 3705 || e.frz)) SND.play(1281, 0.9, 120);
+            if (e.rg && e.rg.hit) spawnFx(e.rg.hit, T.x, T.y);
+          }
           e.life = 0; break;
         }
       }
     }
     for (const e of eprojs) {
-      if (e.life <= 0 && !village && P && !over && e._thP && !e._hitP && !e._dDone) { e._dDone = 1; BSTAT.dodge++; }
+      if (e.life <= 0 && !village && P && !over && e._thP && !e._hitP && !e._dDone) { e._dDone = 1; bstatDodge('zone'); }
     }
     eprojs = eprojs.filter(e => e.life > 0);
     for (const m of mons) { if (!__MWK && !m.dead && !walkable(m.x, m.y)) { let ok = false; for (let r = 8; r <= 800 && !ok; r += (r < 160 ? 8 : 32))for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8, qx = m.x + Math.cos(t) * r, qy = m.y + Math.sin(t) * r * 0.5; if (walkable(qx, qy)) { m.x = qx; m.y = qy; ok = true; break; } } } }   // 保險：已經在範圍外的怪拉回來
@@ -5686,10 +5882,11 @@ function hv(m,dt,d){
   }
   let SCR_REV = 0;   // 這場戰局已經用過復活卷軸（進新戰局時歸零）
   function tryRevive() {   // 復活卷軸：戰局內死亡時自動用掉一張，立刻以半條血復活（每張一次）
-    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
-    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
+    const _markRev = () => { if (typeof AI_MET === 'object' && AI_MET) { AI_MET.lastEvent = 'revive'; AI_MET.lastEventAt = performance.now(); if (AI_MET.reviveAtSec == null) AI_MET.reviveAtSec = aiCurFightSec(); } };
+    if (!village && !over && TM.revive && !P._tlRev) { P._tlRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.4)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; _markRev(); pop(P.x, P.y - 80, '不屈意志 · 復活！', '#ffe27a', 1.6); addChat('不屈意志讓你以 40% 生命站了起來！', 'sys'); return true; }   // 天賦樹：每場一次免死
+    if (!village && !over && typeof WXRUN !== 'undefined' && WXRUN && axV('orLife') > 0 && P && !P._wxRev) { P._wxRev = 1; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.01)); bstatHp(P, _b4); P.invul = 2; P.hurt = 0; _markRev(); try { pop(P.x, P.y - 80, '不死！', '#ff5a4a', 1.4); } catch (e) { } try { addChat('神諭「不死」發動，保住一命！', 'sys'); } catch (e) { } return true; }
     if (village || over || SCR_REV || !inv.some(i => i.id === 40089 && i.n > 0)) return false;   // 復活卷軸：每一場戰局只能用一次
-    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0;
+    SCR_REV = 1; takeItem(40089, 1); srvUse(40089, 1); saveSave(); invDirty = true; const _b4 = P.hp; P.hp = Math.max(1, Math.round(P.maxhp * 0.5)); bstatHp(P, _b4); P.invul = 3; P.hurt = 0; _markRev();
     pop(P.x, P.y - 80, '復活卷軸 · 復活！', '#ffe27a', 1.6); addChat('復活卷軸發揮了力量，你以半條血復活了！', 'sys'); return true;
   }
   // ---------- 王族：城堡傭兵召喚 ----------
@@ -5996,6 +6193,7 @@ function hv(m,dt,d){
   function ckCleanse(show, a) {
     const T = a || P; let had = T.curseT > 0 || T.frzT > 0;
     const E = T.ed; if (E) { for (const k of ['psn', 'brn', 'plg']) if (E[k] && E[k].t > 0) { had = true; E[k].t = 0; } if (E.ad > 0 || E.dd > 0) had = true; E.ad = 0; E.dd = 0; }
+    if (T.frzT > 0) T._frzImmT = time + 1.0;
     T.curseT = 0; T.frzT = 0; T.frzN = null;
     if (had && show) pop(T.x, T.y - 96, '解除異常', '#b0f0ff', 0.8);
     return had;
@@ -6019,7 +6217,7 @@ function hv(m,dt,d){
     hitFx(CKFX.counter, att.x, att.y, false); ckHit(att, (dIn || 0) + add, T);
     const R = CKV.counter.rad * GRID; for (const m of mons) { if (m.dead || m === att) continue; if (Math.hypot(m.x - T.x, m.y - T.y) <= R + (m.boss ? 18 : 0)) ckHit(m, add, T); }
   }
-  function hurtSp(m, d, tgt) { _att = m; hitActor(tgt || P, d); _att = null; }
+  function hurtSp(m, d, tgt, opts) { _att = m; const r = hitActor(tgt || P, d, 0, 0, opts); _att = null; return r; }
   function ckClone(a, mul, owner) { const T = owner || a.owner || P; return { owner: T, x: T.x, y: T.y - 22, vx: a.vx, vy: a.vy, a: a.a, life: a.life, pierce: a.pierce, hit: new Set(), melee: a.melee, mul: mul, extra: true }; }
   function ckAfterAttack(a, owner) {
     if (!a || a.extra) return; const T = owner || a.owner || P, S = ckState(T);
@@ -6389,7 +6587,7 @@ function hv(m,dt,d){
   function mqEl() { if (MQC.el && MQC.el.isConnected) return MQC.el; const b = document.createElement('div'); b.id = 'mqBar'; b.style.cssText = 'position:fixed;left:0;right:0;top:7vh;height:1.75em;line-height:1.75em;overflow:hidden;z-index:9000;pointer-events:none;display:none;font:700 clamp(15px,1.25vw,24px)/1.75em "Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.55) 12%,rgba(0,0,0,.55) 88%,rgba(0,0,0,0))'; document.body.appendChild(b); return MQC.el = b; }
   function mqShow(t) { if (typeof document === 'undefined' || !t) return; MQC.q.push(String(t)); if (MQC.q.length > 10) MQC.q.splice(0, MQC.q.length - 10); mqNext(); }
   function mqNext() { if (MQC.on || !MQC.q.length) return; const t = MQC.q.shift(), b = mqEl(); b.innerHTML = ''; b.style.display = 'block'; const s = document.createElement('div'); s.textContent = t; s.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;color:#5dff7a;letter-spacing:1px;text-shadow:0 0 6px #063,0 1px 2px #000,0 0 2px #000;will-change:transform'; b.appendChild(s); const W0 = b.clientWidth || innerWidth, w = s.offsetWidth || 600, d = Math.round((W0 + w) / Math.max(140, W0 / 8) * 1000); s.style.transform = 'translateX(' + W0 + 'px)'; MQC.on = 1; try { s.animate([{ transform: 'translateX(' + W0 + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }], { duration: d, easing: 'linear', fill: 'forwards' }); } catch (e) { } setTimeout(() => { MQC.on = 0; try { s.remove(); } catch (e) { } if (MQC.q.length) mqNext(); else b.style.display = 'none'; }, d + 60); }
-  function mqMe() { let n = ''; try { n = NET.name || localStorage.getItem('l1s_name') || ''; } catch (e) { } return n || '冒險者'; }
+  function mqMe() { let n = ''; try { n = NET.name || curTabName(); } catch (e) { } return n || '冒險者'; }
   function mqLocE(nm, e, sf, isW) { try { if (SRV()) return; if (isW ? e >= 8 : e >= (sf | 0) + 2) mqShow('【強化成功】玩家「' + mqMe() + '」把 ' + nm + ' 衝上 +' + e + ' 了！'); } catch (_) { } }
   const SCNHAS = { win: { royal_m: 1, royal_f: 1, knight_m: 1, knight_f: 1, elf_m: 1, elf_f: 1, mage_m: 1, mage_f: 1, darkelf_m: 1, darkelf_f: 1, dk_m: 1, dk_f: 1, ill_m: 1, ill_f: 1 }, tw: { 10: 1, 20: 1, 30: 1, 40: 1, 50: 1, 60: 1, 70: 1, 80: 1, 90: 1, 100: 1 } };
   function scnImg(n) { try { SCN.ic = SCN.ic || {}; let im = SCN.ic[n]; if (!im) { im = SCN.ic[n] = new Image(); im.src = 'assets/fx2/' + n + '.webp'; } return im; } catch (e) { return null; } }
@@ -7371,7 +7569,23 @@ function hv(m,dt,d){
     if (Math.random() < (m.boss ? 0.25 : 0.04)) gitems.push({ x: m.x + rnd(-14, 14), y: m.y + rnd(-6, 6), id: 40010, n: 1, name: '回復', col: '#ff6a6a', t: 0, ph: 0, heal: 5 });
     if (m.eb) { cardDrop(m); addChat('首領「' + m.def.name + '」被擊倒了！', 'sys'); scnWin(m); return; }   // 無限刷怪區的首領：只掉東西，不結算、不清場
     if (m.boss && m.def.next) { purgeMons(m); PHASEQ.push({ t: 2.4, id: m.def.next, x: m.x, y: m.y }); addChat('「' + m.def.name + '」倒下了…', 'warn'); return; }   // 多階段首領：還沒到最後一階段，不結算、不掉寶
-    if (m.boss) { cardDrop(m); purgeMons(m); scnWin(m); stageClear(); }
+    if (m.boss) {
+      try {
+        if (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) {
+          const nowSec = Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0);
+          const spSec = m._spawnSec != null ? (m._spawnSec | 0) : nowSec;
+          const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+          AI_MET.bossSplits.push({
+            map: stObj.name || '',
+            boss: (m.def && m.def.name) || '',
+            spawnSec: spSec,
+            killSec: nowSec,
+            fightSec: Math.max(0, nowSec - spSec),
+          });
+        }
+      } catch (e) { }
+      cardDrop(m); purgeMons(m); scnWin(m); stageClear();
+    }
   }
   /*V357 treasure effects*/
   const LTK = ['ltLow', 'ltFirst', 'ltDbl', 'ltRev', 'ltStack', 'ltGust', 'ltExec', 'ltTouch', 'ltCd', 'ltGold', 'ltBoom', 'ltTrail', 'ltCrowd', 'ltWave'];
@@ -7470,13 +7684,32 @@ function hv(m,dt,d){
     hidMons.length = 0; eprojs.length = 0; zones.length = 0; fiss.length = 0;
   }
   let _src = '', lastHit = null;
-  function hurtPlayer(d, force, tru) {
-    if (RCB.inv > time || (P && P.hideT > time)) return;
+  // 【特別版限定】物理閃避曲線（上限 30%, k=30）、保底 25% 物防、Lineage 3.80 分段線性魔防（一般全額／首領百分比 25%）
+  const _AC_DV = { royal: 3, knight: 2, elf: 3, mage: 5, darkelf: 4, dk: 3, ill: 3 };
+  function calcPhysMissChance(st) {
+    const acVal = (st && st.ac != null) ? st.ac : 10;
+    const eff = Math.max(0, 10 - acVal);
+    return eff > 0 ? (0.30 * eff / (eff + 30)) : 0;
+  }
+  function calcAcRed(ck, st, isMag) {
+    const dv = _AC_DV[ck] || 3, acVal = (st && st.ac != null) ? st.ac : 10;
+    const maxRed = Math.floor(Math.max(0, 10 - acVal) / dv);
+    const raw = rndi(Math.floor(maxRed * 0.25), maxRed);
+    return isMag ? raw * 0.25 : raw;
+  }
+  function calcMrRed(mr, isBossPct) {
+    const m = Math.max(0, mr || 0);
+    const base = m <= 100 ? m * 0.005 : Math.min(0.70, 0.50 + (m - 100) * 0.002);
+    return isBossPct ? base * 0.25 : base;
+  }
+  function hurtPlayer(d, force, tru, opts) {
+    if (RCB.inv > time || (P && P.hideT > time)) return false;
     d *= rcIn() * deEarly();
-    if ((gmmOn() && GMM.god) || (P.invul > 0 && !force) || over || P._vilDown) return;
+    if ((gmmOn() && GMM.god) || (P.invul > 0 && !force) || over || P._vilDown) return false;
+    const isMag = !!(opts && opts.isMag), isBossPct = !!(opts && opts.isBossPct);
     LT.revT = time + 3;
     { const _u = lgV('lgUnb'); if (_u > 0 && window.__ck === 'knight' && ckLv('k_will') + ckLv('k_revive') > 0) { P._lgUn = Math.min(lgV('lgUnbMax') || 10, (P._lgUnT > time ? P._lgUn || 0 : 0) + 1); P._lgUnT = time + 8; } }
-    if (!force && !tru && _att && !_att.rg && _stv('ltTouch')) d = Math.max(1, d * (1 - Math.min(0.8, _stv('ltTouch'))));
+    if (!force && !tru && !isMag && !(opts && opts.isProj) && _att && !_att.rg && _stv('ltTouch')) d = Math.max(1, d * (1 - Math.min(0.8, _stv('ltTouch'))));
     const applyHit = dmg => {
       lastHurtAt = time;
       const ab = Math.min(P.mp, dmg);
@@ -7486,12 +7719,14 @@ function hv(m,dt,d){
       if (dmg > 0.01) { P.hp -= dmg; if (!village) BSTAT.hpIn += dmg; lastHit = { n: _src || '不明的力量', d: Math.round(dmg) }; pop(P.x, P.y - 60, '-' + Math.round(dmg), '#ff6a6a', 0.7); }
       bstatHurt(ab, dmg);
     };
-    if (tru) { SND.plr('dmg'); applyHit(d); return; }
-    if (!force && ckDodge()) { if (!village) BSTAT.dodge++; return; }
-    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
+    if (tru) { SND.plr('dmg'); applyHit(d); return true; }
+    if (!force && ckDodge()) { bstatDodge('eva'); return false; }
+    { DSRC = 'k_solid'; const r = ckLv('k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) && Math.random() < CKV.solid[r - 1]) { bstatDodge('blk'); pop(P.x, P.y - 60, '格擋', '#cfe8ff', 0.8); return false; } }   // 騎士堅固防護：遠程／魔法攻擊（不是貼身的）有機率完全擋下
+    if (!isMag && !force) { const mc = calcPhysMissChance(P.st); if (mc > 0 && Math.random() < mc) { bstatDodge('eva'); pop(P.x, P.y - 60, '閃避', '#9fe8ff', 0.7); return false; } }
     SND.plr('dmg');
-    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { if (!village) BSTAT.dodge++; pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return; }
-    { const ck = window.__ck, dv = ({ royal: 3, knight: 2, elf: 3, mage: 5, darkelf: 4, dk: 3, ill: 3 })[ck] || 3; d = Math.max(1, d - rndi(0, Math.floor(Math.max(0, 10 - P.st.ac) / dv)) - P.st.dr); }   // 原版：傷害 − 隨機(0~(10−防禦)÷職業係數) − 減傷
+    if (P.dx.eva && Math.random() * 100 < P.dx.eva) { bstatDodge('eva'); pop(P.x, P.y - 60, '迴避', '#9fe8ff', 0.7); return false; }
+    if (isMag) d = Math.max(1, d * (1 - calcMrRed(P.st.mr, isBossPct)));
+    d = Math.max(1, d - calcAcRed(window.__ck, P.st, isMag) - P.st.dr);   // 【特別版限定】物防 25%~100%（魔法僅取 25% 物防 + 3.80 魔防）
     for (const [v, p] of P.dx.drR) if (Math.random() * 100 < p) d = Math.max(1, d - v);
     d = dkHurt(d); d = ilHurtP(d);
     if (ckHoly()) d = Math.max(1, d * (1 - HOLY.blk));
@@ -7505,15 +7740,27 @@ function hv(m,dt,d){
     if (_att && _att.elite) eliteHit(_att, dIn);
     if (_att) ckCounter(_att, dIn);
     { DSRC = 'k_spike'; const r = ckLv('k_spike'); if (r && _att && !_att.dead && Math.hypot(_att.x - P.x, _att.y - P.y) < 120) ckHit(_att, dIn * CKV.spike[r - 1]); }   // 騎士尖刺盔甲：反彈近戰傷害
+    return true;
   }
-  function hurtAlly(u, d, force, tru) {
+  function hurtAlly(u, d, force, tru, opts) {
     const vr = isVillageRaid();
-    if (!u || u.dead || u.revInvul > 0 || (u.invul > 0 && !force) || over || (village && !vr)) return;
+    if (!u || u.dead || u.revInvul > 0 || (u.invul > 0 && !force) || over || (village && !vr)) return false;
+    const isMag = !!(opts && opts.isMag), isBossPct = !!(opts && opts.isBossPct);
     { const _u = lgV('lgUnb', u); if (_u > 0 && actCk(u) === 'knight' && actCkLv(u, 'k_will') + actCkLv(u, 'k_revive') > 0) { u._lgUn = Math.min(lgV('lgUnbMax', u) || 10, (u._lgUnT > time ? u._lgUn || 0 : 0) + 1); u._lgUnT = time + 8; } }
-    if (!force && ckDodge(u)) return;
-    { const r = actCkLv(u, 'k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - u.x, _att.y - u.y) < 120) && Math.random() < CKV.solid[r - 1]) { pop(u.x, u.y - 60, '格擋', '#cfe8ff', 0.8); return; } }
-    if (u.dx && u.dx.eva && Math.random() * 100 < u.dx.eva) { pop(u.x, u.y - 60, '迴避', '#9fe8ff', 0.7); return; }
-    { const ck = actCk(u), dv = ({ royal: 3, knight: 2, elf: 3, mage: 5, darkelf: 4, dk: 3, ill: 3 })[ck] || 3; d = Math.max(1, d - rndi(0, Math.floor(Math.max(0, 10 - u.st.ac) / dv)) - u.st.dr); }
+    if (tru) {
+      const ab = Math.min(u.mp, d); if (ab > 0) { u.mp -= ab; d -= ab; }
+      u.hurt = 0.2;
+      if (ab > 0) pop(u.x, u.y - 60 - (d > 0.01 ? 14 : 0), '-' + Math.round(ab), '#7fb8ff', 0.65);
+      if (d > 0.01) { u.hp -= d; pop(u.x, u.y - 60, '-' + Math.round(d), '#ff6a6a', 0.65); }
+      if (u.hp <= 0) { u.hp = 0; u.dead = true; u.deadT = 0; u.rev = 12; }
+      return true;
+    }
+    if (!force && ckDodge(u)) return false;
+    { const r = actCkLv(u, 'k_solid'); if (r && !force && !(_att && Math.hypot(_att.x - u.x, _att.y - u.y) < 120) && Math.random() < CKV.solid[r - 1]) { pop(u.x, u.y - 60, '格擋', '#cfe8ff', 0.8); return false; } }
+    if (!isMag && !force && u.st) { const mc = calcPhysMissChance(u.st); if (mc > 0 && Math.random() < mc) { pop(u.x, u.y - 60, '閃避', '#9fe8ff', 0.7); return false; } }
+    if (u.dx && u.dx.eva && Math.random() * 100 < u.dx.eva) { pop(u.x, u.y - 60, '迴避', '#9fe8ff', 0.7); return false; }
+    if (isMag && u.st) d = Math.max(1, d * (1 - calcMrRed(u.st.mr, isBossPct)));
+    d = Math.max(1, d - calcAcRed(actCk(u), u.st, isMag) - ((u.st && u.st.dr) || 0));
     if (u.dx && u.dx.drR) for (const [v, p] of u.dx.drR) if (Math.random() * 100 < p) d = Math.max(1, d - v);
     d = dkHurt(d, u); d = ilHurtP(d, u);
     if (ckHoly(u)) d = Math.max(1, d * (1 - HOLY.blk));
@@ -7553,8 +7800,12 @@ function hv(m,dt,d){
   function endGame(win, home, quit) {
     hideClearWin(); if (over) return; if (!win) settleFailLawful(); try { if (win) bsFinal(); else if (!home && !quit) bsGloat(); } catch (e) { } over = true; pendingLv = 0; if (typeof clearRunSnap === 'function') clearRunSnap(); try { document.getElementById('lvl').classList.add('hidden'); hideTip(); } catch (e) { } running = false; if (RUNON) { saveSave(); saveVill(); CLOUD.flush(); } if (!win) { SND.plr('death'); SND.music([120], true); } saveLoot(); saveSave(); saveVill(); let _fr = null; try { if (RUNON && CLOUD.reportFn) _fr = CLOUD.reportFn(); } catch (e) { } if (RUNON) { RUNON = false; if (!EVRUN) CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', 0, _fr); } if (EVRUN) { EVRUN = false; CLOUD.runEnd(win ? 'win' : home ? 'home' : 'dead', stageT, _fr); }
     const _rwWhy = home ? 'home' : win ? 'win' : quit ? 'quit' : 'dead';
+    if (!village && typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
     if (!village && typeof aiFreezeLastRun === 'function') aiFreezeLastRun(_rwWhy);
-    if (!village && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(buildRunRecord(_rwWhy));
+    const _rwRec = !village ? buildRunRecord(_rwWhy) : null;
+    if (_rwRec && typeof window.__l1sRecordRunHistory === 'function') window.__l1sRecordRunHistory(_rwRec);
+    if (_rwRec && typeof aiCloudSyncRun === 'function') aiCloudSyncRun(_rwWhy, _rwRec);
+    if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
     const _rwSnap = (!SRV() && typeof window.__l1sBuildSettleSnap === 'function') ? window.__l1sBuildSettleSnap(_rwWhy) : null;
     {// 結算畫面的怪物肖像（天堂R）：通關＝本關首領；陣亡＝致命一擊的怪物；有肖像才顯示
       let pg = 0, cap = ''; const ST = STAGES[stageIdx];
@@ -8059,18 +8310,109 @@ function hv(m,dt,d){
       talk: '暗影突襲與雙刀已在手。需要前排突進撕裂敵陣的話，帶上我吧！'
     }
   ];
+  const AI_PARTY_ACCT = '__ai_party__';
+  const AI_PARTY_REMOTE_URL = 'https://accer0901.github.io/QKQK/ai_party.json';
+  const AI_PARTY_CACHE_KEY = 'l1s_ai_party_v1';
+  const AI_PARTY_DOG_OFFS = [[-4, -4], [-6, -1], [0, -3], [-4, 1], [-8, -2], [-9, 1], [-11, -2]];
+  const AI_PARTY_TALKS = {
+    elf: '風精靈與長弓隨時待機，要開團打王或刷圖都可以喊我！',
+    knight: '前排坦度與反擊已就緒，想穩穩推高難度副本就帶上我吧。',
+    royal: '王族光環隨時開啟，一起把戰局與收益拉滿！',
+    mage: '魔力與範圍法術已備妥，清怪節奏就交給我來撐。',
+    darkelf: '暗影突進與爆發輸出隨時上線，跟我組隊清圖超快！',
+    dk: '龍騎士血統與劍氣已經充能，需要前線火力隨時開口！',
+    ill: '幻術輔助與範圍控場在線中，歡迎帶我一起組隊冒險！',
+  };
+  const AI_PARTY_DEFAULT_CHARS = [{"slotId":"AI-01","name":"123","cls":"elf","sex":0,"stats":{"str":11,"dex":18,"con":13,"wis":12,"cha":9,"int":12},"pl":{"lv":30},"up":{"hp":4,"mp":2,"atk":1,"spd":5,"mag":1,"int":4,"mv":2},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":204,"n":1,"ench":6,"eq":"weapon","wx":{"r":1}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20163,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":330005,"n":1,"ench":4,"eq":"pants"},{"id":20063,"n":1,"ench":5,"eq":"cloak"}],"updatedAt":"2026-12-21T10:07:23.031+00:00","dollId":"80313"},{"slotId":"AI-02","name":"騎士王","cls":"knight","sex":0,"stats":{"str":20,"dex":12,"con":14,"wis":9,"cha":12,"int":8},"pl":{"lv":28},"up":{"hp":5,"mp":2,"atk":10,"spd":0,"mag":3,"int":0,"mv":3},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":52,"n":1,"ench":6,"eq":"weapon","wx":{"r":3}},{"id":20014,"n":1,"ench":5,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20154,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":5,"eq":"boots"}],"updatedAt":"2026-12-21T13:41:08.761+00:00","dollId":"55008"},{"slotId":"AI-03","name":"慕斯君主","cls":"royal","sex":0,"stats":{"str":18,"dex":10,"con":13,"wis":11,"cha":13,"int":10},"pl":{"lv":30},"up":{"hp":6,"mp":6,"atk":3,"spd":3,"mag":4,"int":6,"mv":5},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":139,"n":1,"ench":6,"eq":"weapon","wx":{"r":2}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20154,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":20242,"n":1,"ench":4,"eq":"shield"}],"updatedAt":"2026-12-20T08:05:05.335+00:00","dollId":"55043"},{"slotId":"AI-04","name":"慕斯魔導","cls":"mage","sex":0,"stats":{"str":8,"dex":7,"con":18,"wis":16,"cha":8,"int":18},"pl":{"lv":30},"up":{"hp":8,"mp":8,"atk":0,"spd":0,"mag":0,"int":8,"mv":6},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":131,"n":1,"ench":6,"eq":"weapon","wx":{"r":0}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20063,"n":1,"ench":6,"eq":"cloak"},{"id":20147,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-20T14:09:15.488+00:00","dollId":"240228"},{"slotId":"AI-05","name":"慕斯黑妖","cls":"darkelf","sex":0,"stats":{"str":18,"dex":15,"con":12,"wis":10,"cha":9,"int":11},"pl":{"lv":30},"up":{"hp":8,"mp":7,"atk":8,"spd":1,"mag":6,"int":0,"mv":7},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":41,"n":1,"ench":6,"eq":"weapon","wx":{"r":2}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20205,"n":1,"ench":4,"eq":"boots"},{"id":20242,"n":1,"ench":4,"eq":"shield"}],"updatedAt":"2026-12-21T03:46:31.922+00:00","dollId":"55045"},{"slotId":"AI-06","name":"慕斯龍戰","cls":"dk","sex":0,"stats":{"str":18,"dex":11,"con":15,"wis":12,"cha":8,"int":11},"pl":{"lv":27},"up":{"hp":9,"mp":7,"atk":9,"spd":0,"mag":6,"int":0,"mv":7},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":52,"n":1,"ench":15,"eq":"weapon","wx":{"r":3}},{"id":20011,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20110,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":4,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-21T13:35:28.922+00:00","dollId":"80311"},{"slotId":"AI-07","name":"慕斯幻靈","cls":"ill","sex":0,"stats":{"str":11,"dex":10,"con":16,"wis":12,"cha":8,"int":18},"pl":{"lv":26},"up":{"hp":3,"mp":0,"atk":0,"spd":0,"mag":2,"int":4,"mv":2},"pots":{},"tal":{"n":{},"fk":[],"bx":0},"eq":[{"id":148,"n":1,"ench":6,"eq":"weapon"},{"id":20043,"n":1,"ench":4,"eq":"helm"},{"id":20056,"n":1,"ench":4,"eq":"cloak"},{"id":20122,"n":1,"ench":4,"eq":"armor"},{"id":20182,"n":1,"ench":5,"eq":"glove"},{"id":20205,"n":1,"ench":4,"eq":"boots"}],"updatedAt":"2026-12-21T12:42:45.144+00:00"}];
+  function normalizeAiPartyList(chars) {
+    const src = Array.isArray(chars) && chars.length ? chars : AI_PARTY_DEFAULT_CHARS;
+    return src.slice(0, 7).map((c, idx) => {
+      const ck = c && c.cls ? String(c.cls) : 'elf';
+      const off = AI_PARTY_DOG_OFFS[idx % AI_PARTY_DOG_OFFS.length];
+      return {
+        acct: AI_PARTY_ACCT,
+        isFixedNpc: true,
+        isAiCloudNpc: true,
+        slotId: String((c && c.slotId) || ('AI-0' + (idx + 1))),
+        name: String((c && c.name) || ('AI-' + (idx + 1))),
+        cls: ck,
+        sex: (c && c.sex) ? 1 : 0,
+        stats: Object.assign({ str: 10, dex: 10, con: 10, wis: 10, cha: 10, int: 10 }, (c && c.stats) || {}),
+        pl: Object.assign({ lv: 1 }, (c && c.pl) || {}),
+        up: Object.assign({ hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, (c && c.up) || {}),
+        pots: Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, (c && c.pots) || {}),
+        tal: (c && c.tal && typeof c.tal === 'object') ? c.tal : { n: {}, fk: [], bx: 0 },
+        eq: Array.isArray(c && c.eq) ? c.eq : [],
+        cards: (c && (Array.isArray(c.cards) || (c.cards && typeof c.cards === 'object'))) ? c.cards : {},
+        mcSum: (c && c.mcSum && typeof c.mcSum === 'object') ? c.mcSum : null,
+        dollId: (c && c.dollId) ? String(c.dollId) : null,
+        dogOff: off,
+        talk: AI_PARTY_TALKS[ck] || '正在賽西賽狗場旁散步休息，需要組隊打寶隨時找我！'
+      };
+    });
+  }
+  let AI_PARTY_NPCS = (() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(AI_PARTY_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.characters) && cached.characters.length) {
+        return normalizeAiPartyList(cached.characters);
+      }
+    } catch (_) {}
+    return normalizeAiPartyList(AI_PARTY_DEFAULT_CHARS);
+  })();
+  let _aiPartyLoading = false, _aiPartyFetchedAt = 0, _aiPartySig = '';
+  async function refreshAiParty(force) {
+    if ((typeof HEADLESS_SIM !== 'undefined' && HEADLESS_SIM) || SRV() || typeof fetch !== 'function') return null;
+    if (typeof location !== 'undefined' && !/^https?:$/.test(location.protocol)) return null;
+    const now = Date.now();
+    if (_aiPartyLoading || (!force && _aiPartyFetchedAt > 0 && now - _aiPartyFetchedAt < 600000)) return null;
+    _aiPartyLoading = true;
+    try {
+      const urls = [AI_PARTY_REMOTE_URL + '?v=' + now, 'ai_party.json?v=' + now];
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp || !resp.ok) continue;
+          const data = await resp.json();
+          if (data && Array.isArray(data.characters) && data.characters.length) {
+            _aiPartyFetchedAt = Date.now();
+            const nextSig = String(data.updatedAt || '') + '|' + data.characters.map(x => (x.name || '') + ':' + ((x.pl && x.pl.lv) || 1)).join(',');
+            AI_PARTY_NPCS = normalizeAiPartyList(data.characters);
+            try { localStorage.setItem(AI_PARTY_CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || null, characters: data.characters })); } catch (_) {}
+            if (_aiPartySig !== nextSig) {
+              _aiPartySig = nextSig;
+              if (village && !SRV() && P && !npcOpen && typeof isInspectOpen === 'function' && !isInspectOpen() && typeof isVillageRaid === 'function' && !isVillageRaid() && typeof initVillageAlts === 'function') {
+                initVillageAlts();
+              }
+            }
+            return data;
+          }
+        } catch (_) {}
+      }
+    } finally {
+      _aiPartyLoading = false;
+    }
+    return null;
+  }
   function findFixedPartyNpc(acct, name) {
-    if (acct !== FIXED_NPC_ACCT || !name) return null;
-    return FIXED_PARTY_NPCS.find(x => x.name === name) || null;
+    if (!name) return null;
+    if (acct === FIXED_NPC_ACCT) return FIXED_PARTY_NPCS.find(x => x.name === name) || null;
+    if (acct === AI_PARTY_ACCT) return AI_PARTY_NPCS.find(x => x.name === name) || null;
+    return null;
   }
   function partyCandidateFromFixed(f) {
-    const eq = f.eq.filter(o => o && ITEMS[o.id]).map(o => ({ id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq }));
+    const eq = f.eq.filter(o => o && ITEMS[o.id]).map(o => {
+      const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+      if (o.aff) row.aff = o.aff;
+      if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
+      if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
+      return row;
+    });
     const w = eq.find(x => x.eq === 'weapon') || { id: (typeof STARTW !== 'undefined' && STARTW[f.cls]) || 172, n: 1, ench: 0, eq: 'weapon' };
-    return { acct: f.acct, sameAcct: false, isFixedNpc: true, name: f.name, cls: f.cls, sex: f.sex, stats: f.stats, lv: f.pl.lv, eq, weapon: w, gateOff: f.gateOff, talk: f.talk };
+    return { acct: f.acct, sameAcct: false, isFixedNpc: true, isAiCloudNpc: !!f.isAiCloudNpc, name: f.name, cls: f.cls, sex: f.sex, stats: f.stats, lv: (f.pl && f.pl.lv) || 1, eq, weapon: w, gateOff: f.gateOff, dogOff: f.dogOff, talk: f.talk };
   }
   function curAcctName() {
-    try { return { a: localStorage.getItem('l1s_acct') || '', n: localStorage.getItem('l1s_name') || '' }; }
-    catch (e) { return { a: '', n: '' }; }
+    return { a: curTabAcct(), n: curTabName() };
   }
   function listLocalPartyCandidates() {
     const out = [], cur = curAcctName();
@@ -8092,7 +8434,9 @@ function hv(m,dt,d){
     return out;
   }
   function listAllPartyCandidates() {
-    const base = listLocalPartyCandidates().concat(FIXED_PARTY_NPCS.map(partyCandidateFromFixed));
+    const base = listLocalPartyCandidates()
+      .concat(FIXED_PARTY_NPCS.map(partyCandidateFromFixed))
+      .concat(AI_PARTY_NPCS.map(partyCandidateFromFixed));
     if (window.SIM_WORLD && window.SIM_WORLD.ready) {
       const roster = window.SIM_WORLD.getActiveRoster();
       const seen = new Set(roster.map(n => n.name));
@@ -8180,11 +8524,23 @@ function hv(m,dt,d){
     if (fn) {
       ck = fn.cls || 'elf'; sex = fn.sex ? 1 : 0;
       cs = Object.assign({ str: 8, dex: 12, con: 12, wis: 12, int: 12, cha: 9 }, fn.stats || {});
-      pl = { lv: fn.pl.lv, hpG: fn.pl.hpG, mpG: fn.pl.mpG };
+      pl = (fn.pl && fn.pl.hpG != null && fn.pl.mpG != null)
+        ? { lv: fn.pl.lv, hpG: fn.pl.hpG, mpG: fn.pl.mpG, lawful: fn.pl.lawful | 0 }
+        : partyReadPl(sKey, ck, cs, (fn.pl && fn.pl.lv) || 1);
       uUpg = Object.assign({ hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, fn.up || {});
       uPots = Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, fn.pots || {});
       uTm = talModsOf(talCalcObj(fn.tal, pl.lv), false);
-      for (const o of (fn.eq || [])) if (o && ITEMS[o.id]) uInv.push({ id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq });
+      if (Array.isArray(fn.cards)) { for (const cid of fn.cards) uCards[cid] = 1; }
+      else if (fn.cards && typeof fn.cards === 'object') uCards = Object.assign({}, fn.cards);
+      uMcSum = fn.mcSum || null;
+      if (fn.dollId && typeof DOLLBY === 'object' && DOLLBY && DOLLBY[fn.dollId]) uDoll = DOLLBY[fn.dollId];
+      for (const o of (fn.eq || [])) if (o && ITEMS[o.id]) {
+        const row = { id: o.id, n: o.n || 1, ench: o.ench || 0, eq: o.eq };
+        if (o.aff) row.aff = o.aff;
+        if (o.wx && typeof o.wx === 'object') row.wx = o.wx;
+        if (Array.isArray(o.msock) && o.msock.length) row.msock = o.msock;
+        uInv.push(row);
+      }
     } else if (sim) {
       ck = sim.cls || 'elf'; sex = sim.sex ? 1 : 0;
       cs = Object.assign({ str: 8, dex: 12, con: 12, wis: 12, int: 12, cha: 9 }, sim.stats || {});
@@ -8234,7 +8590,7 @@ function hv(m,dt,d){
     const px = P ? P.x + Math.cos(ang) * 72 : 0, py = P ? P.y + Math.sin(ang) * 44 : 0;
     const pos = (!dryRun && HAVE_MAP && !walkable(px, py)) ? { x: P ? P.x : 0, y: P ? P.y : 0 } : { x: px, y: py };
     const u = {
-      isAlly: true, isFixedNpc: !!fn, aid: sKey, acct, name, ck, sex, cs, lawful: (pl && pl.lawful) || 0,
+      isAlly: true, isFixedNpc: !!fn, isAiCloudNpc: !!(fn && fn.isAiCloudNpc), aid: sKey, acct, name, ck, sex, cs, lawful: (pl && pl.lawful) || 0,
       upg: uUpg, pots: uPots, tm: uTm, pl, inv: uInv, cardOwn: uCards, doll: uDoll, msock: uMsock, msockBySu: uMsockBySu, mcSum: uMcSum,
       spr: dryRun ? null : spriteForActor(ck, sex), sum: [], picks: [],
       x: pos.x, y: pos.y, dir: P ? P.dir : 5, hp: 100, maxhp: 100, mp: 40, maxmp: 40,
@@ -8250,6 +8606,7 @@ function hv(m,dt,d){
     };
     if (ck === 'mage') u.ups.m4 = 1;
     if (ck === 'knight') { u.ups.k_stun = 1; u.ups.k_crisis = 1; }
+    grantStartClassSkills(u);
     recalcActor(u);
     u.hp = u.maxhp; u.mp = u.maxmp;
     return u;
@@ -8319,12 +8676,13 @@ function hv(m,dt,d){
   function partyHazardVec(u, ranged, idx, cfg) {   // 大招／彈幕迴避向量：依隊友 AI 等級決定反應寬度、彈幕預測與閃避範圍
     cfg = cfg || allyAiCfg();
     const mg = cfg.margin;
-    let ax = 0, ay = 0, urgent = false;
-    const addAway = (dx, dy, w) => {
+    let ax = 0, ay = 0, urgent = false, mustEvade = false;
+    const addAway = (dx, dy, w, must) => {
       const L = Math.hypot(dx, dy);
       if (L >= 1) { ax += (dx / L) * w; ay += (dy / L) * w; }
       else { const fb = idx * 2.1 + 0.8; ax += Math.cos(fb) * w; ay += Math.sin(fb) * w; }
       urgent = true;
+      if (must) mustEvade = true;
     };
     const sideSign = ((idx & 1) ? 1 : -1);
     // 1. 地板範圍招式（落雷、落石、重擊、火牆、冰雪暴、實傷毒／紅霧／冰牆）
@@ -8332,24 +8690,25 @@ function hv(m,dt,d){
       if (!z || (z.k !== 'bolt' && z.k !== 'quake' && z.k !== 'slam' && z.k !== 'fire' && !(z.pct > 0) && !(z.dmg > 0) && !z.slow && !z.wall)) continue;
       const rx = (z.r || 50) + 28 * mg, ry = Math.max(16, rx * 0.5);
       const dx = u.x - z.x, dy = u.y - z.y, nd = Math.hypot(dx / rx, dy / ry);
-      if (nd < (0.85 + 0.15 * mg)) {
-        const w = (1.35 - nd) * ((z.k === 'bolt' || z.k === 'slam' || z.k === 'quake') ? 3.2 : 2.4);
+      if (nd < (0.88 + 0.14 * mg)) {
+        const heavy = (z.k === 'bolt' || z.k === 'slam' || z.k === 'quake' || (z.pct || 0) >= 0.08);
+        const w = (1.35 - nd) * (heavy ? 3.4 : 2.5);
         let vx = dx, vy = dy * 2;
         if (Math.hypot(vx, vy) < 4) { vx = P ? (P.x - u.x) : 0; vy = P ? (P.y - u.y) : 0; }
-        addAway(vx, vy, w);
+        addAway(vx, vy, w, heavy && nd < 0.85);
       }
     }
     // 2. 移動火風暴 HZ
     if (typeof HZ !== 'undefined' && cfg.kite > 0) {
       for (const h of HZ) {
-        const hx = h.x + (h.vx || 0) * 0.2 * cfg.look, hy = h.y + (h.vy || 0) * 0.2 * cfg.look, hr = (h.r || 72) + 36 * mg;
+        const hx = h.x + (h.vx || 0) * 0.2 * cfg.look, hy = h.y + (h.vy || 0) * 0.2 * cfg.look, hr = (h.r || 72) + 38 * mg;
         const dx = u.x - hx, dy = u.y - hy, d = Math.hypot(dx, dy);
-        if (d < hr) addAway(d >= 2 ? dx : -(h.vy || 0), d >= 2 ? dy : (h.vx || 1), 2.6 * (1.2 - d / hr));
+        if (d < hr) addAway(d >= 2 ? dx : -(h.vy || 0), d >= 2 ? dy : (h.vx || 1), 2.8 * (1.2 - d / hr), d < hr * 0.72);
       }
     }
     // 3. 地裂術／火龍捲／極道落雷直線噴發
     if (cfg.line) {
-      const lThr = 58 * mg;
+      const lThr = 62 * mg;
       for (const f of fiss) {
         const fx = (f.wait > 0 && f.m && !f.m.dead) ? f.m.x : f.x, fy = (f.wait > 0 && f.m && !f.m.dead) ? f.m.y : f.y;
         let ux = f.ux || 0, uy = f.uy || 0;
@@ -8358,42 +8717,99 @@ function hv(m,dt,d){
         const rx = u.x - fx, ry = u.y - fy, along = rx * ux + ry * uy, minA = Math.max(-20, (f.n || 0) * sp - 45);
         if (along >= minA && along <= maxLen) {
           const lat = rx * (-uy) + ry * ux, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-          if (Math.abs(lat) < lThr) addAway(s * (-uy), s * ux, 2.8 * (1.15 - Math.abs(lat) / lThr));
+          if (Math.abs(lat) < lThr) addAway(s * (-uy), s * ux, 3.0 * (1.15 - Math.abs(lat) / lThr), Math.abs(lat) < lThr * 0.75);
         }
       }
     }
-    // 4. 怪物撲擊落點與衝鋒蓄力路線
-    const jThr = 100 * mg, cThr = 54 * mg;
+    // 4. 怪物撲擊落點、衝鋒蓄力路線、以及 Boss／菁英「讀條範圍技 (m.spl)」預警躲避
+    const jThr = 100 * mg, cThr = 56 * mg;
     for (const m of mons) {
       if (m.dead || m.hid) continue;
       if (m.jmp) {
         const dx = u.x - m.jmp.tx, dy = u.y - m.jmp.ty, d = Math.hypot(dx, dy);
-        if (d < jThr) addAway(dx, dy * 1.4, 2.6 * (1.15 - d / jThr));
+        if (d < jThr) addAway(dx, dy * 1.4, 2.8 * (1.15 - d / jThr), d < jThr * 0.75);
       }
       if (cfg.line && (m.chs === 1 || m.chs === 2) && m.chx != null) {
         const len = (m.speed || 100) * 4.2 * 0.58 + 50, rx = u.x - m.x, ry = u.y - m.y, along = rx * m.chx + ry * m.chy;
         if (along >= -24 && along <= len) {
           const lat = rx * (-m.chy) + ry * m.chx, s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : sideSign;
-          if (Math.abs(lat) < cThr) addAway(s * (-m.chy), s * m.chx, 2.7 * (1.15 - Math.abs(lat) / cThr));
+          if (Math.abs(lat) < cThr) addAway(s * (-m.chy), s * m.chx, 2.9 * (1.15 - Math.abs(lat) / cThr), true);
+        }
+      }
+      // 讀條前搖躲避：Boss 或施法怪進入攻擊詠唱且尚未命中 (hitDone=false) 時預先拉出危險圈／側移
+      if (cfg.look > 0.15 && m.state === 'attack' && m.spl && !m.hitDone && (m.boss || m.elite)) {
+        const s = m.spl;
+        const dx = u.x - m.x, dy = u.y - m.y, d = Math.hypot(dx, dy) || 1;
+        if (s.area) {
+          const safeR = (s.area + 24) + 28 * mg;
+          if (d < safeR) addAway(dx, dy * 1.35, 3.2 * (1.2 - d / safeR), true);
+        } else if ((s.beam || s.cone || (!s.proj && !s.bolts && !s.sm && !s.orc)) && s.rr) {
+          const hitR = Math.min(260, (s.rr || 150) + 32) * (0.75 + 0.25 * mg);
+          if (d < hitR) {
+            const ux = dx / d, uy = dy / d, latS = (u._dSide || (u._dSide = sideSign));
+            addAway(ux * 0.65 + (-uy * latS) * 0.75, uy * 0.65 + (ux * latS) * 0.75, 2.7 * (1.15 - d / hitR), d < hitR * 0.78);
+          }
+        } else if (s.proj && d < 165 * mg) {
+          // 貼身扇形連射前搖：先側向橫移脫離連吃區
+          const ux = dx / d, uy = dy / d, latS = (u._dSide || (u._dSide = sideSign));
+          addAway(ux * 0.45 + (-uy * latS) * 0.88, uy * 0.45 + (ux * latS) * 0.88, 2.3 * (1.15 - d / (165 * mg)), false);
         }
       }
     }
-    // 5. 敵方飛行彈幕（proj=0 不閃；proj=1 僅閃首領／控場彈；proj=2 遠程連小怪彈幕也閃）
+    // 5. 敵方飛行彈幕（優先垂直彈道側閃，避免順著彈道前後退繼續吃彈）
     if (cfg.proj > 0) {
       for (const e of eprojs) {
         if (e.wait > 0 || (!(cfg.proj >= 2 && ranged) && !e.bs && !e.frz && !e.curse)) continue;
         const sp2 = e.vx * e.vx + e.vy * e.vy; if (sp2 < 100) continue;
-        const rx = u.x - e.x, ry = (u.y - 22) - e.y, tc = Math.max(0, Math.min(0.55 * cfg.look, (rx * e.vx + ry * e.vy) / sp2));
+        const sp = Math.sqrt(sp2), bux = e.vx / sp, buy = e.vy / sp;
+        const rx = u.x - e.x, ry = (u.y - 22) - e.y;
+        const tc = Math.max(0, Math.min(0.65 * cfg.look, (rx * e.vx + ry * e.vy) / sp2));
         const cx = e.x + e.vx * tc, cy = e.y + e.vy * tc, dx = u.x - cx, dy = (u.y - 22) - cy, d = Math.hypot(dx, dy);
-        const thr = (e.hr || 18) + (e.bs ? 30 : 24) * mg;
+        const thr = (e.hr || 18) + (e.bs ? 34 : 26) * mg;
         if (d < thr) {
-          const w = (e.bs ? 2.6 : 2.0) * (1.15 - d / thr) * (1.2 - tc * 0.8);
-          if (d > 2) addAway(dx, dy, w);
-          else { const s = u._dSide || (u._dSide = sideSign); addAway(s * (-e.vy), s * e.vx, w); }
+          const w = (e.bs ? 3.0 : 2.3) * (1.18 - d / thr) * (1.2 - tc * 0.7);
+          const lat = rx * (-buy) + ry * bux;
+          const s = Math.abs(lat) > 2 ? (lat >= 0 ? 1 : -1) : (u._dSide || (u._dSide = sideSign));
+          const sx = s * (-buy), sy = s * bux;
+          if (d > 2) {
+            addAway(sx * 0.85 + (dx / d) * 0.35, sy * 0.85 + (dy / d) * 0.35, w, e.bs && d < thr * 0.72);
+          } else {
+            addAway(sx, sy, w, !!e.bs);
+          }
         }
       }
     }
-    return { ax, ay, urgent };
+    // 6. 全畫面大招 ORFOG（紅霧雷暴／火焰雨）：5 秒內往安全區中心移動
+    if (typeof ORFOG === 'object' && ORFOG && !ORFOG.hit && Array.isArray(ORFOG.S) && ORFOG.S.length && typeof orFogSafe === 'function') {
+      if (!orFogSafe(ORFOG, u.x, u.y)) {
+        let bestC = null, bestD = 1e18;
+        for (const c of ORFOG.S) {
+          const cd = Math.hypot(c.x - u.x, c.y - u.y);
+          if (cd < bestD) { bestD = cd; bestC = c; }
+        }
+        if (bestC) {
+          const rem = Math.max(0.1, (ORFOG.warn || 5) - (ORFOG.t || 0));
+          addAway(bestC.x - u.x, bestC.y - u.y, rem < 2.5 ? 6.0 : 4.2, true);
+        }
+      }
+    }
+    // 7. 毒圈縮圈 RZ：靠近或踩到外圈毒霧時往地圖內側安全方向走
+    if (u === P && typeof RZ === 'object' && RZ && RZ.on && RZ.P && (RZ.u || 0) > 0 && typeof rzDist === 'function') {
+      const pad = 42 * mg;
+      const curD = rzDist(RZ.P, u.x, u.y);
+      if (curD < (RZ.thr || 0) + pad) {
+        let bx = 0, by = 0, bd = curD;
+        for (let k = 0; k < 8; k++) {
+          const a = k * 0.785398, tx = Math.cos(a), ty = Math.sin(a);
+          const qx = u.x + tx * 52, qy = u.y + ty * 40;
+          if (!walkable(qx, qy)) continue;
+          const nd = rzDist(RZ.P, qx, qy);
+          if (nd > bd) { bd = nd; bx = tx; by = ty; }
+        }
+        if (bx || by) addAway(bx, by, curD < (RZ.thr || 0) ? 5.2 : 3.2, curD < (RZ.thr || 0) + 12);
+      }
+    }
+    return { ax, ay, urgent, mustEvade };
   }
   function partyKiteVec(u, cfg) {   // 遠程（弓／法／幻／劍氣騎士）對貼近小怪與首領的防貼臉斥力
     cfg = cfg || allyAiCfg();
@@ -8448,7 +8864,7 @@ function hv(m,dt,d){
       if (u.revInvul > 0) { u.curseT = 0; u.frzT = 0; u.frzN = null; }
       else {
         if (u.curseT > 0) u.curseT = Math.max(0, u.curseT - dt);
-        if (u.frzT > 0) u.frzT = Math.max(0, u.frzT - dt); else if (u.frzN) u.frzN = null;
+        if (u.frzT > 0) { u.frzT = Math.max(0, u.frzT - dt); if (u.frzT <= 0) { u.frzN = null; u._frzImmT = time + 1.0; } } else if (u.frzN) u.frzN = null;
       }
       u.fireT = Math.max(0, (u.fireT || 0) - dt);
       if (u.dead) {
@@ -9028,6 +9444,20 @@ function hv(m,dt,d){
       }
       if (placed) pushVillageChar(c, px, py, { isFixedNpc: true, talk: c.talk });
     }
+    // 7 隻雲端 AI 冒險者（由靜態 ai_party.json 每小時同步）：安置在賽西賽狗場左側並微走動
+    const dogNpc = VNPC.find(n => n.id === 70035) || { x: 33449, y: 32802 };
+    for (let i = 0; i < AI_PARTY_NPCS.length; i++) {
+      const c = partyCandidateFromFixed(AI_PARTY_NPCS[i]);
+      const off = c.dogOff || AI_PARTY_DOG_OFFS[i % AI_PARTY_DOG_OFFS.length];
+      const base = cellToXY((dogNpc.x + off[0]) - VILL.minx, (dogNpc.y + off[1]) - VILL.miny);
+      let px = base.x, py = base.y, placed = okPt(base.x, base.y, 52, 48, 155);
+      for (let t = 0; t < 24 && !placed; t++) {
+        const a = t * 0.78, r = 28 + Math.floor(t / 8) * 26;
+        const qx = base.x + Math.cos(a) * r, qy = base.y + Math.sin(a) * r * 0.7;
+        if (okPt(qx, qy, 50, 44, 150)) { px = qx; py = qy; placed = true; }
+      }
+      if (placed) pushVillageChar(c, px, py, { isFixedNpc: true, isAiCloudNpc: true, talk: c.talk, wanderMin: 12, wanderMax: 28, waitT: rnd(2.0, 5.0) });
+    }
     // 模擬世界輪替玩家（桌機 12 位／手機 6 位防發燙）：平均分散在整個奇岩廣場走動、定點停 5 秒方便點擊交易／組隊
     if (window.SIM_WORLD && window.SIM_WORLD.ready) {
       const keep = [];
@@ -9233,7 +9663,7 @@ function hv(m,dt,d){
               cx = p.x; cy = p.y;
               if (Math.hypot(cx - v.x, cy - v.y) < 75) continue;
             } else {
-              const a = Math.random() * 6.283, r = v.isFixedNpc ? rnd(18, 42) : rnd(28, 66);
+              const a = Math.random() * 6.283, r = v.isFixedNpc ? (v.wanderMax ? rnd(v.wanderMin || 12, v.wanderMax) : rnd(18, 42)) : rnd(28, 66);
               cx = v.ax + Math.cos(a) * r;
               cy = v.ay + Math.sin(a) * r * 0.65;
             }
@@ -9248,7 +9678,7 @@ function hv(m,dt,d){
               let hitAlt = false;
               for (const o of VILLAGE_ALTS) {
                 if (o === v) continue;
-                if (v.isFixedNpc && o.isFixedNpc) continue;
+                if (v.isFixedNpc && o.isFixedNpc && !v.isAiCloudNpc && !o.isAiCloudNpc) continue;
                 if (Math.hypot(cx - o.x, cy - o.y) < altGap || (o.moving && Math.hypot(cx - o.tx, cy - o.ty) < altGap * 0.85)) {
                   hitAlt = true; break;
                 }
@@ -9370,49 +9800,117 @@ function hv(m,dt,d){
     }
     openWin('inspect');
   }
+  let _aiAllShopSnap = null;
+  let _aiSellSnap = null;
+  let _aiNpcSub = null;
+  let _aiDqSnap = null;
+  function aiBuildCharStats() {
+    if (!P || !P.st) return null;
+    const st = P.st;
+    const pl = (typeof PL !== 'undefined' && PL.S) ? PL.S() : null;
+    const plAdd = (pl && pl.add) ? pl.add : {};
+    const wmObj = (typeof actWm === 'function') ? actWm(P) : {};
+    return {
+      hpMax: Math.max(1, Math.round(P.maxhp || 0)),
+      mpMax: Math.max(0, Math.round(P.maxmp || 0)),
+      str: (st.str | 0) + (plAdd.str | 0),
+      dex: (st.dex | 0) + (plAdd.dex | 0),
+      con: (st.con | 0) + (plAdd.con | 0),
+      int: (st.int | 0) + (plAdd.int | 0),
+      wis: (st.wis | 0) + (plAdd.wis | 0),
+      cha: (st.cha | 0) + (plAdd.cha | 0),
+      ac: st.ac | 0,
+      mr: st.mr | 0,
+      dr: st.dr | 0,
+      hit: st.hit | 0,
+      bowHit: st.bowHit | 0,
+      dmg: st.dmg | 0,
+      bowDmg: st.bowDmg | 0,
+      sp: st.sp | 0,
+      avgShot: typeof avgShot === 'function' ? Math.round(avgShot()) : 0,
+      dpsBasic: typeof dpsBasic === 'function' ? Math.round(dpsBasic()) : 0,
+      rateEff: typeof rateEff === 'function' ? +rateEff().toFixed(2) : 0,
+      speed: Math.round(P.speed || 0),
+      hpRegen: +(P.hpRegen || 0).toFixed(2),
+      mpRegen: +(P.mpRegen || 0).toFixed(2),
+      eva: Math.round(((P.dx && P.dx.eva) || 0) * 10) / 10,
+      critCh: +(wmObj.critCh || 0).toFixed(3),
+      critMul: +(wmObj.critMul || 1).toFixed(2),
+      magnet: Math.round(typeof magnetR === 'function' ? magnetR() : (P.magnet || 0)),
+      expMul: +((P.dx && P.dx.expMul) || 1).toFixed(2),
+      mcDmgPct: Math.round((P.mcDmg || 0) * 100),
+      leech: +(st.wLeech || 0).toFixed(3),
+      drain: +(st.wDrain || 0).toFixed(3),
+      wxRes: { rz: +(st.rzRes || 0).toFixed(2), fs: +(st.fsRes || 0).toFixed(2), db: +(st.dbRes || 0).toFixed(2) },
+    };
+  }
+  function aiCompactTip(rawTip) {
+    if (!rawTip) return '';
+    const lines = String(rawTip)
+      .replace(/<[^>]+>/g, '')
+      .split('\n')
+      .map(x => x.trim())
+      .filter(Boolean);
+    const body = lines.length > 1 ? lines.slice(1) : lines;
+    const cleaned = body.filter(l => !/^售價[：:]/.test(l)).join(' · ');
+    return cleaned.slice(0, 160);
+  }
+  function aiEquipMeta(itemObj) {
+    if (!itemObj) return { slot: null, canEquip: null };
+    const d = idef(itemObj);
+    if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) return { slot: null, canEquip: null };
+    return { slot: slotFor(itemObj) || d.slot || null, canEquip: !canEquip(itemObj) };
+  }
+  function simShopRowModel(v, s) {
+    if (!v || !s) return null;
+    if (s.mcard) {
+      const mc = MCATBY[s.mcard];
+      if (!mc) return null;
+      const star = Math.max(1, Math.min(3, s.star | 0 || 1));
+      const starNm = MSTAR[star] || (star + '★');
+      const elZh = MCARD_EL[mc.el] || '';
+      const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
+      const f = MCARD_FX[mc.el];
+      const fv = f ? f[1][star - 1] : 0;
+      const fxTxt = f ? (f[0] === 'dmgpct' ? ('傷害 +' + fv + '%') : f[0] === 'shield' ? ('護盾 +' + fv) : f[0] === 'hit' ? ('命中 +' + fv) : f[0] === 'hp' ? ('HP +' + fv) : ('經驗 +' + fv + '%')) : '';
+      const nm = '🃏 ' + star + '★' + starNm + '卡·' + mc.n + qTxt;
+      const tip = star + '★ 怪物' + starNm + '卡【' + mc.n + '】\n屬性：' + elZh + '屬（鑲嵌效果：' + fxTxt + '）\n售價：' + s.price.toLocaleString() + ' 金幣';
+      return {
+        v, s, cat: 'mcard',
+        iconUrl: MCARD_SPR(mc.ci),
+        iconFb: 'assets/codex/' + String(mc.ci) + '.png?v=v88',
+        name: nm,
+        price: s.price | 0,
+        info: s.price.toLocaleString() + ' 金幣',
+        off: gold() < s.price,
+        tip
+      };
+    }
+    const d = ITEMS[s.item];
+    if (!d) return null;
+    const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
+    const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
+    const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
+    const nm = aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt;
+    let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0, wx: s.wx });
+    if (s.aff) tip += '\n★ 詞綴 [' + s.aff.name + '] ' + s.aff.desc;
+    tip += '\n售價：' + s.price.toLocaleString() + ' 金幣';
+    const cat = (d.kind === 'weapon' || d.kind === 'armor') ? 'equip' : 'etc';
+    return { v, s, cat, icon: s.item, name: nm, price: s.price | 0, info: s.price.toLocaleString() + ' 金幣', off: gold() < s.price, tip };
+  }
   function openSimShop(v) {
     if (!v || !window.SIM_WORLD) return;
     syncVillageAltFlags();
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     const list = window.SIM_WORLD.getNpcShop(v.simId);
     const rows = list.map(s => {
-      if (s.mcard) {
-        const mc = MCATBY[s.mcard];
-        if (!mc) return null;
-        const star = Math.max(1, Math.min(3, s.star | 0 || 1));
-        const starNm = MSTAR[star] || (star + '★');
-        const elZh = MCARD_EL[mc.el] || '';
-        const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
-        const f = MCARD_FX[mc.el];
-        const fv = f ? f[1][star - 1] : 0;
-        const fxTxt = f ? (f[0] === 'dmgpct' ? ('傷害 +' + fv + '%') : f[0] === 'shield' ? ('護盾 +' + fv) : f[0] === 'hit' ? ('命中 +' + fv) : f[0] === 'hp' ? ('HP +' + fv) : ('經驗 +' + fv + '%')) : '';
-        const nm = '🃏 ' + star + '★' + starNm + '卡·' + mc.n + qTxt;
-        const tip = star + '★ 怪物' + starNm + '卡【' + mc.n + '】\n屬性：' + elZh + '屬（鑲嵌效果：' + fxTxt + '）\n售價：' + s.price.toLocaleString() + ' 金幣';
-        return {
-          iconUrl: MCARD_SPR(mc.ci),
-          iconFb: 'assets/codex/' + String(mc.ci) + '.png?v=v88',
-          name: nm,
-          info: s.price.toLocaleString() + ' 金幣',
-          off: gold() < s.price,
-          tip,
-          fn: () => openSimBuyConfirm(v, s)
-        };
-      }
-      const d = ITEMS[s.item];
-      if (!d) return null;
-      const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
-      const wxTxt = (s.wx && s.wx.q) ? ' [未鑑定]' : (s.wx && s.wx.a && s.wx.a.length && typeof WXRN !== 'undefined') ? (' [' + WXRN[s.wx.r | 0][0] + '詞條×' + s.wx.a.length + ']') : '';
-      const qTxt = (s.n > 1) ? (' ×' + s.n) : '';
-      const nm = aname(s.item, s.ench || 0) + affTxt + wxTxt + qTxt;
-      let tip = tipOf({ id: s.item, n: s.n || 1, ench: s.ench || 0, wx: s.wx });
-      if (s.aff) tip += '\n★ 詞綴 [' + s.aff.name + '] ' + s.aff.desc;
-      tip += '\n售價：' + s.price.toLocaleString() + ' 金幣';
+      const m = simShopRowModel(v, s);
+      if (!m) return null;
+      const em = (!s.mcard && s.item) ? aiEquipMeta({ id: s.item, n: s.n || 1, ench: s.ench || 0, aff: s.aff, wx: s.wx }) : { slot: null, canEquip: null };
       return {
-        icon: s.item,
-        name: nm,
-        info: s.price.toLocaleString() + ' 金幣',
-        off: gold() < s.price,
-        tip,
+        icon: m.icon, iconUrl: m.iconUrl, iconFb: m.iconFb,
+        name: m.name, info: m.info, off: m.off, tip: m.tip,
+        slot: em.slot, canEquip: em.canEquip,
         fn: () => openSimBuyConfirm(v, s)
       };
     }).filter(Boolean);
@@ -9425,11 +9923,132 @@ function hv(m,dt,d){
       hint: '點擊商品可查看詳情與二次確認'
     });
   }
-  function openSimBuyConfirm(v, s) {
+  function openAllSimShops(filterCat, opts) {
+    if (!village || SRV() || !window.SIM_WORLD) return;
+    const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+    if (!(opts && opts.skipSync) && ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openAllSimShops._syncing) {
+      openAllSimShops._syncing = true;
+      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(res => {
+        openAllSimShops._syncing = false;
+        if (res && res.changed && $id('allSimShopsBox')) {
+          openAllSimShops(filterCat, { skipSync: true });
+        }
+      }).catch(() => { openAllSimShops._syncing = false; });
+    }
+    const fc = filterCat || 'all';
+    syncVillageAltFlags();
+    const simNpcs = VILLAGE_ALTS.filter(v => v && v.isSimNpc && window.SIM_WORLD);
+    const groups = [];
+    const snapItems = [];
+    let buyIdx = 0;
+    for (const v of simNpcs) {
+      const models = window.SIM_WORLD.getNpcShop(v.simId).map(s => simShopRowModel(v, s)).filter(Boolean);
+      const filtered = fc === 'all' ? models : models.filter(m => m.cat === fc);
+      if (!filtered.length) continue;
+      groups.push({ v, items: filtered });
+      for (const m of filtered) {
+        const em = (!m.s.mcard && m.s.item) ? aiEquipMeta({ id: m.s.item, n: m.s.n || 1, ench: m.s.ench || 0, aff: m.s.aff, wx: m.s.wx }) : { slot: null, canEquip: null };
+        const snap = {
+          idx: buyIdx,
+          seller: v.name,
+          itemId: String(m.s.id),
+          name: m.name,
+          price: m.price,
+          afford: !m.off,
+          cat: m.cat,
+          sel: '#nwB .sim-buy-btn[data-sim-buy-i="' + buyIdx + '"]',
+        };
+        m._buyIdx = buyIdx++;
+        const stTxt = aiCompactTip(m.tip);
+        if (stTxt) snap.stats = stTxt;
+        if (em.slot) snap.slot = em.slot;
+        if (em.canEquip !== null) snap.canEquip = em.canEquip;
+        snapItems.push(snap);
+      }
+    }
+    openNpc('在場個人商店總覽（' + groups.length + '/' + simNpcs.length + ' 家營業中）', '<div id="allSimShopsBox"></div>');
+    _aiAllShopSnap = { filter: fc, sellers: groups.length, totalNpcs: simNpcs.length, items: snapItems };
+    const box = $id('allSimShopsBox');
+    if (!box) return;
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px';
+    const tabs = document.createElement('div');
+    tabs.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+    for (const [k, lbl] of [['all', '全部'], ['equip', '武器裝備'], ['mcard', '怪物卡'], ['etc', '消耗/其他']]) {
+      const b = document.createElement('button');
+      b.className = 'nbtn';
+      b.textContent = lbl;
+      b.dataset.simFilter = k;
+      if (fc === k) b.style.cssText = 'background:#7a5a1e;border-color:#ffd96a;color:#fff;font-weight:bold';
+      b.onclick = () => openAllSimShops(k);
+      tabs.appendChild(b);
+    }
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:13px;color:#ffe9a0';
+    const gTxt = document.createElement('span');
+    gTxt.textContent = '持有金幣：' + gold().toLocaleString();
+    const refBtn = document.createElement('button');
+    refBtn.className = 'nbtn';
+    refBtn.textContent = '🔄 重新整理';
+    refBtn.onclick = () => openAllSimShops(fc);
+    const sellBestBtn = document.createElement('button');
+    sellBestBtn.id = 'simAllSellBestBtn';
+    sellBestBtn.className = 'nbtn';
+    sellBestBtn.style.cssText = 'background:#1d5034;border-color:#78df8c;color:#eafff0';
+    sellBestBtn.textContent = '💰 一鍵賣給70NPC';
+    sellBestBtn.onclick = () => openBestNpcSell();
+    right.appendChild(gTxt); right.appendChild(sellBestBtn); right.appendChild(refBtn);
+    top.appendChild(tabs); top.appendChild(right);
+    box.appendChild(top);
+    if (!groups.length) {
+      const emp = document.createElement('div');
+      emp.style.cssText = 'padding:28px 12px;text-align:center;color:#9d9378';
+      emp.textContent = fc === 'all' ? '目前廣場上的 AI 玩家商店暫無商品。' : '此分類目前沒有商品，可切換其他分類查看。';
+      box.appendChild(emp);
+      return;
+    }
+    for (const g of groups) {
+      const sec = document.createElement('div');
+      sec.className = 'nsec';
+      sec.textContent = g.v.name + '（' + (CLSN[g.v.cls] || g.v.cls) + ' Lv.' + g.v.lv + ' · ' + (g.v.tierLabel || '冒險者') + ' · ' + g.items.length + ' 件）';
+      box.appendChild(sec);
+      for (const m of g.items) {
+        const row = document.createElement('div');
+        row.className = 'nrow' + (m.off ? ' off' : '');
+        row.dataset.tip = m.tip;
+        const im = document.createElement('img');
+        im.src = m.iconUrl || (GH_ASSETS + 'icons/' + ICF(m.icon) + '.png');
+        if (m.iconFb) im.onerror = () => { if (!im.dataset.f) { im.dataset.f = '1'; im.src = m.iconFb; } };
+        const nl = document.createElement('span');
+        nl.className = 'nl'; nl.textContent = m.name;
+        const nr = document.createElement('span');
+        nr.className = 'nr'; nr.textContent = m.info;
+        const btn = document.createElement('button');
+        btn.className = 'nbtn sim-buy-btn';
+        btn.textContent = '購買';
+        btn.dataset.simBuyI = String(m._buyIdx);
+        btn.dataset.seller = g.v.name;
+        btn.dataset.itemId = String(m.s.id);
+        btn.setAttribute('aria-label', '購買 ' + g.v.name + ' 的 ' + m.name + ' ' + m.info);
+        btn.onclick = e => { e.stopPropagation(); openSimBuyConfirm(g.v, m.s, { fromAll: true, allFilter: fc }); };
+        row.onclick = () => openSimBuyConfirm(g.v, m.s, { fromAll: true, allFilter: fc });
+        row.appendChild(im); row.appendChild(nl); row.appendChild(nr); row.appendChild(btn);
+        box.appendChild(row);
+      }
+    }
+  }
+  function openSimBuyConfirm(v, s, opts) {
     if (!v || !s || !window.SIM_WORLD) return;
+    const goBack = () => {
+      try { $id('npcdlg').classList.add('hidden'); } catch (_) { }
+      return (opts && opts.fromAll) ? openAllSimShops(opts.allFilter, { skipSync: true }) : openSimShop(v);
+    };
+    _aiAllShopSnap = null;
+    _aiSellSnap = null;
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     $id('lw').classList.add('hidden');
+    { const nw = $id('npcwin'); if (nw) nw.classList.add('hidden'); }
     $id('dgT').textContent = v.name + '：個人商店確認';
     skinDlg(null);
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
@@ -9438,7 +10057,7 @@ function hv(m,dt,d){
     const isMcard = !!s.mcard;
     const mc = isMcard ? MCATBY[s.mcard] : null;
     const d = isMcard ? null : ITEMS[s.item];
-    if (isMcard && !mc) { openSimShop(v); return; }
+    if (isMcard && !mc) { goBack(); return; }
     const mcStar = isMcard ? Math.max(1, Math.min(3, s.star | 0 || 1)) : 1;
     const mcStarNm = isMcard ? (MSTAR[mcStar] || (mcStar + '★')) : '';
     const affTxt = s.aff ? ' [' + s.aff.name + ']' : '';
@@ -9485,11 +10104,36 @@ function hv(m,dt,d){
       o.style.cssText = 'display:inline-block;margin:2px 8px 2px 0;' + (css || '');
       o.onclick = fn; br.appendChild(o);
     };
-    addDlgBtn('確認購買（' + s.price.toLocaleString() + ' 金幣）', () => {
-      const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom);
+    let _buying = false;
+    addDlgBtn('確認購買（' + s.price.toLocaleString() + ' 金幣）', async () => {
+      if (_buying) return;
+      if (typeof window.SIM_WORLD.validateBuyFromNpc === 'function') {
+        const pre = window.SIM_WORLD.validateBuyFromNpc(v.simId, s.id, gold(), bagRoom);
+        if (!pre.ok) { addChat(pre.error || '無法購買。', 'warn'); goBack(); return; }
+      } else if (gold() < s.price) {
+        addChat('金幣不足，無法購買。', 'warn'); goBack(); return;
+      }
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      let claimedRemote = false;
+      if (ses && ses.token && !s.local && typeof window.SIM_WORLD.claimRemoteBuy === 'function') {
+        _buying = true;
+        let cRes = null;
+        try {
+          cRes = await window.SIM_WORLD.claimRemoteBuy(ses.token, v.simId, s, curTabName());
+        } finally {
+          _buying = false;
+        }
+        if (!cRes || !cRes.ok) {
+          addChat((cRes && cRes.error) || '雲端商店下單失敗，商品可能已被買走。', 'warn');
+          goBack();
+          return;
+        }
+        claimedRemote = true;
+      }
+      const res = window.SIM_WORLD.buyFromNpc(v.simId, s.id, gold(), bagRoom, { skipRemoteClaimCheck: claimedRemote });
       if (!res.ok) {
         addChat(res.error || '購買失敗。', 'warn');
-        openSimShop(v);
+        goBack();
         return;
       }
       takeItem(40308, s.price);
@@ -9512,13 +10156,203 @@ function hv(m,dt,d){
       }
       invDirty = true;
       saveSave();
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
       addChat('向「' + v.name + '」購買 ' + dispName + '（花費 ' + s.price.toLocaleString() + ' 金幣）', 'loot');
-      openSimShop(v);
+      goBack();
     }, gold() < s.price ? 'color:#888;pointer-events:none' : 'color:#9cff9c');
-    addDlgBtn('返回商店清單', () => openSimShop(v));
+    addDlgBtn('返回商店清單', () => goBack());
     addDlgBtn('取消關閉', () => npcClose());
     B.appendChild(br);
     $id('npcdlg').classList.remove('hidden');
+  }
+  function isEssentialKeepItem(it) {
+    if (!it) return true;
+    if (it.eq || it.lk || it.pl || NOSELL.has(it.id)) return true;
+    if (CHEST_NAME && CHEST_NAME[it.id]) return true;
+    if (it.id === 40014 || it.id === 40068 || it.id === 40079 || it.id === 40089 || it.id === 40100) return true;
+    const d = idef(it);
+    if (!d) return true;
+    return d.type === 'potion' || d.type === 'arrow' || d.type === 'scroll';
+  }
+  function aiIsProtectedBatchSellItem(it) {
+    if (isEssentialKeepItem(it)) return true;
+    const d = idef(it);
+    if (!d) return true;
+    if ((it.ench | 0) > 0 || !!it.aff || d.lg) return true;
+    if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) return true;
+    return false;
+  }
+  function executeNpcSellBatch(matches) {
+    if (!window.SIM_WORLD || !Array.isArray(matches) || !matches.length) {
+      return { ok: true, sold: 0, gold: 0, details: [] };
+    }
+    let sold = 0, gainGold = 0;
+    const remoteTrades = [];
+    const details = [];
+    for (const m of matches) {
+      if (!m || !m.it || !m.npc || !m.quote || !m.quote.ok) continue;
+      const idx = inv.indexOf(m.it);
+      if (idx < 0) continue;
+      const res = window.SIM_WORLD.executeSellToNpc(m.npc.id, m.it, m.qty, m.quote.offer);
+      if (!res.ok) continue;
+      inv.splice(idx, 1);
+      addItem(40308, m.quote.offer);
+      sold++;
+      gainGold += m.quote.offer;
+      details.push({ name: iname(m.it), qty: m.qty, buyer: m.npc.name, gold: m.quote.offer });
+      remoteTrades.push({
+        npcId: m.npc.id,
+        npcName: m.npc.name,
+        npcTier: m.npc.tier || null,
+        itemId: m.it.id,
+        ench: m.it.ench || 0,
+        qty: m.qty,
+        price: m.quote.offer,
+        refPrice: m.quote.refUnit ? Math.round(m.quote.refUnit) : null,
+        aff: m.it.aff || null,
+        wx: m.it.wx || null,
+      });
+    }
+    if (sold > 0) {
+      invDirty = true;
+      saveSave();
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      if (ses && ses.token && remoteTrades.length && typeof window.SIM_WORLD.recordRemoteSell === 'function') {
+        window.SIM_WORLD.recordRemoteSell(ses.token, remoteTrades, curTabName());
+      }
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
+    }
+    return { ok: true, sold, gold: gainGold, details };
+  }
+  function openBestNpcSell(opts) {
+    if (!village || SRV() || !window.SIM_WORLD) return;
+    if (!window.SIM_WORLD.ready) {
+      openNpc('向 70-NPC 隨機媒合兜售', '<div style="padding:24px;text-align:center;color:#9d9378">70-NPC 世界資料載入中，請稍候再點一次。</div>');
+      window.SIM_WORLD.refresh(true);
+      return;
+    }
+    const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+    if (!(opts && opts.skipSync) && ses && ses.token && typeof window.SIM_WORLD.syncRemoteClaims === 'function' && !openBestNpcSell._syncing) {
+      openBestNpcSell._syncing = true;
+      window.SIM_WORLD.syncRemoteClaims(ses.token, false).then(res => {
+        openBestNpcSell._syncing = false;
+        if (res && res.changed && $id('simSellBestBox')) openBestNpcSell({ skipSync: true });
+      }).catch(() => { openBestNpcSell._syncing = false; });
+    }
+    const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id));
+    const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: false, random: true });
+    const matches = res.matches || [];
+    const safeBatch = matches.filter(m => !aiIsProtectedBatchSellItem(m.it));
+    const safeTotal = safeBatch.reduce((acc, m) => acc + (m.quote.offer | 0), 0);
+
+    openNpc('向 70-NPC 隨機媒合兜售（配對 ' + matches.length + ' 件）', '<div id="simSellBestBox"></div>');
+    _aiSellSnap = {
+      count: matches.length,
+      safeBatchCount: safeBatch.length,
+      totalGold: res.totalGold | 0,
+      safeTotalGold: safeTotal,
+      batchSel: safeBatch.length ? '#simSellAllBestBtn' : null,
+      closeSel: '#nwX',
+      items: matches.slice(0, 60).map((m, idx) => {
+        const em = aiEquipMeta(m.it);
+        const wx = typeof wxListInfo === 'function' ? wxListInfo(m.it) : null;
+        const row = {
+          idx,
+          name: iname(m.it) + (wx ? wx.tag : '') + (m.qty > 1 ? ' ×' + m.qty : ''),
+          qty: m.qty,
+          ench: m.it.ench | 0,
+          protected: aiIsProtectedBatchSellItem(m.it),
+          buyer: m.npc.name,
+          buyerTier: m.quote.tierLabel,
+          demand: m.quote.demandLabel,
+          price: m.quote.offer | 0,
+          keep: isEssentialKeepItem(m.it),
+          sel: '#simSellBtn_' + idx,
+        };
+        const stTxt = aiCompactTip(tipOf(m.it));
+        if (stTxt) row.stats = stTxt;
+        if (em.slot) row.slot = em.slot;
+        if (em.canEquip !== null) row.canEquip = em.canEquip;
+        return row;
+      })
+    };
+    const box = $id('simSellBestBox');
+    if (!box) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #4e3f22';
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+    const batchBtn = document.createElement('button');
+    batchBtn.id = 'simSellAllBestBtn';
+    batchBtn.className = 'nbtn';
+    batchBtn.style.cssText = 'background:#1d5034;border-color:#78df8c;color:#fff;font-weight:bold';
+    batchBtn.textContent = safeBatch.length
+      ? ('🚀 一鍵賣出白裝與材料（' + safeBatch.length + ' 件 · +' + safeTotal.toLocaleString() + ' 金幣）')
+      : '（無安全可全賣的白裝/材料）';
+    batchBtn.disabled = !safeBatch.length;
+    batchBtn.onclick = () => {
+      if (!safeBatch.length) return;
+      const r = executeNpcSellBatch(safeBatch);
+      if (r.sold > 0) addChat('向 70-NPC 批次賣出 ' + r.sold + ' 件物品，共獲得 ' + r.gold.toLocaleString() + ' 金幣！', 'loot');
+      openBestNpcSell({ skipSync: true });
+    };
+    const backBtn = document.createElement('button');
+    backBtn.className = 'nbtn';
+    backBtn.textContent = '🛍️ 回在場個人商店';
+    backBtn.onclick = () => openAllSimShops('all');
+    left.appendChild(batchBtn); left.appendChild(backBtn);
+    const gTxt = document.createElement('span');
+    gTxt.style.cssText = 'font-size:13px;color:#ffe9a0';
+    gTxt.textContent = '持有金幣：' + gold().toLocaleString();
+    bar.appendChild(left); bar.appendChild(gTxt);
+    box.appendChild(bar);
+
+    if (!matches.length) {
+      const emp = document.createElement('div');
+      emp.style.cssText = 'padding:26px 12px;text-align:center;color:#9d9378';
+      emp.textContent = '目前背包沒有比村莊商店高價、且 70-NPC 願意收購的物品。';
+      box.appendChild(emp);
+      return;
+    }
+
+    const tip = document.createElement('div');
+    tip.style.cssText = 'font-size:11px;color:#b8ad90;margin-bottom:6px';
+    tip.textContent = '🎲 已隨機媒合願意收購的 70-NPC 買家；藥水/箭矢/卷軸/寶箱預設不列入一鍵全賣，可單點右側按鈕賣出。';
+    box.appendChild(tip);
+
+    matches.forEach((m, idx) => {
+      const it = m.it, q = m.quote, npc = m.npc;
+      const keepNote = isEssentialKeepItem(it);
+      const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
+      const nm = iname(it) + (wx ? wx.tag : '') + (m.qty > 1 ? ' ×' + m.qty : '');
+      const row = document.createElement('div');
+      row.id = 'simSellRow_' + idx;
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;background:rgba(20,16,10,.6);border:1px solid #4e3f22;border-radius:4px';
+      const im = document.createElement('img');
+      im.src = GH_ASSETS + 'icons/' + ICF(it.id) + '.png';
+      im.style.cssText = 'width:28px;height:28px;image-rendering:pixelated;flex:none';
+      const mid = document.createElement('div');
+      mid.style.cssText = 'flex:1;min-width:0';
+      mid.innerHTML = '<div style="font-size:13px;font-weight:bold;color:' + (wx ? wx.col : '#ffe9a0') + '">' + escH(nm) + (keepNote ? ' <span style="font-size:10px;color:#8fd4ff">[補給/保留類]</span>' : '') + '</div>' +
+        '<div style="font-size:11px;color:#c8bea0">買家：<b>' + escH(npc.name) + '</b>（' + escH(q.tierLabel) + (m.inVillage ? ' · 村內' : '') + '） · [' + escH(q.demandLabel) + ']</div>';
+      const rgt = document.createElement('div');
+      rgt.style.cssText = 'display:flex;align-items:center;gap:8px;flex:none';
+      const pr = document.createElement('span');
+      pr.style.cssText = 'color:#8ff09c;font-weight:bold;font-size:13px';
+      pr.textContent = '+' + q.offer.toLocaleString();
+      const sb = document.createElement('button');
+      sb.id = 'simSellBtn_' + idx;
+      sb.className = 'nbtn';
+      sb.textContent = '賣給他';
+      sb.onclick = () => {
+        const oneRes = executeNpcSellBatch([m]);
+        if (oneRes.sold > 0) addChat('賣出 ' + nm + ' 給「' + npc.name + '」（獲得 ' + oneRes.gold.toLocaleString() + ' 金幣）', 'loot');
+        openBestNpcSell({ skipSync: true });
+      };
+      rgt.appendChild(pr); rgt.appendChild(sb);
+      row.appendChild(im); row.appendChild(mid); row.appendChild(rgt);
+      box.appendChild(row);
+    });
   }
   function openSimSell(v) {
     if (!v || !window.SIM_WORLD) return;
@@ -9531,6 +10365,7 @@ function hv(m,dt,d){
       const qty = Math.max(1, it.n || 1);
       const q = window.SIM_WORLD.quoteSellToNpc(v.simId, it, qty, sellPrice(it));
       const wx = typeof wxListInfo === 'function' ? wxListInfo(it) : null;
+      const em = aiEquipMeta(it);
       rows.push({
         icon: it.id,
         name: iname(it) + (wx ? wx.tag : '') + (qty > 1 ? ' ×' + qty : ''),
@@ -9540,6 +10375,8 @@ function hv(m,dt,d){
         _ok: q.ok ? 1 : 0,
         _offer: q.ok ? (q.offer | 0) : 0,
         tip: tipOf(it),
+        slot: em.slot,
+        canEquip: em.canEquip,
         fn: q.ok ? () => openSimSellConfirm(v, it, qty, q) : null
       });
     }
@@ -9597,6 +10434,14 @@ function hv(m,dt,d){
       addItem(40308, q.offer);
       invDirty = true;
       saveSave();
+      const ses = typeof aiCloudSession === 'function' ? aiCloudSession() : null;
+      if (ses && ses.token && typeof window.SIM_WORLD.recordRemoteSell === 'function') {
+        window.SIM_WORLD.recordRemoteSell(ses.token, [{
+          npcId: v.simId, npcName: v.name, npcTier: v.tier || null, itemId: it.id, ench: it.ench || 0, qty,
+          price: q.offer, refPrice: q.refUnit ? Math.round(q.refUnit) : null, aff: it.aff || null, wx: it.wx || null
+        }], curTabName());
+      }
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave({ force: true });
       addChat('賣出 ' + nm + ' 給「' + v.name + '」（獲得 ' + q.offer.toLocaleString() + ' 金幣）', 'loot');
       openSimSell(v);
     }, 'color:#9cff9c');
@@ -9610,13 +10455,14 @@ function hv(m,dt,d){
     npcOpen = true;
     for (const al of VILLAGE_ALTS) al.pauseMenu = (al === v);
     v.dir = dirFromVec(P.x - v.x, P.y - v.y);
-    $id('dgT').textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + ' · 固定隊友）';
+    $id('dgT').textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + (v.isAiCloudNpc ? ' · AI 冒險者' : ' · 固定隊友') + '）';
     skinDlg(null);
     const B = $id('dgB'); B.innerHTML = ''; B.className = '';
     const p1 = document.createElement('div'); p1.className = 'dgp'; p1.textContent = v.talk || '你好，需要組隊出征嗎？'; B.appendChild(p1);
     const u = buildPartyActor(v.acct, v.name, 0, true), st = (u && u.st) || {};
     const p2 = document.createElement('div'); p2.className = 'dgp'; p2.style.cssText = 'color:#9fdcff;font-size:13px';
-    p2.textContent = '固定數值：HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0);
+    const dollTxt = (u && u.doll && u.doll.name) ? ('｜娃娃：' + u.doll.name) : '';
+    p2.textContent = (v.isAiCloudNpc ? '機體數值：' : '固定數值：') + 'HP ' + (u ? u.maxhp : 0) + '／護盾 ' + (u ? u.maxmp : 0) + '／AC ' + (st.ac | 0) + '｜力' + (st.str || 0) + ' 敏' + (st.dex || 0) + ' 體' + (st.con || 0) + ' 智' + (st.int || 0) + ' 精' + (st.wis || 0) + ' 魅' + (st.cha || 0) + dollTxt;
     B.appendChild(p2);
     const inP = isInParty(v.acct, v.name), cnt = loadPartyCfg().length;
     const opts = [
@@ -9647,19 +10493,20 @@ function hv(m,dt,d){
     let shopActs = '';
     if (v.isSimNpc && window.SIM_WORLD) {
       const scnt = window.SIM_WORLD.getNpcShop(v.simId).length;
-      shopActs = '<div class="po" data-k="shop">個人商店（' + scnt + ' 件商品）</div><div class="po" data-k="sell">向他兜售裝備／道具</div>';
+      shopActs = '<div class="po" data-k="shop">個人商店（' + scnt + ' 件商品）</div><div class="po" data-k="allshop">🛍️ 查看全場個人商店</div><div class="po" data-k="sell">向他兜售裝備／道具</div>';
     }
     m.innerHTML = '<div class="pt"></div>' + shopActs + actParty + '<div class="po" data-k="info">查看角色裝備與能力</div><div class="po" data-k="x">取消</div>';
     m.firstChild.textContent = v.name + '（' + (CLSN[v.cls] || v.cls) + ' Lv.' + v.lv + (v.isSimNpc ? ' · ' + (v.tierLabel || '冒險者') : (v.sameAcct ? '' : ' · ' + v.acct)) + '）';
     m.style.display = 'block';
     m.style.left = Math.min(x, innerWidth - 190) + 'px';
-    m.style.top = Math.min(y, innerHeight - (v.isSimNpc ? 205 : 140)) + 'px';
+    m.style.top = Math.min(y, innerHeight - (v.isSimNpc ? 235 : 140)) + 'px';
     m.onmousedown = e => e.stopPropagation();
     m.onclick = e => {
       const k = e.target.dataset && e.target.dataset.k; if (!k) return;
       if (k === 'full') return;
       m.style.display = 'none';
       if (k === 'shop') { openSimShop(v); return; }
+      if (k === 'allshop') { openAllSimShops('all'); return; }
       if (k === 'sell') { openSimSell(v); return; }
       if (k === 'join' || k === 'leave') { v.pauseMenu = false; togglePartyMember(v.acct, v.name); }
       else if (k === 'info') { v.pauseMenu = false; showPartyCharDetail(v.acct, v.name, null, false); }
@@ -9975,8 +10822,8 @@ function hv(m,dt,d){
       ? '<img class="tipic" src="' + GH_ASSETS + 'lg/' + it.id + '.png?v=1" draggable="false" style="display:block;width:150px;height:150px;margin:0 auto 6px;border:2px solid ' + LGC + ';border-radius:8px;background:rgba(40,30,12,.55);object-fit:contain" onerror="this.style.display=\'none\'"><b style="color:' + LGC + '">' + iname(it) + '</b>\n<span style="color:' + LGC + '">傳奇武器｜限' + ((window.LGCN && LGCN[d.lgc]) || '') + '使用</span>'
       : '<b>' + iname(it) + '</b>';
     try { const w = it && it.wx; if (w && w.a && w.a.length && typeof WXRN !== 'undefined') t = t.replace('<b>', '<b style="color:' + WXRN[w.r | 0][1] + '">'); else if (w && w.q) t = t.replace('<b>', '<b style="color:#ffd24a">'); } catch (e) { }
-    if (d.kind === 'weapon') { t += '\n' + (TWOH.has(d.type) ? '<span style="color:#ffb35a">雙手武器（不能同時裝備盾牌）</span>' : '單手武器（可以搭配盾牌）'); t += '\n傷害 ' + d.dmgS + '/' + d.dmgL + (d.safe >= 0 ? '　安全強化 +' + d.safe : ''); if (d.hit) t += '\n命中 ' + (d.hit > 0 ? '+' : '') + d.hit; if (d.dmg) t += '\n追加傷害 +' + d.dmg; }
-    else if (d.kind === 'armor') { if (d.slot === 'shield') t += '\n<span style="color:#ffb35a">盾牌（不能和雙手武器一起裝備）</span>'; t += '\n防禦 AC ' + (d.ac - it.ench) + (d.safe > 0 ? '　安全強化 +' + d.safe : ''); if (d.mdef) t += '\n魔防 +' + d.mdef; if (d.bowHit) t += '\n遠距離命中 +' + d.bowHit; if (d.bowDmg) t += '\n遠距離傷害 +' + d.bowDmg; if (d.dr) t += '\n傷害減免 ' + d.dr; }
+    if (d.kind === 'weapon') { t += '\n' + (TWOH.has(d.type) ? '<span style="color:#ffb35a">雙手武器（不能同時裝備盾牌）</span>' : '單手武器（可以搭配盾牌）'); t += '\n傷害 ' + d.dmgS + '/' + d.dmgL + (d.safe >= 0 ? '　安全強化 +' + d.safe : ''); if (d.hit) t += '\n命中 ' + (d.hit > 0 ? '+' : '') + d.hit; if (d.dmg) t += '\n追加傷害 +' + d.dmg; const _osp = staffOverSpOf(d, it.ench); if (_osp > 0) t += '\n魔攻 +' + _osp + '（滿安定＋過安定強化）'; }
+    else if (d.kind === 'armor') { if (d.slot === 'shield') t += '\n<span style="color:#ffb35a">盾牌（不能和雙手武器一起裝備）</span>'; t += '\n防禦 AC ' + (d.ac - it.ench) + (d.safe > 0 ? '　安全強化 +' + d.safe : ''); const _mrTot = armorMrOf(d, it.ench); if (_mrTot) t += '\n魔防 +' + _mrTot + '%' + (it.ench > 0 && MDEF_ENCH_PER[d.id] ? '（含強化 +' + (Math.max(0, it.ench | 0) * MDEF_ENCH_PER[d.id]) + '%）' : ''); if (d.bowHit) t += '\n遠距離命中 +' + d.bowHit; if (d.bowDmg) t += '\n遠距離傷害 +' + d.bowDmg; if (d.dr) t += '\n傷害減免 ' + d.dr; }
     else if (d.type === 'arrow') t += '\n傷害 ' + d.dmgS + '/' + d.dmgL;
     if (d.add) for (const k in d.add) t += '\n' + (ATTR[k] || k) + ' ' + (d.add[k] > 0 ? '+' : '') + d.add[k];
     if (d.fx) for (const k in d.fx) t += '\n★ ' + FXTXT[k](d.fx[k]);
@@ -10214,6 +11061,7 @@ function hv(m,dt,d){
       if (it.n > 1) { const k = document.createElement('span'); k.className = 'c'; k.textContent = fmtCnt(it.n); c.appendChild(k); }
       if (it.ench !== 0 && it.ench !== undefined) { const k = document.createElement('span'); k.className = 'e'; k.textContent = (it.ench > 0 ? '+' : '') + it.ench; c.appendChild(k); }
       c.dataset.tip = tipOf(it); c._it = it;
+      c.setAttribute('aria-label', iname(it) + (it.n > 1 ? ' ×' + it.n : '') + (it.wx && it.wx.q ? ' [未鑑定]' : '') + (it.eq ? ' [裝備中]' : ''));
       if (it.eq && !el.classList.contains('eqw')) { const m = document.createElement('img'); m.src = 'assets/ui2/selB.png'; m.className = 'eqm'; c.appendChild(m); }
       if (scrollMode && (idef(it).kind === 'weapon' || idef(it).kind === 'armor')) { const m = document.createElement('img'); m.src = 'assets/ui2/sel.png'; m.className = 'eqm'; c.insertBefore(m, c.firstChild); }   // 放在圖示後面：這張框是不透明的，放前面會把裝備整個蓋住
     }
@@ -10327,7 +11175,8 @@ function hv(m,dt,d){
         { mk(20, 38, '永久 Lv' + pl.lv + '　' + (nd === Infinity ? 'MAX' : Math.floor(expPct) + '%') + (pl.pts > 0 ? '　點數 ' + pl.pts : ''), GOLD, 8.5); }
         hs(el, 18 * K, 34 * K, 226 * K, 18 * K, () => { if (pl.pts > 0) openStatPanel(); }, '永久等級經驗 ' + (nd === Infinity ? 'MAX' : Math.floor(expPct) + '%') + (pl.pts > 0 ? '\n可分配素質點 ' + pl.pts + '（點一下）' : ''));
         const statY = [59, 75, 90, 105, 120, 135, 149, 164, 179, 194, 209, 224, 239];
-        const ST = [['護盾', Math.floor(P.mp)], ['生命', Math.max(0, Math.ceil(P.hp))], ['防禦', st.ac], ['攻擊', Math.round(avgShot())], ['攻速', rateEff().toFixed(1)], ['力量', st.str + pl.add.str], ['敏捷', st.dex + pl.add.dex], ['體質', st.con + pl.add.con], ['智力', st.int + pl.add.int], ['精神', st.wis + pl.add.wis], ['魅力', st.cha + pl.add.cha], ['魔法', Math.min(6, Math.floor(level / 2))], ['點數', st.sp]];
+        // 【特別版限定】人物欄「魔法」改顯示「魔防 %」，「點數」正名為「魔攻」
+        const ST = [['護盾', Math.floor(P.mp)], ['生命', Math.max(0, Math.ceil(P.hp))], ['防禦', st.ac], ['攻擊', Math.round(avgShot())], ['攻速', rateEff().toFixed(1)], ['力量', st.str + pl.add.str], ['敏捷', st.dex + pl.add.dex], ['體質', st.con + pl.add.con], ['智力', st.int + pl.add.int], ['精神', st.wis + pl.add.wis], ['魅力', st.cha + pl.add.cha], ['魔防', (st.mr | 0) + '%'], ['魔攻', st.sp | 0]];
         ST.forEach((o, i) => { mk(22, statY[i], o[0], GOLD, 8.5); mk(56, statY[i], String(o[1]), NUM, 8); });
         const resY = [262, 278, 293, 308], RES = ['火抗', '冰抗', '雷抗', '混抗'];
         RES.forEach((lb, i) => { mk(20, resY[i], lb, GOLD, 8.5); mk(42, resY[i], '0%', NUM, 8); });
@@ -10361,7 +11210,7 @@ function hv(m,dt,d){
         const GOLD = '#e8c878', NUM = '#ffecaa';
         const hpNow = liveAlly ? Math.max(0, Math.round(liveAlly.hp)) : (u.maxhp | 0);
         const mpNow = liveAlly ? Math.max(0, Math.round(liveAlly.mp)) : (u.maxmp | 0);
-        const roleTag = simObj && window.SIM_WORLD && window.SIM_WORLD.TIER_LABEL ? (' · ' + (window.SIM_WORLD.TIER_LABEL[simObj.tier] || '冒險者')) : (acct === FIXED_NPC_ACCT ? ' · 固定NPC' : '');
+        const roleTag = simObj && window.SIM_WORLD && window.SIM_WORLD.TIER_LABEL ? (' · ' + (window.SIM_WORLD.TIER_LABEL[simObj.tier] || '冒險者')) : (acct === AI_PARTY_ACCT ? ' · AI 冒險者' : (acct === FIXED_NPC_ACCT ? ' · 固定NPC' : ''));
         { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:' + (18 * K) + 'px;top:' + (36 * K) + 'px;width:' + (224 * K) + 'px;height:' + (13 * K) + 'px;background:linear-gradient(#5c8a4a,#2e4a24);opacity:.55;border-radius:' + (3 * K) + 'px;pointer-events:none'; el.appendChild(bar); }
         const _insLf = simObj ? (simObj.lawful | 0) : (typeof u.lawful === 'number' ? u.lawful : (pl.lawful | 0));
         const _insCol = (simObj || typeof u.lawful === 'number') ? lawfulColor(_insLf) : '#fff2b8';
@@ -10418,6 +11267,11 @@ function hv(m,dt,d){
             const mcLine = document.createElement('div'); mcLine.className = 'ins-mc';
             mcLine.textContent = '🎴 怪卡：插卡 ' + sockN + ' 格' + (parts.length ? ' · ' + parts.join(' ') : '');
             meta.appendChild(mcLine);
+          }
+          if (u.doll && u.doll.name) {
+            const dlLine = document.createElement('div'); dlLine.className = 'ins-mc';
+            dlLine.textContent = '🧸 魔法娃娃：' + u.doll.name;
+            meta.appendChild(dlLine);
           }
           if (simObj && simObj.talk) {
             const tq = document.createElement('div'); tq.className = 'ins-talk';
@@ -10607,22 +11461,24 @@ function hv(m,dt,d){
       src: 'ui2/sys3', w: 223, h: 336, cr: [6, 4, 28, 15], key: '', render(el) {   // 原版新式選單底圖（圖號 588）
         TXT(el, 40, 32, '系統選單', 'g c', 150);
         const hBtn = !village ? 28 : 30;
-        const mk = (y, label, fn, col, bg) => {
-          const d = document.createElement('div'); d.className = 'tx n op'; d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:' + hBtn + 'px;line-height:' + hBtn + 'px;text-align:center;font-size:14px;cursor:pointer;border:1px solid ' + (bg ? '#c98658' : '#8a7a52') + ';background:' + (bg || 'rgba(0,0,0,.6)') + ';color:' + (col || '#e8d9a8');
+        const mk = (y, label, fn, col, bg, id) => {
+          const d = document.createElement('div'); d.className = 'tx n op'; if (id) d.id = id;
+          d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', label);
+          d.style.cssText = 'left:36px;top:' + y + 'px;width:150px;height:' + hBtn + 'px;line-height:' + hBtn + 'px;text-align:center;font-size:14px;cursor:pointer;border:1px solid ' + (bg ? '#c98658' : '#8a7a52') + ';background:' + (bg || 'rgba(0,0,0,.6)') + ';color:' + (col || '#e8d9a8');
           d.onmouseenter = () => d.style.background = bg ? 'rgba(110,36,28,.9)' : 'rgba(90,75,45,.75)'; d.onmouseleave = () => d.style.background = bg || 'rgba(0,0,0,.6)'; d.textContent = label; d.onclick = fn; el.appendChild(d);
         };
-        mk(70, '繼續遊戲', () => closeWin('sys'));
+        mk(70, '繼續遊戲', () => closeWin('sys'), null, null, 'sysResumeBtn');
         let yy = !village ? 112 : 114;
         const stepY = (!village && !ONLINE) ? 38 : 48;
         if (!village) {   // 戰局專用選項：在村莊不顯示
-          mk(yy, '重新開始本局', () => { closeAll(); startRun(RUNROUTE); }); yy += stepY;
-          mk(yy, _stageClearedWait ? '通關結算並回村' : '放棄並結算', () => { closeAll(); if (running && !over) { if (_stageClearedWait) endGame(true); else endGame(false, false, true); } }, _stageClearedWait ? '#7fe08a' : null); yy += stepY;
+          mk(yy, '重新開始本局', () => { closeAll(); startRun(RUNROUTE); }, null, null, 'sysRestartBtn'); yy += stepY;
+          mk(yy, _stageClearedWait ? '通關結算並回村' : '放棄並結算', () => { closeAll(); if (running && !over) { if (_stageClearedWait) endGame(true); else endGame(false, false, true); } }, _stageClearedWait ? '#7fe08a' : null, null, 'sysSettleBtn'); yy += stepY;
           if (!ONLINE) {
-            mk(yy, '暫時離開遊戲（存進度）', () => { closeAll(); if (typeof tempLeaveRun === 'function') tempLeaveRun(); }, '#ffd27a'); yy += stepY;
+            mk(yy, '暫時離開遊戲（存進度）', () => { closeAll(); if (typeof tempLeaveRun === 'function') tempLeaveRun(); }, '#ffd27a', null, 'sysTempLeaveBtn'); yy += stepY;
           }
         }
-        mk(yy, '登出', () => { closeWin('sys'); if (P && typeof confirmLogout === 'function') confirmLogout(); }, '#ffe3bd', 'linear-gradient(180deg,#5a1e17,#2b0d09)'); yy += stepY;
-        mk(yy, '離開遊戲（回登入畫面）', () => { try { netLeave(); } catch (e) { } saveSave(); saveVill(); location.reload(); }, '#ff9a8a');
+        mk(yy, '登出', () => { closeWin('sys'); if (P && typeof confirmLogout === 'function') confirmLogout(); }, '#ffe3bd', 'linear-gradient(180deg,#5a1e17,#2b0d09)', 'sysLogoutBtn'); yy += stepY;
+        mk(yy, '離開遊戲（回登入畫面）', () => { try { netLeave(); } catch (e) { } saveSave(); saveVill(); location.reload(); }, '#ff9a8a', null, 'sysExitBtn');
       }
     },
     map: {
@@ -11266,7 +12122,7 @@ function hv(m,dt,d){
     }
     setTxt('goldT', String(gold())); setTxt('acT', String(P.st.ac)); setTxt('mrT', Math.round(dpsShow()).toLocaleString());
     setTxt('lvT', 'Lv' + PL.S().lv); setTxt('killT', '殺' + kills);
-    setTxt('timeT', village ? '村莊' : (curEndless() && typeof EVZ !== 'undefined') ? '剩 ' + hms(Math.max(0, EVZ.len - stageT)) : (typeof TW !== 'undefined' && TW && twST()) ? twHud() : bossSpawned ? ('首領 ' + fmt(time)) : fmt(time));
+    setTxt('timeT', village ? '村莊' : (curEndless() && typeof EVZ !== 'undefined') ? '剩 ' + hms(Math.max(0, EVZ.len - stageT)) : (typeof TW !== 'undefined' && TW && twST()) ? twHud() : bossSpawned ? ('首領 ' + fmt(time)) : fmt(Math.max(0, ((STAGES[stageIdx] || {}).len || 360) - stageT)));   // 與原版快照一致：一般關卡顯示剩餘時間倒數
     updateQS(); PTU(); updateSkillBars(); updateBuffIcons(0.017); updateBuffIcons(0.017); updatePartyHud();
     const now = performance.now();
     if (invDirty || now - winT > 400) {
@@ -11545,7 +12401,7 @@ function hv(m,dt,d){
   const VPLAZA = [33409, 33449, 32795, 32832, 66208, 66272];   // 村莊可走範圍：wx 下上限、wy 下上限、wx+wy 下上限
   let wh = [], upg = { hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 };
   // 倉庫：同帳號的角色共用。上線版由伺服器送來（已是帳號共用的那份）；單機存在 l1s_whA@帳號，第一次會把這個帳號各角色本機的倉庫合併進來
-  function whKeyA() { let a = ''; try { a = localStorage.getItem('l1s_acct') || ''; } catch (e) { } return 'l1s_whA@' + a; }
+  function whKeyA() { return 'l1s_whA@' + curTabAcct(); }
   function whMerge(rows) {
     const out = []; for (const o of rows) {
       if (!o || !ITEMS[o.id] || !(o.n > 0)) continue; const d = ITEMS[o.id];
@@ -11555,7 +12411,7 @@ function hv(m,dt,d){
   function whLoadLocal() {
     const K = whKeyA(); let v = null; try { v = localStorage.getItem(K); } catch (e) { }
     if (v != null) { try { return JSON.parse(v) || []; } catch (e) { return []; } }
-    let a = ''; try { a = localStorage.getItem('l1s_acct') || ''; } catch (e) { }
+    const a = curTabAcct();
     let all = []; const pre = 'l1s_wh@' + a + '@', done = [];
     try {
       const own = lsGet('l1s_wh', ['l1s_wh'], 'l1s_wh'); if (own) { all = all.concat(JSON.parse(own) || []); done.push(ckey('l1s_wh')); }
@@ -11588,7 +12444,7 @@ function hv(m,dt,d){
   function loadVill() { try { wh = (window.L1S_API ? (JSON.parse(lsGet('l1s_wh', ['l1s_wh'], 'l1s_wh') || '[]') || []) : whLoadLocal()).filter(o => ITEMS[o.id]); } catch (e) { wh = []; } try { Object.assign(upg, { hp: 0, mp: 0, atk: 0, spd: 0, mag: 0, int: 0, mv: 0 }, JSON.parse(lsGet('l1s_up', ['l1s_up'], 'l1s_up') || '{}')); } catch (e) { } try { dollTok = +lsGet('l1s_dtok', [], null) || 0; } catch (e) { } try { pots = Object.assign({ str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }, JSON.parse(lsGet('l1s_pots', [], null) || '{}')); } catch (e) { pots = { str: 0, con: 0, dex: 0, int: 0, wis: 0, cha: 0 }; } try { cardOwn = JSON.parse(lsGet('l1s_cards', [], null) || '{}') || {}; cardSel = +lsGet('l1s_csel', [], null) || 0; if (cardSel && !cardOwn[cardSel]) cardSel = 0; } catch (e) { cardOwn = {}; cardSel = 0; } try { ownDolls = JSON.parse(lsGet('l1s_dolls', [], null) || '[]').filter(i => DOLLBY[i]); dollSel = lsGet('l1s_doll', [], null) || ''; if (dollSel && !ownDolls.includes(dollSel)) dollSel = ''; } catch (e) { } try { mcardLoadLocal(); } catch (e) { } syncGmVisibility(); }
   let ownDolls = [], dollTok = 0;
   let cardOwn = {}, cardSel = 0;
-  function saveVill() { try { localStorage.setItem(ckey('l1s_dtok'), String(dollTok)); localStorage.setItem(ckey('l1s_pots'), JSON.stringify(pots)); localStorage.setItem(ckey('l1s_dolls'), JSON.stringify(ownDolls)); localStorage.setItem(ckey('l1s_cards'), JSON.stringify(cardOwn)); localStorage.setItem(ckey('l1s_csel'), String(cardSel)); if (window.L1S_API) localStorage.setItem(ckey('l1s_wh'), JSON.stringify(wh)); else localStorage.setItem(whKeyA(), JSON.stringify(wh)); localStorage.setItem(ckey('l1s_up'), JSON.stringify(upg)); } catch (e) { } try { mcardSaveLocal(); } catch (e) { } syncGmVisibility(); }
+  function saveVill() { try { localStorage.setItem(ckey('l1s_dtok'), String(dollTok)); localStorage.setItem(ckey('l1s_pots'), JSON.stringify(pots)); localStorage.setItem(ckey('l1s_dolls'), JSON.stringify(ownDolls)); localStorage.setItem(ckey('l1s_cards'), JSON.stringify(cardOwn)); localStorage.setItem(ckey('l1s_csel'), String(cardSel)); if (window.L1S_API) localStorage.setItem(ckey('l1s_wh'), JSON.stringify(wh)); else localStorage.setItem(whKeyA(), JSON.stringify(wh)); localStorage.setItem(ckey('l1s_up'), JSON.stringify(upg)); } catch (e) { } try { mcardSaveLocal(); } catch (e) { } syncGmVisibility(); if (typeof aiScheduleCloudSave === 'function') aiScheduleCloudSave(3500); }
   const UPG = [
     { k: 'hp', name: '體力', desc: l => '最大血量 +' + 15 * l },
     { k: 'mp', name: '精神', desc: l => '最大護盾 +' + 8 * l },
@@ -11609,6 +12465,9 @@ function hv(m,dt,d){
     mons = []; hidMons = []; arrows = []; mproj = []; eprojs = []; sarrows = []; fxs = []; gems = []; gitems = []; PARTY.length = 0;
     setMap(4100); const sp = cellToXY(VILL.spawn[0], VILL.spawn[1]); P.x = sp.x; P.y = sp.y;
     P.hp = P.maxhp; P.mp = P.maxmp;
+    if (!SRV()) {
+      refreshAiParty(false).catch(() => { });
+    }
     if (!SRV() && window.SIM_WORLD) {
       updateOfflineAnnStrip();
       window.SIM_WORLD.refresh(false).then(w => {
@@ -11680,6 +12539,7 @@ function hv(m,dt,d){
   function saveBest() { if (!bestDirty) return; bestDirty = false; try { localStorage.setItem(ckey('l1s_best'), JSON.stringify(best)); } catch (e) { } }
   setInterval(saveBest, 4000); window.addEventListener('pagehide', saveBest);
   function openBestiary() {
+    _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; _aiNpcSub = null;
     npcOpen = true; loadBest0();
     const seen = new Map(); for (const d of DATA.monsters) { if (PORTRAIT_SET.has(d.gfx) && !seen.has(d.gfx)) seen.set(d.gfx, d); }
     const L = [...seen.values()].sort((x, y) => x.lvl - y.lvl || x.hp - y.hp), got = L.filter(d => best[d.gfx]).length;
@@ -11693,10 +12553,17 @@ function hv(m,dt,d){
         + '<div style="font-size:12px;color:' + (k ? '#cfd8c0' : '#555') + '">' + (k ? '等級 ' + d.lvl + '　擊殺 ' + k : '尚未擊殺') + '</div></div>';
     }
     h += '</div>';
+    _aiNpcSub = {
+      type: 'bestiary',
+      seenCount: got,
+      totalCount: L.length,
+      monsters: L.filter(d => best[d.gfx]).map(d => ({ gfx: d.gfx, name: d.name, lvl: d.lvl, kills: best[d.gfx] | 0 })),
+    };
     $id('nwT').textContent = '怪物圖鑑'; $id('nwB').innerHTML = h; (npcwinPlain(), $id('npcwin').classList.remove('hidden'));
   }
   function loadBest0() { if (!Object.keys(best).length) loadBest(); }
   function openFirstKill() {
+    _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; _aiNpcSub = null;
     npcOpen = true; { const dd = $id('npcdlg'); if (dd) dd.classList.add('hidden'); }
     if (!SRV()) { try { talLocalLoad(); } catch (e) { } }
     const fk = (TALST && Array.isArray(TALST.fk)) ? TALST.fk : [];
@@ -11714,32 +12581,80 @@ function hv(m,dt,d){
         + '<div style="font-size:12px;margin-top:2px;font-weight:bold;color:' + (k ? '#7fe39f' : '#5a5a5a') + '">' + (k ? '已首殺 ✓' : '未首殺') + '</div></div>';
     }
     h += '</div>';
+    _aiNpcSub = {
+      type: 'first_kill_codex',
+      doneCount: got,
+      totalCount: L.length,
+      maps: L.map(st => ({
+        mapId: st.mapId,
+        name: st.name || ('地圖 ' + st.mapId),
+        boss: (st.boss && st.boss.name) || '首領',
+        done: fk.indexOf(st.mapId) >= 0,
+      })),
+    };
     $id('nwT').textContent = '首殺圖鑑'; $id('nwB').innerHTML = h; (npcwinPlain(), $id('npcwin').classList.remove('hidden'));
   }
   window.openFirstKill = openFirstKill;
   let codexTab = 'all';
   const CODEX_BTN = { '綠': '5665', '藍': '5666', '紅': '5667', '紫': '5668', '金': '5669' };   // 高級＝綠、稀有＝藍、英雄＝紅、傳說＝紫（按鈕圖示顏色與卡片顏色一致）
   function openCodex() {
+    _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; _aiNpcSub = null;
     npcOpen = true;
     const L = cardList(), own = L.filter(c => cardOwn[c[0]]).length; let sets = 0;
-    for (const t in CARD_TIER) if (cardSetDone(t)) sets += CARD_TIER[t].set;
+    const tiers = [];
+    for (const t in CARD_TIER) {
+      const done = cardSetDone(t);
+      if (done) sets += CARD_TIER[t].set;
+      tiers.push({
+        tier: t,
+        owned: L.filter(c => c[1] === t && cardOwn[c[0]]).length,
+        total: L.filter(c => c[1] === t).length,
+        done,
+        setBonus: CARD_TIER[t].set,
+        tabSel: '.codexTab[data-tab="' + t + '"]',
+      });
+    }
     let h = '<div style="text-align:center;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center">'
-      + '<div onclick="__cardTab(\'all\')" style="cursor:pointer;width:100px;height:26px;line-height:26px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:15px;' + (codexTab === 'all' ? 'outline:2px solid #ffd24a' : 'opacity:.6') + '">全部　' + own + ' / ' + L.length + '</div>';
+      + '<div class="codexTab" data-tab="all" onclick="__cardTab(\'all\')" style="cursor:pointer;width:100px;height:26px;line-height:26px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:15px;' + (codexTab === 'all' ? 'outline:2px solid #ffd24a' : 'opacity:.6') + '">全部　' + own + ' / ' + L.length + '</div>';
     for (const t in CODEX_BTN) {
       const tot = L.filter(c => c[1] === t).length, hv = L.filter(c => c[1] === t && cardOwn[c[0]]).length, done = cardSetDone(t);
-      h += '<div onclick="__cardTab(\'' + t + '\')" style="cursor:pointer;position:relative;width:132px;height:26px;' + (codexTab === t ? 'outline:2px solid #ffd24a' : 'opacity:.6') + '"><img src="assets/codex/' + CODEX_BTN[t] + '.png" style="display:block;width:132px;height:26px"><span style="position:absolute;right:6px;top:0;line-height:26px;font-size:12px;color:' + (done ? '#ffd24a' : '#fff') + ';text-shadow:1px 1px 2px #000">' + hv + '/' + tot + (done ? ' ★' : '') + '</span></div>';
+      h += '<div class="codexTab" data-tab="' + t + '" onclick="__cardTab(\'' + t + '\')" style="cursor:pointer;position:relative;width:132px;height:26px;' + (codexTab === t ? 'outline:2px solid #ffd24a' : 'opacity:.6') + '"><img src="assets/codex/' + CODEX_BTN[t] + '.png" style="display:block;width:132px;height:26px"><span style="position:absolute;right:6px;top:0;line-height:26px;font-size:12px;color:' + (done ? '#ffd24a' : '#fff') + ';text-shadow:1px 1px 2px #000">' + hv + '/' + tot + (done ? ' ★' : '') + '</span></div>';
     }
     h += '</div><div style="margin-bottom:8px;font-size:14px">每張卡：全能力 +1；某顏色全部收齊再加 套卡加成（綠 +5、藍 +4、紅 +3、紫 +2、金 +6）。目前總加成 <b>+' + (own + sets) + '</b>（力敏體智精魅、血魔、回血魔、攻擊命中、減傷；防禦 AC −' + (own + sets) + '）。首領死亡時有機會掉卡。</div>';
     h += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">';
+    const ownedCards = [];
     for (const c of L) {
+      const ok = !!cardOwn[c[0]], sel = cardSel === c[0];
+      if (ok) {
+        const cf = (typeof CARDFORM === 'object' && CARDFORM) ? CARDFORM[c[0]] : null;
+        ownedCards.push({
+          id: c[0],
+          tier: c[1],
+          name: c[2],
+          selected: sel,
+          fx: (cf && typeof formDescOf === 'function') ? formDescOf(cf, P) : '',
+          sel: (codexTab === 'all' || codexTab === c[1]) ? '.codexPick[data-card-id="' + c[0] + '"]' : null,
+        });
+      }
       if (codexTab !== 'all' && c[1] !== codexTab) continue;
-      const g = c[3], no = c[0], s0 = CARDFORM[no].acts.idle.seq[0], f = s0[0] + 5, m = META[g][f], ok = !!cardOwn[no], sel = cardSel === no, col = CARD_TIER[c[1]].c, sc = Math.min(1, 74 / Math.max(m.cellW, m.cellH));
+      const g = c[3], no = c[0], s0 = CARDFORM[no].acts.idle.seq[0], f = s0[0] + 5, m = META[g][f], col = CARD_TIER[c[1]].c, sc = Math.min(1, 74 / Math.max(m.cellW, m.cellH));
       h += '<div style="border:1px solid ' + (sel ? '#ffd24a' : '#6b4a2a') + ';border-radius:3px;padding:4px;text-align:center;background:' + (sel ? 'linear-gradient(#4a3a16,#241c08)' : 'linear-gradient(#2a1a0e,#120a04)') + '">'
         + '<div style="height:80px;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="flex:none;width:' + m.cellW + 'px;height:' + m.cellH + 'px;background:url(assets/' + g + '/' + g + '-' + f + '.png) -' + (Math.min(s0[1], m.frames - 1) * m.cellW) + 'px 0 no-repeat;transform:scale(' + sc + ');' + (ok ? '' : 'filter:brightness(0);opacity:.35') + '"></div></div>'
         + '<div style="color:' + (ok ? col : '#777') + ';font-size:13px;margin:2px 0"><span style="' + (ok ? '' : 'filter:grayscale(1);opacity:.5') + '">' + cardIco(c[1], 20) + '</span>' + c[1] + '變身：' + c[2] + '</div>'
-        + (ok ? '<div class="dgo" style="font-size:14px" onclick="__cardPick(' + no + ')">' + (sel ? '取消變身' : '變身') + '</div>' : '<div style="color:#666;font-size:12px">尚未取得</div>') + '</div>';
+        + (ok ? '<div class="dgo codexPick" data-card-id="' + no + '" style="font-size:14px" onclick="__cardPick(' + no + ')">' + (sel ? '取消變身' : '變身') + '</div>' : '<div style="color:#666;font-size:12px">尚未取得</div>') + '</div>';
     }
     h += '</div>';
+    _aiNpcSub = {
+      type: 'morph_codex',
+      tab: codexTab,
+      ownedCount: own,
+      totalCount: L.length,
+      allStatBonus: own + sets,
+      selectedId: cardSel || null,
+      tiers,
+      owned: ownedCards,
+      allTabSel: '.codexTab[data-tab="all"]',
+    };
     $id('nwT').innerHTML = '<img src="assets/codex/5556.png" style="display:block;margin:0 auto;height:40px">'; $id('nwB').innerHTML = h; (npcwinPlain(), $id('npcwin').classList.remove('hidden'));
   }
   window.__cardTab = t => { codexTab = t; openCodex(); };
@@ -11751,7 +12666,10 @@ function hv(m,dt,d){
     up: [['怪物卡片（收集／合成／插卡）', n => mcardOpen(n)], ['變身圖鑑', n => openCodex()], ['怪物圖鑑', n => openBestiary()], ['首領首殺圖鑑', n => openFirstKill()], ['強化基礎能力', n => renderUp(n)], ['購買武器', n => upBuy(n, 'weapon')], ['購買裝備', n => upBuy(n, 'armor')], ['隨機武器包', n => gacha(n, 'weapon')], ['隨機裝備包', n => gacha(n, 'armor')], ['武器／裝備收藏加成', n => collOpen(n)]],
     clan: [['血盟（創立／加入／管理）', n => clanMenu(n)]],
     duel: [['登記決鬥／取消登記', n => duelRegToggle(false)], ['挑戰對手（登記名單）', n => duelNpcList(n)], ['輸入名字挑戰', n => duelNpcName(n)], ['決鬥規則', n => duelRules(n)]],
-    auc: [['瀏覽拍賣品', n => aucOpen(n, 'browse')], ['上架物品', n => aucOpen(n, 'post')], ['我的上架／領取', n => aucOpen(n, 'mine')], ['手續費說明', n => aucInfo(n)]],
+    get auc() {
+      const base = [['瀏覽拍賣品', n => aucOpen(n, 'browse')], ['上架物品', n => aucOpen(n, 'post')], ['我的上架／領取', n => aucOpen(n, 'mine')], ['手續費說明', n => aucInfo(n)]];
+      return !SRV() ? [['🛍️ 查看在場個人商店（AI 玩家）', () => openAllSimShops('all')]].concat(base) : base;
+    },
     news: [['查看更新公告', n => newsList(n)]],
     daily: [['查看今日任務', n => dailyList(n)]],
     tal: [['天賦樹', n => talMain(n)]],
@@ -11896,6 +12814,21 @@ function hv(m,dt,d){
     if (!cat.length) h += '<div style="padding:20px;color:#bda">（尚無可收集的怪物卡）</div>';
     h += '</div>';
     openNpc('怪物卡片：收集圖鑑', h);
+    _aiNpcSub = {
+      type: 'mcard_album',
+      collected: colGot,
+      total: tot,
+      sockBtnSel: '#mcSock',
+      owned: cat.filter(function (c) { var a = MCARDOWN[c.id]; return a && (a[0] || a[1] || a[2]); }).map(function (c) {
+        var a = MCARDOWN[c.id] || [0, 0, 0];
+        return {
+          id: c.id, name: c.n, el: c.el, elName: MCARD_EL[c.el] || c.el,
+          fx: mcFxTxt(c.el), counts: [a[0] | 0, a[1] | 0, a[2] | 0],
+          canFuseSilver: (a[0] | 0) >= 2, canFuseGold: (a[1] | 0) >= 2,
+          sel: '.mc1[data-i="' + c.id + '"]',
+        };
+      }),
+    };
     $id('mcSock').onclick = function () { mcardSockOpen(n); };
     Array.prototype.forEach.call($id('nwB').querySelectorAll('.mc1'), function (b) { b.onclick = function () { mcardOne(n, +b.dataset.i); }; });
   }
@@ -11928,6 +12861,16 @@ function hv(m,dt,d){
     h += '</div></div></div>';
     h += '<div class="crBtns"><button class="big" id="mcBack" style="font-size:15px;padding:6px 20px;margin:10px 4px 0">返回圖鑑</button></div>';
     openNpc('怪物卡片：' + e(c.n), h);
+    _aiNpcSub = {
+      type: 'mcard_detail',
+      id: gid, name: c.n, el: c.el, elName: MCARD_EL[c.el] || c.el,
+      fx: mcFxTxt(c.el),
+      counts: [a[0] | 0, a[1] | 0, a[2] | 0],
+      canFuseSilver: b1, canFuseGold: b2,
+      fuseSilverSel: b1 ? '.mcFu[data-f="1"]' : null,
+      fuseGoldSel: b2 ? '.mcFu[data-f="2"]' : null,
+      backSel: '#mcBack',
+    };
     $id('mcBack').onclick = function () { mcardGrid(n); };
     Array.prototype.forEach.call($id('nwB').querySelectorAll('.mcFu'), function (b) {
       b.onclick = function () {
@@ -11981,6 +12924,29 @@ function hv(m,dt,d){
     if (!any) h += '<div style="padding:18px;color:#bda;text-align:center">你目前沒有裝備任何可插卡的武器或防具。<br>先去裝備武器、斗篷、頭盔、盔甲、褲子、靴子、手套或盾牌。</div>';
     h += '</div><div class="crBtns"><button class="big" id="mcSkBack" style="font-size:15px;padding:6px 20px;margin:8px 4px 0">返回卡片圖鑑</button></div>';
     openNpc('裝備插卡介面', h);
+    var _sockSnap = [];
+    for (const slot in MSOCK_SLOTS) {
+      var sit = eqOf(slot); if (!sit) continue;
+      var slim = MSOCK_SLOTS[slot]; var ssk = (sit.su && MSOCK[sit.su]) || [];
+      var sCards = [];
+      for (var si = 0; si < ssk.length; si++) {
+        var scd = ssk[si]; if (!scd) continue;
+        var scc = MCATBY[scd.m];
+        sCards.push({
+          idx: si, mobId: scd.m, name: scc ? scc.n : ('#' + scd.m),
+          star: scd.s, starName: MSTAR[scd.s] || String(scd.s),
+          elName: scc ? (MCARD_EL[scc.el] || scc.el) : '',
+          unsockSel: sit.su ? ('.mcSk[data-u="' + sit.su + '"][data-x="' + si + '"]') : null,
+        });
+      }
+      _sockSnap.push({
+        slot: slot, slotName: mcardSockName(slot), item: iname(sit), uid: sit.su || null,
+        maxSlots: slim, usedSlots: sCards.length, freeSlots: Math.max(0, slim - sCards.length),
+        cards: sCards,
+        emptySel: (sit.su && sCards.length < slim) ? ('.mcEm[data-slot="' + slot + '"]') : null,
+      });
+    }
+    _aiNpcSub = { type: 'mcard_sockets', slots: _sockSnap, backSel: '#mcSkBack' };
     $id('mcSkBack').onclick = function () { mcardGrid(n); };
     Array.prototype.forEach.call($id('nwB').querySelectorAll('.mcEm'), function (b) { b.onclick = function () { if (!b.dataset.u) return; mcardPickFor(n, b.dataset.slot, b.dataset.u); }; });
     Array.prototype.forEach.call($id('nwB').querySelectorAll('.mcSk'), function (b) { b.onclick = function () { mcardUnsock(n, b.dataset.u, +b.dataset.x); }; });
@@ -12001,6 +12967,23 @@ function hv(m,dt,d){
     if (!any) h += '<div style="padding:18px;color:#bda">你還沒有任何卡片，先去打怪收集普卡。</div>';
     h += '</div><div class="crBtns"><button class="big" id="mcPkBack" style="font-size:15px;padding:6px 20px;margin:8px 4px 0">返回</button></div>';
     openNpc('選擇要插入的卡', h);
+    var _pickCards = [];
+    (MCAT || []).forEach(function (c) {
+      var a = MCARDOWN[c.id] || [0, 0, 0];
+      var fInfo = MCARD_FX[c.el];
+      var unit = fInfo ? (fInfo[0] === 'dmgpct' ? '% 傷害' : fInfo[0] === 'shield' ? ' 最大護盾' : fInfo[0] === 'hit' ? ' 命中' : fInfo[0] === 'hp' ? ' 最大HP' : '% 經驗') : '';
+      for (var s = 3; s >= 1; s--) {
+        if ((a[s - 1] | 0) < 1) continue;
+        _pickCards.push({
+          id: c.id, name: c.n, star: s, starName: MSTAR[s] || String(s),
+          elName: MCARD_EL[c.el] || c.el,
+          fx: fInfo ? ('+' + fInfo[1][s - 1] + unit) : '',
+          count: a[s - 1] | 0,
+          sel: '.mcPk[data-m="' + c.id + '"][data-s="' + s + '"]',
+        });
+      }
+    });
+    _aiNpcSub = { type: 'mcard_pick', slot: slot, slotName: mcardSockName(slot), cards: _pickCards, backSel: '#mcPkBack' };
     $id('mcPkBack').onclick = function () { mcardSockRender(n); };
     Array.prototype.forEach.call($id('nwB').querySelectorAll('.mcPk'), function (b) {
       b.onclick = function () {
@@ -12174,6 +13157,27 @@ function hv(m,dt,d){
     }
     h += '<div class="crBtns"><button class="big" id="coBack" style="font-size:15px;padding:6px 20px;margin:8px 4px 0">返回</button></div>';
     openNpc('收藏加成：武器／裝備', h);
+    _aiNpcSub = {
+      type: 'collection_bonus',
+      active: activeOn,
+      doneCount: doneN,
+      totalCount: cats.length,
+      bonus: Object.assign({}, MCOLL.bonus || {}),
+      cats: cats.map(c => ({
+        k: c.k,
+        name: c.n,
+        kind: c.w ? 'weapon' : 'armor',
+        have: c.have,
+        total: c.total,
+        stat: COLL_STN[c.stat] || c.stat,
+        val: c.val,
+        done: !!c.done,
+        grant: c.grant !== false,
+        sel: !SRV() ? '.collCat[data-k="' + c.k + '"]' : null,
+      })),
+      gmToggleSel: null,
+      backSel: '#coBack',
+    };
     $id('coBack').onclick = function () { try { talkTo(n); } catch (e) { npcClose(); } };
     if (!SRV()) {
       Array.prototype.forEach.call($id('nwB').querySelectorAll('.collCat'), function (el) {
@@ -12478,15 +13482,32 @@ function hv(m,dt,d){
     $id('lw').classList.add('hidden'); $id('npcdlg').classList.add('hidden');
     const e = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     let h = '', cnt = 0;
+    const snapItems = [];
     for (const r of CRAFTDB.recipes) {
       if (r.cat !== cat || !ITEMS[r.out]) continue;
       const pl = craftPlan(r), ok = pl.ok && (pl.fee !== false); cnt++;
       const cost = (pl.cg || pl.cc) ? '金幣 ' + pl.cg.toLocaleString() + '／倖存者金幣 ' + pl.cc : '免費';
+      snapItems.push({
+        outId: r.out,
+        name: craftName(r.out) + (r.yield > 1 ? ' ×' + r.yield : ''),
+        canCraft: !!ok,
+        goldCost: pl.cg | 0,
+        coinCost: pl.cc | 0,
+        missingMaterials: pl.missing ? pl.missing.length : 0,
+        sel: '#nwB .crRow[data-o="' + r.out + '"]',
+      });
       h += '<div class="crRow' + (ok ? '' : ' no') + '" data-o="' + r.out + '"><img src="' + GH_ASSETS + 'icons/' + ICF(r.out) + '.png" onerror="this.style.visibility=\'hidden\'"><div class="n">' + e(craftName(r.out) + (r.yield > 1 ? ' ×' + r.yield : '')) + '</div><div class="c">' + e(cost) + '</div><div class="s">' + (pl.ok ? (pl.fee === false ? '費用不足' : '可以製作') : '缺 ' + pl.missing.length + ' 種材料') + '</div></div>';
     }
     if (!cnt) h = '<div style="padding:20px;color:#bda;">（沒有可製作的項目）</div>';
     const nn = CR.n || { name: '娜魯帕' };
     openNpc(nn.name + '：' + CR_CAT[cat], h);
+    _aiNpcSub = {
+      type: 'craft_list',
+      category: cat,
+      catName: CR_CAT[cat] || cat,
+      items: snapItems,
+      closeSel: '#nwX',
+    };
     $id('nwB').querySelectorAll('.crRow').forEach(el => el.onclick = () => craftDetail(+el.dataset.o));
   }
   function craftDetail(outId, msg) {
@@ -12513,6 +13534,20 @@ function hv(m,dt,d){
     h += '<div style="font-size:11px;color:#8d8366;margin-bottom:4px">配方狀態：' + e(r.status) + '</div>';
     h += '<div class="crBtns"><button class="big" id="crDo" style="font-size:16px;padding:8px 26px;margin:6px 6px 0;' + (can ? '' : 'opacity:.45;cursor:not-allowed;') + '"' + (can ? '' : ' disabled') + '>製作</button><button class="big" id="crBack" style="font-size:16px;padding:8px 26px;margin:6px 6px 0">返回清單</button></div>';
     openNpc(nn.name + '：製作', h);
+    _aiNpcSub = {
+      type: 'craft_detail',
+      outId: r.out,
+      name: craftName(r.out),
+      gives: pl.gives | 0,
+      canCraft: !!can,
+      msg: msg || (can ? '材料與費用足夠，可以製作。' : '材料或費用不足。'),
+      goldCost: pl.cg | 0,
+      coinCost: pl.cc | 0,
+      materials: (pl.base || []).map(b => ({ id: b.id, name: craftName(b.id), need: b.need | 0, have: b.have | 0, short: b.short | 0 })),
+      craftSel: can ? '#crDo' : null,
+      backSel: '#crBack',
+      closeSel: '#nwX',
+    };
     const b = $id('crDo'); if (b) b.onclick = () => craftDo(outId);
     $id('crBack').onclick = () => { $id('npcwin').classList.add('hidden'); craftList(CR.n, CR.cat); };
   }
@@ -13553,9 +14588,17 @@ function hv(m,dt,d){
     takeItem(FLOOR_COIN, FLOOR_COST); invDirty = true; try { saveSave(); } catch (e) { } go();
   }
   window.__floorGo = i => floorGo(i);
+  let _aiGateSnap = null;
   function openGateWin(n) {
     npcOpen = true; $id('npcdlg').classList.add('hidden');
+    _aiAllShopSnap = null;
+    _aiSellSnap = null;
     const GSTART = { main: 0, gl: GL_START, ds: DS_START, gi: GI_START, dv: DV_START, dd: DD_START, fo: FO_START, hy: HY_START, hl: HL_START, or: OR_START, ad: AD_START, tw: TW_START };
+    const gateRoutes = [];
+    const recTxt = route => {
+      if (route === 'hl' || route === 'or' || route === 'ad' || route === 'tw') return '限定 Lv' + (route === 'or' ? 45 : 50) + ' 以上';
+      const st = STAGES[GSTART[route || 'main']]; return st ? ('推薦 Lv' + PL.rec(st.mapId)) : '';
+    };
     const badge = route => {
       if (route === 'hl' || route === 'or' || route === 'ad' || route === 'tw') {
         const _need = route === 'or' ? 45 : 50, ok = PL.S().lv >= _need;
@@ -13564,16 +14607,27 @@ function hv(m,dt,d){
       const st = STAGES[GSTART[route || 'main']]; if (!st) return ''; const rc = PL.rec(st.mapId), ok = PL.S().lv >= rc;   // 推薦等級：用永久等級比；符合綠色、不符合紅色（都能去）
       return '<div style="position:absolute;right:4px;top:4px;padding:0 7px;line-height:20px;height:20px;font-size:13px;font-weight:bold;border-radius:3px;background:rgba(0,0,0,.72);border:1px solid ' + (ok ? '#3ddc6a' : '#ff4a4a') + ';color:' + (ok ? '#6dff94' : '#ff6a6a') + '">推薦 Lv' + rc + '</div>';
     };
-    const pic = (img, route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="assets/codex/' + img + '.png" style="display:block;width:210px">' + badge(route || 'main') + '</div>';
-    const picGh = (img, route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(route || 'main') + '</div>';
-    const txt = (route, label) => '<div onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
+    const picGh = (img, route, label) => {
+      const rt = route || 'main';
+      const maps = (typeof SEGMENTS === 'object' && Array.isArray(SEGMENTS[rt])) ? SEGMENTS[rt].map(sg => sg.label) : [];
+      gateRoutes.push({ route: rt, label, note: recTxt(rt), maps, sel: '[data-gate-route="' + rt + '"]' });
+      const subTxt = maps.length ? ('；含：' + maps.join('、')) : '';
+      return '<div role="button" tabindex="0" data-gate-route="' + rt + '" aria-label="選擇地圖：' + label + '（' + recTxt(rt) + subTxt + '）" onclick="__gateGo(\'' + rt + '\')" style="position:relative;cursor:pointer;width:210px;transition:transform .1s" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'\'" title="' + label + subTxt + '"><img src="' + GH_ASSETS + 'codex/' + img + '.png?v=r9x" alt="' + label + '" style="display:block;width:210px;height:118px;object-fit:cover">' + badge(rt) + '</div>';
+    };
+    const txt = (route, label) => {
+      const maps = (typeof SEGMENTS === 'object' && Array.isArray(SEGMENTS[route])) ? SEGMENTS[route].map(sg => sg.label) : [];
+      gateRoutes.push({ route, label, note: recTxt(route), maps, sel: '[data-gate-route="' + route + '"]' });
+      const subTxt = maps.length ? ('（' + maps.join('、') + '）') : '';
+      return '<div role="button" tabindex="0" data-gate-route="' + route + '" aria-label="' + label + subTxt + '" onclick="__gateGo(\'' + route + '\')" style="position:relative;cursor:pointer;width:210px;height:82px;line-height:82px;text-align:center;border:1px solid #6b4a2a;background:linear-gradient(#4a2a14,#241008);color:#ffe9b0;font-size:16px;box-sizing:border-box">' + label + badge(route) + '</div>';
+    };
     let h = '<div style="text-align:center;color:#ddd3b8;margin-bottom:10px;font-size:15px">' + n.talk + '</div>'
       + '<div style="display:grid;grid-template-columns:repeat(3,210px);gap:10px;justify-content:center">'
-      + picGh('gb_main', '', '說話之島').replace("__gateGo('')", "__gateGo('main')") + picGh('gb_gl', 'gl', '古魯丁') + picGh('gb_ds', 'ds', '沙漠') + picGh('gb_gi', 'gi', '奇岩') + picGh('gb_dv', 'dv', '龍之谷') + picGh('gb_dd', 'dd', '龍之谷地監') + picGh('gb_fo', 'fo', '妖精森林') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_hy', 'hy', '海音') : '') + picGh('gb_hl', 'hl', '火龍窟') + picGh('gb_or', 'or', '歐瑞') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_ad', 'ad', '亞丁王國') + picGh('gb_tw', 'tw', '傲慢之塔') : '') + ((window.CLOUD && CLOUD.gm) || !ONLINE ? txt('e252', '活動：封閉的海音地監') + txt('e253', '活動：封閉的伊娃王國') + txt('e254', '活動：封閉的海音地監2') : '') + txt('doll', '🧸 魔法娃娃卡冊')
+      + picGh('gb_main', 'main', '說話之島') + picGh('gb_gl', 'gl', '古魯丁') + picGh('gb_ds', 'ds', '沙漠') + picGh('gb_gi', 'gi', '奇岩') + picGh('gb_dv', 'dv', '龍之谷') + picGh('gb_dd', 'dd', '龍之谷地監') + picGh('gb_fo', 'fo', '妖精森林') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_hy', 'hy', '海音') : '') + picGh('gb_hl', 'hl', '火龍窟') + picGh('gb_or', 'or', '歐瑞') + (((window.CLOUD && CLOUD.gm) || !ONLINE) ? picGh('gb_ad', 'ad', '亞丁王國') + picGh('gb_tw', 'tw', '傲慢之塔') : '') + ((window.CLOUD && CLOUD.gm) || !ONLINE ? txt('e252', '活動：封閉的海音地監') + txt('e253', '活動：封閉的伊娃王國') + txt('e254', '活動：封閉的海音地監2') : '') + txt('doll', '🧸 魔法娃娃卡冊')
       + '</div>'
-      + '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div onclick="openFirstKill()" onmouseover="this.style.filter=\'brightness(1.1)\'" onmouseout="this.style.filter=\'\'" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:8px;color:#2a1c05;font-weight:700;font-size:15px;background:linear-gradient(#ffe9a6,#e8b94e 46%,#c6912f);border:2px solid #7a5516;box-shadow:0 2px 0 #5c3f10,0 4px 9px rgba(0,0,0,.5),0 0 14px rgba(255,205,90,.4);text-shadow:0 1px 0 rgba(255,255,255,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a1c05" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 3v14"/><path d="M12 7h3"/><path d="M12 10h3"/></svg>首殺圖鑑</div></div>';
+      + '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div id="gateFirstKillBtn" role="button" tabindex="0" aria-label="首殺圖鑑" onclick="openFirstKill()" onmouseover="this.style.filter=\'brightness(1.1)\'" onmouseout="this.style.filter=\'\'" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:8px;color:#2a1c05;font-weight:700;font-size:15px;background:linear-gradient(#ffe9a6,#e8b94e 46%,#c6912f);border:2px solid #7a5516;box-shadow:0 2px 0 #5c3f10,0 4px 9px rgba(0,0,0,.5),0 0 14px rgba(255,205,90,.4);text-shadow:0 1px 0 rgba(255,255,255,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a1c05" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 3v14"/><path d="M12 7h3"/><path d="M12 10h3"/></svg>首殺圖鑑</div></div>';
     $id('nwT').textContent = '選擇出發地圖'; $id('nwB').innerHTML = h; $id('npcwin').classList.add('gate'); $id('npcwin').classList.remove('hidden');
     window.__gateN = n;
+    _aiGateSnap = { step: 'routes', routes: gateRoutes };
   }
   window.__gateGo = r => {
     if (r === 'doll') { dollPick(window.__gateN); return; }
@@ -13587,7 +14641,7 @@ function hv(m,dt,d){
     let h = '<div style="text-align:center;color:#cfc09a;font-size:13px;margin-bottom:5px">難度</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">';
     const _hi = /^(hl|or|ad|tw)$/.test(window.__gateSegKey || '');
     if (_hi && RUNDIFF < 1) RUNDIFF = 1;
-    DIFF_NAMES.forEach((nm, d) => { if (_hi && d === 0) return; const on = RUNDIFF === d; h += '<div onclick="__setDiff(' + d + ')" style="cursor:pointer;position:relative;width:92px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#140d06 center/cover no-repeat url(assets/ui/diff' + d + '.png);border:2px solid ' + (on ? '#ffe9b8' : 'rgba(120,100,60,.35)') + ';box-shadow:' + (on ? '0 0 10px 1px #ffd27a' : 'none') + ';opacity:' + (on ? '1' : '.78') + '" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=\'' + (on ? '1' : '.78') + '\'"><div style="position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-size:15px;font-weight:bold;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #000">' + nm + '</div></div>'; });
+    DIFF_NAMES.forEach((nm, d) => { if (_hi && d === 0) return; const on = RUNDIFF === d; h += '<div role="button" tabindex="0" data-gate-diff="' + d + '" aria-label="難度：' + nm + (on ? '（已選）' : '') + '" onclick="__setDiff(' + d + ')" style="cursor:pointer;position:relative;width:92px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#140d06 center/cover no-repeat url(assets/ui/diff' + d + '.png);border:2px solid ' + (on ? '#ffe9b8' : 'rgba(120,100,60,.35)') + ';box-shadow:' + (on ? '0 0 10px 1px #ffd27a' : 'none') + ';opacity:' + (on ? '1' : '.78') + '" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=\'' + (on ? '1' : '.78') + '\'"><div style="position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-size:15px;font-weight:bold;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #000">' + nm + '</div></div>'; });
     h += '</div><div style="text-align:center;color:#9a8e6a;font-size:11px;margin:5px 0 2px">' + DESC[RUNDIFF] + '</div>';
     return h;
   }
@@ -13599,16 +14653,30 @@ function hv(m,dt,d){
     const _gr = segs.length >= 5, _sw = _gr ? '100%' : 'min(320px,90%)', _WR = '<div style="width:210px;display:flex;flex-direction:column;align-items:center;gap:4px">';
     h += _gr ? '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">' : '<div style="display:flex;flex-direction:column;gap:8px;align-items:center">';
     const segBase = (key === 'hl' || key === 'or' || key === 'ad' || key === 'tw') ? (GH_ASSETS + 'seg/') : 'assets/seg/';
+    const segList = [];
     segs.forEach((sg, i) => {
       if (_gr) h += _WR;
       if (key === 'tw' && typeof twLocked === 'function' && twLocked(i)) {
+        segList.push({ i, label: sg.label, locked: true });
         h += '<div style="position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #4a4030;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat url(' + segBase + sg.img + '.png);filter:grayscale(1) brightness(.45)"></div><div style="margin-top:-4px;color:#ff9a7a;font-size:' + (_gr ? 11 : 13) + 'px;text-align:center">🔒 ' + (_gr ? '先打倒前一段的首領' : sg.label + '：要先打倒前一段的首領') + '</div>' + (_gr ? '</div>' : '');
         return;
       }
-      h += '<div onclick="__gateSeg(\'' + key + '\',' + i + ')" style="cursor:pointer;position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #6b5e3a;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat' + (sg.img ? ' url(' + segBase + sg.img + '.png)' : '') + '" onmouseover="this.style.borderColor=\'#e0b860\'" onmouseout="this.style.borderColor=\'#6b5e3a\'"><div style="' + (key === 'tw' ? 'display:none;' : '') + 'position:absolute;left:0;right:0;top:0;padding:5px 8px 10px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));text-align:center;color:#ffe9c0;font-size:' + (_gr ? 13 : 16) + 'px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 6px #000">' + sg.label + '</div></div>' + (_gr ? '</div>' : '');
+      segList.push({ i, label: sg.label, locked: false, sel: '[data-gate-seg="' + i + '"]' });
+      h += '<div role="button" tabindex="0" data-gate-seg="' + i + '" aria-label="段落：' + sg.label + '" onclick="__gateSeg(\'' + key + '\',' + i + ')" style="cursor:pointer;position:relative;width:' + _sw + ';aspect-ratio:16/9;border:2px solid #6b5e3a;border-radius:8px;overflow:hidden;background:#1a140a center/100% 100% no-repeat' + (sg.img ? ' url(' + segBase + sg.img + '.png)' : '') + '" onmouseover="this.style.borderColor=\'#e0b860\'" onmouseout="this.style.borderColor=\'#6b5e3a\'"><div style="' + (key === 'tw' ? 'display:none;' : '') + 'position:absolute;left:0;right:0;top:0;padding:5px 8px 10px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0));text-align:center;color:#ffe9c0;font-size:' + (_gr ? 13 : 16) + 'px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 6px #000">' + sg.label + '</div></div>' + (_gr ? '</div>' : '');
     });
-    h += '</div><div style="text-align:center;margin-top:12px"><div onclick="__gateBack()" title="返回" style="display:inline-block;width:200px;height:36px;cursor:pointer;background:center/contain no-repeat url(assets/ui/btn_back.png)"></div></div>';
+    h += '</div><div style="text-align:center;margin-top:12px"><div id="gateBackBtn" role="button" tabindex="0" aria-label="返回地圖列表" onclick="__gateBack()" title="返回" style="display:inline-block;width:200px;height:36px;cursor:pointer;background:center/contain no-repeat url(assets/ui/btn_back.png)"></div></div>';
     $id('nwT').textContent = '選擇關卡段落'; $id('nwB').innerHTML = h;
+    const _hi = /^(hl|or|ad|tw)$/.test(key || '');
+    _aiGateSnap = {
+      step: 'segments',
+      route: key,
+      routeLabel: SEGTITLE[key] || key,
+      diff: RUNDIFF | 0,
+      diffName: DIFF_NAMES[RUNDIFF] || '普通',
+      diffs: DIFF_NAMES.map((nm, d) => (_hi && d === 0) ? null : { d, name: nm, active: (RUNDIFF | 0) === d, sel: '[data-gate-diff="' + d + '"]' }).filter(Boolean),
+      segs: segList,
+      backSel: '#gateBackBtn',
+    };
   }
   window.__setDiff = d => { RUNDIFF = d | 0; if (window.__gateSegKey) renderSegMenu(window.__gateSegKey); };
   window.__gateSeg = (key, i) => {
@@ -13704,8 +14772,8 @@ function hv(m,dt,d){
       '<div style="padding:0 14px 6px;font-size:12px;color:#b9a77a">' + (_sn || (STAGES[rng[0]].name + ' 起')) + '　共 ' + list.length + ' 種（點圖看詳細）' + (_ez ? '<br><span style="color:#7fe07f">簡單難度：只會掉金幣和藥水。想要武器、防具、卷軸請選普通以上。</span>' : '') + (list.some(d => ITEMS[d.id] && ITEMS[d.id].lg) ? '<br><span style="color:' + LGC + '">★ 暗金色＝傳奇武器：只有「惡夢」難度的首領會掉，非常稀有。</span>' : '') + '</div>' +
       '<div style="flex:1;overflow:auto;padding:4px 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">' + grid + '</div>' +
       '<div style="display:flex;gap:10px;padding:10px 14px">' +
-      '<div id="rlGo" style="flex:1;text-align:center;padding:13px;background:#5a4a1e;border:2px solid #b79a55;border-radius:8px;font-weight:bold;cursor:pointer">出發</div>' +
-      '<div id="rlBack" style="flex:1;text-align:center;padding:13px;background:#2a2a2a;border:2px solid #666;border-radius:8px;color:#ccc;cursor:pointer">返回</div></div>';
+      '<div id="rlGo" role="button" tabindex="0" aria-label="出發開始戰鬥" style="flex:1;text-align:center;padding:13px;background:#5a4a1e;border:2px solid #b79a55;border-radius:8px;font-weight:bold;cursor:pointer">出發</div>' +
+      '<div id="rlBack" role="button" tabindex="0" aria-label="返回段落選擇" style="flex:1;text-align:center;padding:13px;background:#2a2a2a;border:2px solid #666;border-radius:8px;color:#ccc;cursor:pointer">返回</div></div>';
     document.body.appendChild(m);
     m.querySelectorAll('.rlit').forEach(e => e.onclick = () => itemInfoPopup({ id: +e.dataset.id }));
     $id('rlGo').onclick = () => { m.remove(); go(); };
@@ -13769,8 +14837,8 @@ function hv(m,dt,d){
     openNpc(BT[tab[0]] || tab[1], h); $id('npcwin').classList.add('lbfr');
     document.querySelectorAll('#nwB .lbT').forEach(b => { b.onclick = () => { LBTABK = b.dataset.k; lbRender(); }; });
   }
-  function openNpc(title, html) { try { window.__idleBump && window.__idleBump(); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
-  function npcClose() { try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
+  function openNpc(title, html) { _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; _aiNpcSub = null; try { window.__idleBump && window.__idleBump(); } catch (e) { } try { const d = $id('npcdlg'); if (d) d.classList.add('hidden'); const l = $id('lw'); if (l) l.classList.add('hidden'); } catch (e) { } const pw = $id('nwB').parentElement; if (pw) pw.style.width = ''; npcOpen = true; $id('nwT').textContent = title; $id('nwB').innerHTML = html; npcwinPlain(); { const sk = title === '賽狗場' ? 'dogfr' : title === '骰子莊家' ? 'dicefr' : /^娜魯帕：/.test(title) ? 'craftfr' : ''; if (sk) $id('npcwin').classList.add(sk); } $id('npcwin').classList.remove('hidden'); }
+  function npcClose() { _aiAllShopSnap = null; _aiSellSnap = null; _aiGateSnap = null; _aiNpcSub = null; _aiDqSnap = null; try { arStop(); } catch (e) { } npcOpen = false; LW = null; for (const al of VILLAGE_ALTS) al.pauseMenu = false; { const q = $id('aucwin'); if (q) q.classList.add('hidden'); } { const q = $id('dqw'); if (q) q.classList.remove('on'); } { const q = $id('talw'); if (q) q.classList.remove('on'); } { const q = $id('talpop'); if (q) q.remove(); } { const q = $id('newsw'); if (q) q.classList.remove('on'); } const e = $id('npcwin'); if (e) { e.classList.add('hidden'); e.classList.remove('gate', 'dogfr', 'dicefr', 'craftfr', 'lbfr'); } const l = $id('lw'); if (l) l.classList.add('hidden'); const d = $id('npcdlg'); if (d) d.classList.add('hidden'); }
   $id('nwX').onclick = npcClose;
   { const dx = $id('dgX'); if (dx) dx.onclick = () => { $id('npcdlg').classList.add('hidden'); npcClose(); }; }   // NPC 對話框右上角的 X（圖上畫好的 X，原本點了沒反應）
   window.addEventListener('keydown', e => {
@@ -13867,6 +14935,7 @@ function hv(m,dt,d){
     for (let i = 0; i < 8; i++) {
       const r = o.rows[LW.top + i]; const d = document.createElement('div'); d.className = 'lr'; d.style.top = (10 + i * 37) + 'px';
       if (r) {
+        d.dataset.lwI = String(LW.top + i);
         const imgTag = r.iconUrl
           ? ('<img src="' + escH(r.iconUrl) + '" style="object-fit:contain"' + (r.iconFb ? (' onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + escH(r.iconFb) + '\';}"') : '') + '>')
           : (r.icon ? '<img src="' + GH_ASSETS + 'icons/' + ICF(r.icon) + '.png">' : '<img style="visibility:hidden">');
@@ -13881,6 +14950,24 @@ function hv(m,dt,d){
     const th = $id('lwT'); const tot = o.rows.length;
     th.style.display = tot > 8 ? 'block' : 'none'; th.style.height = Math.max(20, 295 * 8 / Math.max(8, tot)) + 'px';
     th.style.top = (10 + (max ? (295 - parseFloat(th.style.height)) * LW.top / max : 0)) + 'px';
+    let prevB = $id('lwPrevBtn'), nextB = $id('lwNextBtn');
+    if (tot > 8) {
+      if (!prevB) {
+        prevB = document.createElement('button'); prevB.id = 'lwPrevBtn'; prevB.type = 'button'; prevB.textContent = '▲'; prevB.setAttribute('aria-label', '清單上一頁');
+        prevB.style.cssText = 'position:absolute;left:216px;top:12px;width:20px;height:18px;padding:0;border:1px solid #8a6c34;background:rgba(30,22,12,.82);color:#ffd96a;font-size:9px;line-height:1;cursor:pointer;z-index:2';
+        prevB.onclick = ev => { ev.stopPropagation(); lwScroll(-4); }; w.appendChild(prevB);
+      }
+      if (!nextB) {
+        nextB = document.createElement('button'); nextB.id = 'lwNextBtn'; nextB.type = 'button'; nextB.textContent = '▼'; nextB.setAttribute('aria-label', '清單下一頁');
+        nextB.style.cssText = 'position:absolute;left:216px;top:286px;width:20px;height:18px;padding:0;border:1px solid #8a6c34;background:rgba(30,22,12,.82);color:#ffd96a;font-size:9px;line-height:1;cursor:pointer;z-index:2';
+        nextB.onclick = ev => { ev.stopPropagation(); lwScroll(4); }; w.appendChild(nextB);
+      }
+      prevB.style.display = LW.top > 0 ? 'block' : 'none';
+      nextB.style.display = LW.top < max ? 'block' : 'none';
+    } else {
+      if (prevB) prevB.style.display = 'none';
+      if (nextB) nextB.style.display = 'none';
+    }
     $id('lwTot').textContent = (o.total || '') + (o.hint ? '　' + o.hint : ''); $id('lwTitle').textContent = o.title || '';
   }
   const DQT = { E: '簡單', N: '普通', H: '挑戰' }, DQI = { E: 40308, N: 40737, H: 41244 };
@@ -14238,6 +15325,7 @@ function hv(m,dt,d){
     const w = $id('dqw'), L = w.querySelector('.ls'); L.innerHTML = '';
     const row = (o) => {
       const r = document.createElement('div'); r.className = 'rw' + (o.ok ? ' ok' : '') + (o.got ? ' got' : '');
+      if (o.dqKey != null) r.dataset.dqI = String(o.dqKey);
       r.innerHTML = '<img class="ic" src="' + o.ic + '" style="' + (o.col ? 'box-shadow:0 0 0 2px ' + o.col + ',0 0 8px ' + o.col : '') + '"><div class="md"><div class="l1"></div><div class="l2"></div></div><div class="rg"></div>';
       r.querySelector('.l1').textContent = o.t1; const l2 = r.querySelector('.l2');
       if (o.tag) { const g = document.createElement('span'); g.className = 'tg'; g.textContent = o.tag; g.style.color = o.col; l2.appendChild(g); }
@@ -14246,15 +15334,40 @@ function hv(m,dt,d){
       r.querySelector('.rg').textContent = o.rg; if (o.ok && o.fn) r.onclick = o.fn; L.appendChild(r);
     };
     for (const q of dq.list) row({
+      dqKey: q.i,
       ic: 'assets/ui3/dq_' + DQCAT[q.cat] + '.png', col: DQCOL[q.tier], tag: DQT[q.tier], t1: q.text + '  ' + q.t.toLocaleString(), pr: q.p / q.t, t2: q.p.toLocaleString() + '/' + q.t.toLocaleString(),
       rg: q.got ? '已領取' : dqRwTxt(q.rw), ok: q.done && !q.got, got: q.got,
       fn: () => { if (!SRV()) { const dq2 = dqLocalClaim(q.i); if (dq2) { addChat('領取任務獎勵：' + dqRwTxt(q.rw), 'loot'); dailyShow(n, dq2); } return; } srvDo('dqClaim', { i: q.i }, r2 => { addChat('領取任務獎勵：' + dqRwTxt(q.rw), 'loot'); dailyShow(n, r2.dq); }); }
     });
     const b = dq.bonus, done = dq.list.filter(q => q.got).length;
     row({
+      dqKey: 'bonus',
       ic: GH_ASSETS + 'icons/' + ICF(49099) + '.png', col: '#ffd24a', t1: '全勤獎（10 個全部領完）', pr: done / 10, t2: done + '/10', rg: b.got ? '已領取' : dqRwTxt(b.rw), ok: b.ready, got: b.got,
       fn: () => { if (!SRV()) { const dq2 = dqLocalBonus(); if (dq2) { addChat('領取全勤獎：' + dqRwTxt(b.rw), 'loot'); dailyShow(n, dq2); } return; } srvDo('dqBonus', {}, r2 => { addChat('領取全勤獎：' + dqRwTxt(b.rw), 'loot'); dailyShow(n, r2.dq); }); }
     });
+    _aiDqSnap = {
+      type: 'daily_quests',
+      doneCount: done,
+      totalCount: dq.list.length,
+      list: dq.list.map(q => ({
+        i: q.i,
+        tier: DQT[q.tier] || q.tier,
+        text: q.text,
+        progress: q.p | 0,
+        target: q.t | 0,
+        reward: dqRwTxt(q.rw),
+        canClaim: !!(q.done && !q.got),
+        claimed: !!q.got,
+        sel: (q.done && !q.got) ? '#dqw .rw.ok[data-dq-i="' + q.i + '"]' : null,
+      })),
+      bonus: {
+        ready: !!b.ready,
+        claimed: !!b.got,
+        reward: dqRwTxt(b.rw),
+        sel: b.ready ? '#dqw .rw.ok[data-dq-i="bonus"]' : null,
+      },
+      closeSel: '#dqx',
+    };
     $id('dqst').textContent = (done >= 10 ? '今日全部完成！' : '完成後點一下該列領獎') + '　已領 ' + done + '/10';
     w.classList.add('on');
   }
@@ -14571,13 +15684,17 @@ function hv(m,dt,d){
   var WXRUN = null, _axC = 0;
   function axV(k) { return (WXRUN && +WXRUN[k]) || 0; }
   function wxRunSet(w) { WXRUN = (w && typeof w === 'object' && Object.keys(w).length) ? w : null; try { if (P) P._wxRev = 0; } catch (e) { } try { talApply(); } catch (e) { } }
-  function wxRunPre(st, WX) {
-    if (!WXRUN) return; const a = axV, p = k => a(k) / 100;
+  function wxApplyMap(st, WX, map) {
+    if (!map || typeof map !== 'object') return;
+    const a = k => (+map[k]) || 0, p = k => a(k) / 100;
     st.hit += a('hit'); st.dmg += a('dmg'); st.hp += a('hp'); st.ac -= a('ac'); st.mr += a('mr'); st.sp += a('sp');
     for (const k of ['str', 'dex', 'int', 'wis', 'con']) st[k] += a(k);
     const add = (k, v) => { if (v) WX[k] = (WX[k] || 0) + v; };
     add('leech', p('leech')); add('drain', p('drain')); add('mag', p('mag')); add('tGold', a('tGold')); add('tBlue', a('tBlue')); add('tForm', p('tForm'));
     add('rzRes', p('rzRes')); add('fsRes', p('fsRes')); add('dbRes', p('dbRes')); add('dr', a('dr')); add('exp', p('exp')); add('spd', p('spd')); add('hpTR', a('hpTR')); add('mpTR', a('mpTR')); add('ltTouch', p('ltTouch'));
+  }
+  function wxRunPre(st, WX) {
+    wxApplyMap(st, WX, WXRUN);
   }
   function axHit(m, d) {
     if (!m || !WXRUN) return d; let k = 1; const a = axV;
@@ -14727,7 +15844,7 @@ function hv(m,dt,d){
   const SHOPSELL = [[40079, 100000], [40010, 370], [40011, 1850], [40012, 4160], [40013, 2000], [40018, 3795], [40100, 70], [40074, 41000], [40087, 85000]];
   const BUYP = { 29: 6500, 41: 12000, 52: 6000, 57: 35000, 59: 60000, 84: 45000, 102: 5500, 106: 8000, 125: 2500, 142: 4000, 148: 4000, 169: 2000, 172: 25, 20017: 45000, 20074: 35000, 20107: 50000, 20110: 18000, 20128: 25000, 20260: 40000, 20266: 30000, 20285: 30000, 20298: 40000, 20300: 30000, 20302: 30000, 20304: 30000, 40018: 600, 40046: 500, 40050: 1000, 40051: 1000, 40053: 5000, 40054: 5000, 40055: 5000, 40057: 100, 40074: 27500, 40087: 50000, 40088: 650, 40182: 1600, 40189: 3600, 40196: 50000, 40208: 3200, 40261: 1600, 40319: 60, 140074: 27500, 140087: 50000 };
   const MINBUY = {}; for (const n of VNPC) if (n.shop) for (const [id, pr] of n.shop) MINBUY[id] = Math.min(MINBUY[id] || 1e18, pr);
-  const NOSELL = new Set([172, 40743, 40319, 40308, 49100]);
+  const NOSELL = new Set([40743, 40319, 40308, 49100]);
   function sellPrice(it) {
     if (it && it.id === 49500) return 10000000;
     const c = sellPrice0(it), m = MINBUY[it.id]; return m ? Math.max(1, Math.min(c, Math.floor(m / 2))) : c;   // 賣價不能高過任何商店買價的一半（避免低買高賣）
@@ -14959,6 +16076,8 @@ function hv(m,dt,d){
         bossSpawned: !!bossSpawned,
         bossAlive: !!(boss && !boss.dead),
         bossHpRatio: (boss && !boss.dead && boss.maxhp > 0) ? Math.max(0.02, Math.min(1, boss.hp / boss.maxhp)) : 0,
+        bossSpawnSec: (boss && !boss.dead && boss._spawnSec != null) ? (boss._spawnSec | 0) : null,
+        scrRev: SCR_REV ? 1 : 0,
         monMin: _monMin | 0,
         evMinSeen: _evMinSeen | 0,
         evBossN: _evBossN | 0,
@@ -14981,12 +16100,20 @@ function hv(m,dt,d){
           k0: AI_MET.k0 | 0,
           gold0: AI_MET.gold0 | 0,
           pot0: AI_MET.pot0 | 0,
+          permLv0: AI_MET.permLv0 | 0,
+          minHp: AI_MET.minHp != null ? (AI_MET.minHp | 0) : null,
+          minShield: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
+          floorSplits: Array.isArray(AI_MET.floorSplits) ? AI_MET.floorSplits.slice() : [],
+          bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
+          reviveAtSec: AI_MET.reviveAtSec != null ? (AI_MET.reviveAtSec | 0) : null,
+          isResumed: Boolean(AI_MET.isResumed),
         } : null,
         bstat: JSON.parse(JSON.stringify(BSTAT)),
         drec: Object.assign({}, DREC)
       };
       recalc();
       localStorage.setItem(RUN_SNAP_KEY(), JSON.stringify(snap));
+      if (typeof aiCloudSyncSave === 'function') aiCloudSyncSave();
       return true;
     } catch (e) {
       return false;
@@ -15027,7 +16154,7 @@ function hv(m,dt,d){
       RUNROUTE = snap.route || '';
       RUNDIFF = snap.runDiff != null ? (snap.runDiff | 0) : 1;
       RUNSEGE = snap.runSegE != null ? (snap.runSegE | 0) : -1;
-      SCR_REV = 0; RUNON = false; EVRUN = false;
+      SCR_REV = snap.scrRev ? 1 : 0; RUNON = false; EVRUN = false;
       setDoll(snap.dollId || '');
       $id('chat').innerHTML = ''; invDirty = true; closeAll(); $id('ui').classList.remove('hidden');
       stageIdx = i;
@@ -15054,7 +16181,7 @@ function hv(m,dt,d){
       if (snap.lootIds) { for (const k in snap.lootIds) LOOTID[k] = snap.lootIds[k]; }
       runStats = Array.isArray(snap.runStats) ? snap.runStats : [];
       if (typeof window.__l1sRestoreBattleLoot === 'function') window.__l1sRestoreBattleLoot(snap.battleLoot || null);
-      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {} });
+      if (snap.bstat && typeof snap.bstat === 'object') BSTAT = Object.assign({ rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] }, snap.bstat, { hurtBy: (snap.bstat.hurtBy && typeof snap.bstat.hurtBy === 'object') ? JSON.parse(JSON.stringify(snap.bstat.hurtBy)) : {}, lastHits: Array.isArray(snap.bstat.lastHits) ? snap.bstat.lastHits.slice(-5) : [] });
       if (!(BSTAT.fightT > 0)) BSTAT.fightT = Math.max(0, Number(snap.fightT || snap.time || 0));
       if (typeof AI_MET === 'object' && AI_MET) {
         const _am = (snap.aiMet && typeof snap.aiMet === 'object') ? snap.aiMet : null;
@@ -15063,6 +16190,13 @@ function hv(m,dt,d){
         AI_MET.k0 = _am ? (_am.k0 | 0) : 0;
         AI_MET.gold0 = _am ? (_am.gold0 | 0) : ((typeof gold === 'function' ? gold() : 0) | 0);
         AI_MET.pot0 = _am ? (_am.pot0 | 0) : aiCountPots();
+        AI_MET.permLv0 = (_am && _am.permLv0 > 0) ? (_am.permLv0 | 0) : ((typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1);
+        AI_MET.minHp = (_am && _am.minHp != null) ? (_am.minHp | 0) : (P ? Math.max(0, Math.round(P.hp)) : null);
+        AI_MET.minShield = (_am && _am.minShield != null) ? (_am.minShield | 0) : (P ? Math.max(0, Math.round(P.mp)) : null);
+        AI_MET.floorSplits = (_am && Array.isArray(_am.floorSplits)) ? _am.floorSplits.slice() : [];
+        AI_MET.bossSplits = (_am && Array.isArray(_am.bossSplits)) ? _am.bossSplits.slice() : [];
+        AI_MET.reviveAtSec = (_am && _am.reviveAtSec != null) ? (_am.reviveAtSec | 0) : null;
+        AI_MET.isResumed = true;
         AI_MET.lastEndSeen = false;
       }
       if (snap.drec && typeof snap.drec === 'object') DREC = Object.assign({}, snap.drec);
@@ -15096,6 +16230,7 @@ function hv(m,dt,d){
         bossSpawned = true;
         boss = spawnMon(ST.boss, true);
         if (boss) {
+          boss._spawnSec = snap.bossSpawnSec != null ? (snap.bossSpawnSec | 0) : Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0);
           if (snap.bossHpRatio > 0 && snap.bossHpRatio < 1) {
             boss.hp = Math.max(1, Math.round(boss.maxhp * snap.bossHpRatio));
           }
@@ -15103,6 +16238,10 @@ function hv(m,dt,d){
         }
       }
       if ((transT > 0 || _stageClearedWait) && (!ST.waves || !!ST.boss)) showClearWin();
+      else if (boss && !boss.dead) {
+        bossAlert((boss.def && boss.def.name) || ST.boss.name, (boss.def && boss.def.gfx) || ST.boss.gfx);
+        if ($id('bossFill') && boss.maxhp > 0) $id('bossFill').style.width = Math.max(0, boss.hp / boss.maxhp * 100) + '%';
+      }
       else $id('bossbar').style.display = 'none';
 
       hideLayers();
@@ -15266,7 +16405,7 @@ function hv(m,dt,d){
   // 輔助魔法（Doll_Add_Skill）：沿用本遊戲對應魔法的加成
   const DADD = { 26: { dex: 5 }, 42: { str: 5 }, 48: { dmg: 2, hit: 2 }, 151: { ac: -5 }, 148: { dmg: 4 }, 149: { bowHit: 6 }, 168: { ac: -7 }, 163: { dmg: 6 }, 166: { bowDmg: 3 }, 79: { mpr: 4 }, 68: { dr: 3 } };
   function dollStats(st, actor) {
-    const T = actor || P, X = { expMul: 1, spd: 1, eva: 0, dmgR: [], drR: [], skills: [], hpTR: 0, mpTR: 0 }; T.dx = X;
+    const T = actor || P, X = { expMul: 1, spd: 1, eva: 0, frzRes: 0, stunRes: 0, dmgR: [], drR: [], skills: [], hpTR: 0, mpTR: 0 }; T.dx = X;
     const d = T.doll; if (!d) return;
     for (const [c, v, p] of d.pw) {
       switch (c) {
@@ -15280,6 +16419,7 @@ function hv(m,dt,d){
         case 'Doll_Exp': X.expMul += v / 100; break;
         case 'Doll_Sp': st.sp += v; break; case 'Doll_Mr': st.mr += v; break;
         case 'Doll_Evasion': X.eva += v; break; case 'Doll_Speed': X.spd = 1.33; break;
+        case 'Doll_Regist_Freeze': X.frzRes += v; break; case 'Doll_Regist_Stun': X.stunRes += v; break;   // 【特別版限定】接上娃娃寒冰／昏迷耐性詞條
         case 'Doll_Stat_Str': st.str += v; break; case 'Doll_Stat_Dex': st.dex += v; break; case 'Doll_Stat_Con': st.con += v; break;
         case 'Doll_Stat_Int': st.int += v; break; case 'Doll_Stat_Wis': st.wis += v; break; case 'Doll_Stat_Cha': st.cha += v; break;
         case 'Doll_Skill': X.skills.push([v, p]); break;
@@ -15343,6 +16483,25 @@ function hv(m,dt,d){
     h += '</div><div style="margin-top:6px;min-height:40px">' + (sel ? '<b style="color:#ffd75e">預備帶出：' + sel.name + '</b><br><span style="color:#cfc4a4">' + dollPwText(sel) + '</span>' : '<span style="color:#9d9378">點選已收集的娃娃，決定下一局要帶哪一隻。</span>') + '</div>' +
       '<div class="dpk" data-id="" style="display:inline-block;margin-top:4px;padding:3px 10px;border:1px solid #7a6a3c;cursor:pointer">不帶娃娃</div></div>';
     openNpc('魔法娃娃卡冊', h);
+    _aiNpcSub = {
+      type: 'doll_album',
+      tokens: dollTok | 0,
+      selected: dollSel || null,
+      selectedName: sel ? sel.name : null,
+      selectedFx: sel ? dollPwText(sel) : null,
+      totalCatalog: DOLLS.length,
+      ownedCount: ownDolls.length,
+      owned: ownDolls.map(id => {
+        const d = (typeof DOLLBY === 'object' && DOLLBY) ? DOLLBY[id] : null;
+        return {
+          id,
+          name: d ? d.name : String(id),
+          fx: d ? dollPwText(d) : '',
+          sel: '.dpk[data-id="' + id + '"]',
+        };
+      }),
+      clearSel: '.dpk[data-id=""]',
+    };
     for (const e of document.querySelectorAll('.dpk')) e.onclick = () => { if (e.dataset.id === undefined) return; dollSel = e.dataset.id; try { localStorage.setItem(ckey('l1s_doll'), dollSel); } catch (x) { } dollPick(n); };
   }
   // ---------- 村莊連線（ENABLE_VILLAGE_WS=false 關閉；開啟時僅連同網域 /ws，失敗靜默且不背景重試） ----------
@@ -15350,8 +16509,8 @@ function hv(m,dt,d){
   const NET = { ws: null, ok: false, id: 0, name: '', R: new Map(), lastSend: 0, lx: 0, ly: 0, ld: -1, lm: -1, tried: false, count: 1 };
   function netName() {
     if (NET.name) return NET.name;
-    let n = ''; try { n = localStorage.getItem('l1s_name') || ''; } catch (e) { }
-    if (!n) { n = (prompt('請輸入你的名字（最多 12 個字）', '') || '').trim().slice(0, 12) || ('冒險者' + Math.floor(Math.random() * 900 + 100)); try { localStorage.setItem('l1s_name', n); } catch (e) { } }
+    let n = curTabName();
+    if (!n) { n = (prompt('請輸入你的名字（最多 12 個字）', '') || '').trim().slice(0, 12) || ('冒險者' + Math.floor(Math.random() * 900 + 100)); window.__l1sName = n; try { sessionStorage.setItem('l1s_tab_name', n); localStorage.setItem('l1s_name', n); } catch (e) { } }
     return NET.name = n;
   }
   function netURL() {   // 僅允許連自己同網域 /ws（絕不連第三方外部網域）
@@ -15532,7 +16691,7 @@ function hv(m,dt,d){
       if (/^／w\s/i.test(v)) v = '/' + v.slice(1);
       if (!SRV()) {   // 沒連線：只有自己看得到（密語、血盟、隊伍、世界需要連線）
         if (cur !== 'pub') { addChat('目前沒有連上伺服器，只能使用公開頻道（只有自己看得到）。', 'warn'); return; }
-        let n = NET.name || ''; try { if (!n && window.CLOUD && CLOUD.char) n = typeof CLOUD.char === 'string' ? CLOUD.char : (CLOUD.char.name || ''); if (!n) n = localStorage.getItem('l1s_name') || ''; } catch (e) { }
+        let n = NET.name || ''; try { if (!n && window.CLOUD && CLOUD.char) n = typeof CLOUD.char === 'string' ? CLOUD.char : (CLOUD.char.name || ''); if (!n) n = curTabName(); } catch (e) { }
         addChat('[公開] ' + (n || '我') + '：' + v, 'c-pub'); if (P) { P.say = v; P.sayT = 6; } return;
       }
       const w = /^\/w\s+(\S+)\s+([\s\S]+)$/.exec(v); let ch = cur, tn = to.value.trim(), msg = v;
@@ -15622,15 +16781,22 @@ function hv(m,dt,d){
           rows.push({ name: '【已編入隊友 ' + cfg.length + ' / ' + PARTY_MAX_ALLY + '】', info: '點擊移出隊伍', off: true });
           for (const m of cfg) {
             const c = cands.find(x => x.acct === m.acct && x.name === m.name);
-            rows.push({ icon: wIcon(c), name: '★ ' + m.name + (c && c.isFixedNpc ? ' [NPC]' : (c && !c.sameAcct ? ' (' + c.acct + ')' : '')), info: (c ? (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv : '') + ' · 點擊移出隊伍', fn: () => { togglePartyMember(m.acct, m.name); window.__openParty(); } });
+            rows.push({ icon: wIcon(c), name: '★ ' + m.name + (c && c.isAiCloudNpc ? ' [AI]' : (c && c.isFixedNpc ? ' [NPC]' : (c && !c.sameAcct ? ' (' + c.acct + ')' : ''))), info: (c ? (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv : '') + ' · 點擊移出隊伍', fn: () => { togglePartyMember(m.acct, m.name); window.__openParty(); } });
           }
         }
-        const fixedList = cands.filter(c => c.isFixedNpc), sameList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && c.sameAcct), otherList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && !c.sameAcct), simList = cands.filter(c => c.isSimNpc);
+        const fixedList = cands.filter(c => c.isFixedNpc && !c.isAiCloudNpc), aiPartyList = cands.filter(c => c.isAiCloudNpc), sameList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && c.sameAcct), otherList = cands.filter(c => !c.isFixedNpc && !c.isSimNpc && !c.sameAcct), simList = cands.filter(c => c.isSimNpc);
         if (fixedList.length) {
           rows.push({ name: '【奇岩固定 NPC 隊友（轉移碼 52NLz）】', info: '點擊加入或移出', off: true });
           for (const c of fixedList) {
             const inP = isInParty(c.acct, c.name);
             rows.push({ icon: wIcon(c), name: (inP ? '✓ ' : '+ ') + c.name + ' [NPC]', info: (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv + (inP ? ' · 已在隊伍' : ' · 點擊加入'), fn: () => { togglePartyMember(c.acct, c.name); window.__openParty(); } });
+          }
+        }
+        if (aiPartyList.length) {
+          rows.push({ name: '【賽狗場 AI 冒險者（每小時同步）】', info: '點擊加入或移出', off: true });
+          for (const c of aiPartyList) {
+            const inP = isInParty(c.acct, c.name);
+            rows.push({ icon: wIcon(c), name: (inP ? '✓ ' : '+ ') + c.name + ' [AI]', info: (CLSN[c.cls] || c.cls) + ' Lv.' + c.lv + (inP ? ' · 已在隊伍' : ' · 點擊加入'), fn: () => { togglePartyMember(c.acct, c.name); window.__openParty(); } });
           }
         }
         if (sameList.length) {
@@ -17077,7 +18243,7 @@ function hv(m,dt,d){
   function aiLevelCfg(lv) { return AI_LV_CFGS[aiClampLv(lv)]; }
   const AI_TAC = {
     on: false,
-    mode: 'herd_kite',    // herd_kite | orbit_kite | chase | loot | evade | hold
+    mode: 'herd_kite',    // herd_kite | orbit_kite | chase | loot | evade | hold | snipe_ranged
     kiteDist: 190,
     aiLevel: 3,           // 1~5 級：1 站樁 -> 2 新手 -> 3 真人手感(預設) -> 4 熟手 -> 5 極限神走位
     dodgePriority: 1,     // 相容舊欄位 (0~3 對應 aiLevel 1/3/4/5)
@@ -17107,8 +18273,16 @@ function hv(m,dt,d){
     pot0: 0,
     deaths: 0,
     lastEndSeen: false,
+    permLv0: 0,
+    minHp: null,
+    minShield: null,
+    floorSplits: [],
+    bossSplits: [],
     pickedLog: {},
     lastRun: null,
+    lastSettlement: null,
+    lastEvent: null,
+    lastEventAt: 0,
   };
   function aiScoreCard(u) {
     let sc = scoreCardAuto(u, P);
@@ -17141,8 +18315,17 @@ function hv(m,dt,d){
     AI_MET.k0 = kills | 0;
     AI_MET.gold0 = (typeof gold === 'function' ? gold() : 0) | 0;
     AI_MET.pot0 = (typeof inv !== 'undefined' && Array.isArray(inv)) ? aiCountPots() : 0;
+    AI_MET.permLv0 = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+    AI_MET.minHp = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.hp)) : null;
+    AI_MET.minShield = (typeof P !== 'undefined' && P) ? Math.max(0, Math.round(P.mp)) : null;
+    AI_MET.floorSplits = [];
+    AI_MET.bossSplits = [];
+    AI_MET.reviveAtSec = null;
+    AI_MET.isResumed = false;
     AI_MET.lastEndSeen = false;
     AI_MET.pickedLog = {};
+    AI_MET.lastEvent = null;
+    AI_MET.lastEventAt = 0;
   }
   function aiCalcRates() {
     if (!AI_MET.t0 && typeof P !== 'undefined' && P) aiResetMetrics();
@@ -17174,20 +18357,70 @@ function hv(m,dt,d){
     const vSec = Math.max(1, AI_MET.t0 > 0 ? (performance.now() - AI_MET.t0) / 1000 : 1);
     return { dtSec: Math.round(vSec), killsDelta: 0, goldDelta: 0, km: 0, gm: 0 };
   }
+  function aiCurFightSec() {
+    return Math.max(0, Math.round(((typeof BSTAT === 'object' && BSTAT && BSTAT.fightT > 0) ? BSTAT.fightT : (typeof time === 'number' ? time : 0)) || 0));
+  }
+  function aiStartFloorSplit() {
+    if (typeof AI_MET !== 'object' || !AI_MET) return;
+    if (!Array.isArray(AI_MET.floorSplits)) AI_MET.floorSplits = [];
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const nowSec = aiCurFightSec();
+    const last = AI_MET.floorSplits[AI_MET.floorSplits.length - 1];
+    if (last && last.exitSec == null) {
+      last.exitSec = nowSec;
+      last.durSec = Math.max(0, nowSec - (last.enterSec | 0));
+    }
+    AI_MET.floorSplits.push({ map: stObj.name || '', enterSec: nowSec, exitSec: null, durSec: 0 });
+  }
+  function aiFinishFloorSplit() {
+    if (typeof AI_MET !== 'object' || !AI_MET || !Array.isArray(AI_MET.floorSplits)) return;
+    const last = AI_MET.floorSplits[AI_MET.floorSplits.length - 1];
+    if (last && last.exitSec == null) {
+      const nowSec = aiCurFightSec();
+      last.exitSec = nowSec;
+      last.durSec = Math.max(0, nowSec - (last.enterSec | 0));
+    }
+  }
+  function aiFinalizeFloorSplits(live) {
+    if (typeof AI_MET !== 'object' || !AI_MET || !Array.isArray(AI_MET.floorSplits)) return [];
+    const nowSec = aiCurFightSec();
+    return AI_MET.floorSplits.map(f => {
+      const en = f.enterSec | 0;
+      const ex = f.exitSec != null ? (f.exitSec | 0) : (live ? nowSec : null);
+      const dur = f.exitSec != null ? (f.durSec | 0) : (live ? Math.max(0, nowSec - en) : 0);
+      return { map: f.map || '', enterSec: en, exitSec: ex, durSec: dur };
+    });
+  }
   function aiFreezeLastRun(why) {
     if (village) return;
     const dtSec = Math.max(1, AI_MET.runT > 0.5 ? AI_MET.runT : ((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 1));
     const dk = Math.max(0, (kills | 0) - AI_MET.k0);
     const dg = ((typeof gold === 'function' ? gold() : 0) | 0) - AI_MET.gold0;
+    const lootGold = Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0)));
     const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const _w = why || 'end';
+    const _resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[_w] || '結算';
     AI_MET.lastRun = {
-      why: why || 'end',
+      why: _w,
       map: stObj.name || '',
       fightSec: Math.round(dtSec),
       kills: dk,
       goldDelta: dg,
       km: +(dk / dtSec * 60).toFixed(1),
       gm: Math.round(dg / dtSec * 60),
+    };
+    AI_MET.lastSettlement = {
+      result: _resLbl,
+      map: stObj.name || '',
+      difficulty: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
+      timeSec: Math.round(dtSec),
+      level: level | 0,
+      kills: kills | 0,
+      goldGain: lootGold > 0 ? lootGold : Math.max(0, dg),
+      hpMin: AI_MET.minHp != null ? (AI_MET.minHp | 0) : null,
+      shieldMin: AI_MET.minShield != null ? (AI_MET.minShield | 0) : null,
+      floorSplits: aiFinalizeFloorSplits(false),
+      bossSplits: Array.isArray(AI_MET.bossSplits) ? AI_MET.bossSplits.slice() : [],
     };
   }
   function aiPickNearestLoot(maxR) {
@@ -17259,6 +18492,59 @@ function hv(m,dt,d){
     }
     return { count, nearCount, spread: spN ? spSum / spN : 0, cx, cy, farAnchor, hasThreat };
   }
+  function aiIsRangedThreat(e) {
+    if (!e || !e.def) return false;
+    return Boolean(e.rg || e.far || e.orx ||
+      (typeof SPFAR === 'object' && SPFAR && SPFAR[e.def.id]) ||
+      (typeof ZONER === 'object' && ZONER && ZONER[e.def.id]));
+  }
+  function aiCalcKiteBand(ax, ay, rMin, rMax, m, repD, repW) {
+    const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d;
+    const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+    let ox = 0, oy = 0;
+    if (d < rMin) { ox = ux * 1.15 + tx * 0.55; oy = uy * 1.15 + ty * 0.55; }
+    else if (d > rMax) { ox = -ux * 0.95 + tx * 0.52; oy = -uy * 0.95 + ty * 0.52; }
+    else { ox = tx; oy = ty; }
+    if (m && repW > 0) {
+      const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
+      if (md < repD) { ox += (mdx / md) * repW; oy += (mdy / md) * repW; }
+    }
+    return { ox, oy };
+  }
+  function aiEffKiteDist(baseKd, cfg) {
+    const ck = actCk(P);
+    let kd = Math.max(55, baseKd * cfg.distScale);
+    if (ck !== 'mage' && ck !== 'royal') {
+      const cap = Math.max(95, atkRange() * 0.90);
+      kd = Math.min(kd, cap);
+    }
+    return Math.max(55, kd);
+  }
+  function aiPickSnipeTarget(maxR) {
+    let bestRanged = null, bestRangedSc = 1e18;
+    let bestBoss = null, bestBossD = 1e18;
+    let bestAny = null, bestAnyD = 1e18;
+    const lim = maxR || 1200;
+    for (const e of mons) {
+      if (!e || e.dead || e.inv || e.hid) continue;
+      const d = Math.hypot(e.x - P.x, e.y - P.y);
+      if (d > lim) continue;
+      if (d < bestAnyD) { bestAnyD = d; bestAny = e; }
+      if (e.boss) {
+        if (d < bestBossD) { bestBossD = d; bestBoss = e; }
+        continue;
+      }
+      if (aiIsRangedThreat(e)) {
+        const sc = d * (e.elite ? 0.85 : 1.0);
+        if (sc < bestRangedSc) { bestRangedSc = sc; bestRanged = e; }
+      }
+    }
+    if (bestRanged) return { target: bestRanged, kind: 'ranged', dist: Math.hypot(bestRanged.x - P.x, bestRanged.y - P.y) };
+    if (bestBoss) return { target: bestBoss, kind: 'boss', dist: bestBossD };
+    if (bestAny) return { target: bestAny, kind: 'melee', dist: bestAnyD };
+    return null;
+  }
   function aiMoveVec(dt) {
     if (!P || !AI_TAC.on) return null;
     aiAutoUlt();
@@ -17274,26 +18560,32 @@ function hv(m,dt,d){
 
     // 依 aiLevel (1~5) 決定反應頻率、閃避寬度、貼臉退讓與人體走位誤差
     const cfg = aiLevelCfg(AI_TAC.aiLevel);
+    const mode = AI_TAC.mode || 'herd_kite';
     AI_TAC._reactT -= dt;
-    if (AI_TAC._reactT > 0 && (AI_TAC._curMx || AI_TAC._curMy)) {
-      const p0 = 26;
-      if (walkable(P.x + AI_TAC._curMx * p0, P.y + AI_TAC._curMy * p0 * 0.8)) {
-        return { mx: AI_TAC._curMx, my: AI_TAC._curMy };
-      }
+    const tickExpired = AI_TAC._reactT <= 0;
+    if (tickExpired) {
+      AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
+      AI_TAC._missFlag = (cfg.missP > 0 && Math.random() < cfg.missP);
     }
-    AI_TAC._reactT = cfg.reactMin + Math.random() * cfg.reactSpan;
-
-    const doHz = cfg.hzScale > 0 && !(cfg.missP > 0 && Math.random() < cfg.missP);
-    const hz = doHz ? partyHazardVec(P, AI_TAC.mode === 'orbit_kite' || AI_TAC.mode === 'herd_kite' || AI_TAC.mode === 'evade', 0, {
+    const doHz = cfg.hzScale > 0 && !AI_TAC._missFlag;
+    const hz = doHz ? partyHazardVec(P, mode === 'orbit_kite' || mode === 'herd_kite' || mode === 'evade' || mode === 'snipe_ranged', 0, {
       margin: cfg.margin,
       look: cfg.look,
       kite: cfg.kite,
       line: cfg.line,
       proj: cfg.proj,
-    }) : { ax: 0, ay: 0, urgent: false };
+    }) : { ax: 0, ay: 0, urgent: false, mustEvade: false };
+
+    const breakLock = (hz.urgent && !AI_TAC._lastReactUrgent) || (hz.mustEvade && cfg.missP < 0.25);
+    if (!tickExpired && !breakLock && (AI_TAC._curMx || AI_TAC._curMy)) {
+      const p0 = 26;
+      if (walkable(P.x + AI_TAC._curMx * p0, P.y + AI_TAC._curMy * p0 * 0.8)) {
+        return { mx: AI_TAC._curMx, my: AI_TAC._curMy };
+      }
+    }
+    AI_TAC._lastReactUrgent = !!hz.urgent;
 
     let gx = 0, gy = 0;
-    const mode = AI_TAC.mode || 'herd_kite';
     const baseKd = Math.max(60, Math.min(380, Number(AI_TAC.kiteDist) || 190));
     const kd = Math.max(55, baseKd * cfg.distScale);
     const m = nearest(1400);
@@ -17301,84 +18593,218 @@ function hv(m,dt,d){
 
     if (mode === 'hold') {
       gx = 0; gy = 0;
-    } else if (mode === 'loot' && loot) {
-      const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-      gx = dx / d; gy = dy / d;
+    } else if (mode === 'snipe_ranged') {
+      // 切後排破遠程：優先斜切貼臉擊殺遠程／施法怪，無視步行近戰碰撞並只閃「正在出刀」瞬間
+      const pick = aiPickSnipeTarget(1200);
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot && ((hpR < 0.65 && loot.heal && Math.hypot(loot.x - P.x, loot.y - P.y) < 220) || Math.hypot(loot.x - P.x, loot.y - P.y) < 105)) {
+        const ldx = loot.x - P.x, ldy = loot.y - P.y, ld = Math.hypot(ldx, ldy) || 1;
+        gx += (ldx / ld) * 0.85; gy += (ldy / ld) * 0.85;
+      }
+      if (pick && pick.target) {
+        const tgt = pick.target;
+        const dx = tgt.x - P.x, dy = tgt.y - P.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+        if (pick.kind === 'ranged') {
+          const minR = Math.max(28, Math.min(54, atkRange() * 0.55));
+          if (d > minR) {
+            gx += ux * 0.94 + tx * 0.44;
+            gy += uy * 0.94 + ty * 0.44;
+          } else {
+            gx += tx * 0.92 - ux * 0.28;
+            gy += ty * 0.92 - uy * 0.28;
+          }
+        } else if (pick.kind === 'boss') {
+          const minR = Math.max(46, Math.min(94, atkRange() * 0.72));
+          if (d > minR * 1.15) {
+            gx += ux * 0.90 + tx * 0.48;
+            gy += uy * 0.90 + ty * 0.48;
+          } else if (d < minR * 0.68) {
+            gx += -ux * 0.75 + tx * 0.70;
+            gy += -uy * 0.75 + ty * 0.70;
+          } else {
+            gx += tx * 0.96;
+            gy += ty * 0.96;
+          }
+        } else {
+          const stopD = Math.max(46, Math.min(kd * 0.65, atkRange() * 0.78));
+          if (d > stopD * 1.12) {
+            gx += ux * 0.88 + tx * 0.45;
+            gy += uy * 0.88 + ty * 0.45;
+          } else if (d < stopD * 0.72) {
+            gx += -ux * 0.72 + tx * 0.70;
+            gy += -uy * 0.72 + ty * 0.70;
+          } else {
+            gx += tx; gy += ty;
+          }
+        }
+      }
+      // 僅閃避「已經進入揮刀前搖」的貼身近戰怪，穿過一般步行近戰怪時不繞開
+      for (const e of mons) {
+        if (!e || e.dead || e.hid || e.state !== 'attack' || e.spl || aiIsRangedThreat(e)) continue;
+        const mdx = P.x - e.x, mdy = P.y - e.y, md = Math.hypot(mdx, mdy) || 1;
+        const swingR = e.boss ? 108 : ((e.reach || 58) + 16);
+        if (md < swingR) {
+          const mu = mdx / md, mvy = mdy / md;
+          const mtx = -mvy * AI_TAC._orbSign, mty = mu * AI_TAC._orbSign;
+          const sw = 1.25 * (1.15 - md / swingR);
+          gx += (mu * 0.78 + mtx * 0.58) * sw;
+          gy += (mvy * 0.78 + mty * 0.58) * sw;
+        }
+      }
+    } else if (mode === 'loot') {
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot) {
+        const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
+        gx = dx / d; gy = dy / d;
+        // 撿寶時對貼臉怪做繞行微斥力，避免直線衝進怪群／首領臉上吃滿傷害
+        for (const e of mons) {
+          if (!e || e.dead || e.hid) continue;
+          const safeR = e.boss ? 128 : 88;
+          const edx = P.x - e.x, edy = P.y - e.y, ed = Math.hypot(edx, edy) || 1;
+          if (ed < safeR && !(loot.heal && hpR < 0.45 && d < 95)) {
+            const w = (1.15 - ed / safeR) * (e.boss ? 1.65 : 1.05);
+            gx += (edx / ed) * w; gy += (edy / ed) * w;
+          }
+        }
+      } else {
+        // 附近沒有寶物時自動轉入安全風箏繞圈，不再站樁發呆挨打
+        const effKd = aiEffKiteDist(baseKd, cfg);
+        const pack = aiPackStats(effKd * 1.15);
+        if (pack.count > 0 || m) {
+          const ax = pack.count > 0 ? pack.cx : m.x, ay = pack.count > 0 ? pack.cy : m.y;
+          const kv = aiCalcKiteBand(ax, ay, effKd * 0.85, effKd * 1.15, m, effKd * 0.55, Math.max(0.35, cfg.repelW));
+          gx = kv.ox; gy = kv.oy;
+        }
+      }
     } else if (mode === 'evade') {
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      let threatW = 0;
       for (const e of mons) {
         if (e.dead || e.hid) continue;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy);
-        if (d < kd * 1.35) {
-          const w = (1.2 - d / (kd * 1.35)) * (e.boss ? 2.0 : 1.0);
-          if (d >= 1) { gx += (dx / d) * w; gy += (dy / d) * w; }
-          else { gx += AI_TAC._orbSign; }
+        const lim = kd * (e.boss ? 1.55 : 1.35);
+        if (d < lim) {
+          const w = (1.25 - d / lim) * (e.boss ? 2.2 : 1.05);
+          threatW += w;
+          if (d >= 1) {
+            const ux = dx / d, uy = dy / d;
+            const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+            // 徑向退後 + 切向繞場，避免被多向圍堵或死退牆角
+            gx += (ux * 0.78 + tx * 0.52) * w;
+            gy += (uy * 0.78 + ty * 0.52) * w;
+          } else {
+            gx += AI_TAC._orbSign;
+          }
         }
       }
-      if (!gx && !gy && loot) {
+      if (loot && ((hpR < 0.78 && loot.heal) || (threatW < 0.9 && Math.hypot(loot.x - P.x, loot.y - P.y) < 200))) {
         const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-        gx = (dx / d) * 0.6; gy = (dy / d) * 0.6;
+        const lw = (loot.heal && hpR < 0.55) ? 1.45 : 0.65;
+        gx += (dx / d) * lw; gy += (dy / d) * lw;
+      } else if (!gx && !gy && m) {
+        // 周圍無貼身怪時維持繞場待機拉打距離
+        const kv = aiCalcKiteBand(m.x, m.y, kd * 0.95, kd * 1.25, null, 0, 0);
+        gx = kv.ox * 0.7; gy = kv.oy * 0.7;
       }
     } else if (mode === 'chase') {
-      if (loot && ((P.hp / Math.max(1, P.maxhp) < 0.72 && loot.heal) || Math.hypot(loot.x - P.x, loot.y - P.y) < 130)) {
-        const dx = loot.x - P.x, dy = loot.y - P.y, d = Math.hypot(dx, dy) || 1;
-        gx = dx / d; gy = dy / d;
-      } else if (m) {
-        const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy) || 1;
-        const stopD = Math.max(42, Math.min(kd, atkRange() * 0.7));
-        if (d > stopD) { gx = dx / d; gy = dy / d; }
-        else { gx = (-dy / d) * AI_TAC._orbSign * 0.4; gy = (dx / d) * AI_TAC._orbSign * 0.4; }
+      // 貼臉追擊（刀尖／近戰最佳輸出距離微調）：依職業有效範圍鎖定最佳輸出環帶並繞圈維持甜蜜點
+      const ck = actCk(P);
+      const hpR = P.hp / Math.max(1, P.maxhp);
+      if (loot && ((hpR < 0.68 && loot.heal && Math.hypot(loot.x - P.x, loot.y - P.y) < 220) || Math.hypot(loot.x - P.x, loot.y - P.y) < 120)) {
+        const ldx = loot.x - P.x, ldy = loot.y - P.y, ld = Math.hypot(ldx, ldy) || 1;
+        gx += (ldx / ld) * 0.85; gy += (ldy / ld) * 0.85;
+      }
+      const tgt = (boss && !boss.dead && !boss.hid && (!m || m === boss || Math.hypot(m.x - P.x, m.y - P.y) > 135)) ? boss : m;
+      if (tgt) {
+        const dx = tgt.x - P.x, dy = tgt.y - P.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
+        const rAtk = atkRange();
+        let bandMin = 46, bandMax = 82;
+        if (ck === 'dk') {
+          // 龍騎士：最外圈 30% 為刀尖 ×1.6 灼燒甜蜜點（過近 <0.42R 反而降至 0.7 倍）
+          const tipPad = tgt.boss ? 10 : 0;
+          bandMin = rAtk * (1 - DK.tipW + 0.03) + tipPad;
+          bandMax = rAtk * 0.94 + tipPad;
+        } else if (ck === 'darkelf') {
+          // 黑暗妖精：扇形 5~8 刀＋分身繞身 112px，貼在有效射程 46%~82% 吃滿全段
+          const w = actCkLv(P, 'e_wide');
+          const deReach = DE.reach * (1 + DE.wide.reach * w + DE.reachW * actCkLv(P, 'e_reach')) * actWm(P).range + formRng(P);
+          bandMin = Math.max(42, Math.min(74, deReach * 0.46));
+          bandMax = Math.max(70, Math.min(deReach * 0.82, 138));
+        } else if (ck === 'knight') {
+          if (actCkLv(P, 'k_stun') > 0) {
+            bandMin = tgt.boss ? 72 : 95;
+            bandMax = tgt.boss ? 118 : Math.min(185, rAtk * 0.50);
+          } else {
+            bandMin = 46;
+            bandMax = Math.max(68, rAtk * 0.82);
+          }
+        } else {
+          const optD = Math.max(48, Math.min(kd * 0.85, rAtk * 0.76));
+          bandMin = optD * 0.78;
+          bandMax = optD * 1.12;
+        }
+        if (d > bandMax) {
+          gx += ux * 0.92 + tx * 0.38;
+          gy += uy * 0.92 + ty * 0.38;
+        } else if (d < bandMin) {
+          const outW = (d < bandMin * 0.65) ? 0.95 : 0.62;
+          gx += -ux * outW + tx * 0.74;
+          gy += -uy * outW + ty * 0.74;
+        } else {
+          gx += tx * 0.96;
+          gy += ty * 0.96;
+        }
+      }
+      // 貼身拉扯時避開正在揮刀的近戰怪，減少站樁互砍掉血
+      for (const e of mons) {
+        if (!e || e.dead || e.hid || e.state !== 'attack' || e.spl || aiIsRangedThreat(e)) continue;
+        const mdx = P.x - e.x, mdy = P.y - e.y, md = Math.hypot(mdx, mdy) || 1;
+        const swingR = e.boss ? 102 : ((e.reach || 56) + 14);
+        if (md < swingR) {
+          const mu = mdx / md, mvy = mdy / md;
+          const mtx = -mvy * AI_TAC._orbSign, mty = mu * AI_TAC._orbSign;
+          const sw = 1.15 * (1.15 - md / swingR);
+          gx += (mu * 0.75 + mtx * 0.60) * sw;
+          gy += (mvy * 0.75 + mty * 0.60) * sw;
+        }
       }
     } else if (mode === 'herd_kite') {
-      // 聚怪拉打：怪散時大弧度繞邊把怪兜成一團，聚滿或高威脅時改繞怪群重心呼吸風箏
-      const pack = aiPackStats(kd * 1.15);
+      // 聚怪拉打：依有效攻擊範圍調整拉打半徑，怪散時大弧度兜怪，聚滿或高威脅改繞重心呼吸風箏
+      const effKd = aiEffKiteDist(baseKd, cfg);
+      const pack = aiPackStats(effKd * 1.15);
       const hpR = P.hp / Math.max(1, P.maxhp);
-      const breath = kd * (0.95 + 0.15 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0012));
+      const breath = effKd * (0.95 + 0.15 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0012));
       const needHerd = hpR > 0.48 && !pack.hasThreat && pack.count >= 2 && (pack.nearCount < 6 || pack.spread > 125);
       if (needHerd) {
         const ax = pack.farAnchor ? pack.farAnchor.x : pack.cx;
         const ay = pack.farAnchor ? pack.farAnchor.y : pack.cy;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        const herdR = Math.max(135, breath * 1.18);
-        if (d < kd * 0.72) { gx = ux * 1.1 + tx * 0.65; gy = uy * 1.1 + ty * 0.65; }
-        else if (d > herdR) { gx = -ux * 0.85 + tx * 0.75; gy = -uy * 0.85 + ty * 0.75; }
-        else { gx = tx * 0.95 - ux * 0.2; gy = ty * 0.95 - uy * 0.2; }
+        const herdR = Math.max(Math.min(135, effKd * 1.05), breath * 1.18);
+        const kv = aiCalcKiteBand(ax, ay, effKd * 0.72, herdR, null, 0, 0);
+        gx = kv.ox; gy = kv.oy;
       } else if (pack.count > 0 || m) {
         const ax = pack.count > 0 ? pack.cx : m.x;
         const ay = pack.count > 0 ? pack.cy : m.y;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        if (d < breath * 0.84) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
-        else if (d > breath * 1.16) { gx = -ux * 0.95 + tx * 0.55; gy = -uy * 0.95 + ty * 0.55; }
-        else { gx = tx; gy = ty; }
-        if (m && cfg.repelW > 0) {
-          const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * cfg.repelW; gy += (mdy / md) * cfg.repelW; }
-        }
+        const kv = aiCalcKiteBand(ax, ay, breath * 0.84, breath * 1.16, m, effKd * 0.55, cfg.repelW);
+        gx = kv.ox; gy = kv.oy;
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 210 : 150)) {
         const lx = loot.x - P.x, ly = loot.y - P.y, ld = Math.hypot(lx, ly) || 1;
         gx += (lx / ld) * 0.65; gy += (ly / ld) * 0.65;
       }
     } else {
-      // orbit_kite：改為繞怪群重心 + 呼吸半徑風箏，並兼顧單體貼臉安全距離
-      const pack = aiPackStats(kd * 1.15);
-      const breath = kd * (0.96 + 0.12 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0014));
+      // orbit_kite：依有效攻擊範圍繞怪群重心呼吸風箏，並兼顧單體貼臉安全距離
+      const effKd = aiEffKiteDist(baseKd, cfg);
+      const pack = aiPackStats(effKd * 1.15);
+      const breath = effKd * (0.96 + 0.12 * Math.sin((HEADLESS_SIM ? time * 1000 : performance.now()) * 0.0014));
       if (pack.count > 0 || m) {
         const ax = pack.count > 0 ? pack.cx : m.x;
         const ay = pack.count > 0 ? pack.cy : m.y;
-        const dx = P.x - ax, dy = P.y - ay, d = Math.hypot(dx, dy) || 1;
-        const ux = dx / d, uy = dy / d;
-        const tx = -uy * AI_TAC._orbSign, ty = ux * AI_TAC._orbSign;
-        if (d < breath * 0.82) { gx = ux * 1.15 + tx * 0.55; gy = uy * 1.15 + ty * 0.55; }
-        else if (d > breath * 1.18) { gx = -ux * 0.95 + tx * 0.5; gy = -uy * 0.95 + ty * 0.5; }
-        else { gx = tx; gy = ty; }
-        if (m && cfg.repelW > 0) {
-          const mdx = P.x - m.x, mdy = P.y - m.y, md = Math.hypot(mdx, mdy) || 1;
-          if (md < kd * 0.55) { gx += (mdx / md) * (cfg.repelW * 0.94); gy += (mdy / md) * (cfg.repelW * 0.94); }
-        }
+        const kv = aiCalcKiteBand(ax, ay, breath * 0.82, breath * 1.18, m, effKd * 0.55, cfg.repelW * 0.94);
+        gx = kv.ox; gy = kv.oy;
       }
       if (loot && Math.hypot(loot.x - P.x, loot.y - P.y) < (loot.heal ? 200 : 145)) {
         const lx = loot.x - P.x, ly = loot.y - P.y, ld = Math.hypot(lx, ly) || 1;
@@ -17386,22 +18812,24 @@ function hv(m,dt,d){
       }
     }
 
-    const hw = doHz ? (hz.urgent ? cfg.hzScale : 0.45 * cfg.hzScale) : 0;
-    let mx = hz.ax * hw + gx, my = hz.ay * hw + gy;
+    const hw = doHz ? (hz.mustEvade ? cfg.hzScale * 1.45 : hz.urgent ? cfg.hzScale * 1.15 : 0.45 * cfg.hzScale) : 0;
+    const gScale = (doHz && hz.mustEvade) ? 0.15 : (doHz && hz.urgent) ? 0.55 : 1.0;
+    let mx = hz.ax * hw + gx * gScale, my = hz.ay * hw + gy * gScale;
     const L = Math.hypot(mx, my);
     if (L < 0.08) { AI_TAC._curMx = 0; AI_TAC._curMy = 0; return null; }
     mx /= L; my /= L;
 
-    if (cfg.drift > 0) {
+    if (cfg.drift > 0 && !(doHz && hz.mustEvade)) {
       const da = (Math.random() - 0.5) * 2 * cfg.drift;
       const c = Math.cos(da), s = Math.sin(da);
       const nx = mx * c - my * s, ny = mx * s + my * c;
       mx = nx; my = ny;
     }
 
-    // 方向慣性平滑，模擬真人按鍵轉向手感
+    // 方向慣性平滑，緊急閃招時改快速切向以利立即閃避
     if (AI_TAC._curMx || AI_TAC._curMy) {
-      const sx = mx * 0.68 + AI_TAC._curMx * 0.32, sy = my * 0.68 + AI_TAC._curMy * 0.32;
+      const wNew = (doHz && hz.mustEvade) ? 0.90 : 0.68;
+      const sx = mx * wNew + AI_TAC._curMx * (1 - wNew), sy = my * wNew + AI_TAC._curMy * (1 - wNew);
       const sL = Math.hypot(sx, sy);
       if (sL > 0.15) { mx = sx / sL; my = sy / sL; }
     }
@@ -17454,8 +18882,16 @@ function hv(m,dt,d){
   }
   function aiReadLastRunStat() {
     try {
-      const raw = JSON.parse(localStorage.getItem('l1s_sb_run_hist') || '[]');
+      const k = typeof ckey === 'function' ? ckey('l1s_sb_run_hist') : 'l1s_sb_run_hist';
+      const raw = JSON.parse(localStorage.getItem(k) || 'null');
       if (Array.isArray(raw) && raw.length && raw[0] && typeof raw[0] === 'object') return raw[0];
+      const acct = typeof curTabAcct === 'function' ? curTabAcct() : '';
+      const name = typeof curTabName === 'function' ? curTabName() : '';
+      const legacy = JSON.parse(localStorage.getItem('l1s_sb_run_hist') || '[]');
+      if (Array.isArray(legacy) && name) {
+        const match = legacy.find(r => r && r.name === name && (!r.acct || r.acct === acct));
+        if (match) return match;
+      }
     } catch (_) {}
     return null;
   }
@@ -17568,6 +19004,7 @@ function hv(m,dt,d){
         if (!it || it.id === 40308) return;
         const d = idef(it);
         const row = { idx, id: it.id, name: iname(it), n: it.n | 0, ench: it.ench || 0, kind: d.kind, slot: d.slot || d.type || '' };
+        if (d.kind === 'weapon' || d.kind === 'armor') row.safe = Math.max(0, d.safe < 0 ? 0 : (d.safe | 0));
         if (it.eq) eqList.push(Object.assign({ eq: it.eq }, row));
         else if (CHEST_NAME[it.id]) chestCount += it.n | 0;
         else if (/^hp\.UserAddHp|UserMprBlue/.test(d.cls || '') || [40013, 40014, 40015, 40016, 40018, 40068, 40089].includes(it.id)) potList.push(row);
@@ -17591,7 +19028,7 @@ function hv(m,dt,d){
         },
         player: P ? {
           cls: window.__ck || '',
-          name: (typeof localStorage !== 'undefined' && localStorage.getItem('l1s_name')) || '',
+          name: curTabName(),
           lv: level,
           permLv,
           hp: Math.round(P.hp),
@@ -17672,7 +19109,7 @@ function hv(m,dt,d){
     setTactic(opts) {
       if (!opts || typeof opts !== 'object') return false;
       if (opts.on != null) AI_TAC.on = !!opts.on;
-      if (['herd_kite', 'orbit_kite', 'chase', 'loot', 'evade', 'hold'].includes(opts.mode)) AI_TAC.mode = opts.mode;
+      if (['herd_kite', 'orbit_kite', 'chase', 'loot', 'evade', 'hold', 'snipe_ranged'].includes(opts.mode)) AI_TAC.mode = opts.mode;
       if (opts.kiteDist != null) AI_TAC.kiteDist = Math.max(60, Math.min(380, Number(opts.kiteDist) || 190));
       if (opts.aiLevel != null) {
         AI_TAC.aiLevel = aiClampLv(opts.aiLevel);
@@ -17798,6 +19235,73 @@ function hv(m,dt,d){
       saveSave();
       return { ok: !!ok, targetEnch: tg.ench || 0 };
     },
+    safeEnchantAll() {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      if (SRV()) return { ok: false, error: 'srv_use_enw' };
+      const eqTargets = inv.filter(it => it && it.eq && !it.pl).sort((a, b) => (a.eq === 'weapon' ? -1 : b.eq === 'weapon' ? 1 : 0));
+      const upgraded = [];
+      let scrollsUsed = 0;
+      for (const it of eqTargets) {
+        const d = idef(it);
+        if (!d || (d.kind !== 'weapon' && d.kind !== 'armor')) continue;
+        const safe = Math.max(0, d.safe < 0 ? 0 : (d.safe | 0));
+        const scId = d.kind === 'weapon' ? 40087 : 40074;
+        const fromEnch = it.ench || 0;
+        let usedHere = 0;
+        while ((it.ench || 0) < safe) {
+          const sc = inv.find(i => i && i.id === scId && i.n > 0 && !i.ench);
+          if (!sc) break;
+          if (!useScrollOn(sc, it)) break;
+          usedHere++;
+          scrollsUsed++;
+        }
+        if (usedHere > 0) upgraded.push({ slot: it.eq, name: d.name, from: fromEnch, to: it.ench || 0, safe });
+      }
+      if (scrollsUsed > 0) { invDirty = true; saveSave(); }
+      return { ok: true, count: upgraded.length, scrollsUsed, upgraded };
+    },
+    async identifyAllUnid() {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      const targets = typeof wxList === 'function'
+        ? wxList()
+        : inv.filter(it => it && it.wx && it.wx.q && (it.su || !SRV()));
+      if (!targets.length) return { ok: true, count: 0, total: 0, spent: 0, skippedGold: 0, results: [] };
+      let count = 0, spent = 0, skippedGold = 0, hitAffix = false;
+      const results = [];
+      for (const it of targets) {
+        if (!it || !it.wx || !it.wx.q) continue;
+        const d = idef(it);
+        const fee = (it.wx && it.wx.f) || (typeof wxFee === 'function' ? wxFee(it) : 10000);
+        if (gold() < fee) { skippedGold++; continue; }
+        let rv = null;
+        if (SRV()) {
+          if (!it.su || !window.CLOUD || typeof CLOUD.op !== 'function') continue;
+          try {
+            const r = await CLOUD.op('wxIdent', { u: it.su });
+            rv = r && r.wx && r.wx.view ? r.wx.view : null;
+          } catch (_) {
+            break;
+          }
+        } else {
+          takeItem(40308, fee);
+          rv = typeof wxRollLocal === 'function' ? wxRollLocal() : { a: [], t: [], r: 0 };
+          it.wx = rv;
+          if (it.eq && typeof wxRebuildFromInv === 'function') wxRebuildFromInv(true);
+        }
+        count++;
+        spent += fee;
+        const hasA = rv && Array.isArray(rv.a) && rv.a.length > 0;
+        if (hasA) hitAffix = true;
+        const tierNm = (hasA && typeof WXRN === 'object' && WXRN[rv.r | 0]) ? (WXRN[rv.r | 0][0] + '×' + rv.a.length) : '無詞條';
+        results.push({ name: d ? d.name : ('#' + it.id), ench: it.ench || 0, tier: tierNm });
+      }
+      if (count > 0) {
+        if (hitAffix) { try { enwSnd('405'); } catch (_) { } }
+        if (!SRV()) { invDirty = true; saveSave(); }
+        try { addChat('一鍵鑑定完成 ' + count + ' 把武器（耗費 ' + spent.toLocaleString() + ' 金幣）：' + results.slice(0, 4).map(x => x.name + '[' + x.tier + ']').join('、'), hitAffix ? 'loot' : 'sys'); } catch (_) { }
+      }
+      return { ok: true, count, total: targets.length, spent, skippedGold, results };
+    },
     upgradeBaseStat(statKey) {
       if (!village) return { ok: false, error: 'not_in_village' };
       const u = UPG.find(x => x.k === statKey);
@@ -17835,12 +19339,16 @@ function hv(m,dt,d){
           }
         }
       }
+      let eqRes = { count: 0, equipped: [] };
+      if (o.equipBest !== false && typeof aiAutoEquipBest === 'function') {
+        eqRes = aiAutoEquipBest() || eqRes;
+      }
       if (o.sellJunk !== false) {
         const bagFull = inv.filter(i => i.id !== 40308).length >= Math.floor(BAGN * 0.65);
         for (let ix = inv.length - 1; ix >= 0; ix--) {
           const it = inv[ix];
-          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id)) continue;
-          if (it.wx && (it.wx.q || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
+          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id) || it.aff) continue;
+          if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
           const d = idef(it);
           if (!d || (d.kind !== 'weapon' && d.kind !== 'armor') || d.lg || (it.ench || 0) > 0) continue;
           const unusable = !!canEquip(it);
@@ -17865,7 +19373,150 @@ function hv(m,dt,d){
           boughtPots = q;
         }
       }
-      return { ok: true, openedChests: opened, openedDetail: openedBy.join('、'), soldGear: sold, soldGold, boughtHealPots: boughtPots };
+      return {
+        ok: true,
+        openedChests: opened,
+        openedDetail: openedBy.join('、'),
+        equippedGear: eqRes.count || 0,
+        equippedDetail: Array.isArray(eqRes.equipped) ? eqRes.equipped.join('、') : '',
+        soldGear: sold,
+        soldGold,
+        boughtHealPots: boughtPots,
+      };
+    },
+    cleanBag(opts) {
+      if (!village) return { ok: false, error: 'not_in_village' };
+      if (SRV()) return { ok: false, error: 'not_supported_in_srv' };
+      const o = opts || {};
+      let eqRes = { count: 0, equipped: [] };
+      if (o.equipBest !== false && typeof aiAutoEquipBest === 'function') {
+        eqRes = aiAutoEquipBest() || eqRes;
+      }
+      const mySecId = (typeof apSecond === 'function' ? apSecond()[1] : 0) | 0;
+      const takeUnlocked = (id, want) => {
+        let left = Math.max(0, want | 0), taken = 0;
+        for (let ix = inv.length - 1; ix >= 0 && left > 0; ix--) {
+          const it = inv[ix];
+          if (!it || it.id !== id || it.eq || it.lk || it.pl) continue;
+          const t = Math.min(left, it.n | 0);
+          if (t <= 0) continue;
+          it.n -= t;
+          left -= t;
+          taken += t;
+          if (it.n <= 0) inv.splice(ix, 1);
+        }
+        return taken;
+      };
+      const countUnlocked = id => {
+        let c = 0;
+        for (const it of inv) if (it && it.id === id && !it.eq && !it.lk && !it.pl) c += (it.n | 0);
+        return c;
+      };
+      let soldItems = 0, soldQty = 0, soldGold = 0;
+      const soldDetails = [];
+      const sellExcess = (id, keepCap) => {
+        if (!id || NOSELL.has(id) || !ITEMS[id]) return;
+        const have = countUnlocked(id);
+        const excess = Math.max(0, have - Math.max(0, keepCap | 0));
+        if (excess <= 0) return;
+        const got = takeUnlocked(id, excess);
+        if (got <= 0) return;
+        const unitP = sellPrice({ id, n: 1, ench: 0 });
+        const g = unitP * got;
+        addItem(40308, g);
+        soldItems++;
+        soldQty += got;
+        soldGold += g;
+        soldDetails.push(ITEMS[id].name + '×' + got);
+      };
+
+      // 1. 無用消耗品／所有地圖與傳送卷軸／黑色血痕／非本職二段加速
+      const junkSet = new Set([40100, 40124, 40524, 40017, 40025, 40057, 40070, 40088]);
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl) continue;
+        const d = idef(it);
+        if (d && d.use === 'tpmap') junkSet.add(it.id);
+      }
+      for (const sid of [40014, 40016, 40068]) {
+        if (sid !== mySecId) junkSet.add(sid);
+      }
+      for (const jid of junkSet) sellExcess(jid, 0);
+
+      // 2. 回家卷與護盾／本職二段加速上限保留
+      sellExcess(40079, o.keepHome != null ? o.keepHome : 3);
+      if (mySecId > 0) sellExcess(mySecId, o.keepSecond != null ? o.keepSecond : 99);
+      sellExcess(40015, o.keepBlue != null ? o.keepBlue : 99);
+
+      // 3. 一段加速（40018 強化綠水優先，合計上限 99）
+      let hasteBudget = Math.max(0, o.keepHaste != null ? (o.keepHaste | 0) : 99);
+      for (const hid of [40018, 40013]) {
+        const avail = countUnlocked(hid);
+        const keepHere = Math.min(avail, hasteBudget);
+        hasteBudget -= keepHere;
+        sellExcess(hid, keepHere);
+      }
+
+      // 4. 補血藥水（大水40012 → 中水40011 → 紅水40010 優先，合計上限 198 = 兩組滿疊）
+      let healBudget = Math.max(0, o.keepHeal != null ? (o.keepHeal | 0) : 198);
+      for (const pid of [40012, 40011, 40010]) {
+        const avail = countUnlocked(pid);
+        const keepHere = Math.min(avail, healBudget);
+        healBudget -= keepHere;
+        sellExcess(pid, keepHere);
+      }
+
+      // 5. 多餘 +0 白板未穿戴裝備（保護強化/詞綴/五行/未鑑定/傳奇/鎖定）
+      if (o.sellWhiteGear !== false) {
+        for (let ix = inv.length - 1; ix >= 0; ix--) {
+          const it = inv[ix];
+          if (!it || it.eq || it.lk || it.pl || NOSELL.has(it.id) || it.aff) continue;
+          if (it.wx && (it.wx.q || (it.wx.r | 0) > 0 || (Array.isArray(it.wx.a) && it.wx.a.length > 0))) continue;
+          const d = idef(it);
+          if (!d || (d.kind !== 'weapon' && d.kind !== 'armor') || d.lg || (it.ench || 0) > 0) continue;
+          const q = it.n || 1;
+          const p = sellPrice(it) * q;
+          inv.splice(ix, 1);
+          addItem(40308, p);
+          soldItems++;
+          soldQty += q;
+          soldGold += p;
+        }
+      }
+
+      // 6. 合併未滿 99 的消耗品／卷軸堆疊，釋放背包格數
+      let mergedAny = false;
+      const stackGroups = {};
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl || it.id === 40308) continue;
+        const d = idef(it);
+        if (!d || !stackCap(it.id, d)) continue;
+        (stackGroups[it.id] = stackGroups[it.id] || []).push(it);
+      }
+      for (const sid in stackGroups) {
+        const arr = stackGroups[sid];
+        if (arr.length <= 1 || arr.filter(it => (it.n | 0) < STACKN).length < 2) continue;
+        let tot = 0;
+        for (const it of arr) tot += (it.n | 0);
+        for (const it of arr) {
+          const ix = inv.indexOf(it);
+          if (ix >= 0) inv.splice(ix, 1);
+        }
+        addItem(+sid, tot);
+        mergedAny = true;
+      }
+
+      if (soldQty > 0 || mergedAny) {
+        if (typeof sortInv === 'function') sortInv();
+        else { invDirty = true; saveSave(); }
+      }
+      return {
+        ok: true,
+        equippedGear: eqRes.count || 0,
+        soldTypes: soldItems,
+        soldQty,
+        soldGold,
+        soldDetail: soldDetails.slice(0, 8).join('、'),
+      };
     },
     resetMetrics() {
       aiResetMetrics();
@@ -17877,6 +19528,17 @@ function hv(m,dt,d){
     },
     equipBestGear() {
       return aiAutoEquipBest();
+    },
+    autoSellToNpcs(opts) {
+      if (!village || SRV() || !window.SIM_WORLD || !window.SIM_WORLD.ready) {
+        return { ok: false, error: 'not_ready' };
+      }
+      const o = opts || {};
+      const sellable = inv.filter(it => it && !it.eq && !it.lk && !it.pl && !NOSELL.has(it.id) && (o.includeConsumables || !isEssentialKeepItem(it)));
+      const res = window.SIM_WORLD.findBestSellQuotes(sellable, sellPrice, { activeOnly: !!o.activeOnly });
+      const r = executeNpcSellBatch(res.matches || []);
+      if (r.sold > 0) addChat('AI 自動向 70-NPC 兜售 ' + r.sold + ' 件物品，獲得 ' + r.gold.toLocaleString() + ' 金幣！', 'loot');
+      return r;
     },
     async runHeadlessMatch(cfg) {
       const c = cfg || {};
@@ -17901,9 +19563,11 @@ function hv(m,dt,d){
       const seg = list[si];
 
       if (typeof OPT !== 'undefined') { OPT.allOff = true; OPT.sfxOn = false; OPT.musOn = false; }
+      window.__l1sAcct = '__sim__';
+      window.__l1sName = String(c.name || 'SIM');
       try {
         localStorage.setItem('l1s_acct', '__sim__');
-        localStorage.setItem('l1s_name', String(c.name || 'SIM'));
+        localStorage.setItem('l1s_name', window.__l1sName);
         localStorage.setItem(ckey('l1s_fresh'), '1');
         localStorage.removeItem(saveKey());
       } catch (_) {}
@@ -17941,6 +19605,7 @@ function hv(m,dt,d){
         }
       }
       P.baseSpeed = 125 + 3 * (upg.mv || 0); P.speed = P.baseSpeed; P.magnet = 60 + 8 * (upg.mag || 0);
+      if (P.ups) { for (let _i = 0; _i < (P.ups.speed | 0); _i++) P.baseSpeed *= 1.10; for (let _i = 0; _i < (P.ups.magnet | 0); _i++) P.magnet *= 1.45; P.speed = P.baseSpeed; }
       inv = []; uidN = 1;
       const _simSock = {};
       for (const [sl, obj] of Object.entries(c.eq || {})) {
@@ -18026,7 +19691,7 @@ function hv(m,dt,d){
       NEXTSEG = null;
       aiResetMetrics();
       enterStage0(seg.s);
-      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, dodge: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {} };
+      BSTAT = { rxp: 0, pxp: 0, ek: 0, bk: 0, hpIn: 0, mpIn: 0, rangedIn: 0, dodge: 0, dodgeEva: 0, dodgeBlk: 0, dodgeZone: 0, hpH: 0, mpH: 0, fightT: 0, hurtBy: {}, lastHits: [] };
       DREC = {}; time = 0; level = 1; xp = 0; xpNeed = xpNeedOf(1); kills = 0;
       over = false; paused = false; pendingLv = 0; _stageClearedWait = false; transT = 0;
       sessionLoot = {}; for (const _k in LOOTID) delete LOOTID[_k]; gitems = []; gems = [];
@@ -18134,6 +19799,889 @@ function hv(m,dt,d){
     },
   };
 
+  const AI_BUILD_PRESETS = [
+    { id: 'bal', lbl: '均衡', tags: [] },
+    { id: 'swd', lbl: '劍氣吸血', tags: ['劍氣', '吸血', '攻速', '劍術'] },
+    { id: 'crt', lbl: '暴擊攻速', tags: ['暴擊', '攻速', '傷害', '疾風'] },
+    { id: 'tnk', lbl: '坦度減傷', tags: ['防禦', '減傷', '生命', '回血'] },
+    { id: 'mag', lbl: '法術範圍', tags: ['範圍', '冷卻', '冰', '火', '電'] },
+  ];
+  const AI_MODE_META = [
+    { mode: 'herd_kite', label: '聚怪拉打', sub: '推薦：妖/法/幻/召王', recTxt: '推薦：妖精、法師、幻術師、王族(召流)' },
+    { mode: 'orbit_kite', label: '繞圈風箏', sub: '推薦：妖/法/幻/騎士', recTxt: '推薦：妖精、法師、幻術師、騎士' },
+    { mode: 'chase', label: '貼臉追擊', sub: '推薦：龍騎/黑妖/近戰', recTxt: '推薦：龍騎士(刀尖)、黑暗妖精、王族(近戰)' },
+    { mode: 'loot', label: '撿寶優先', sub: '適用：低壓農寶/全職', recTxt: '適用：低壓農寶（全職業通用）' },
+    { mode: 'evade', label: '極限閃避', sub: '適用：高壓保命/躲招', recTxt: '適用：高壓保命／等大絕CD（全職業）' },
+    { mode: 'hold', label: '定點微調', sub: '適用：守點/純躲招', recTxt: '適用：定點打王／只閃危急招（妖/法/幻/騎）' },
+    { mode: 'snipe_ranged', label: '🔪 切後排破遠程', sub: '推薦：黑妖 / 騎士 / 龍騎', recTxt: '推薦：黑暗妖精、騎士、龍騎士（近戰破遠程）', wide: true },
+  ];
+  const AI_CLASS_REC = {
+    elf: { name: '妖精', role: '遠程弓手', moves: ['聚怪拉打', '繞圈風箏'], build: '暴擊攻速', altBuild: '均衡', note: '保持遠距拉打，勿用切後排' },
+    mage: { name: '法師', role: '範圍法術', moves: ['聚怪拉打', '繞圈風箏'], build: '法術範圍', altBuild: '坦度減傷', note: '靠自動法術清怪與大絕，高壓可切極限閃避' },
+    ill: { name: '幻術師', role: '中遠召喚／立方', moves: ['聚怪拉打', '繞圈風箏'], build: '法術範圍', altBuild: '均衡', note: '保持 200~280px 讓幻影扛怪、放立方' },
+    knight: { name: '騎士', role: '中遠劍氣／坦戰', moves: ['繞圈風箏', '切後排破遠程'], build: '劍氣吸血', altBuild: '坦度減傷', note: '劍氣 380px；切後排貼大隻首領吃多發劍氣' },
+    dk: { name: '龍騎士', role: '鎖鏈劍刀尖戰士', moves: ['貼臉追擊', '切後排破遠程'], build: '劍氣吸血', altBuild: '暴擊攻速', note: '貼臉追擊自動卡 73~94% 刀尖甜蜜點 (×1.6傷)' },
+    darkelf: { name: '黑暗妖精', role: '高移速短手扇斬', moves: ['切後排破遠程', '貼臉追擊'], build: '暴擊攻速', altBuild: '劍氣吸血', note: '手短 104px 靠 2 倍跑速切臉與影分身輸出' },
+    royal: { name: '王族', role: '召喚軍團／短手輔助', moves: ['聚怪拉打', '貼臉追擊'], build: '坦度減傷', altBuild: '均衡', note: '召流成型用拉打風箏；過渡期可用貼臉／切後排' },
+  };
+
+  function aiBuildDomState() {
+    const lgRoot = document.getElementById('lg');
+    const endEl = document.getElementById('end');
+    const lvlEl = document.getElementById('lvl');
+    const rwEl = document.getElementById('l1s_rw_overlay');
+    const inLogin = !!(lgRoot && lgRoot.style.display !== 'none' && !window.__inGame);
+    const inSettle = !!((rwEl && rwEl.parentNode) || (endEl && !endEl.classList.contains('hidden')) || over);
+    const inLvl = !!(lvlEl && !lvlEl.classList.contains('hidden'));
+    const scene = inLogin ? 'char_select'
+      : inSettle ? 'settlement'
+      : (village || !running || !P) ? 'village'
+      : 'battle';
+
+    let permLv = 1, permExpPct = 0, lawfulVal = 0;
+    try {
+      if (typeof PL !== 'undefined' && PL.S) {
+        const pl = PL.S();
+        permLv = (pl && pl.lv) | 0 || 1;
+        lawfulVal = pl && pl.lawful != null ? (pl.lawful | 0) : 0;
+        const nd = typeof PL.need === 'function' ? PL.need(permLv) : Infinity;
+        permExpPct = nd === Infinity ? 100 : Math.max(0, Math.min(100, Math.floor(((pl && pl.exp) || 0) / Math.max(1, nd) * 100)));
+      }
+    } catch (_) {}
+
+    const clsKey = window.__ck || 'elf';
+    const csRaw = (typeof window.__cs === 'object' && window.__cs) ? window.__cs : null;
+    const charObj = {
+      name: (inLogin && window.__lgSelChar) || curTabName(),
+      cls: clsKey,
+      clsName: (typeof CLSN === 'object' && CLSN[clsKey]) ? CLSN[clsKey] : clsKey,
+      permLevel: permLv,
+      permExpPct,
+      gold: P && typeof gold === 'function' ? (gold() | 0) : 0,
+      lawful: lawfulVal,
+      lawfulDesc: typeof lawfulDesc === 'function' ? lawfulDesc(lawfulVal) : '',
+      creationStats: csRaw ? {
+        str: csRaw.str | 0, dex: csRaw.dex | 0, con: csRaw.con | 0,
+        int: csRaw.int | 0, wis: csRaw.wis | 0, cha: csRaw.cha | 0,
+      } : null,
+    };
+    const statsObj = !inLogin ? aiBuildCharStats() : null;
+
+    const hudEl = $id('aiHudPanel');
+    const panelOpen = hudEl ? !hudEl.classList.contains('min') : false;
+
+    const moveLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調', snipe_ranged: '切後排破遠程' }[AI_TAC.mode] || AI_TAC.mode;
+    const curTags = (AI_TAC.autoPick && AI_TAC.autoPick.focusTags ? AI_TAC.autoPick.focusTags : []).join(',');
+    const preObj = AI_BUILD_PRESETS.find(x => x.tags.join(',') === curTags);
+    const aiObj = {
+      panelOpen,
+      level: aiClampLv(AI_TAC.aiLevel),
+      move: moveLbl,
+      build: preObj ? preObj.lbl : '自訂',
+      autoMove: !!AI_TAC.on,
+      autoCard: !!(AI_TAC.autoPick && AI_TAC.autoPick.on),
+      ult: { smart: '智能', always: '冷卻', off: '關閉' }[AI_TAC.autoUlt] || AI_TAC.autoUlt,
+      recommended: AI_CLASS_REC[clsKey] || null,
+      modes: AI_MODE_META.map(x => ({
+        mode: x.mode,
+        label: x.label,
+        recommendedFor: x.recTxt,
+        sel: '#aiTacModes button[data-m="' + x.mode + '"]',
+      })),
+    };
+
+    const autoPotObj = (typeof AP === 'object' && AP) ? {
+      on: !!AP.on,
+      pct: AP.pct | 0,
+      haste: !!(AP.buf && AP.buf.haste),
+      second: !!(AP.buf && AP.buf.second),
+      blue: !!(AP.buf && AP.buf.blue),
+    } : null;
+
+    let battleObj = null;
+    if (scene === 'battle' && P) {
+      const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+      const rawName = String(stObj.name || '');
+      const flM = /^(.*?)\s+(\d+)F$/.exec(rawName);
+      const mapName = (typeof TW !== 'undefined' && TW && stObj.tw) ? '傲慢之塔' : (flM ? flM[1] : rawName);
+      const floorNo = (typeof TW !== 'undefined' && TW && stObj.tw && typeof twFloorNo === 'function')
+        ? twFloorNo()
+        : (flM ? (+flM[2] | 0) : null);
+      const timeSec = Math.max(0, Math.round((BSTAT.fightT > 0 ? BSTAT.fightT : time) || 0));
+      const stat = aiCompactRunStat(buildRunRecord('live'));
+      const totalDmg = stat ? (stat.dmg | 0) : 0;
+      const topSkills = (stat && Array.isArray(stat.topSk)) ? stat.topSk.map(x => [x.name, x.pct]) : [];
+      const topDamageSource = (stat && Array.isArray(stat.hurtBy) && stat.hurtBy[0]) ? [stat.hurtBy[0].name, stat.hurtBy[0].pct] : null;
+      const goldGain = Math.max(0, Math.round(Number((typeof sessionLoot === 'object' && sessionLoot && sessionLoot['金幣']) || 0)));
+      const activeSkills = Array.isArray(window.__skAll)
+        ? window.__skAll.map(o => ({ name: o.name, lv: o.r | 0, max: o.max | 0, type: o.pk ? 'passive' : 'active', fx: o.t || '' }))
+        : Object.keys(P.ups || {}).filter(k => (P.ups[k] | 0) > 0).map(k => ({ key: k, lv: P.ups[k] | 0 }));
+      const pb = (P && P.buffs) || {};
+      const otherBuffs = {};
+      for (const bk in pb) {
+        if (bk === 'potion' || bk === 'brave' || bk === 'wisdom' || bk === 'elfbrave' || bk === 'blue') continue;
+        if ((pb[bk] || 0) > 0) otherBuffs[bk] = Math.round(pb[bk]);
+      }
+      battleObj = {
+        map: mapName,
+        floor: floorNo,
+        difficulty: (typeof DIFF_NAMES !== 'undefined' && DIFF_NAMES[RUNDIFF]) || '普通',
+        timeSec,
+        level: level | 0,
+        kills: kills | 0,
+        goldGain,
+        hp: Math.max(0, Math.round(P.hp)),
+        hpMax: Math.max(1, Math.round(P.maxhp)),
+        hpMin: AI_MET.minHp != null ? (AI_MET.minHp | 0) : Math.max(0, Math.round(P.hp)),
+        shield: Math.max(0, Math.round(P.mp)),
+        shieldMax: Math.max(0, Math.round(P.maxmp)),
+        shieldMin: AI_MET.minShield != null ? (AI_MET.minShield | 0) : Math.max(0, Math.round(P.mp)),
+        potions: aiCountPots(),
+        reviveScrolls: (typeof countItem === 'function' ? countItem(40089) : 0) | 0,
+        reviveUsed: !!SCR_REV,
+        dpsAvg: Math.round(totalDmg / Math.max(1, timeSec)),
+        dpsRolling: Math.round(typeof dpsShow === 'function' ? dpsShow() : 0),
+        dodge: BSTAT.dodge | 0,
+        dodgeDetail: { eva: BSTAT.dodgeEva | 0, block: BSTAT.dodgeBlk | 0, zone: BSTAT.dodgeZone | 0 },
+        topSkills,
+        topDamageSource,
+        skills: activeSkills,
+        buffs: {
+          haste: Math.max(0, Math.round(pb.potion || 0)),
+          brave: Math.max(0, Math.round(pb.brave || 0)),
+          wisdom: Math.max(0, Math.round(pb.wisdom || 0)),
+          elfbrave: Math.max(0, Math.round(pb.elfbrave || 0)),
+          blue: Math.max(0, Math.round(pb.blue || 0)),
+          other: Object.keys(otherBuffs).length ? otherBuffs : null,
+        },
+        form: P.form ? {
+          name: P.form.name || '',
+          tier: typeof formTier === 'function' ? formTier(P.form) : 'white',
+          fx: typeof formDescOf === 'function' ? formDescOf(P.form, P) : '',
+        } : null,
+        boss: (boss && !boss.dead) ? {
+          name: (boss.def && boss.def.name) || '',
+          hpPct: boss.maxhp > 0 ? Math.max(0, Math.round((boss.hp / boss.maxhp) * 100)) : 0,
+          spawnedAtSec: boss._spawnSec != null ? (boss._spawnSec | 0) : Math.round(boss.bt || timeSec),
+        } : null,
+      };
+    }
+
+    const cardsObj = (scene === 'battle' && inLvl && Array.isArray(_aiCards) && _aiCards.length)
+      ? _aiCards.map(c => ({ name: c.name, effect: c.desc || '' }))
+      : null;
+
+    let lastSettlement = AI_MET.lastSettlement;
+    if (!lastSettlement) {
+      const lr = aiReadLastRunStat();
+      if (lr) {
+        const resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[lr.why] || '結算';
+        lastSettlement = {
+          result: resLbl,
+          map: lr.map || '',
+          difficulty: lr.diff || '普通',
+          timeSec: Math.max(0, Math.round(Number(lr.sec || 0))),
+          level: lr.lv | 0,
+          kills: lr.kills | 0,
+          goldGain: Math.max(0, Math.round(Number(lr.goldGain || 0))),
+          hpMin: lr.hpMin != null ? (lr.hpMin | 0) : null,
+          shieldMin: lr.shieldMin != null ? (lr.shieldMin | 0) : null,
+          floorSplits: Array.isArray(lr.floorSplits) ? lr.floorSplits : [],
+          bossSplits: Array.isArray(lr.bossSplits) ? lr.bossSplits : [],
+        };
+      }
+    }
+
+    let eventVal = null;
+    if (scene === 'settlement') {
+      eventVal = (over && P && P.hp <= 0) ? 'death' : 'settlement';
+    } else if (scene === 'battle') {
+      if (inLvl) eventVal = 'level_up';
+      else if ((_stageClearedWait || transT > 0) && STAGES[stageIdx] && STAGES[stageIdx].boss) eventVal = 'boss_dead';
+      else if (boss && !boss.dead) eventVal = 'boss_spawn';
+      else if (AI_MET.lastEvent === 'revive' && (performance.now() - AI_MET.lastEventAt) < 45000) eventVal = 'revive';
+    }
+
+    const splashEl = inLogin ? document.getElementById('lgSplash') : null;
+    const loginStage = inLogin ? ((splashEl && splashEl.style.pointerEvents !== 'none') ? 'splash' : (window.__lgStep || null)) : null;
+
+    let villageInfo = null;
+    if (scene === 'village' && P && typeof inv !== 'undefined' && Array.isArray(inv)) {
+      const aiItemStats = it => {
+        let t = '';
+        try { t = tipOf(it); } catch (_) { }
+        if (it && it.aff) t += '\n★ 詞綴 [' + it.aff.name + '] ' + it.aff.desc;
+        return aiCompactTip(t).replace(/\s*·\s*〔裝備中〕$/, '').replace(/^〔裝備中〕$/, '');
+      };
+      const equipped = {};
+      const equippedDetail = {};
+      const underSafeEq = [];
+      const pots = [];
+      const gear = [];
+      const gearDetail = [];
+      let chests = 0, unid = 0;
+      for (const it of inv) {
+        if (!it || it.id === 40308) continue;
+        const d = idef(it);
+        if (!d) continue;
+        const qTag = (it.wx && it.wx.q) ? ' [未鑑定]' : '';
+        if (qTag) unid++;
+        const safeVal = (d.kind === 'weapon' || d.kind === 'armor') ? Math.max(0, d.safe < 0 ? 0 : (d.safe | 0)) : 0;
+        if (it.eq) {
+          const nm = iname(it) + qTag;
+          equipped[it.eq] = nm;
+          const curEnch = it.ench | 0;
+          const uSafe = (d.kind === 'weapon' || d.kind === 'armor') && curEnch < safeVal;
+          equippedDetail[it.eq] = { name: nm, ench: curEnch, safe: safeVal, underSafe: uSafe, stats: aiItemStats(it) };
+          if (uSafe && !it.pl) {
+            underSafeEq.push({ slot: it.eq, name: d.name, ench: curEnch, safe: safeVal, kind: d.kind, needScrollId: d.kind === 'weapon' ? 40087 : 40074 });
+          }
+        } else if (typeof CHEST_NAME === 'object' && CHEST_NAME && CHEST_NAME[it.id]) {
+          chests += it.n | 0;
+          pots.push([iname(it), it.n | 0]);
+        } else if (d.kind === 'weapon' || d.kind === 'armor') {
+          const nm = iname(it) + qTag;
+          const em = aiEquipMeta(it);
+          gear.push(nm);
+          if (gearDetail.length < 25) {
+            gearDetail.push({ name: nm, ench: it.ench | 0, safe: safeVal, slot: em.slot, canEquip: em.canEquip, stats: aiItemStats(it) });
+          }
+        } else {
+          pots.push([iname(it), it.n | 0]);
+        }
+      }
+      const talNodes = {};
+      if (typeof TALST === 'object' && TALST && TALST.n) {
+        for (const k in TALST.n) {
+          if ((TALST.n[k] | 0) > 0) {
+            const tn = (typeof talName === 'function') ? talName(k) : ((typeof TALN === 'object' && TALN && TALN[k] && TALN[k].name) || k);
+            talNodes[tn] = TALST.n[k] | 0;
+          }
+        }
+      }
+      const talCatalog = (typeof TALN === 'object' && TALN && typeof talState === 'function')
+        ? Object.keys(TALN).map(id => {
+            const t = talState(id);
+            return {
+              id,
+              br: t.d.br,
+              brName: (typeof TALBR === 'object' && TALBR[t.d.br]) ? TALBR[t.d.br][0] : t.d.br,
+              tier: t.d.tier,
+              name: (typeof talName === 'function') ? talName(id) : (t.d.name || id),
+              lv: t.l,
+              max: t.d.max,
+              cost: t.d.cost,
+              needBrSpent: t.need,
+              status: t.full ? 'full' : t.lock ? 'locked' : t.buy ? 'can_buy' : 'no_points',
+              perLv: (typeof talShort === 'function') ? talShort(id) : t.d.d(1),
+            };
+          })
+        : [];
+      const talBranchSpent = (typeof talBrSpent === 'function')
+        ? { S: talBrSpent('S'), A: talBrSpent('A'), G: talBrSpent('G'), C: talBrSpent('C'), T: talBrSpent('T') }
+        : null;
+      const npcShops = [];
+      if (typeof VNPC !== 'undefined' && Array.isArray(VNPC)) {
+        for (const id of [70033, 70039]) {
+          const vn = VNPC.find(x => x && x.id === id && Array.isArray(x.shop));
+          if (!vn) continue;
+          npcShops.push({
+            npc: vn.name,
+            items: vn.shop.map(([iid, pr]) => [(ITEMS[iid] && ITEMS[iid].name) || String(iid), pr | 0]),
+          });
+        }
+      }
+      const dollsInfo = {
+        selected: (typeof dollSel === 'string' && dollSel) ? dollSel : null,
+        selectedName: (typeof dollSel === 'string' && dollSel && typeof DOLLBY === 'object' && DOLLBY[dollSel]) ? DOLLBY[dollSel].name : null,
+        selectedFx: (typeof dollSel === 'string' && dollSel && typeof DOLLBY === 'object' && DOLLBY[dollSel] && typeof dollPwText === 'function') ? dollPwText(DOLLBY[dollSel]) : null,
+        tokens: (typeof dollTok === 'number') ? (dollTok | 0) : 0,
+        ownedCount: (typeof ownDolls !== 'undefined' && Array.isArray(ownDolls)) ? ownDolls.length : 0,
+        owned: (typeof ownDolls !== 'undefined' && Array.isArray(ownDolls)) ? ownDolls.map(id => {
+          const d = (typeof DOLLBY === 'object' && DOLLBY) ? DOLLBY[id] : null;
+          return { id, name: d ? d.name : String(id), fx: (d && typeof dollPwText === 'function') ? dollPwText(d) : '' };
+        }) : [],
+      };
+      const mcardOwned = (typeof MCAT !== 'undefined' && Array.isArray(MCAT) && typeof MCARDOWN === 'object' && MCARDOWN)
+        ? MCAT.filter(c => { const a = MCARDOWN[c.id]; return a && (a[0] || a[1] || a[2]); }).map(c => {
+            const a = MCARDOWN[c.id] || [0, 0, 0];
+            return {
+              id: c.id, name: c.n, el: c.el,
+              elName: (typeof MCARD_EL === 'object' && MCARD_EL[c.el]) ? MCARD_EL[c.el] : c.el,
+              fx: (typeof mcFxTxt === 'function') ? mcFxTxt(c.el) : '',
+              stars: [a[0] | 0, a[1] | 0, a[2] | 0],
+            };
+          })
+        : [];
+      const mcardSockets = [];
+      if (typeof MSOCK_SLOTS === 'object' && MSOCK_SLOTS && typeof eqOf === 'function') {
+        for (const sl in MSOCK_SLOTS) {
+          const it = eqOf(sl); if (!it) continue;
+          const lim = MSOCK_SLOTS[sl] | 0;
+          const sk = (it.su && typeof MSOCK === 'object' && MSOCK && Array.isArray(MSOCK[it.su])) ? MSOCK[it.su] : [];
+          mcardSockets.push({
+            slot: sl,
+            slotName: (typeof mcardSockName === 'function') ? mcardSockName(sl) : sl,
+            item: iname(it),
+            maxSlots: lim,
+            usedSlots: sk.length,
+            freeSlots: Math.max(0, lim - sk.length),
+            cards: sk.map((cd, idx) => {
+              const cc = (typeof MCATBY === 'object' && MCATBY) ? MCATBY[cd.m] : null;
+              return {
+                idx, name: cc ? cc.n : ('#' + cd.m),
+                star: cd.s,
+                starName: (typeof MSTAR !== 'undefined' && MSTAR[cd.s]) ? MSTAR[cd.s] : String(cd.s),
+                elName: (cc && typeof MCARD_EL === 'object' && MCARD_EL[cc.el]) ? MCARD_EL[cc.el] : '',
+              };
+            }),
+          });
+        }
+      }
+      const upgLevels = {};
+      const upgItems = (typeof UPG !== 'undefined' && Array.isArray(UPG) && typeof upg === 'object' && upg)
+        ? UPG.map(u => {
+            const lv = upg[u.k] | 0;
+            upgLevels[u.k] = lv;
+            return {
+              k: u.k,
+              name: u.name,
+              lv,
+              max: UPMAX,
+              nextCost: lv < UPMAX ? upCost(lv) : null,
+              curFx: u.desc(lv),
+              nextFx: lv < UPMAX ? u.desc(lv + 1) : null,
+            };
+          })
+        : [];
+      const potsUsed = (typeof pots === 'object' && pots) ? {
+        str: pots.str | 0, dex: pots.dex | 0, con: pots.con | 0,
+        int: pots.int | 0, wis: pots.wis | 0, cha: pots.cha | 0,
+      } : { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      const potsTotal = potsUsed.str + potsUsed.dex + potsUsed.con + potsUsed.int + potsUsed.wis + potsUsed.cha;
+      const cList = typeof cardList === 'function' ? cardList() : [];
+      const cOwnN = cList.filter(c => cardOwn && cardOwn[c[0]]).length;
+      let cSetBonus = 0;
+      const cSetsDone = [];
+      if (typeof CARD_TIER === 'object' && typeof cardSetDone === 'function') {
+        for (const t in CARD_TIER) {
+          if (cardSetDone(t)) { cSetBonus += CARD_TIER[t].set; cSetsDone.push(t); }
+        }
+      }
+      const cSelCard = (cardSel && cList.length) ? cList.find(c => c[0] === cardSel) : null;
+      const cSelForm = (cardSel && typeof CARDFORM === 'object' && CARDFORM) ? CARDFORM[cardSel] : null;
+      const fkArr = (typeof TALST === 'object' && TALST && Array.isArray(TALST.fk)) ? TALST.fk : [];
+      const fkSeen = {}, fkMissing = []; let fkTotal = 0;
+      if (typeof STAGES !== 'undefined' && Array.isArray(STAGES)) {
+        for (const stg of STAGES) {
+          if (!stg || !stg.boss || stg.mapId == null || fkSeen[stg.mapId]) continue;
+          fkSeen[stg.mapId] = 1; fkTotal++;
+          if (fkArr.indexOf(stg.mapId) < 0) fkMissing.push({ mapId: stg.mapId, name: stg.name || ('地圖 ' + stg.mapId), boss: (stg.boss && stg.boss.name) || '首領' });
+        }
+      }
+      const collActive = (typeof SRV === 'function' && SRV()) ? !!(window.CLOUD && CLOUD.gm) : true;
+      const collCats = (typeof MCOLL === 'object' && MCOLL && Array.isArray(MCOLL.cats)) ? MCOLL.cats : [];
+      let dailySum = null;
+      if (!(typeof SRV === 'function' && SRV()) && typeof dqLocalLoad === 'function') {
+        try {
+          const dq = dqLocalLoad();
+          if (dq && Array.isArray(dq.list)) {
+            const claimable = dq.list.filter(q => q.done && !q.got).length;
+            const claimed = dq.list.filter(q => q.got).length;
+            dailySum = { doneCount: claimed, totalCount: dq.list.length, claimableCount: claimable, bonusReady: !!(dq.bonus && dq.bonus.ready) };
+          }
+        } catch (_) { }
+      }
+      const curGold = P && typeof gold === 'function' ? (gold() | 0) : 0;
+      const talLeftN = (typeof talLeft === 'function' ? talLeft() : 0) | 0;
+      const fusableMcard = mcardOwned.filter(mc => mc.stars[0] >= 3 || mc.stars[1] >= 3).length;
+      const freeSockets = mcardSockets.reduce((s, x) => s + (x.freeSlots | 0), 0);
+      const upgPrioMap = {
+        elf: ['spd', 'hp', 'mv', 'mag', 'mp', 'atk', 'int'],
+        mage: ['int', 'mp', 'hp', 'mv', 'mag', 'atk', 'spd'],
+        ill: ['int', 'mp', 'hp', 'mv', 'mag', 'atk', 'spd'],
+        knight: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        dk: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        darkelf: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+        royal: ['atk', 'hp', 'mv', 'mp', 'mag', 'spd', 'int'],
+      };
+      const upgPrio = upgPrioMap[clsKey] || ['atk', 'spd', 'int', 'hp', 'mv', 'mp', 'mag'];
+      const affordableUpg = upgItems
+        .filter(u => u.nextCost != null && curGold >= u.nextCost)
+        .sort((a, b) => upgPrio.indexOf(a.k) - upgPrio.indexOf(b.k));
+      const scrolls = {
+        wNormal: typeof countItem === 'function' ? (countItem(40087) | 0) : 0,
+        aNormal: typeof countItem === 'function' ? (countItem(40074) | 0) : 0,
+        wBlessed: typeof countItem === 'function' ? (countItem(140087) | 0) : 0,
+        aBlessed: typeof countItem === 'function' ? (countItem(140074) | 0) : 0,
+      };
+      const underSafeWithScroll = underSafeEq.filter(x => x.kind === 'weapon' ? scrolls.wNormal > 0 : scrolls.aNormal > 0);
+      const mySecPotId = (typeof apSecond === 'function' ? apSecond()[1] : 0) | 0;
+      const cntUnl = id => {
+        let c = 0;
+        for (const it of inv) if (it && it.id === id && !it.eq && !it.lk && !it.pl) c += (it.n | 0);
+        return c;
+      };
+      let cleanExcess = 0;
+      for (const jid of [40100, 40124, 40524, 40017, 40025, 40057, 40070, 40088]) cleanExcess += cntUnl(jid);
+      for (const it of inv) {
+        if (!it || it.eq || it.lk || it.pl) continue;
+        const d = idef(it);
+        if (d && d.use === 'tpmap') cleanExcess += (it.n | 0);
+      }
+      for (const sid of [40014, 40016, 40068]) if (sid !== mySecPotId) cleanExcess += cntUnl(sid);
+      cleanExcess += Math.max(0, cntUnl(40079) - 3);
+      if (mySecPotId > 0) cleanExcess += Math.max(0, cntUnl(mySecPotId) - 99);
+      cleanExcess += Math.max(0, cntUnl(40015) - 99);
+      cleanExcess += Math.max(0, (cntUnl(40018) + cntUnl(40013)) - 99);
+      cleanExcess += Math.max(0, (cntUnl(40012) + cntUnl(40011) + cntUnl(40010)) - 198);
+      const aiGuide = [];
+      if (talLeftN > 0) aiGuide.push({ id: 'spend_talents', priority: 1, title: '有 ' + talLeftN + ' 點天賦尚未分配', action: '點 #aiNpcBtn_70906 → 點 #dgB .dgo[data-opt-i="0"] 開啟天賦樹' });
+      if (unid > 0) aiGuide.push({ id: 'identify_weapons', priority: 2, title: '有 ' + unid + ' 把未鑑定武器', action: '點 #aiBtnIdentify 一鍵鑑定全部（或點 #aiNpcBtn_70911 打開鑑定視窗）' });
+      if (dailySum && (dailySum.claimableCount > 0 || dailySum.bonusReady)) aiGuide.push({ id: 'claim_daily', priority: 3, title: '每日任務有 ' + (dailySum.claimableCount + (dailySum.bonusReady ? 1 : 0)) + ' 項獎勵可領', action: '點 #aiNpcBtn_70905 → 點 #dgB .dgo[data-opt-i="0"] 領取' });
+      if (chests > 0 || aiCountPots() < 35 || gear.length > 0) aiGuide.push({ id: 'housekeeping', priority: 4, title: '整裝／開箱／換裝（寶箱' + chests + ' 裝備' + gear.length + '）', action: '點 #aiBtnHousekeep（自動開箱→先穿最佳裝→賣+0廢裝→補紅水）' });
+      if (cleanExcess > 0) aiGuide.push({ id: 'clean_bag', priority: 5, title: '背包有多餘水／傳送卷／黑色血痕等雜物（共 ' + cleanExcess + ' 個）', action: '點 #aiBtnCleanBag 一鍵賣給系統商店清理背包' });
+      if (underSafeWithScroll.length > 0) aiGuide.push({ id: 'safe_enchant', priority: 6, title: '有 ' + underSafeWithScroll.length + ' 件已穿戴裝備未達安定值且有卷軸', action: '點 #aiBtnSafeEnchant 以一般武防卷安全衝裝到安定值（不爆裝）' });
+      if (typeof AP === 'object' && AP && !AP.on) aiGuide.push({ id: 'enable_autopot', priority: 7, title: '尚未開啟自動喝水（目前 ' + (AP.pct | 0) + '%）', action: '點 #aiPotToggle 開啟自動喝水，並用 #aiPotSel 調整喝水%（建議 70%~80%）' });
+      if (dollsInfo.ownedCount > 0 && !dollsInfo.selected) aiGuide.push({ id: 'equip_doll', priority: 8, title: '持有娃娃但尚未帶出', action: '點 #aiNpcBtn_50035 → 點 [data-gate-route="doll"] 選娃娃' });
+      if (fusableMcard > 0 || (freeSockets > 0 && mcardOwned.length > 0)) aiGuide.push({ id: 'manage_mcards', priority: 9, title: '怪卡可合成(' + fusableMcard + ')或有空卡槽(' + freeSockets + ')', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="0"] 進怪卡介面' });
+      if (affordableUpg.length > 0) aiGuide.push({ id: 'upgrade_base', priority: 10, title: '可依職業優先升級基礎強化（推薦：' + affordableUpg.slice(0, 3).map(u => u.name + 'Lv.' + u.lv).join('、') + '）', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="4"] 強化基礎能力' });
+      if (cOwnN > 0 && !cardSel) aiGuide.push({ id: 'pick_morph', priority: 11, title: '已收變身卡可選外觀加成', action: '點 #aiNpcBtn_70040 → 點 #dgB .dgo[data-opt-i="1"] 變身圖鑑' });
+      aiGuide.push({ id: 'enter_battle', priority: 12, title: '準備完成出發打寶／練功', action: '點 #aiNpcBtn_50035 找傳送師選地圖與難度' });
+      const npcGuide = {
+        panels: {
+          '#aiPotToggle': '開關自動喝水（開啟時預設同步啟用一二段加速自動補喝）',
+          '#aiPotSel': '直接設定自動喝水血量百分比（50%~90%）',
+          '#aiBtnHousekeep': '一鍵開寶箱、自動穿最佳裝、賣+0廢裝與補紅水至35瓶',
+          '#aiBtnBestGear': '自動穿戴身上評分最佳裝備',
+          '#aiBtnCleanBag': '一鍵清理背包：先穿最佳裝，將過多藥水(大水優先留198)/他職二段/所有地圖與傳送卷(70xxx/40100/40124)/黑色血痕(40524)/+0白裝賣給系統商店並整理堆疊',
+          '#aiBtnSafeEnchant': '以一般武防卷安全強化穿戴裝備至安定值（100%不爆裝）',
+          '#aiBtnOpenEnw': '開啟裝備強化視窗 #enw（手動／祝福卷過安定衝裝）',
+          '#aiBtnIdentify': '一鍵鑑定背包內所有未鑑定武器（依鑑定費扣除金幣）',
+          '#aiBtnAllSimShops': '瀏覽在場70NPC與AI玩家個人商店並購買',
+          '#aiBtnSellToNpc': '把未保護白裝與材料隨機兜售給70NPC（保護強化/五行/傳奇/未鑑定）',
+          '#aiBtnRunHist': '查看近5場詳細戰報與系統自動診斷建議',
+        },
+        npcs: {
+          '#aiNpcBtn_50035': '戰局傳送師（選地圖開戰 / [data-gate-route="doll"] 魔法娃娃 / #gateFirstKillBtn 首殺圖鑑）',
+          '#aiNpcBtn_70040': '曼孟（[0]怪物卡片與插卡 / [1]變身圖鑑 / [2]怪物圖鑑 / [3]首殺圖鑑 / [4]強化基礎能力 / [5~8]買裝抽包）',
+          '#aiNpcBtn_70906': '天賦導師（[0]開啟25節點天賦樹）',
+          '#aiNpcBtn_70905': '每日任務官（[0]查看與領取今日10項任務與全勤獎）',
+          '#aiNpcBtn_70911': '武器裝備鑑定師超級壞（[0]打開鑑定視窗 #wxw）',
+          '#aiNpcBtn_70838': '娜魯帕（製作武器、防具、飾品、箭矢與妖精道具）',
+          '#aiNpcBtn_70033': '莫瑞塔（買賣藥水、卷軸與基礎消耗品）',
+          '#aiNpcBtn_70039': '溫諾（買賣消耗品／刪除無用道具）',
+          '#aiNpcBtn_60008': '倉庫管理員（存入／取出物品）',
+        },
+      };
+      villageInfo = {
+        equipped,
+        equippedDetail,
+        bag: {
+          pots: pots.slice(0, 30),
+          chests,
+          unid,
+          scrolls,
+          underSafeEq,
+          gear: gear.slice(0, 25),
+          gearDetail,
+          gearMore: Math.max(0, gear.length - 25),
+        },
+        upg: {
+          levels: upgLevels,
+          recommendedPriority: upgPrio,
+          items: upgItems,
+        },
+        pots: {
+          used: potsUsed,
+          total: potsTotal,
+          max: typeof PANA_TOTAL_MAX !== 'undefined' ? PANA_TOTAL_MAX : 35,
+          statMax: typeof PANA_STAT_MAX !== 'undefined' ? PANA_STAT_MAX : 35,
+          pureCount: typeof countItem === 'function' ? (countItem(84072) | 0) : 0,
+        },
+        codex: {
+          ownedCount: cOwnN,
+          totalCount: cList.length,
+          setsDone: cSetsDone,
+          allStatBonus: cOwnN + cSetBonus,
+          selectedId: cardSel || null,
+          selectedName: cSelCard ? cSelCard[2] : (cSelForm ? cSelForm.name : null),
+          selectedFx: (cSelForm && typeof formDescOf === 'function') ? formDescOf(cSelForm, P) : null,
+        },
+        dolls: dollsInfo,
+        mcards: {
+          ownedCount: mcardOwned.length,
+          owned: mcardOwned,
+          sockets: mcardSockets,
+        },
+        collections: {
+          active: collActive,
+          doneCount: collCats.filter(c => c.done).length,
+          totalCats: collCats.length,
+          bonus: (typeof MCOLL === 'object' && MCOLL && MCOLL.bonus) ? Object.assign({}, MCOLL.bonus) : {},
+        },
+        wxSummary: (typeof WXRUN === 'object' && WXRUN) ? Object.assign({}, WXRUN) : null,
+        daily: dailySum,
+        firstKills: {
+          done: fkTotal - fkMissing.length,
+          total: fkTotal,
+          missing: fkMissing.slice(0, 30),
+          missingMore: Math.max(0, fkMissing.length - 30),
+        },
+        talents: {
+          left: talLeftN,
+          used: (typeof TALST === 'object' && TALST ? TALST.used : 0) | 0,
+          total: (typeof TALST === 'object' && TALST ? TALST.total : 0) | 0,
+          branchSpent: talBranchSpent,
+          nodes: talNodes,
+          catalog: talCatalog,
+        },
+        guide: aiGuide,
+        routes: (typeof SEGMENTS === 'object' && SEGMENTS) ? Object.keys(SEGMENTS).map(rk => ({
+          route: rk,
+          label: (typeof SEGTITLE === 'object' && SEGTITLE[rk]) ? SEGTITLE[rk] : rk,
+          sel: '[data-gate-route="' + rk + '"]',
+          maps: (SEGMENTS[rk] || []).map(sg => sg.label),
+        })) : [],
+        npcGuide,
+        npcShops,
+      };
+    }
+
+    let openWindow = null;
+    {
+      const rsEl = $id('l1sResumeOverlay');
+      const lgDlg = $id('l1sLogoutDlg');
+      const rlEl = $id('rlpop');
+      const sbModalEl = $id('l1s_sb_modal');
+      const enwEl = $id('enw');
+      const wxEl = $id('wxw');
+      const dqEl = $id('dqw');
+      const sysEl = (typeof WINS === 'object' && WINS && WINS.sys && WINS.sys.el) ? WINS.sys.el : null;
+      const nwEl = $id('npcwin');
+      const lwEl = $id('lw');
+      const dgEl = $id('npcdlg');
+      const talEl = $id('talw');
+      if (rsEl) {
+        openWindow = { type: 'resume_prompt', actions: ['#rsGoBtn 繼續上次戰鬥', '#rsDropBtn 放棄這場留在奇岩村'] };
+      } else if (lgDlg) {
+        openWindow = { type: 'logout_confirm', actions: ['.lgConfirm 確定', '.lgCancel 取消'] };
+      } else if (rlEl) {
+        openWindow = { type: 'loot_preview', actions: ['#rlGo 出發', '#rlBack 返回'] };
+      } else if (sbModalEl && sbModalEl.classList.contains('open')) {
+        const tabEls = Array.from(document.querySelectorAll('#l1s_sb_embed .l1s-sb-tab[data-sbtab]'));
+        const actTabEl = tabEls.find(el => el.classList.contains('active'));
+        openWindow = {
+          type: 'blacklist_modal',
+          activeTab: actTabEl ? actTabEl.dataset.sbtab : null,
+          tabs: tabEls.map(el => ({
+            tab: el.dataset.sbtab,
+            label: el.textContent.trim(),
+            sel: '#l1s_sb_embed .l1s-sb-tab[data-sbtab="' + el.dataset.sbtab + '"]',
+          })),
+          closeSel: '#l1s_sb_close_btn',
+        };
+      } else if (enwEl && enwEl.style.display !== 'none') {
+        const tg = (typeof enwTg === 'function') ? enwTg() : null;
+        const sf = tg && typeof enwSafe === 'function' ? enwSafe(tg) : 0;
+        const en = tg ? (tg.ench | 0) : 0;
+        const scList = (typeof enwScrolls === 'function') ? enwScrolls() : [];
+        const itList = (typeof enwItems === 'function') ? enwItems() : [];
+        const askEl = $id('enwAsk');
+        openWindow = {
+          type: 'enchant_window',
+          busy: !!(typeof ENW === 'object' && ENW && ENW.busy),
+          auto: !!(typeof ENW === 'object' && ENW && ENW.auto),
+          arm: !!(typeof ENW === 'object' && ENW && ENW.arm),
+          selectedName: tg ? iname(tg) : null,
+          selectedEnch: tg ? en : null,
+          selectedSafe: tg ? sf : null,
+          scrollId: (typeof ENW === 'object' && ENW && ENW.sid) || 0,
+          scrolls: scList.map(x => ({ id: x.id, name: x.name, n: x.n | 0, sel: '#enw [data-a="sc"][data-id="' + x.id + '"]' })),
+          items: itList.slice(0, 40).map((it, i) => ({
+            i,
+            name: iname(it),
+            ench: it.ench | 0,
+            safe: typeof enwSafe === 'function' ? enwSafe(it) : 0,
+            eq: it.eq || null,
+            sel: '#enw [data-a="it"][data-i="' + i + '"]',
+          })),
+          askConfirm: askEl ? { yesSel: '#enwAskY', noSel: '#enwAskN' } : null,
+          oneSel: (tg && !(ENW && (ENW.busy || ENW.auto)) && en < sf) ? '#enw [data-a="one"]' : null,
+          safeSel: (tg && !(ENW && ENW.busy) && en < sf) ? '#enw [data-a="safe"]' : null,
+          goSel: (tg && !(ENW && (ENW.busy || ENW.auto)) && en >= sf) ? '#enw [data-a="go"]' : null,
+          closeSel: '#enw [data-a="x"]',
+          msg: (typeof ENW === 'object' && ENW && ENW.msg) || '',
+        };
+      } else if (wxEl && wxEl.style.display !== 'none') {
+        const unidL = (typeof wxList === 'function') ? wxList() : [];
+        const keyOf = i => (i.su || String(i.u));
+        const R = (typeof WXI === 'object' && WXI) ? WXI.res : null;
+        const tg = R ? inv.find(i => keyOf(i) === R.u) : inv.find(i => keyOf(i) === (WXI && WXI.sel) && i.wx && i.wx.q) || unidL[0] || null;
+        const fee = tg && tg.wx ? (tg.wx.f || (typeof wxFee === 'function' ? wxFee(tg) : 0)) : 0;
+        const rv = R && R.view;
+        openWindow = {
+          type: 'weapon_identify',
+          busy: !!(WXI && WXI.busy),
+          selectedKey: tg ? keyOf(tg) : null,
+          selectedName: tg ? iname(tg) : null,
+          fee: fee | 0,
+          msg: (WXI && WXI.msg) || '',
+          result: rv ? {
+            rank: (typeof WXRN === 'object' && WXRN[rv.r | 0]) ? WXRN[rv.r | 0][0] : '',
+            affixes: Array.isArray(rv.t) ? rv.t.map(t => t[0] + ' ' + t[1]) : [],
+          } : null,
+          unidList: unidL.map(x => ({
+            key: keyOf(x),
+            name: (x.ench ? '+' + x.ench + ' ' : '') + ((idef(x) && idef(x).name) || ('#' + x.id)),
+            sel: '#wxw [data-a="it"][data-u="' + keyOf(x) + '"]',
+          })),
+          identifySel: tg && !R && !(WXI && WXI.busy) ? '#wxw [data-a="go"]' : null,
+          nextSel: R ? '#wxw [data-a="it"][data-u=""]' : null,
+          closeSel: '#wxw [data-a="x"]',
+        };
+      } else if (dqEl && dqEl.classList.contains('on') && _aiDqSnap) {
+        openWindow = _aiDqSnap;
+      } else if (sysEl && !sysEl.classList.contains('hidden')) {
+        openWindow = {
+          type: 'sys_menu',
+          actions: Array.from(sysEl.querySelectorAll('[role="button"]')).map(el => (el.id ? ('#' + el.id + ' ') : '') + el.textContent.trim()),
+        };
+      } else if (talEl && talEl.classList.contains('on') && typeof TALN === 'object' && TALN && typeof talState === 'function') {
+        openWindow = {
+          type: 'talent_tree',
+          cls: window.__ck || 'elf',
+          left: (typeof talLeft === 'function' ? talLeft() : 0) | 0,
+          used: (typeof TALST === 'object' && TALST ? TALST.used : 0) | 0,
+          total: (typeof TALST === 'object' && TALST ? TALST.total : 0) | 0,
+          selected: (typeof TALSEL === 'string') ? TALSEL : null,
+          branchSpent: (typeof talBrSpent === 'function') ? {
+            S: talBrSpent('S'), A: talBrSpent('A'), G: talBrSpent('G'), C: talBrSpent('C'), T: talBrSpent('T'),
+          } : null,
+          branches: (typeof TALBR === 'object' && TALBR) ? {
+            S: TALBR.S[0], A: TALBR.A[0], G: TALBR.G[0], C: TALBR.C[0], T: TALBR.T[0],
+          } : null,
+          tree: Object.keys(TALN).map(id => {
+            const t = talState(id);
+            return {
+              id,
+              br: t.d.br,
+              tier: t.d.tier,
+              name: (typeof talName === 'function') ? talName(id) : (t.d.name || id),
+              lv: t.l,
+              max: t.d.max,
+              cost: t.d.cost,
+              needBrSpent: t.need,
+              status: t.full ? 'full' : t.lock ? 'locked' : t.buy ? 'can_buy' : 'no_points',
+              perLv: (typeof talShort === 'function') ? talShort(id) : t.d.d(1),
+              cur: t.l > 0 ? t.d.d(t.l) : null,
+              next: t.full ? null : t.d.d(Math.min(t.d.max, t.l + 1)),
+              desc: (typeof TALH === 'object' && TALH && TALH[id]) ? TALH[id] : '',
+              btnSel: '#talw .tn[data-id="' + id + '"]',
+            };
+          }),
+          actions: ['#talBuyB 確認學習', '#talXB 離開', '#talHelpB 玩法說明', '#talRstB 洗點'],
+        };
+      } else if (scene === 'battle' && typeof clearEl !== 'undefined' && clearEl && clearEl.style.display !== 'none' && (_stageClearedWait || transT > 0)) {
+        const isFin = !!(_stageClearedWait || atRunEnd(stageIdx));
+        const nxSt = (!isFin && typeof STAGES !== 'undefined') ? STAGES[stageIdx + 1] : null;
+        openWindow = {
+          type: 'stage_clear',
+          isFinal: isFin,
+          leftSec: isFin ? 0 : Math.max(0, Math.ceil(transT)),
+          nextMap: nxSt ? (nxSt.name || '下一層') : null,
+          goLabel: isFin ? '結算回村' : '立即前往',
+          homeLabel: isFin ? '繼續留在地圖' : '回村莊',
+          goSel: '#clrGo',
+          homeSel: '#clrHome',
+        };
+      } else if (scene === 'village' || npcOpen) {
+        if (nwEl && !nwEl.classList.contains('hidden')) {
+          if (_aiAllShopSnap) {
+            openWindow = {
+              type: 'all_sim_shops',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+              filter: _aiAllShopSnap.filter,
+              sellers: _aiAllShopSnap.sellers,
+              totalNpcs: _aiAllShopSnap.totalNpcs,
+              items: _aiAllShopSnap.items,
+            };
+          } else if (_aiSellSnap) {
+            openWindow = {
+              type: 'sim_sell_quotes',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+              count: _aiSellSnap.count,
+              safeBatchCount: _aiSellSnap.safeBatchCount,
+              totalGold: _aiSellSnap.totalGold,
+              safeTotalGold: _aiSellSnap.safeTotalGold,
+              batchSel: _aiSellSnap.batchSel || null,
+              closeSel: _aiSellSnap.closeSel || '#nwX',
+              items: _aiSellSnap.items,
+            };
+          } else if (_aiGateSnap && nwEl.classList.contains('gate')) {
+            openWindow = Object.assign({ type: 'gate', title: ($id('nwT') && $id('nwT').textContent) || '' }, _aiGateSnap);
+          } else if (_aiNpcSub) {
+            openWindow = Object.assign({ title: ($id('nwT') && $id('nwT').textContent) || '' }, _aiNpcSub);
+          } else {
+            openWindow = {
+              type: 'npc_window',
+              title: ($id('nwT') && $id('nwT').textContent) || '',
+            };
+          }
+        } else if (lwEl && !lwEl.classList.contains('hidden') && LW && LW.o && Array.isArray(LW.o.rows)) {
+          const lwTop = LW.top | 0;
+          const lwTot = LW.o.rows.length;
+          openWindow = {
+            type: 'list',
+            title: LW.o.title || '',
+            total: LW.o.total || '',
+            totalCount: lwTot,
+            visibleRange: [lwTop, Math.min(lwTot - 1, lwTop + 7)],
+            canScrollUp: lwTop > 0,
+            canScrollDown: lwTop + 8 < lwTot,
+            prevSel: lwTop > 0 ? '#lwPrevBtn' : null,
+            nextSel: (lwTop + 8 < lwTot) ? '#lwNextBtn' : null,
+            closeSel: '#lwX',
+            rows: LW.o.rows.slice(0, 60).map((r, i) => {
+              const vis = i >= lwTop && i < lwTop + 8;
+              const row = {
+                i,
+                name: r.name || '',
+                info: r.info || '',
+                disabled: !!r.off,
+                visible: vis,
+                sel: (vis && !r.off) ? '#lwR .lr[data-lw-i="' + i + '"]' : null,
+              };
+              const stTxt = aiCompactTip(r.tip);
+              if (stTxt) row.stats = stTxt;
+              if (r.slot) row.slot = r.slot;
+              if (r.canEquip != null) row.canEquip = !!r.canEquip;
+              return row;
+            }),
+            rowsMore: Math.max(0, lwTot - 60),
+          };
+        } else if (dgEl && !dgEl.classList.contains('hidden')) {
+          const dgoList = Array.from(document.querySelectorAll('#dgB .dgo')).map((el, i) => {
+            el.dataset.optI = String(i);
+            return { i, text: el.textContent.trim(), sel: '#dgB .dgo[data-opt-i="' + i + '"]' };
+          }).filter(x => x.text);
+          openWindow = {
+            type: 'dialog',
+            title: ($id('dgT') && $id('dgT').textContent) || '',
+            body: ($id('dgB') && $id('dgB').textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260),
+            options: dgoList,
+            closeSel: '#dgX',
+          };
+        }
+      }
+    }
+
+    let hint = null;
+    if (inLogin) {
+      if (loginStage === 'splash') hint = '點 #lgSplash';
+      else if (loginStage === 'disclaimer') hint = '點 #lgAgree';
+      else if (loginStage === 'login') hint = '輸入 #lgAcct 與 #lgPw 後點 #lgLoginBtn';
+      else if (loginStage === 'select') hint = '確認角色後點 #lgEnterBtn';
+      else if (loginStage === 'create') hint = '建立角色';
+    } else if (openWindow && openWindow.type === 'resume_prompt') {
+      hint = '點 #rsGoBtn 繼續上次戰鬥，或 #rsDropBtn 放棄回村';
+    } else if (openWindow && openWindow.type === 'logout_confirm') {
+      hint = '點 .lgConfirm 確定保存並登出，或 .lgCancel 取消';
+    } else if (openWindow && openWindow.type === 'loot_preview') {
+      hint = '點 #rlGo 出發開戰，或 #rlBack 返回';
+    } else if (openWindow && openWindow.type === 'blacklist_modal') {
+      hint = '戰利品／黑名單／近5場戰績視窗：切分頁點 tabs[].sel，關閉點 #l1s_sb_close_btn';
+    } else if (openWindow && openWindow.type === 'sys_menu') {
+      hint = '系統選單：點 #sysTempLeaveBtn 暫離存進度 / #sysSettleBtn 結算 / #sysLogoutBtn 登出 / #sysResumeBtn 繼續';
+    } else if (scene === 'settlement') {
+      if (rwEl && rwEl.parentNode) {
+        if ($id('l1s_rw_all')) hint = '點 #l1s_rw_all 全部揭曉戰利品';
+        else if ($id('l1s_rw_close')) hint = '點 #l1s_rw_close 回到奇岩內城';
+        else hint = '點翻牌或按鈕關閉結算';
+      } else {
+        hint = '點 #btnAgain 回到奇岩內城';
+      }
+    } else if (scene === 'battle') {
+      if (inLvl && !(AI_TAC.autoPick && AI_TAC.autoPick.on)) hint = '點 #cards .card 選卡';
+      else if (openWindow && openWindow.type === 'stage_clear') {
+        hint = openWindow.isFinal
+          ? '已至最終層：立即點 #clrGo 結算回村（或點 #clrHome 留下）'
+          : ('首領已擊敗（' + openWindow.leftSec + '秒後自動進 ' + (openWindow.nextMap || '下一層') + '）：要直接進下一層點 #clrGo，要回村結算點 #clrHome');
+      } else if (eventVal === 'boss_dead') hint = _stageClearedWait ? '已至最終層：點 #clrGo 結算回村' : '倒數換層：要回村點 #clrHome，下一層點 #clrGo';
+    } else if (scene === 'village') {
+      if (openWindow) {
+        if (openWindow.type === 'talent_tree') {
+          hint = '天賦樹已開啟：tree 含全部25節點與完整效果；點 #talw .tn[data-id="..."] 選節點，再點 #talBuyB 確認學習／升級，退出點 #talXB';
+        } else if (openWindow.type === 'enchant_window') {
+          hint = openWindow.askConfirm
+            ? '強化卷確認視窗：點 #enwAskY 確定使用，或 #enwAskN 取消'
+            : '裝備強化視窗：點 items[].sel 選裝、scrolls[].sel 選卷；未滿安定點 #enw [data-a="safe"]（安全連衝至安定），過安定點 #enw [data-a="go"]，關閉點 #enw [data-a="x"]';
+        } else if (openWindow.type === 'weapon_identify') {
+          hint = '武器鑑定：unidList 為未鑑定武器，點 #wxw [data-a="go"] 鑑定，完成後點 #wxw [data-a="it"][data-u=""]，關閉點 #wxw [data-a="x"]';
+        } else if (openWindow.type === 'daily_quests') {
+          hint = '每日任務：可領取列有 sel (#dqw .rw.ok[data-dq-i="..."])，關閉點 #dqx';
+        } else if (openWindow.type === 'morph_codex') {
+          hint = '變身圖鑑：owned 含已持有變身與完整屬性 fx，點 .codexPick[data-card-id="..."] 變身或取消，切分頁點 .codexTab[data-tab="..."]，關閉點 #nwX';
+        } else if (openWindow.type === 'first_kill_codex') {
+          hint = '首殺圖鑑：maps 列出所有地圖與首殺狀態（免費天賦點來源），關閉點 #nwX';
+        } else if (openWindow.type === 'bestiary') {
+          hint = '怪物圖鑑：monsters 列出已遇見怪物與擊殺數，關閉點 #nwX';
+        } else if (openWindow.type === 'collection_bonus') {
+          hint = '收藏加成：cats 列出各類進度與加成，關閉點 #nwX';
+        } else if (openWindow.type === 'doll_album') {
+          hint = '魔法娃娃卡冊：owned 含全部已有娃娃與能力，點 .dpk[data-id="..."] 選取帶出，不帶點 .dpk[data-id=""]，關閉點 #nwX';
+        } else if (openWindow.type === 'mcard_album') {
+          hint = '怪物卡圖鑑：owned 含已收集卡與星數，點 .mc1[data-i="..."] 可合成升星，點 #mcSock 進裝備插卡介面，關閉點 #nwX';
+        } else if (openWindow.type === 'mcard_detail') {
+          hint = '怪卡詳情：點 .mcFu[data-f="1"] 合銀卡 / .mcFu[data-f="2"] 合金卡，返回點 #mcBack，關閉點 #nwX';
+        } else if (openWindow.type === 'mcard_sockets') {
+          hint = '裝備插卡：slots 含各裝已插與空槽；插卡點 .mcEm[data-slot="..."]，拔卡點 .mcSk，返回點 #mcSkBack，關閉點 #nwX';
+        } else if (openWindow.type === 'mcard_pick') {
+          hint = '選卡插入：cards 含可插卡片與效果，點 .mcPk[data-m="..."][data-s="..."] 插入，返回點 #mcPkBack，關閉點 #nwX';
+        } else if (openWindow.type === 'craft_list') {
+          hint = '製作清單：items 列出來源配方與能否製作，點 #nwB .crRow[data-o="..."] 查看材料詳情，關閉點 #nwX';
+        } else if (openWindow.type === 'craft_detail') {
+          hint = openWindow.canCraft ? '製作詳情：材料足夠，點 #crDo 立即製作，返回點 #crBack，關閉點 #nwX' : '製作詳情：材料或費用不足（見 materials），返回點 #crBack，關閉點 #nwX';
+        } else if (openWindow.type === 'gate') {
+          hint = openWindow.step === 'routes'
+            ? '傳送師：routes[].maps 已列出各區子地圖（例：騎士洞窟在 ds 沙漠），直接點 routes[].sel ([data-gate-route="..."])；娃娃點 [data-gate-route="doll"]、首殺點 #gateFirstKillBtn、關閉 #nwX'
+            : '選難度點 diffs[].sel ([data-gate-diff="0..3"])，選關卡點 segs[].sel ([data-gate-seg="<i>"]) 開戰，返回點 #gateBackBtn';
+        } else if (openWindow.type === 'dialog') {
+          const preview = (openWindow.options || []).slice(0, 4).map(o => '[' + o.i + ']' + o.text).join(' / ');
+          hint = (openWindow.title ? openWindow.title + '：' : '') + '依 options[].sel 點 #dgB .dgo[data-opt-i="<i>"]（' + preview + '），關閉點 #dgX';
+        } else if (openWindow.type === 'list') {
+          hint = '清單（顯示 ' + (openWindow.visibleRange ? (openWindow.visibleRange[0] + '~' + openWindow.visibleRange[1]) : '') + ' / ' + (openWindow.totalCount | 0) + '）：點 #lwR .lr[data-lw-i="<i>"]' + (openWindow.canScrollDown ? '，翻頁點 #lwNextBtn' : '') + (openWindow.canScrollUp ? ' / #lwPrevBtn' : '') + '，關閉點 #lwX';
+        } else if (openWindow.type === 'all_sim_shops') hint = '在場個人商店：點 items[].sel (#nwB .sim-buy-btn[data-sim-buy-i="..."]) 購買，或點 #simAllSellBestBtn 切換賣給70NPC，關閉點 #nwX';
+        else if (openWindow.type === 'sim_sell_quotes') hint = '70-NPC 兜售：一鍵安全賣出點 #simSellAllBestBtn，單筆賣出點 items[].sel (#simSellBtn_...)，關閉點 #nwX';
+        else hint = '操作視窗按鈕，或點 #nwX 關閉';
+      } else if (!panelOpen) {
+        hint = '面板已收合：先點 #aiHudHdr 展開面板，再點設定或村莊按鈕';
+      } else if (!AI_TAC.on || !AI_TAC.autoPick.on) {
+        hint = '點 #aiTacToggle 與 #aiPickToggle 開啟 AI，再依 villageInfo.guide 操作或點 #aiNpcBtn_50035 出發';
+      } else {
+        const topG = (villageInfo && Array.isArray(villageInfo.guide) && villageInfo.guide[0]) ? villageInfo.guide[0] : null;
+        hint = (topG && topG.id !== 'enter_battle' ? ('建議優先：' + topG.title + ' → ' + topG.action + ' ｜ ') : '') + '出發點 #aiNpcBtn_50035（完整導引見 villageInfo.guide 與 villageInfo.npcGuide）';
+      }
+    }
+
+    return {
+      v: 1,
+      scene,
+      loginStage,
+      char: charObj,
+      stats: statsObj,
+      ai: aiObj,
+      autoPot: autoPotObj,
+      battle: battleObj,
+      cards: cardsObj,
+      lastSettlement: lastSettlement || null,
+      villageInfo,
+      openWindow,
+      event: eventVal,
+      hint,
+    };
+  }
+
   function initAiOverlay() {
     const st = document.createElement('style');
     st.textContent =
@@ -18146,42 +20694,41 @@ function hv(m,dt,d){
       '#lvl.aiui #lvdlg .card .ct span{font-size:10.5px;color:#d9cfb2;word-break:break-word}' +
       '#aiHudPanel{position:fixed;right:8px;top:52px;z-index:99990;width:236px;background:rgba(16,12,8,.9);border:1.5px solid #b79a55;border-radius:8px;padding:7px 9px;color:#f1e3b8;font:12px/1.4 "Microsoft JhengHei","Noto Sans TC",sans-serif;box-shadow:0 4px 16px #000c}' +
       '#aiHudPanel.min{width:auto;padding:4px 8px}' +
-      '#aiHudPanel .ah{display:flex;align-items:center;justify-content:space-between;font-weight:bold;color:#ffd96a;cursor:pointer;gap:8px}' +
+      '#aiHudPanel .ah,#aiHudPanel button.ah{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:0;font-weight:bold;font-size:12px;color:#ffd96a;cursor:pointer;gap:8px;text-align:left}' +
       '#aiHudPanel .ab{margin-top:6px;display:flex;flex-direction:column;gap:5px}' +
       '#aiHudPanel.min .ab{display:none}' +
       '#aiHudPanel .ag{display:grid;grid-template-columns:1fr 1fr;gap:4px}' +
       '#aiHudPanel .ag3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}' +
       '#aiHudPanel button{background:#3a2b16;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:3px 5px;font:inherit;font-size:11px;cursor:pointer}' +
       '#aiHudPanel button.on{background:#235c32;border-color:#78df8c;color:#fff;font-weight:bold}' +
-      '#aiHudPanel .am{background:rgba(0,0,0,.45);border:1px solid #4a3a1e;border-radius:4px;padding:4px 6px;font-size:11px;color:#d9cfb2;white-space:pre-wrap}';
+      '#aiTacModes button::after{content:attr(data-sub);display:block;font-size:9px;line-height:1.15;color:#cbb88a;font-weight:normal;margin-top:1px}' +
+      '#aiTacModes button.on::after{color:#d9f7df}' +
+      '#ai-state{position:fixed;left:0;bottom:0;z-index:1;width:1px;height:1px;overflow:hidden;margin:0;padding:0;border:0;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:pre;pointer-events:none;opacity:0.001}';
     document.head.appendChild(st);
 
-    const BUILD_PRESETS = [
-      { id: 'bal', lbl: '均衡', tags: [] },
-      { id: 'swd', lbl: '劍氣吸血', tags: ['劍氣', '吸血', '攻速', '劍術'] },
-      { id: 'crt', lbl: '暴擊攻速', tags: ['暴擊', '攻速', '傷害', '疾風'] },
-      { id: 'tnk', lbl: '坦度減傷', tags: ['防禦', '減傷', '生命', '回血'] },
-      { id: 'mag', lbl: '法術範圍', tags: ['範圍', '冷卻', '冰', '火', '電'] },
-    ];
+    const BUILD_PRESETS = AI_BUILD_PRESETS;
 
     const p = document.createElement('div');
     p.id = 'aiHudPanel';
     p.innerHTML =
-      '<div class="ah" id="aiHudHdr"><span>🤖 AI 模式 (?ai=1)</span><span id="aiHudMin">▾</span></div>' +
+      '<button type="button" class="ah" id="aiHudHdr" aria-expanded="true" aria-label="收合 AI 控制面板"><span>🤖 AI 模式 (?ai=1)</span><span id="aiHudMin">▾ 收合</span></button>' +
       '<div class="ab">' +
+      '<div class="ag">' +
       '<button id="aiTacToggle">自動走位：關</button>' +
       '<button id="aiPickToggle">流派自動選卡：關</button>' +
+      '</div>' +
       '<button id="aiUltToggle">大絕招：智能施放</button>' +
+      '<div class="ag">' +
+      '<button id="aiPotToggle">自動喝水：關</button>' +
+      '<select id="aiPotSel" aria-label="自動喝水血量百分比" style="background:#261b0e;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px">' +
+      [10, 20, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95].map(v => '<option value="' + v + '">血量 &lt; ' + v + '%</option>').join('') +
+      '</select>' +
+      '</div>' +
       '<div style="display:flex;align-items:center;gap:3px"><span style="color:#ffd96a;white-space:nowrap">AI等級</span><button id="aiLvDown">-</button><select id="aiLvSel" style="flex:1;min-width:0;background:#261b0e;color:#f3e6be;border:1px solid #8a6c34;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px">' +
       Array.from({ length: 5 }, (_, k) => '<option value="' + (k + 1) + '">' + aiLevelLabel(k + 1) + '</option>').join('') +
       '</select><button id="aiLvUp">+</button></div>' +
       '<div class="ag" id="aiTacModes">' +
-      '<button data-m="herd_kite">聚怪拉打</button>' +
-      '<button data-m="orbit_kite">繞圈風箏</button>' +
-      '<button data-m="chase">貼臉追擊</button>' +
-      '<button data-m="loot">撿寶優先</button>' +
-      '<button data-m="evade">極限閃避</button>' +
-      '<button data-m="hold">定點微調</button>' +
+      AI_MODE_META.map(m => '<button data-m="' + m.mode + '" data-sub="' + escH(m.sub) + '" data-rec="' + escH(m.recTxt) + '" title="' + escH(m.recTxt) + '" aria-label="' + escH(m.label + '（' + m.recTxt + '）') + '"' + (m.wide ? ' style="grid-column:1/-1"' : '') + '>' + escH(m.label) + '</button>').join('') +
       '</div>' +
       '<div class="ag3" id="aiBuildPresets">' +
       BUILD_PRESETS.map(b => '<button data-b="' + b.id + '">' + b.lbl + '</button>').join('') +
@@ -18190,21 +20737,65 @@ function hv(m,dt,d){
       '<button id="aiBtnHousekeep">📦 開箱賣裝補水</button>' +
       '<button id="aiBtnBestGear">⚔️ 穿推薦裝備</button>' +
       '</div>' +
-      '<div class="am" id="aiHudStat">尚未開始統計</div>' +
-      '<div class="am" id="aiHudReport">尚無戰報摘要</div>' +
-      '<div class="am" id="aiHudThought">等待決策…</div>' +
+      '<div id="aiVilTools" style="display:none;flex-direction:column;gap:4px;border-top:1px solid #5a4826;padding-top:4px">' +
+      '<div class="ag3">' +
+      '<button id="aiBtnSafeEnchant">🔨 安全衝裝</button>' +
+      '<button id="aiBtnOpenEnw">📜 開強化視窗</button>' +
+      '<button id="aiBtnCleanBag" title="先穿最佳裝，將過多水/他職二段/傳送卷/黑色血痕/+0白裝賣給系統商店">🧹 清理背包</button>' +
+      '</div>' +
+      '<div class="ag">' +
+      '<button id="aiBtnAllSimShops">🛍️ 在場個人商店</button>' +
+      '<button id="aiBtnSellToNpc" aria-label="向70NPC一鍵最高價兜售物品">💰 賣給70NPC</button>' +
+      '</div>' +
+      '<div class="ag">' +
+      '<button id="aiBtnIdentify">🔍 一鍵鑑定</button>' +
+      '<button id="aiBtnRunHist">📊 近5場戰績</button>' +
+      '</div>' +
+      '<div class="ag3" id="aiNpcBtns">' +
+      [[50035, '傳送師'], [70033, '莫瑞塔'], [70039, '溫諾'], [70040, '曼孟'], [70906, '天賦'], [70905, '每日任務'], [70911, '鑑定師'], [70838, '娜魯帕'], [60008, '倉庫']]
+        .map(([id, lbl]) => '<button id="aiNpcBtn_' + id + '" data-npcid="' + id + '">' + lbl + '</button>').join('') +
+      '</div>' +
+      '</div>' +
       '</div>';
     document.body.appendChild(p);
+
+    const stateEl = document.createElement('pre');
+    stateEl.id = 'ai-state';
+    document.body.appendChild(stateEl);
+
     ['mousedown', 'pointerdown', 'touchstart', 'click'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
     $id('aiHudHdr').onclick = () => {
       p.classList.toggle('min');
-      $id('aiHudMin').textContent = p.classList.contains('min') ? '▸' : '▾';
+      refresh();
     };
     $id('aiTacToggle').onclick = () => { AI_TAC.on = !AI_TAC.on; refresh(); };
     $id('aiPickToggle').onclick = () => { AI_TAC.autoPick.on = !AI_TAC.autoPick.on; if (AI_TAC.autoPick.on) AI_TAC.on = true; refresh(); };
     $id('aiUltToggle').onclick = () => {
       const seq = ['smart', 'always', 'off'];
       AI_TAC.autoUlt = seq[(seq.indexOf(AI_TAC.autoUlt) + 1) % seq.length];
+      refresh();
+    };
+    $id('aiPotToggle').onclick = () => {
+      if (typeof AP === 'object' && AP) {
+        AP.on = !AP.on;
+        if (AP.on) { AP.buf = AP.buf || {}; AP.buf.haste = 1; AP.buf.second = 1; }
+        if (typeof apSave === 'function') apSave();
+        if (typeof apDraw === 'function') apDraw();
+        AI_TAC.thought = '自動喝水：' + (AP.on ? ('開（' + (AP.pct | 0) + '%）') : '關');
+        AI_TAC._btnThought = true;
+      }
+      refresh();
+    };
+    $id('aiPotSel').onchange = e => {
+      if (typeof AP === 'object' && AP) {
+        AP.pct = Math.max(10, Math.min(95, parseInt(e.target.value, 10) || 50));
+        AP.on = true;
+        AP.buf = AP.buf || {}; AP.buf.haste = 1; AP.buf.second = 1;
+        if (typeof apSave === 'function') apSave();
+        if (typeof apDraw === 'function') apDraw();
+        AI_TAC.thought = '設定自動喝水：<' + AP.pct + '%（已開啟）';
+        AI_TAC._btnThought = true;
+      }
       refresh();
     };
     const _setAiLv = lv => {
@@ -18234,9 +20825,9 @@ function hv(m,dt,d){
     });
     $id('aiBtnHousekeep').onclick = () => {
       if (!village) { AI_TAC.thought = '需在奇岩村使用「開箱賣裝補水」'; AI_TAC._btnThought = true; refresh(); return; }
-      const r = window.__AI_BRIDGE__.autoHousekeeping({ openChests: true, sellJunk: true, minHealPots: 35 });
+      const r = window.__AI_BRIDGE__.autoHousekeeping({ openChests: true, equipBest: true, sellJunk: true, minHealPots: 35 });
       const oTxt = r.openedDetail ? (r.openedChests + '(' + r.openedDetail + ')') : r.openedChests;
-      AI_TAC.thought = '整裝完成：開箱' + oTxt + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
+      AI_TAC.thought = '整裝完成：開箱' + oTxt + ' 穿裝' + (r.equippedGear || 0) + ' 賣裝' + r.soldGear + ' 補水+' + r.boughtHealPots;
       AI_TAC._btnThought = true;
       refresh();
     };
@@ -18246,7 +20837,100 @@ function hv(m,dt,d){
       AI_TAC._btnThought = true;
       refresh();
     };
+    $id('aiBtnSafeEnchant').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「安全衝裝」'; AI_TAC._btnThought = true; refresh(); return; }
+      const r = window.__AI_BRIDGE__.safeEnchantAll();
+      if (r && r.error === 'srv_use_enw') {
+        const normSc = inv.find(i => i && (i.id === 40087 || i.id === 40074) && i.n > 0);
+        if (typeof enwOpen === 'function') enwOpen(normSc || null);
+        AI_TAC.thought = '連線模式請於強化視窗點擊安全強化';
+      } else if (r && r.count > 0) {
+        AI_TAC.thought = '安全強化：' + r.upgraded.map(x => x.name + '+' + x.to).join('、') + '（耗卷' + r.scrollsUsed + '）';
+      } else {
+        AI_TAC.thought = '無未滿安定值裝備或缺少一般武防卷';
+      }
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnOpenEnw').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村開啟強化視窗'; AI_TAC._btnThought = true; refresh(); return; }
+      const normSc = inv.find(i => i && (i.id === 40087 || i.id === 40074) && i.n > 0);
+      if (typeof enwOpen === 'function') enwOpen(normSc || null);
+      AI_TAC.thought = '已開啟裝備強化視窗';
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnCleanBag').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「清理背包」'; AI_TAC._btnThought = true; refresh(); return; }
+      const r = window.__AI_BRIDGE__.cleanBag({ equipBest: true });
+      if (r && r.ok) {
+        AI_TAC.thought = r.soldQty > 0
+          ? ('清理完成：售出' + r.soldQty + '個 +' + (r.soldGold || 0).toLocaleString() + 'G' + (r.soldDetail ? ('（' + r.soldDetail + '）') : ''))
+          : '背包已整潔，無多餘雜物或過量藥水';
+      } else {
+        AI_TAC.thought = '目前模式無法一鍵清理背包';
+      }
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnAllSimShops').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「在場個人商店」'; AI_TAC._btnThought = true; refresh(); return; }
+      openAllSimShops('all');
+      refresh();
+    };
+    $id('aiBtnSellToNpc').onclick = () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「賣給70NPC」'; AI_TAC._btnThought = true; refresh(); return; }
+      openBestNpcSell();
+      refresh();
+    };
+    $id('aiBtnIdentify').onclick = async () => {
+      if (!village) { AI_TAC.thought = '需在奇岩村使用「一鍵鑑定」'; AI_TAC._btnThought = true; refresh(); return; }
+      const btnId = $id('aiBtnIdentify');
+      if (btnId && btnId.disabled) return;
+      if (btnId) btnId.disabled = true;
+      try {
+        const r = await window.__AI_BRIDGE__.identifyAllUnid();
+        if (r && r.count > 0) {
+          AI_TAC.thought = '一鍵鑑定 ' + r.count + ' 把（' + r.spent.toLocaleString() + 'G）：' + r.results.slice(0, 3).map(x => x.name + '[' + x.tier + ']').join('、') + (r.skippedGold > 0 ? ('｜金幣不足略過' + r.skippedGold + '把') : '');
+        } else if (r && r.skippedGold > 0) {
+          AI_TAC.thought = '金幣不足，無法鑑定身上 ' + r.skippedGold + ' 把未鑑定武器';
+        } else {
+          AI_TAC.thought = '背包內沒有未鑑定武器';
+        }
+      } catch (e) {
+        AI_TAC.thought = '一鍵鑑定失敗：' + ((e && e.message) || e || '');
+      } finally {
+        if (btnId) btnId.disabled = false;
+      }
+      AI_TAC._btnThought = true;
+      refresh();
+    };
+    $id('aiBtnRunHist').onclick = () => {
+      if (typeof window.__l1sOpenTab === 'function') window.__l1sOpenTab('hist');
+      else { AI_TAC.thought = '無法開啟戰績視窗'; AI_TAC._btnThought = true; }
+      refresh();
+    };
+    p.querySelectorAll('#aiNpcBtns button').forEach(b => {
+      b.onclick = () => {
+        if (!village) return;
+        const id = +b.dataset.npcid;
+        const n = (typeof VNPC !== 'undefined' && Array.isArray(VNPC)) ? VNPC.find(x => x && x.id === id) : null;
+        if (n && typeof talkTo === 'function') talkTo(n);
+        refresh();
+      };
+    });
     function refresh() {
+      const hdr = $id('aiHudHdr');
+      if (hdr) {
+        const isMin = p.classList.contains('min');
+        hdr.setAttribute('aria-expanded', isMin ? 'false' : 'true');
+        hdr.setAttribute('aria-label', isMin ? '展開 AI 控制面板（設定與村莊按鈕）' : '收合 AI 控制面板');
+        const minEl = $id('aiHudMin');
+        if (minEl) minEl.textContent = isMin ? '▸ 展開' : '▾ 收合';
+      }
+      const vt = $id('aiVilTools');
+      if (vt) vt.style.display = (village && !over && window.__inGame) ? 'flex' : 'none';
+      if (P && !over && !HEADLESS_SIM && $id('hpT') && typeof updateUI === 'function') { try { updateUI(); } catch (_) { } }
       const tg = $id('aiTacToggle');
       if (tg) { tg.textContent = '自動走位：' + (AI_TAC.on ? '開' : '關'); tg.classList.toggle('on', !!AI_TAC.on); }
       const pg = $id('aiPickToggle');
@@ -18259,54 +20943,175 @@ function hv(m,dt,d){
       }
       const lvs = $id('aiLvSel');
       if (lvs) lvs.value = String(aiClampLv(AI_TAC.aiLevel));
+      const pt = $id('aiPotToggle');
+      if (pt && typeof AP === 'object' && AP) {
+        pt.textContent = '自動喝水：' + (AP.on ? ('開 ' + (AP.pct | 0) + '%') : '關');
+        pt.classList.toggle('on', !!AP.on);
+      }
+      const ps = $id('aiPotSel');
+      if (ps && typeof AP === 'object' && AP) {
+        const pv = String(AP.pct | 0);
+        if (!Array.from(ps.options).some(o => o.value === pv)) {
+          const opt = document.createElement('option');
+          opt.value = pv;
+          opt.textContent = '血量 < ' + pv + '%';
+          ps.appendChild(opt);
+        }
+        ps.value = pv;
+      }
       p.querySelectorAll('#aiTacModes button').forEach(b => b.classList.toggle('on', AI_TAC.on && AI_TAC.mode === b.dataset.m));
       const curTags = (AI_TAC.autoPick.focusTags || []).join(',');
       p.querySelectorAll('#aiBuildPresets button').forEach(b => {
         const pre = BUILD_PRESETS.find(x => x.id === b.dataset.b);
         b.classList.toggle('on', !!(AI_TAC.autoPick.on && pre && pre.tags.join(',') === curTags));
       });
-      const _rt = aiCalcRates();
-      const st = $id('aiHudStat');
-      if (st) {
-        if (village) {
-          st.textContent = '奇岩村' + (_rt.fromLast ? (' | 上局 殺/分 ' + _rt.km + ' · 金/分 ' + _rt.gm) : (' | 身上金幣 ' + (typeof gold === 'function' ? gold() : 0).toLocaleString()));
-        } else {
-          st.textContent = (STAGES[stageIdx] ? STAGES[stageIdx].name : '戰局') + ' ' + fmt(time) + ' | 擊殺/分 ' + _rt.km + ' | 金/分 ' + _rt.gm;
-        }
-      }
-      const rp = $id('aiHudReport');
-      if (rp) {
-        const rawStat = (!village && !over) ? buildRunRecord('live') : aiReadLastRunStat();
-        const r = aiCompactRunStat(rawStat);
-        if (r) {
-          const skTxt = r.topSk.slice(0, 2).map(x => x.name + x.pct + '%').join(' ');
-          const hbTxt = r.hurtBy[0] ? (r.hurtBy[0].name + r.hurtBy[0].pct + '%') : '無傷';
-          const hdr = (!village && !over) ? '戰中戰報' : ('上局[' + ({ win: '通關', dead: '陣亡', home: '回村', home_cp: '回村' }[r.why] || '結算') + '] ' + r.map);
-          rp.textContent = hdr + ' | 秒傷' + r.dps + '/s 閃' + r.dodge + '\n主力:' + (skTxt || '無') + ' | 傷源:' + hbTxt;
-        } else {
-          rp.textContent = '尚無戰報摘要';
-        }
-      }
-      const th = $id('aiHudThought');
-      if (th) {
-        let statusTxt = AI_TAC.thought;
-        if (!statusTxt) {
-          const mLbl = { herd_kite: '聚怪拉打', orbit_kite: '繞圈風箏', chase: '貼臉追擊', loot: '撿寶優先', evade: '極限閃避', hold: '定點微調' }[AI_TAC.mode] || AI_TAC.mode;
-          if (over) statusTxt = '戰局結束，等待結算';
-          else if (village) statusTxt = AI_TAC.on ? '奇岩村整備中（已預開自動戰鬥）' : '奇岩村整備中（待出發）';
-          else if (_stageClearedWait) statusTxt = '已擊敗最終首領（可結算回村）';
-          else if (paused && pendingLv > 0) statusTxt = '升級三選一（等待選卡）';
-          else if (paused) statusTxt = '戰局暫停中';
-          else if (boss && !boss.dead) statusTxt = (AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + ']') : '手動戰鬥') + ' · 首領戰：' + (boss.def ? boss.def.name : '');
-          else if (transT > 0) statusTxt = '已清圖（' + Math.ceil(transT) + 's 後前進下層）';
-          else statusTxt = AI_TAC.on ? ('自動[' + mLbl + '·Lv' + aiClampLv(AI_TAC.aiLevel) + '] · 打怪推進中') : '手動戰鬥中';
-        }
-        th.textContent = statusTxt;
+      if (stateEl) {
+        try {
+          stateEl.textContent = JSON.stringify(aiBuildDomState());
+        } catch (_) {}
       }
     }
+    window.__AI_BRIDGE__.getState = aiBuildDomState;
     window.__aiHudRefresh = refresh;
-    setInterval(refresh, 1000);
+    setInterval(refresh, 500);
     refresh();
   }
-  if (AI_UI_ON) initAiOverlay();
+  let _aiCloudSaveTimer = null, _aiCloudLastPush = 0;
+  function aiCloudSession() {
+    if (!AI_UI_ON || HEADLESS_SIM || SRV() || typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return null;
+    return typeof window.__getAiCloudSession === 'function' ? window.__getAiCloudSession() : null;
+  }
+  function aiCloudSyncSave(opts) {
+    const ses = aiCloudSession();
+    if (!ses || typeof window.__aiCloudPushSave !== 'function') return Promise.resolve(false);
+    const force = Boolean(opts && opts.force);
+    const now = Date.now();
+    if (!force && (now - _aiCloudLastPush) < 1500) return Promise.resolve(false);
+    _aiCloudLastPush = now;
+    return window.__aiCloudPushSave({ acct: ses.acct, keepalive: Boolean(opts && opts.keepalive) });
+  }
+  function aiScheduleCloudSave(delayMs) {
+    if (!aiCloudSession() || !window.__inGame) return;
+    if (_aiCloudSaveTimer) clearTimeout(_aiCloudSaveTimer);
+    _aiCloudSaveTimer = setTimeout(() => { _aiCloudSaveTimer = null; aiCloudSyncSave(); }, delayMs == null ? 3500 : delayMs);
+  }
+  function aiCloudSyncRun(why, rec) {
+    const ses = aiCloudSession();
+    if (!ses || !rec) return Promise.resolve(false);
+    const stObj = (typeof STAGES !== 'undefined' && STAGES[stageIdx]) || {};
+    const permAfter = (typeof PL !== 'undefined' && PL.S) ? ((PL.S().lv | 0) || 1) : 1;
+    const permBefore = (typeof AI_MET === 'object' && AI_MET && AI_MET.permLv0 > 0) ? (AI_MET.permLv0 | 0) : permAfter;
+    const resLbl = ({ win: '通關', home_cp: '通關', home: '回村', dead: '陣亡', quit: '放棄' })[why] || '結算';
+    const curTags = (AI_TAC.autoPick && AI_TAC.autoPick.focusTags ? AI_TAC.autoPick.focusTags : []).join(',');
+    const preObj = AI_BUILD_PRESETS.find(x => x.tags.join(',') === curTags);
+    const timeSec = Math.max(1, Math.round(Number(rec.sec || 0)));
+    const potsUsed = (typeof AI_MET === 'object' && AI_MET) ? Math.max(0, (AI_MET.pot0 | 0) - aiCountPots()) : 0;
+    const pickedCards = (typeof AI_MET === 'object' && AI_MET && AI_MET.pickedLog)
+      ? Object.entries(AI_MET.pickedLog).map(([name, count]) => ({ name, count }))
+      : [];
+    const dodgeDetail = (rec.dodgeDetail && typeof rec.dodgeDetail === 'object') ? rec.dodgeDetail : null;
+    const eqSnap = [];
+    if (typeof inv !== 'undefined' && Array.isArray(inv)) {
+      for (const it of inv) {
+        if (!it || !it.eq) continue;
+        const row = { slot: it.eq, id: it.id | 0, ench: it.ench | 0 };
+        if (it.aff) row.aff = it.aff.k || it.aff.name || it.aff;
+        if (it.wx && typeof it.wx === 'object') row.wx = it.wx;
+        if (it.su && typeof MSOCK === 'object' && MSOCK && Array.isArray(MSOCK[it.su]) && MSOCK[it.su].length) {
+          row.sock = MSOCK[it.su].map(c => ({ m: c.m, s: c.s }));
+        }
+        eqSnap.push(row);
+      }
+    }
+    const pst = (typeof P !== 'undefined' && P && P.st) ? P.st : {};
+    const buildSnapshot = {
+      stats: { str: pst.str | 0, dex: pst.dex | 0, con: pst.con | 0, int: pst.int | 0, wis: pst.wis | 0, cha: pst.cha | 0 },
+      combat: {
+        ac: pst.ac | 0, mr: pst.mr | 0, dr: pst.dr | 0,
+        hit: pst.hit | 0, dmg: pst.dmg | 0, bowHit: pst.bowHit | 0, bowDmg: pst.bowDmg | 0, sp: pst.sp | 0,
+        maxHp: (typeof P !== 'undefined' && P) ? (P.maxhp | 0) : 0,
+        maxShield: (typeof P !== 'undefined' && P) ? (P.maxmp | 0) : 0,
+      },
+      upg: (typeof upg === 'object' && upg) ? Object.assign({}, upg) : {},
+      tal: (typeof TALST === 'object' && TALST) ? {
+        used: TALST.used | 0,
+        total: TALST.total | 0,
+        nodes: (TALST.n && typeof TALST.n === 'object') ? Object.assign({}, TALST.n) : {},
+      } : null,
+      doll: (typeof dollSel === 'string' && dollSel) ? dollSel : ((typeof P !== 'undefined' && P && P.doll && P.doll.id) || null),
+      mcardOwnCount: (typeof MCARDOWN === 'object' && MCARDOWN) ? Object.keys(MCARDOWN).length : 0,
+      eq: eqSnap,
+      pots0: rec.pots0 != null ? (rec.pots0 | 0) : ((typeof AI_MET === 'object' && AI_MET && AI_MET.pot0 != null) ? (AI_MET.pot0 | 0) : null),
+      autoBuffs: (typeof AP === 'object' && AP && AP.buf) ? Object.assign({}, AP.buf) : null,
+      diagnosis: Array.isArray(rec.diagnosis) ? rec.diagnosis.slice() : [],
+      pxp: Math.max(0, Math.round(Number(rec.pxp || 0))),
+    };
+    const pnTop = (typeof window !== 'undefined' && Array.isArray(window.PATCHNOTES) && window.PATCHNOTES[0]) ? window.PATCHNOTES[0] : null;
+    const gameVer = pnTop ? (String(pnTop.v || '') + (pnTop.d ? (' (' + pnTop.d + ')') : '')) : null;
+    const ultMode = AI_TAC.on ? (AI_TAC.autoUlt || 'smart') : 'off';
+    const body = {
+      charName: rec.name || curTabName() || null,
+      cls: rec.cls || window.__ck || 'elf',
+      route: stObj.name || rec.map || '',
+      map: rec.map || stObj.name || '',
+      difficulty: rec.diff || '普通',
+      result: resLbl,
+      deathReason: (why === 'win' || why === 'home' || why === 'home_cp' || why === 'quit' || !lastHit)
+        ? null
+        : (String(lastHit.n || '') + ' (' + Math.round(Number(lastHit.d || 0)) + ')'),
+      timeSec,
+      battleLv: rec.lv | 0,
+      permLvBefore: permBefore,
+      permLvAfter: permAfter,
+      pxp: Math.max(0, Math.round(Number(rec.pxp || 0))),
+      kills: rec.kills | 0,
+      eliteKills: rec.ek | 0,
+      bossKills: rec.bk | 0,
+      goldGain: Math.max(0, Math.round(Number(rec.goldGain || 0))),
+      dpsAvg: Math.round(Number(rec.dmg || 0) / timeSec),
+      dodge: rec.dodge | 0,
+      dodgeEva: dodgeDetail ? (dodgeDetail.eva | 0) : null,
+      dodgeBlk: dodgeDetail ? (dodgeDetail.block | 0) : null,
+      dodgeZone: dodgeDetail ? (dodgeDetail.zone | 0) : null,
+      hpIn: Math.round(Number(rec.hpIn || 0)),
+      shieldIn: Math.round(Number(rec.mpIn || 0)),
+      hpHealed: Math.round(Number(rec.hpH || 0)),
+      hpMin: rec.hpMin != null ? (rec.hpMin | 0) : null,
+      shieldMin: rec.shieldMin != null ? (rec.shieldMin | 0) : null,
+      potsUsed,
+      potsLeft: rec.potsLeft != null ? (rec.potsLeft | 0) : ((typeof aiCountPots === 'function') ? aiCountPots() : null),
+      autoPotPct: (typeof AP === 'object' && AP && AP.on) ? (AP.pct | 0) : 0,
+      reviveUsed: Boolean(typeof SCR_REV !== 'undefined' && SCR_REV),
+      reviveAtSec: rec.reviveAtSec != null ? (rec.reviveAtSec | 0) : ((typeof AI_MET === 'object' && AI_MET && AI_MET.reviveAtSec != null) ? (AI_MET.reviveAtSec | 0) : null),
+      aiLevel: aiClampLv(AI_TAC.aiLevel),
+      aiMode: AI_TAC.on ? (AI_TAC.mode || 'on') : 'off',
+      ultMode,
+      buildPreset: preObj ? preObj.lbl : '自訂',
+      isResumed: Boolean(typeof AI_MET === 'object' && AI_MET && AI_MET.isResumed),
+      gameVer,
+      lastHits: Array.isArray(rec.lastHits) ? rec.lastHits.slice(-5) : [],
+      buildSnapshot,
+      topSkills: Array.isArray(rec.topSk) ? rec.topSk : [],
+      hurtBy: Array.isArray(rec.hurtBy) ? rec.hurtBy : [],
+      pickedCards,
+      drops: (typeof sessionLoot === 'object' && sessionLoot) ? sessionLoot : {},
+      bossSplits: (typeof AI_MET === 'object' && AI_MET && Array.isArray(AI_MET.bossSplits)) ? AI_MET.bossSplits : [],
+    };
+    return fetch('/api/ai/run', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ses.token },
+      body: JSON.stringify(body),
+    }).then(r => r.ok).catch(() => false);
+  }
+  if (AI_UI_ON) {
+    initAiOverlay();
+    if (typeof window !== 'undefined' && !HEADLESS_SIM) {
+      window.addEventListener('pagehide', () => {
+        if (!aiCloudSession() || !window.__inGame) return;
+        try { saveSave(); saveVill(); } catch (e) { }
+        aiCloudSyncSave({ force: true, keepalive: true });
+      });
+    }
+  }
 })();

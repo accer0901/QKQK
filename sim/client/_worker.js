@@ -345,8 +345,24 @@ export default {
         const acct = await verifyBearer();
         if (!acct) return aiJson({ ok: false, error: 'Unauthorized' }, 401);
         if (!sbReady()) return aiJson({ ok: false, error: 'Supabase env not configured' }, 503);
+        const fetchAllPending = async () => {
+          const all = [];
+          let lastId = 0;
+          for (let page = 0; page < 20; page++) {
+            const q = `sim_trades?status=eq.pending&select=id,direction,npc_id,listing_id,price&order=id.asc&limit=1000${lastId > 0 ? `&id=gt.${lastId}` : ''}`;
+            const r = await sbFetch(q);
+            if (!r.ok) return { ok: false, status: r.status, raw: r.raw, data: all };
+            const rows = Array.isArray(r.data) ? r.data : [];
+            if (!rows.length) break;
+            for (const row of rows) all.push(row);
+            const maxId = rows.reduce((mx, row) => Math.max(mx, Number(row && row.id) || 0), 0);
+            if (rows.length < 1000 || maxId <= lastId) break;
+            lastId = maxId;
+          }
+          return { ok: true, status: 200, raw: '', data: all };
+        };
         const [pendR, appR] = await Promise.all([
-          sbFetch('sim_trades?status=eq.pending&select=direction,npc_id,listing_id,price&limit=500'),
+          fetchAllPending(),
           sbFetch('sim_trades?direction=eq.buy_from_npc&status=eq.applied&select=listing_id&order=id.desc&limit=300')
         ]);
         if (!pendR.ok) {

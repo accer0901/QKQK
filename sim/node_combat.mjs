@@ -179,9 +179,6 @@ function makeElement(tagName = 'div', id = '', ctx2d = null) {
         child.parentNode = el;
         el.children.push(child);
         el.childNodes.push(child);
-        if (child.tagName === 'SCRIPT' && child.src && typeof globalThis.__nodeOnAppendScript === 'function') {
-          globalThis.__nodeOnAppendScript(child);
-        }
       }
       return child;
     },
@@ -493,14 +490,6 @@ async function initGameContext(clientDir) {
     const code = fs.readFileSync(full, 'utf8');
     vm.runInThisContext(code, { filename: norm });
   };
-  ctx.__nodeOnAppendScript = (child) => {
-    const clean = String(child && child.src ? child.src : '').split('?')[0].split('#')[0].replace(/^\.\//, '');
-    if (!clean || /^https?:\/\//i.test(clean)) return;
-    runFile(clean);
-    if (typeof child.onload === 'function') {
-      try { child.onload(); } catch (_) {}
-    }
-  };
 
   // Extract map table T & HOOK from the inline script in index.html if present
   let mapLoaderReplaced = false;
@@ -516,9 +505,6 @@ async function initGameContext(clientDir) {
           `(function(){
             var tMatch = ${JSON.stringify(sc.code)}.match(/var T=(\\{[\\s\\S]*?\\});/);
             var tbl = tMatch ? JSON.parse(tMatch[1]) : {};
-            var hMatch = ${JSON.stringify(sc.code)}.match(/var HOOK=(\\{[^\\r\\n]*\\});/);
-            var hookTbl = {};
-            try { if (hMatch) hookTbl = (0, eval)('(' + hMatch[1] + ')'); } catch(e) {}
             var loadedM = new Set();
             var mKey = function(id){ return ((id>=4201&&id<=4203)||id===4301)?4201:id; };
             window.__mapReady = function(id){ id = mKey(id); return id===0||id===4100||tbl[id]==null||loadedM.has(id); };
@@ -526,7 +512,7 @@ async function initGameContext(clientDir) {
               id = mKey(id);
               if (!loadedM.has(id) && tbl[id]) {
                 for (var i=0;i<tbl[id].length;i++) __nodeLoadRelScript(tbl[id][i]);
-                try { if (hookTbl && hookTbl[id]) hookTbl[id](); else if (typeof HOOK !== 'undefined' && HOOK[id]) HOOK[id](); } catch(e) {}
+                try { if (typeof HOOK !== 'undefined' && HOOK[id]) HOOK[id](); } catch(e) {}
                 loadedM.add(id);
               }
               if (cb) cb(true);
