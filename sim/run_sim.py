@@ -4936,9 +4936,9 @@ def _apply_headless_run_result(
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
     cur_lf = int(npc.get("lawful", 0))
     if not wiped:
-        npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
+        npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 100))
     elif cur_lf < 0:
-        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 10)))
+        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 100)))
     else:
         npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
 
@@ -5520,9 +5520,9 @@ def simulate_tick(
                 npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
                 cur_lf = int(npc.get("lawful", 0))
                 if not wiped:
-                    npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 10))
+                    npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 100))
                 elif cur_lf < 0:
-                    npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 10)))
+                    npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 100)))
                 else:
                     npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
                 dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)

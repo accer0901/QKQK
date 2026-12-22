@@ -1363,7 +1363,7 @@
     _stageLawfulKills = 0;
     if (typeof PL !== 'undefined' && PL.addLawful) {
       const curLf = PL.getLawful ? PL.getLawful() : 0;
-      const killGain = curLf < 0 ? Math.floor(curKills / 10) : 0;
+      const killGain = curLf < 0 ? Math.floor(curKills / 100) : 0;
       const delta = curLf < 0 ? (killGain - 150) : -200;
       const r = PL.addLawful(delta);
       try {
@@ -4441,7 +4441,7 @@ function hv(m,dt,d){
     if (!village && typeof aiFinishFloorSplit === 'function') aiFinishFloorSplit();
     if (!village && !_curStageCleared) {
       _curStageCleared = true; _stageLawfulSettled = true;
-      const gain = Math.floor(_stageLawfulKills / 10);
+      const gain = Math.floor(_stageLawfulKills / 100);
       _stageLawfulKills = 0;
       if (typeof PL !== 'undefined' && PL.addLawful) {
         const r = PL.addLawful(gain);
