@@ -6619,8 +6619,9 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
-        # 高強化見好就收：+10 含以上保留 10% 機率停手不繼續點（平時與加強衝皆適用）
-        if cur_e >= 10 and rng.random() < 0.10:
+        stop_at = 2 if safe == 0 else (10 if kind == "weapon" else safe + 3)
+        # 高強化見好就收：武器 >= +10、防具 >= 安定+3、安定0 >= +2 皆保留 10% 機率停手（平時與加強衝皆適用）
+        if cur_e >= stop_at and rng.random() < 0.10:
             return False
         b_k = bw_scr if kind == "weapon" else ba_scr
         blessed = use_key == b_k
@@ -6687,16 +6688,20 @@ def upgrade_npc_gear_and_enchant(
             break
 
     a_attempts = rng.randint(2, 4) if armor_surge else 1
+    skipped_arm_slots: set[str] = set()
     for _ in range(a_attempts):
         over_arm_slots = [
             _sl for _sl in arm_slots
             if _sl in eq
+            and _sl not in skipped_arm_slots
             and (npc["gold"] >= 3_000_000 or _has_bag_backup_for_slot(_sl))
             and _oversafe_cfg(_sl, "armor")[2] is not None
         ]
         if not over_arm_slots:
             break
-        _try_oversafe_slot(rng.choice(over_arm_slots), "armor")
+        _picked_arm = rng.choice(over_arm_slots)
+        if not _try_oversafe_slot(_picked_arm, "armor"):
+            skipped_arm_slots.add(_picked_arm)
 
 
 def scalper_gamble_resell_gear(
