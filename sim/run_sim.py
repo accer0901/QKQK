@@ -6129,10 +6129,21 @@ def craft_npc_items(
             if bag[k] <= 0:
                 del bag[k]
 
-    # 先有機率把基礎素材批次提煉成純粹的米索莉塊/線/網/蛻皮/樹皮/奧里哈魯根/金屬板/精靈羽翼等中間料（跳過無配方用途的魔笛與禁做的精靈餅乾）
+    # 純寶石固定壓縮（每 50 顆鑽石自動換 1 顆品質鑽石），不受 AI 總監精煉素材×0.10 連坐降速，也不受單輪 3~4 種配方的名額擠壓
+    if db.recipes_by_out.get(40048) and bag_cnt(40044) >= 50:
+        gem_batches = bag_cnt(40044) // 50
+        gem_plan = _plan_craft_recipe(db, bag_cnt, 40048, gem_batches)
+        if gem_plan and spend_gold_and_coins(npc, gem_plan["gold"], gem_plan["coin"], db):
+            for in_id, cnt in gem_plan["consume"].items():
+                bag_take(in_id, cnt)
+            self_bag_add(npc, 40048, 0, gem_plan["gives"], None)
+            out_g_nm = db.items.get(40048, {}).get("name", "品質鑽石")
+            new_events.append(f"兌換提煉 {out_g_nm} ×{gem_plan['gives']}")
+
+    # 先有機率把基礎素材批次提煉成純粹的米索莉塊/線/網/蛻皮/樹皮/奧里哈魯根/金屬板/精靈羽翼等中間料（跳過無配方用途的魔笛、禁做的精靈餅乾與已獨立壓縮的品質鑽石）
     intermediate_recipes = [
         r for r in db.recipes
-        if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] not in (40378, 40068) and not _is_useless_etc_item(db, r["out"])
+        if db.items.get(r["out"], {}).get("kind") == "etc" and r["out"] not in (40378, 40068, 40048) and not _is_useless_etc_item(db, r["out"])
     ]
     # 高權重材料（如 AI 總監調高 40521 精靈羽翼或 40494 純粹的米索莉塊）優先提煉，避免先被下游拆分或消耗
     intermediate_recipes.sort(key=lambda r: _mat_w(r["out"]) + rng.random() * 0.6, reverse=True)
@@ -6974,6 +6985,11 @@ def restock_npc_shop(
             sell_n = min(cnt - keep_heal, rng.choice([5, 10, 20, 50]))
         elif it.get("kind") != "etc":
             sell_n = 1
+        elif iid == 40044:
+            # 鑽石優先留滿 50 顆壓縮成品質鑽石，不把未滿 50 的零散鑽石上架賣掉
+            if cnt < 50:
+                continue
+            sell_n = _pick_stack_sell(cnt - 49)
         elif it.get("type") in ("potion", "scroll", "material", "gem") or iid in db.recipe_inputs:
             sell_n = _pick_stack_sell(cnt)
         elif base_est >= 100_000:
