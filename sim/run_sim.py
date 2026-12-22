@@ -217,7 +217,7 @@ ENCH_HARD_W = [0.20, 0.05]
 ENCH_MAX = 9
 ENCH_MAX_B = 10
 ENCH_MAX_BW = 21
-ENCH_BLESS_W = [0.25, 0.22, 0.19, 0.16, 0.13, 0.10, 0.08, 0.06, 0.045, 0.03, 0.02, 0.01]
+ENCH_BLESS_W = [0.50] * 12
 ENCH_BLESS_A9 = 0.015
 LAWFUL_MIN = -32768
 LAWFUL_MAX = 32767
@@ -582,6 +582,8 @@ class GameDatabase:
         self.box_pool: list[int] = []
         self.shop_anchor: dict[int, int] = {}
         self.vnpc_shop: dict[int, int] = {}
+        self.buyp: dict[int, int] = {}
+        self.item_base_power0: dict[int, float] = {}
         self.coll_groups: list[dict[str, Any]] = []
         self.market_base: dict[int, int] = {}
         self.dolls: dict[str, dict[str, Any]] = {}
@@ -767,6 +769,7 @@ class GameDatabase:
         self._parse_game_constants(game_txt)
         self._parse_item_fx(game_txt)
         self._parse_shop_anchors(game_txt)
+        self._build_item_base_powers()
         self._parse_stages(game_txt)
         self._parse_mcards(game_txt)
         if (self.data_dir / "dolls.js").exists():
@@ -886,7 +889,7 @@ class GameDatabase:
                 self.mcard_by_id = by_id
 
     def _parse_shop_anchors(self, game_txt: str) -> None:
-        # 只錨定真正可在村莊 NPC 商店用金幣購買的清單（SHOPSELL 與 VNPC shop；不用 BUYP 以免誤壓祝捲/寶石/法書市價）
+        # 先讀舊版 SHOPSELL 當預設，再以村莊 NPC 商店 (莫瑞塔 70033 等) 實售價優先覆蓋
         m_ss = re.search(r"const SHOPSELL\s*=\s*(\[\[.*?\]\]);", game_txt)
         if m_ss:
             for iid, pr in json.loads(m_ss.group(1)):
@@ -896,11 +899,18 @@ class GameDatabase:
                 iid, pr = int(iid_s), int(pr_s)
                 if iid not in self.vnpc_shop or pr < self.vnpc_shop[iid]:
                     self.vnpc_shop[iid] = pr
-                if iid not in self.shop_anchor or pr < self.shop_anchor[iid]:
-                    self.shop_anchor[iid] = pr
-        # 強化綠水 (40018) 在 VNPC 70033 實售價為 56,925（避免 SHOPSELL 誤 anchor 成 3,795）
-        if 40018 in self.vnpc_shop:
-            self.shop_anchor[40018] = self.vnpc_shop[40018]
+        for iid, pr in self.vnpc_shop.items():
+            self.shop_anchor[iid] = pr
+        m_bp = re.search(r"const BUYP\s*=\s*\{([^}]+)\};", game_txt)
+        if m_bp:
+            for iid_s, pr_s in re.findall(r"(\d+)\s*:\s*(\d+)", m_bp.group(1)):
+                self.buyp[int(iid_s)] = int(pr_s)
+
+    def _build_item_base_powers(self) -> None:
+        clss = tuple(CLS_ZH.keys())
+        for iid, it in self.items.items():
+            if it.get("kind") in ("weapon", "armor"):
+                self.item_base_power0[iid] = max((self.item_power_score(c, iid, 0) for c in clss), default=0.0)
 
     def _build_coll_groups(self) -> None:
         grp: dict[str, list[int]] = {}
@@ -1553,28 +1563,92 @@ class GameDatabase:
         return self.item_power_score(cls, iid, target)
 
 
-def _expected_ench_price(db: GameDatabase, iid: int, ench: int) -> int:
-    base = db.market_base.get(iid, 1000)
+def _town_scroll_cost(db: GameDatabase, kind: str) -> int:
+    """回傳村莊莫瑞塔實售一般捲軸價格（1 倍：武卷 150,000／防卷 85,000）。"""
+    scr_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
+    fallback = 150_000 if kind == "weapon" else 85_000
+    return int(db.shop_anchor.get(scr_id, fallback))
+
+
+def _system_sell_unit_price(
+    db: GameDatabase,
+    iid: int,
+    ench: int,
+    market: dict[str, int],
+    est_override: int | None = None,
+) -> int:
+    """統一賣系統回收單價：+0 以 BUYP 優先；其餘依估價分三級 10% (<=1萬) / 5% (<=50萬) / 1% (>50萬)。"""
+    if ench == 0 and iid in db.buyp:
+        return max(1, int(db.buyp[iid]))
+    est = max(1, int(est_override if est_override is not None else calc_expected_price(db, iid, ench, market)))
+    if est <= 10_000:
+        return max(1, int(est * 0.10))
+    if est <= 500_000:
+        return max(1, int(est * 0.05))
+    return max(1, int(est * 0.01))
+
+
+def _item_ench_quality_weight(db: GameDatabase, iid: int, it: dict[str, Any], base: float) -> float:
+    """依武器／防具戰力與初始武資格算出品質折減係數，防止闊劍・皮帽等爛裝靠捲軸膨脹。"""
+    kind = it.get("kind", "armor")
+    safe = max(0, int(it.get("safe", 6 if kind == "weapon" else 4)))
+    pwr0 = float(db.item_base_power0.get(iid, 0.0))
+    if kind == "weapon":
+        q = max(0.08, min(1.0, (max(0.5, pwr0) / 10.0) ** 1.5))
+        if iid in db.startw.values():
+            q = min(q, 0.35)
+        return q
+    if safe == 0 and base >= 1_000_000:
+        return 1.0
+    slot = it.get("slot", "armor")
+    eff_pwr = pwr0 + max(0, safe - 4) * 2.0  # safe=6 精靈防具補回 +2 安全強化潛力
+    slot_ref = 12.0 if slot == "armor" else 8.0 if slot == "pants" else 2.5
+    return max(0.12, min(1.0, (max(0.4, eff_pwr) / slot_ref) ** 1.3))
+
+
+def _expected_ench_price(
+    db: GameDatabase,
+    iid: int,
+    ench: int,
+    base_override: int | None = None,
+    market: dict[str, int] | None = None,
+) -> int:
+    base = int(base_override if base_override is not None else db.market_base.get(iid, 1000))
     if ench <= 0:
         return base
     it = db.items.get(iid)
     if not it:
         return base
-    safe = max(0, int(it.get("safe", 4)))
+    safe = max(0, int(it.get("safe", 6 if it.get("kind") == "weapon" else 4)))
     kind = it.get("kind", "armor")
-    scr_cost = db.market_base.get(SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL, 50000)
-    bscr_cost = db.market_base.get(SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED, scr_cost * 8)
+    scr_cost = float(_town_scroll_cost(db, kind))
+    bscr_id = SCROLL_WEAPON_BLESSED if kind == "weapon" else SCROLL_ARMOR_BLESSED
+    live_b = (market or {}).get(f"{bscr_id}_0")
+    bscr_cost = float(live_b if live_b and live_b > 0 else db.market_base.get(bscr_id, int(scr_cost * 16)))
+
+    qual = _item_ench_quality_weight(db, iid, it, float(base))
+    base_ratio = min(1.0, max(0.10, float(base) / max(1.0, scr_cost)))
+    scr_eff = (min(scr_cost * 1.08, max(8_000.0, float(base) * 0.45)) * qual) if base < scr_cost else (scr_cost * 1.08 * qual)
+    bscr_eff = bscr_cost * qual * (0.35 + 0.65 * base_ratio)
+
     val = float(base)
     for step_e in range(ench):
+        nxt = step_e + 1
         if step_e < safe:
-            val += scr_cost * 1.08
+            val += scr_eff
+        elif safe == 0:
+            p = max(0.015, ench_rate(kind, step_e, safe, blessed=True))
+            raw_m = min(1.65 if nxt <= 9 else 1.35, 1.0 / (p ** 0.42))
+            step_m = 1.0 + (raw_m - 1.0) * qual
+            val = (val + bscr_eff) * step_m
+        elif nxt <= 9:
+            use_b = (step_e >= safe + 1)
+            add_c = bscr_eff if use_b else min(scr_eff, val * 0.35)
+            step_m = 1.0 + 1.5 * qual
+            val = (val + add_c) * step_m
         else:
-            need_bless = step_e >= ENCH_MAX
-            use_cost = bscr_cost if need_bless else scr_cost
-            p = max(0.015, ench_rate(kind, step_e, safe, blessed=need_bless))
-            # safe=0 的飾品若完全照連乘阻尼容易暴衝到數十億，改採溫和飾品溢價曲線
-            exp_damp = 0.42 if safe == 0 else 0.72
-            val = (val + use_cost) / (p ** exp_damp)
+            step_m = 1.0 + 0.5 * qual
+            val = (val + bscr_eff) * step_m
     return max(base, int(round(val / 10.0) * 10))
 
 
@@ -1582,12 +1656,16 @@ def calc_expected_price(db: GameDatabase, iid: int, ench: int, market: dict[str,
     key = f"{iid}_{ench}"
     if key in market:
         return market[key]
-    res = _expected_ench_price(db, iid, ench)
+    base_ov = market.get(f"{iid}_0") if ench > 0 else None
+    res = _expected_ench_price(db, iid, ench, base_override=base_ov, market=market)
     if ench > 0:
+        it_c = db.items.get(iid, {})
+        q_c = _item_ench_quality_weight(db, iid, it_c, float(base_ov if base_ov is not None else db.market_base.get(iid, 1000))) if it_c.get("kind") in ("weapon", "armor") else 1.0
+        step_mono_c = min(1.25, 1.06 + 0.19 * q_c)
         for prev_e in range(ench - 1, -1, -1):
             pk = f"{iid}_{prev_e}"
             if pk in market:
-                floor_p = int(round((market[pk] * (1.25 ** (ench - prev_e))) / 5.0) * 5)
+                floor_p = int(round((market[pk] * (step_mono_c ** (ench - prev_e))) / 5.0) * 5)
                 if res < floor_p:
                     res = floor_p
                 break
@@ -3855,16 +3933,23 @@ def npc_upgrade_base_abilities(
     ticker: list[str],
     new_events: list[str],
     upg_mood: float = 1.0,
+    tick_id: int = 0,
 ) -> None:
     ai_dir = npc.get("aiDir") or {}
     if ai_dir.get("upgAllow") is False or upg_mood <= 0.02:
+        return
+    try:
+        _npc_num = int(str(npc.get("id", "0")).rsplit("_", 1)[-1]) if "_" in str(npc.get("id", "")) else 0
+    except Exception:
+        _npc_num = 0
+    if tick_id > 0 and ((tick_id + _npc_num) % 20) != 0:
         return
     sanitize_npc_upg_focus(npc)
     upg = ensure_npc_upg(npc)
     tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
     spec = _upg_class_spec(cls)
-    reserve = {"whale": 5_000_000, "regular": 5_000_000, "scalper": 5_000_000, "casual": 5_000_000}.get(tier, 5_000_000)
+    reserve = {"whale": 20_000_000, "scalper": 15_000_000, "regular": 12_000_000, "casual": 7_000_000}.get(tier, 12_000_000)
 
     base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
     if rng.random() >= min(0.95, base_prob * max(0.01, min(3.0, upg_mood))):
@@ -4332,9 +4417,9 @@ def choose_npc_heal_potion(
 ) -> tuple[int, str]:
     """依 NPC 金幣餘額與 aiDir.potTier 決定攜帶紅水(40010)/橙水(40011)/白水(40012)。"""
     gold = max(0, int(npc.get("gold", 0)))
-    p_red = db.shop_anchor.get(40010, 370)
-    p_ora = db.shop_anchor.get(40011, 1850)
-    p_wht = db.shop_anchor.get(40012, 4160)
+    p_red = db.shop_anchor.get(40010, 555)
+    p_ora = db.shop_anchor.get(40011, 3000)
+    p_wht = db.shop_anchor.get(40012, 9000)
     pref = _normalize_pot_tier((npc.get("aiDir") or {}).get("potTier")) or "auto"
 
     if pref == "white":
@@ -4644,7 +4729,7 @@ def _apply_headless_run_result(
                 del npc["bag"][rev_k]
 
     pot_id = int(mcfg.get("potId") or 40010)
-    pot_p = db.shop_anchor.get(pot_id, 370 if pot_id == 40010 else 1850 if pot_id == 40011 else 4160)
+    pot_p = db.shop_anchor.get(pot_id, 555 if pot_id == 40010 else 3000 if pot_id == 40011 else 9000)
     sec_id = int(hres.get("secId") or _npc_sec_pot_id(cls))
     haste_used = int(hres["hasteUsed"]) if "hasteUsed" in hres else (1 if mcfg.get("haste", 0) > 0 or mcfg.get("useHaste") else 0)
     adv_haste_used = int(hres.get("advHasteUsed", 0))
@@ -5366,8 +5451,7 @@ def simulate_tick(
                         it_b = db.items[bi]
                         b_kind = it_b.get("kind", "armor")
                         b_safe = max(0, int(it_b.get("safe", 6 if b_kind == "weapon" else 4)))
-                        scr_id = SCROLL_WEAPON_NORMAL if b_kind == "weapon" else SCROLL_ARMOR_NORMAL
-                        scr_cost = db.shop_anchor.get(scr_id, 85_000 if b_kind == "weapon" else 41_000)
+                        scr_cost = _town_scroll_cost(db, b_kind)
                         min_target = b_safe + 2
                         cur_e = be
                         exploded = False
@@ -5402,8 +5486,8 @@ def simulate_tick(
         purged_ids = state.get("purgedShopIds") or {}
         craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id, purged_ids=purged_ids, shop_supply=shop_supply_map)
 
-        # --- 2b. 強化基礎能力（模擬器開放，每級 300 萬金幣） ---
-        npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)))
+        # --- 2b. 強化基礎能力（每 20 tick 檢查一次，依身分保留 700萬~2,000萬 購買裝備活水） ---
+        npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)), tick_id=tick_id)
 
         # --- 2c. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場 ---
         npc_gamble_dice_and_dog(npc, rng, ticker, new_events, gamble_mood=float(ai_macro.get("gambleMood", 1.0)))
@@ -5616,8 +5700,8 @@ def _liquidate_gem_half_bags(
     ticker: list[str],
     is_renew: bool = False,
 ) -> None:
-    """寶石總量超過該階安全線時：只回收各 NPC 背包半數 (採市場期望價 10%) 換金幣，並記錄快報。"""
-    unit_pay = max(10, int(calc_expected_price(db, gid, 0, market) * 0.10))
+    """寶石總量超過該階安全線時：只回收各 NPC 背包半數 (採統一賣系統定價) 換金幣，並記錄快報。"""
+    unit_pay = _system_sell_unit_price(db, gid, 0, market)
     gkey = f"{gid}:0:"
     sold_tot = 0
     for npc_g in npcs:
@@ -6173,6 +6257,13 @@ def upgrade_npc_gear_and_enchant(
     is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
     self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
     gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
+    starter_w_ids = set(db.startw.values())
+
+    def _is_plain_starter(obj_d: dict[str, Any] | None) -> bool:
+        if not obj_d or int(obj_d.get("id", 0)) not in starter_w_ids or obj_d.get("aff"):
+            return False
+        wx_d = obj_d.get("wx")
+        return not (isinstance(wx_d, dict) and (wx_d.get("q") or wx_d.get("a")))
 
     def _slot_matches(it_d: dict[str, Any], target_slot: str) -> bool:
         sl = "weapon" if it_d["kind"] == "weapon" else it_d.get("slot", "armor")
@@ -6198,8 +6289,10 @@ def upgrade_npc_gear_and_enchant(
         """從背包挑更好的裝備換上（以可安全點到的安定值潛力比對）；可只檢查指定部位。"""
         equipped_slots: list[str] = []
         avail_gold = max(0, int(npc.get("gold", 0)) - gold_reserve)
-        extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // 85_000
-        extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // 41_000
+        w_store_cost = max(1, _town_scroll_cost(db, "weapon"))
+        a_store_cost = max(1, _town_scroll_cost(db, "armor"))
+        extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // w_store_cost
+        extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // a_store_cost
         for key in list(bag.keys()):
             if bag.get(key, 0) <= 0:
                 continue
@@ -6227,8 +6320,8 @@ def upgrade_npc_gear_and_enchant(
                 npc["gold"] -= 25_000
                 wx_o = wx_roll_py(rng)
                 avail_gold = max(0, int(npc.get("gold", 0)) - gold_reserve)
-                extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // 85_000
-                extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // 41_000
+                extra_w = int(bag.get(w_scr, 0) or 0) + int(bag.get(bw_scr, 0) or 0) + avail_gold // w_store_cost
+                extra_a = int(bag.get(a_scr, 0) or 0) + int(bag.get(ba_scr, 0) or 0) + avail_gold // a_store_cost
             extra_steps = extra_w if it["kind"] == "weapon" else extra_a
             bonus_new = (2.5 if aff_k else 0.0) + wx_power_bonus(wx_o)
             new_actual = db.item_power_score(cls, iid, ench) + bonus_new
@@ -6257,8 +6350,8 @@ def upgrade_npc_gear_and_enchant(
                             for c in old_sk:
                                 arr_mc = own_mc.setdefault(str(c["m"]), [0, 0, 0])
                                 arr_mc[max(0, min(2, int(c.get("s", 1)) - 1))] += 1
-                    # 初始白武不再丟拍賣，直接回收
-                    if cur["id"] != db.startw.get(cls, 172) or cur.get("ench", 0) > 0:
+                    # 初始無詞綴白武換下直接淘汰，不回背包擺攤
+                    if not _is_plain_starter(cur):
                         cur_aff = {"k": cur["aff"]} if cur.get("aff") else None
                         self_bag_add(npc, cur["id"], cur.get("ench", 0), 1, cur_aff, cur.get("wx"))
                 new_eq = {"id": iid, "ench": ench, "n": 1}
@@ -6278,16 +6371,16 @@ def upgrade_npc_gear_and_enchant(
 
     # B. 用打到/買到的卷軸衝裝：所有階層全身安定值以內皆一次補滿；過安定維持每 tick 各 1 次高風險衝裝
 
-    def _take_or_buy_pre_safe_scroll(kind: str) -> tuple[bool, bool]:
+    def _take_or_buy_pre_safe_scroll(kind: str, allow_shop_buy: bool = True) -> tuple[bool, bool]:
         n_k = w_scr if kind == "weapon" else a_scr
         b_k = bw_scr if kind == "weapon" else ba_scr
-        scr_cost = 85_000 if kind == "weapon" else 41_000
+        scr_cost = _town_scroll_cost(db, kind)
         if bag.get(n_k, 0) > 0:
             bag[n_k] -= 1
             if bag[n_k] <= 0:
                 del bag[n_k]
             return True, False
-        if npc["gold"] >= scr_cost + gold_reserve:
+        if allow_shop_buy and npc["gold"] >= scr_cost + gold_reserve:
             npc["gold"] -= scr_cost
             return True, False
         if bag.get(b_k, 0) > 0:
@@ -6298,8 +6391,9 @@ def upgrade_npc_gear_and_enchant(
         return False, False
 
     def _enchant_to_safe(obj: dict[str, Any], kind: str, safe: int) -> None:
+        allow_shop_buy = not (kind == "weapon" and _is_plain_starter(obj))
         while safe > 0 and obj.get("ench", 0) < safe:
-            ok, blessed = _take_or_buy_pre_safe_scroll(kind)
+            ok, blessed = _take_or_buy_pre_safe_scroll(kind, allow_shop_buy=allow_shop_buy)
             if not ok:
                 break
             cur_e = obj.get("ench", 0)
@@ -6348,12 +6442,17 @@ def upgrade_npc_gear_and_enchant(
             use_key = b_k if (has_b and cur_e < max_try) else None
             return surge_on, max_try, use_key
 
+        if kind == "weapon" and _is_plain_starter(obj):
+            return surge_on, 0, None
+
         norm_cap = min(ENCH_MAX, safe + self_over + ench_bonus + mood_extra + s_extra)
         max_try = max(norm_cap, _bless_cap_for(kind, s_extra)) if has_b else norm_cap
         if cur_e < safe or cur_e >= max_try:
             return surge_on, max_try, None
         if cur_e == safe:
-            use_key = n_k if has_n else None
+            scr_cost = _town_scroll_cost(db, kind)
+            can_buy_n = npc["gold"] >= scr_cost + gold_reserve
+            use_key = n_k if (has_n or can_buy_n) else None
         else:
             use_key = b_k if has_b else None
         return surge_on, max_try, use_key
@@ -6373,9 +6472,17 @@ def upgrade_npc_gear_and_enchant(
         cur_e = obj.get("ench", 0)
         b_k = bw_scr if kind == "weapon" else ba_scr
         blessed = use_key == b_k
-        bag[use_key] -= 1
-        if bag[use_key] <= 0:
-            del bag[use_key]
+        if bag.get(use_key, 0) > 0:
+            bag[use_key] -= 1
+            if bag[use_key] <= 0:
+                del bag[use_key]
+        elif not blessed:
+            scr_cost = _town_scroll_cost(db, kind)
+            if npc["gold"] < scr_cost + gold_reserve:
+                return False
+            npc["gold"] -= scr_cost
+        else:
+            return False
         dq_progress(npc, "en", 1, tick_id, db, rng, new_events)
         p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=blessed)
         if rng.random() < p:
@@ -6474,8 +6581,7 @@ def scalper_gamble_resell_gear(
     cands.sort(key=lambda c: (bag.get(c[0], 0), calc_expected_price(db, c[1], c[2], market)), reverse=True)
     key, iid, cur_e, aff_k, wx_o, safe, it = rng.choice(cands[: min(5, len(cands))])
     kind = it.get("kind", "armor")
-    scr_id = SCROLL_WEAPON_NORMAL if kind == "weapon" else SCROLL_ARMOR_NORMAL
-    scr_cost = db.shop_anchor.get(scr_id, 85_000 if kind == "weapon" else 41_000)
+    scr_cost = _town_scroll_cost(db, kind)
     if npc["gold"] < scr_cost * 3 + 2_000_000:
         return
 
@@ -6513,8 +6619,18 @@ def scalper_gamble_resell_gear(
         ticker.append(f"💥【加工成灰】「{npc['name']}」將庫存 {it['name']} 衝 +{cur_e+1} 失敗蒸發……")
 
 
+USELESS_CONSUMABLE_IDS: frozenset[int] = frozenset({40100, 40079, 40017, 40025})
+CONSUMABLE_OVERFLOW_CAPS: dict[int, int] = {
+    40013: 120, 40014: 120, 40015: 120, 40016: 120, 40018: 120, 40068: 120,
+    40010: 200, 40011: 200, 40012: 200,
+    40089: 20,
+}
+
+
 def _is_useless_etc_item(db: GameDatabase, iid: int) -> bool:
-    """判斷是否為無配方、無實戰／消耗用途的雜物、食物、箭矢或純賣錢道具（禁止上架、直接變現）。"""
+    """判斷是否為無配方、無實戰／消耗用途的雜物、食物、箭矢、無用卷藥或純賣錢道具（禁止上架、直接變現）。"""
+    if iid in USELESS_CONSUMABLE_IDS:
+        return True
     if iid in (GOLD_ID, 49500, SCROLL_GOLD_COIN, 84072, 40070):
         return False
     it = db.items.get(iid)
@@ -6526,8 +6642,7 @@ def _is_useless_etc_item(db: GameDatabase, iid: int) -> bool:
 
 
 def _liquidate_useless_etc_gold(db: GameDatabase, iid: int, qty: int, market: dict[str, int]) -> int:
-    base_est = calc_expected_price(db, iid, 0, market)
-    return max(5, int(base_est * 0.45)) * max(1, qty)
+    return _system_sell_unit_price(db, iid, 0, market) * max(1, qty)
 
 
 def _listing_aff_mult(lst: dict[str, Any]) -> float:
@@ -6589,6 +6704,7 @@ def restock_npc_shop(
     shop: list[dict[str, Any]] = npc.setdefault("shop", [])
     HIGH_VALUE_KEEP = 5_000_000
     w_surge, a_surge = _active_scroll_surges(state, tick_id)
+    starter_w_ids_rest = set(db.startw.values())
     junk_sold: list[tuple[str, int]] = []
     junk_gold = 0
     discarded_items: list[tuple[str, int]] = []
@@ -6598,6 +6714,12 @@ def restock_npc_shop(
     # 3) 重掛滿 60 ticks 仍沒賣掉 → 估值 >= 500 萬保留回背包，其餘直接賣遊戲商店回收
     kept: list[dict[str, Any]] = []
     for lst in shop:
+        if "mcard" not in lst and int(lst.get("item", 0)) in starter_w_ids_rest and not lst.get("aff") and not lst.get("wx"):
+            _sid = int(lst["item"])
+            _se = int(lst.get("ench", 0))
+            _snm = (db.items.get(_sid) or {}).get("name", f"#{_sid}")
+            discarded_items.append((f"+{_se} {_snm}" if _se > 0 else _snm, int(lst.get("n", 1))))
+            continue
         if "mcard" not in lst and _is_useless_etc_item(db, int(lst.get("item", 0))):
             _jid = int(lst["item"])
             _jn = int(lst.get("n", 1))
@@ -6636,13 +6758,14 @@ def restock_npc_shop(
                 elif est_l >= HIGH_VALUE_KEEP:
                     self_bag_add(npc, lst["item"], lst.get("ench", 0), lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 else:
-                    # 估值未達 500 萬且重掛仍流拍：直接賣給遊戲商店回收換水錢
-                    vendor_gold = max(25, int(est_l * 0.35))
+                    # 估值未達 500 萬且重掛仍流拍：依統一賣系統邏輯回收換水錢
+                    _eiid = int(lst.get("item", 0))
+                    _eench = int(lst.get("ench", 0))
+                    _eqty = max(1, int(lst.get("n", 1)))
+                    _est_u = max(1, est_l // _eqty)
+                    vendor_gold = _system_sell_unit_price(db, _eiid, _eench, market, est_override=_est_u) * _eqty
                     npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + vendor_gold)
                     if new_events is not None:
-                        _eiid = int(lst.get("item", 0))
-                        _eench = int(lst.get("ench", 0))
-                        _eqty = max(1, int(lst.get("n", 1)))
                         _enm = (db.items.get(_eiid) or {}).get("name", f"#{_eiid}")
                         _elbl = f"+{_eench} {_enm}" if _eench > 0 else _enm
                         new_events.append(f"🏪【系統回收】流拍「{_elbl}」×{_eqty} 賣商店 (+{vendor_gold:,}金)")
@@ -6717,7 +6840,8 @@ def restock_npc_shop(
                 if di in db.items and di not in db.no_sell and di not in db.no_drop and not db.items[di].get("lg"):
                     d_est = calc_expected_price(db, di, de, market)
                     if d_est < 350_000:
-                        npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(20, int(d_est * 0.45)) * dc)
+                        d_unit = _system_sell_unit_price(db, di, de, market, est_override=d_est)
+                        npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + d_unit * dc)
                         del bag[dk]
         keys = list(bag.keys())
         keys.sort(
@@ -6728,7 +6852,7 @@ def restock_npc_shop(
         rng.shuffle(keys)
 
     # 全職業背包裝備溢出清倉：多餘未穿戴裝備超過 16 件時，優先從最低價 +0 無詞綴裝直接賣遊戲商店（>= 500 萬保留）
-    gear_entries: list[tuple[int, int, str, int]] = []
+    gear_entries: list[tuple[int, int, str, int, int, int]] = []
     total_bag_gear = 0
     for gk in list(bag.keys()):
         g_cnt = int(bag.get(gk, 0) or 0)
@@ -6745,20 +6869,25 @@ def restock_npc_shop(
         if g_est >= HIGH_VALUE_KEEP:
             continue
         prio = 0 if (ge == 0 and not ga_k and not g_wx) else 1
-        gear_entries.append((prio, g_est, gk, g_cnt))
+        gear_entries.append((prio, g_est, gk, g_cnt, gi, ge))
     if total_bag_gear > 16 and gear_entries:
         gear_entries.sort(key=lambda x: (x[0], x[1]))
         to_trim = total_bag_gear - 16
-        for _, g_est, gk, g_cnt in gear_entries:
+        for _, g_est, gk, g_cnt, gi, ge in gear_entries:
             if to_trim <= 0:
                 break
             sell_c = min(g_cnt, to_trim)
-            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + max(25, int(g_est * 0.35)) * sell_c)
+            g_unit = _system_sell_unit_price(db, gi, ge, market, est_override=g_est)
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + g_unit * sell_c)
             bag[gk] -= sell_c
             if bag[gk] <= 0:
                 del bag[gk]
             to_trim -= sell_c
         keys = [k for k in keys if k in bag]
+
+    # 先整包掃完禁品／停產／初始無詞綴白武／無用途雜物與消耗品，避免貨架滿格提早 break 造成漏清
+    purged_map = state.get("purgedShopIds") or {}
+    clean_keys: list[str] = []
     for key in keys:
         cnt = bag.get(key, 0)
         if cnt <= 0:
@@ -6770,16 +6899,17 @@ def restock_npc_shop(
                 discarded_items.append((it.get("name", f"#{iid}"), cnt))
             bag.pop(key, None)
             continue
-        purged_map = state.get("purgedShopIds") or {}
         if str(iid) in purged_map and ench <= int(purged_map[str(iid)]) and not wx_o and not it.get("lg") and not _is_lifesteal_gear(db, iid, wx_o):
             _dlbl = f"+{ench} {it['name']}" if ench > 0 else it["name"]
             discarded_items.append((_dlbl, cnt))
             del bag[key]
             continue
-
-        # 無用途雜物／食物／箭矢／過低價值道具直接丟遊戲商店換水錢，禁止佔用個人商店格位
+        if iid in starter_w_ids_rest and not aff_k and not wx_o:
+            _slbl = f"+{ench} {it['name']}" if ench > 0 else it["name"]
+            discarded_items.append((_slbl, cnt))
+            del bag[key]
+            continue
         base_est = calc_expected_price(db, iid, ench, market)
-        est = calc_live_price(db, iid, ench, market, state)
         if _is_useless_etc_item(db, iid) or (base_est < 300 and it.get("kind") == "etc" and it.get("type") not in ("material", "gem", "scroll", "spellbook", "arrow")):
             _vcash = _liquidate_useless_etc_gold(db, iid, cnt, market)
             npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _vcash)
@@ -6787,6 +6917,20 @@ def restock_npc_shop(
             junk_gold += _vcash
             del bag[key]
             continue
+        clean_keys.append(key)
+
+    for key in clean_keys:
+        cnt = bag.get(key, 0)
+        if cnt <= 0:
+            continue
+        iid, ench, aff_k, wx_o = bag_key_parse(key)
+        it = db.items.get(iid)
+        if not it:
+            continue
+
+        # 無用途雜物／食物／箭矢／過低價值道具已在前段清完
+        base_est = calc_expected_price(db, iid, ench, market)
+        est = calc_live_price(db, iid, ench, market, state)
 
         def _pick_stack_sell(avail_n: int) -> int:
             pool = [20, 50, 100, 200] if avail_n >= 100 else [2, 5, 10, 25, 50, 100, 200]
@@ -6818,6 +6962,11 @@ def restock_npc_shop(
             # 非本職二段加速直接上架賣給有需要的 NPC
             s_pool = [5, 10, 20] if cnt >= 20 else [1, 2, 5, 10]
             sell_n = min(cnt, rng.choice(s_pool))
+        elif iid == 40089:
+            # 復活卷軸固定自留 5 張戰備，多餘正常小疊擺攤（後續超過 20 張上限者由系統回收）
+            if cnt <= 5:
+                continue
+            sell_n = min(cnt - 5, rng.choice([2, 5, 10]))
         elif iid in (40010, 40011, 40012):
             keep_heal = 30 if npc["tier"] == "scalper" else 60
             if cnt <= keep_heal:
@@ -6923,6 +7072,20 @@ def restock_npc_shop(
                 "price": unit_p,
                 "tick": tick_id,
             })
+
+    # 擺攤上架結束後：對背包內仍嚴重超標的實戰藥水與復活卷軸依統一賣系統邏輯回收溢出部分（保留正常上架流通）
+    for pid_ov, cap_ov in CONSUMABLE_OVERFLOW_CAPS.items():
+        pkey_ov = f"{pid_ov}:0:"
+        have_ov = int(bag.get(pkey_ov, 0) or 0)
+        if have_ov <= cap_ov:
+            continue
+        sell_ov = have_ov - cap_ov
+        bag[pkey_ov] = cap_ov
+        ov_cash = _system_sell_unit_price(db, pid_ov, 0, market) * sell_ov
+        npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], int(npc.get("gold", 0)) + ov_cash)
+        _onm = (db.items.get(pid_ov) or {}).get("name", f"#{pid_ov}")
+        junk_sold.append((_onm, sell_ov))
+        junk_gold += ov_cash
 
     if new_events is not None:
         if junk_sold:
@@ -7377,7 +7540,8 @@ def update_market_prices(
     damp = 0.992 if avg_gold > 22_000_000 else 1.003 if avg_gold < 3_000_000 else 1.0
 
     by_iid: dict[int, list[tuple[int, str]]] = {}
-    for mk, cur_p in list(market.items()):
+    ordered_mk = sorted(market.items(), key=lambda kv: (int(kv[0].split("_")[0]), int(kv[0].split("_")[1])))
+    for mk, cur_p in ordered_mk:
         iid_s, ench_s = mk.split("_")
         iid, ench = int(iid_s), int(ench_s)
         cnt = supply.get(mk, 0)
@@ -7399,14 +7563,23 @@ def update_market_prices(
             new_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
 
         base_p = db.market_base.get(iid, 100)
-        init_p = _expected_ench_price(db, iid, ench) if ench > 0 else base_p
+        it_m = db.items.get(iid, {})
+        kind_m = it_m.get("kind", "armor")
+        safe_m = max(0, int(it_m.get("safe", 6 if kind_m == "weapon" else 4)))
+        live_0 = market.get(f"{iid}_0", base_p) if ench > 0 else base_p
+        init_p = _expected_ench_price(db, iid, ench, base_override=live_0, market=market) if ench > 0 else base_p
         ai_sc = max(0.25, min(3.5, float(base_scales.get(str(iid), 1.0))))
         eff_init = max(20, int(init_p * ai_sc))
-        lo_mult = 0.25 if (cnt >= 5 or press >= 3 or ai_sc < 1.0) else 0.35
-        hi_mult = 2.50 if ench == 0 else 3.20
-        lo = max(20, int(eff_init * lo_mult))
-        hi = max(lo * 3, int(eff_init * hi_mult))
-        if iid in db.shop_anchor and db.items.get(iid, {}).get("kind") == "etc" and ench == 0:
+        if ench > 0 and kind_m in ("weapon", "armor") and ench <= safe_m:
+            # 安定內強化裝緊跟當前 +0 市價與捲軸成本，禁止無貨空漲推爆高階估價
+            lo = max(20, int(eff_init * 0.90))
+            hi = max(lo + 5, int(eff_init * 1.12))
+        else:
+            lo_mult = 0.25 if (cnt >= 5 or press >= 3 or ai_sc < 1.0) else 0.35
+            hi_mult = 2.50 if ench == 0 else 3.20
+            lo = max(20, int(eff_init * lo_mult))
+            hi = max(lo * 3, int(eff_init * hi_mult))
+        if iid in db.shop_anchor and it_m.get("kind") == "etc" and ench == 0:
             hi = min(hi, int(db.shop_anchor[iid] * 0.92))
             lo = min(lo, max(10, int(db.shop_anchor[iid] * 0.55)))
         market[mk] = max(lo, min(hi, int(round(new_p / 5.0) * 5)))
@@ -7421,14 +7594,17 @@ def update_market_prices(
             else:
                 st["unsoldPress"][uk] = nv
 
-    # 高強化單調保護：同道具高一階價格至少維持前一階的 1.25×（避免缺貨導致 +7 比 +8 貴）
+    # 高強化單調保護：維持同道具高一階價格嚴格遞增（低戰力/低品質裝備不硬拉 1.25× 避免抵銷折減）
     for iid, entries in by_iid.items():
         if len(entries) < 2:
             continue
         entries.sort(key=lambda x: x[0])
+        it_mono = db.items.get(iid, {})
+        q_mono = _item_ench_quality_weight(db, iid, it_mono, float(market.get(f"{iid}_0", db.market_base.get(iid, 1000)))) if it_mono.get("kind") in ("weapon", "armor") else 1.0
+        step_mono = min(1.25, 1.06 + 0.19 * q_mono)
         prev_e, prev_mk = entries[0]
         for ench, mk in entries[1:]:
-            min_p = int(round((market[prev_mk] * (1.25 ** (ench - prev_e))) / 5.0) * 5)
+            min_p = int(round((market[prev_mk] * (step_mono ** (ench - prev_e))) / 5.0) * 5)
             if market[mk] < min_p:
                 market[mk] = min_p
             prev_e, prev_mk = ench, mk
@@ -8600,6 +8776,8 @@ def build_public_world(state: dict[str, Any], db: GameDatabase, use_ai: bool = F
         "dailyEvent": state.get("dailyEvent"),
         "aiMacro": state.get("aiMacro"),
         "aiDirector": state.get("lastAi"),
+        "scrollSurgeUntil": state.get("scrollSurgeUntil") or {},
+        "dropPauseUntil": state.get("dropPauseUntil") or {},
         "aiLog": (state.get("aiHistory") or [])[-20:],
         "marketRef": price_map,
         "npcs": npcs_pub,
