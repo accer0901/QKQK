@@ -81,16 +81,16 @@ TIER_BUY_TOL = {
     "scalper": 0.80,
 }
 TIER_GOLD_CAP = {
-    "scalper": 200_000_000,
-    "whale": 54_000_000,
-    "regular": 44_000_000,
-    "casual": 22_000_000,
+    "scalper": 500_000_000,
+    "whale": 100_000_000,
+    "regular": 80_000_000,
+    "casual": 60_000_000,
 }
 TIER_SINK_CAP = {
-    "scalper": 160_000_000,
-    "whale": 44_000_000,
-    "regular": 36_000_000,
-    "casual": 18_000_000,
+    "scalper": 400_000_000,
+    "whale": 80_000_000,
+    "regular": 60_000_000,
+    "casual": 50_000_000,
 }
 
 EVENT_CATS = ("weapon", "armor", "gem", "scroll", "spellbook", "material", "potion", "etc")
@@ -4010,22 +4010,13 @@ def npc_upgrade_base_abilities(
     ai_dir = npc.get("aiDir") or {}
     if ai_dir.get("upgAllow") is False or upg_mood <= 0.02:
         return
-    try:
-        _npc_num = int(str(npc.get("id", "0")).rsplit("_", 1)[-1]) if "_" in str(npc.get("id", "")) else 0
-    except Exception:
-        _npc_num = 0
-    if tick_id > 0 and ((tick_id + _npc_num) % 20) != 0:
+    if tick_id > 0 and int(npc.get("upgNextTick", 0) or 0) > tick_id:
         return
     sanitize_npc_upg_focus(npc)
     upg = ensure_npc_upg(npc)
-    tier = npc.get("tier", "regular")
     cls = npc.get("cls", "knight")
     spec = _upg_class_spec(cls)
-    reserve = {"whale": 20_000_000, "scalper": 15_000_000, "regular": 12_000_000, "casual": 7_000_000}.get(tier, 12_000_000)
-
-    base_prob = {"whale": 0.68, "regular": 0.45, "scalper": 0.25, "casual": 0.20}.get(tier, 0.30)
-    if rng.random() >= min(0.95, base_prob * max(0.01, min(3.0, upg_mood))):
-        return
+    reserve = 5_000_000
 
     prio = list(spec["core"])
     if ai_dir.get("upgUnlockOff") and all(upg[k] >= UPG_MAX for k in spec["important"]):
@@ -4035,21 +4026,29 @@ def npc_upgrade_base_abilities(
     if focus in prio:
         prio = [focus] + [k for k in prio if k != focus]
 
-    buys = 2 if (tier == "whale" and npc["gold"] >= 30_000_000) else 1
-    for _ in range(buys):
-        cands = [k for k in prio if upg[k] < UPG_MAX and npc["gold"] >= reserve + npc_upg_cost(upg[k])]
-        if not cands:
-            break
-        # 優先級越前權重越高，但不會完全死板只點單一項目
-        weights = [max(0.2, 3.0 - idx * 0.45) for idx in range(len(cands))]
-        pick = rng.choices(cands, weights=weights, k=1)[0]
-        cost_now = npc_upg_cost(upg[pick])
-        npc["gold"] -= cost_now
-        upg[pick] += 1
-        lv_now = upg[pick]
-        new_events.append(f"花 {cost_now:,} 強化基礎能力【{UPG_ZH[pick]} Lv.{lv_now}】")
-        if lv_now in (5, 10, 15, 20):
-            ticker.append(f"💪【基礎鍛鍊】「{npc['name']}」斥資 {cost_now:,} 金幣將基礎【{UPG_ZH[pick]}】練至 Lv.{lv_now}！")
+    cands = [k for k in prio if upg[k] < UPG_MAX and npc["gold"] >= reserve + npc_upg_cost(upg[k])]
+    if not cands:
+        # 金幣不足（或已全滿）時不重算冷卻，等存夠金幣的下一個 tick 立刻檢定
+        return
+
+    wait_ticks = (sum(upg.values()) // 2) + 1
+    if rng.random() >= min(0.95, 0.75 * max(0.01, min(3.0, upg_mood))):
+        if tick_id > 0:
+            npc["upgNextTick"] = tick_id + wait_ticks
+        return
+
+    # 優先級越前權重越高，但不會完全死板只點單一項目；改為全階層統一每次點 1 下
+    weights = [max(0.2, 3.0 - idx * 0.45) for idx in range(len(cands))]
+    pick = rng.choices(cands, weights=weights, k=1)[0]
+    cost_now = npc_upg_cost(upg[pick])
+    npc["gold"] -= cost_now
+    upg[pick] += 1
+    lv_now = upg[pick]
+    if tick_id > 0:
+        npc["upgNextTick"] = tick_id + (sum(upg.values()) // 2) + 1
+    new_events.append(f"花 {cost_now:,} 強化基礎能力【{UPG_ZH[pick]} Lv.{lv_now}】")
+    if lv_now in (5, 10, 15, 20):
+        ticker.append(f"💪【基礎鍛鍊】「{npc['name']}」斥資 {cost_now:,} 金幣將基礎【{UPG_ZH[pick]}】練至 Lv.{lv_now}！")
 
 
 # ---- 6. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場（完全比照 game.js 規則） ----
@@ -5580,7 +5579,7 @@ def simulate_tick(
         elif tier == "scalper":
             if npc["gold"] > sink_cap:
                 box_spend = min(npc["gold"] - sink_cap // 2, 3_000_000 if rng.random() < min(0.85, 0.45 * box_mood) else 1_000_000)
-            elif npc["gold"] >= 50_000_000 and rng.random() < min(0.65, 0.20 * box_mood):
+            elif npc["gold"] >= 100_000_000 and rng.random() < min(0.65, 0.20 * box_mood):
                 box_spend = 1_000_000
         elif npc["gold"] > sink_cap:
             box_spend = min(npc["gold"] - sink_cap // 2, 3_000_000 if rng.random() < min(0.85, 0.35 * box_mood) else 1_000_000)
@@ -5631,7 +5630,7 @@ def simulate_tick(
         purged_ids = state.get("purgedShopIds") or {}
         craft_npc_items(npc, db, market, rng, ticker, new_events, ai_macro=ai_macro, tick_id=tick_id, purged_ids=purged_ids, shop_supply=shop_supply_map)
 
-        # --- 2b. 強化基礎能力（每 20 tick 檢查一次，依身分保留 700萬~2,000萬 購買裝備活水） ---
+        # --- 2b. 強化基礎能力（依基礎能力總和//2+1 浮動冷卻，全階層預留 500 萬、75% 機率點 1 下） ---
         npc_upgrade_base_abilities(npc, rng, ticker, new_events, upg_mood=float(ai_macro.get("upgMood", 1.0)), tick_id=tick_id)
 
         # --- 2c. 奇岩賭坊：骰子莊家 ＋ 賽西賽狗場 ---
@@ -5819,7 +5818,7 @@ def sanitize_npc_two_hand(npc: dict[str, Any], db: GameDatabase) -> bool:
 
 PURGE_DURATION_TICKS = 12
 SURGE_DURATION_TICKS = 12
-SURGE_COOLDOWN_TICKS = 8
+SURGE_COOLDOWN_TICKS = 0
 DROP_PAUSE_DURATION_TICKS = 36
 BASE_MAT_PAUSE_MIN = 30_000
 GEM_TIER_THRESHOLDS: dict[int, tuple[int, str]] = {
@@ -5983,7 +5982,7 @@ def _manage_scroll_surges(
     tick_id: int,
     ticker: list[str],
 ) -> tuple[bool, bool]:
-    """武器／防具卷軸任一低於 0.7 時啟動 12 tick 加強衝，到期後進入 8 tick 冷卻。"""
+    """武器／防具卷軸任一低於 0.7 時啟動 12 tick 加強衝；到期若仍低於 0.7 直接延續 12 tick（無冷卻）。"""
     surge_until = state.setdefault("scrollSurgeUntil", {})
     surge_cd = state.setdefault("scrollSurgeCooldownUntil", {})
     if not isinstance(surge_until, dict):
@@ -5992,6 +5991,8 @@ def _manage_scroll_surges(
     if not isinstance(surge_cd, dict):
         surge_cd = {}
         state["scrollSurgeCooldownUntil"] = surge_cd
+    if SURGE_COOLDOWN_TICKS <= 0 and surge_cd:
+        surge_cd.clear()
 
     specs = (
         ("weapon", "武器", (SCROLL_WEAPON_NORMAL, SCROLL_WEAPON_BLESSED)),
@@ -6000,12 +6001,23 @@ def _manage_scroll_surges(
     active: dict[str, bool] = {}
     for key, zh_lbl, scr_ids in specs:
         exp_t = int(surge_until.get(key, 0) or 0)
+        still_cheap = _is_scroll_below_threshold(db, state, scr_ids, 0.7)
         if exp_t > 0 and tick_id >= exp_t:
+            if SURGE_COOLDOWN_TICKS <= 0 and still_cheap:
+                surge_until[key] = tick_id + SURGE_DURATION_TICKS
+                ticker.append(
+                    f"🔥【加強衝延續】全服{zh_lbl}強化卷仍低於 0.7 基準價，直接延續 {SURGE_DURATION_TICKS} tick（目標隨機 +1~+3）！"
+                )
+                active[key] = True
+                continue
             surge_until.pop(key, None)
-            surge_cd[key] = tick_id + SURGE_COOLDOWN_TICKS
-            ticker.append(
-                f"⏳【強化退潮】全服{zh_lbl}加強衝（{SURGE_DURATION_TICKS} tick）結束，進入 {SURGE_COOLDOWN_TICKS} tick 冷卻期！"
-            )
+            if SURGE_COOLDOWN_TICKS > 0:
+                surge_cd[key] = tick_id + SURGE_COOLDOWN_TICKS
+                ticker.append(
+                    f"⏳【強化退潮】全服{zh_lbl}加強衝（{SURGE_DURATION_TICKS} tick）結束，進入 {SURGE_COOLDOWN_TICKS} tick 冷卻期！"
+                )
+            else:
+                ticker.append(f"⏳【強化退潮】全服{zh_lbl}加強衝結束，卷軸價格已回升至 0.7 基準價以上！")
             exp_t = 0
         if exp_t > 0 and tick_id < exp_t:
             active[key] = True
@@ -6014,7 +6026,7 @@ def _manage_scroll_surges(
         if cd_t > 0 and tick_id >= cd_t:
             surge_cd.pop(key, None)
             cd_t = 0
-        if cd_t == 0 and _is_scroll_below_threshold(db, state, scr_ids, 0.7):
+        if cd_t == 0 and still_cheap:
             surge_until[key] = tick_id + SURGE_DURATION_TICKS
             ticker.append(
                 f"🔥【卷軸降價加強衝】{zh_lbl}強化卷低於 0.7 基準價，啟動 {SURGE_DURATION_TICKS} tick 全服加強衝（目標隨機 +1~+3）！"
@@ -6463,9 +6475,7 @@ def upgrade_npc_gear_and_enchant(
     a_scr = f"{SCROLL_ARMOR_NORMAL}:0:"
     ba_scr = f"{SCROLL_ARMOR_BLESSED}:0:"
 
-    is_rich_scalper = (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
-    self_over = 2 if (npc["tier"] == "whale" or (npc["tier"] == "scalper" and npc["gold"] >= 30_000_000)) else 1 if (npc["tier"] == "regular" or is_rich_scalper) else 0
-    gold_reserve = 150_000 if npc["tier"] == "scalper" else 50_000
+    gold_reserve = 250_000
     starter_w_ids = set(db.startw.values())
 
     def _is_plain_starter(obj_d: dict[str, Any] | None) -> bool:
@@ -6627,15 +6637,15 @@ def upgrade_npc_gear_and_enchant(
         if kind == "weapon":
             if npc["tier"] == "whale" or npc["gold"] >= 20_000_000 or enchant_mood >= 1.25:
                 return ENCH_MAX_BW
-            if npc["tier"] == "regular" or is_rich_scalper:
+            if npc["tier"] in ("regular", "scalper"):
                 return min(ENCH_MAX_BW, 12 + ench_bonus + mood_extra + surge_extra)
             return min(ENCH_MAX_BW, 10 + surge_extra)
-        if npc["tier"] in ("whale", "regular") or is_rich_scalper or enchant_mood >= 1.15:
+        if npc["tier"] in ("whale", "regular", "scalper") or enchant_mood >= 1.15:
             return ENCH_MAX_B
         return min(ENCH_MAX_B, (8 + surge_extra) if surge_extra > 0 else ENCH_MAX)
 
     def _oversafe_cfg(slot_key: str, kind: str) -> tuple[bool, int, str | None]:
-        """過安定強化（含安定值到安定值+1 與安定=0 飾品/骷髏裝）強制只用祝福卷。"""
+        """過安定強化（含安定值到安定值+1 與安定=0 飾品/骷髏裝）強制只用祝福卷；取消一般裝備階層過安定偏置。"""
         obj = eq.get(slot_key)
         if not obj:
             return False, 0, None
@@ -6650,7 +6660,8 @@ def upgrade_npc_gear_and_enchant(
         mood_extra = 1 if enchant_mood >= 1.35 else 0
 
         if safe == 0:
-            cap_0 = self_over + (1 if self_over > 0 else 0) + s_extra + ench_bonus + mood_extra
+            base_cap_0 = 3 if (npc["tier"] == "whale" or npc["gold"] >= 30_000_000) else (2 if npc["tier"] in ("regular", "scalper") else 1)
+            cap_0 = base_cap_0 + s_extra + ench_bonus + mood_extra
             max_try = min(_bless_cap_for(kind, s_extra), cap_0) if has_b else 0
             use_key = b_k if (has_b and cur_e < max_try) else None
             return surge_on, max_try, use_key
@@ -6658,7 +6669,7 @@ def upgrade_npc_gear_and_enchant(
         if kind == "weapon" and _is_plain_starter(obj):
             return surge_on, 0, None
 
-        norm_cap = min(ENCH_MAX, safe + self_over + ench_bonus + mood_extra + s_extra)
+        norm_cap = min(ENCH_MAX, safe + 1 + ench_bonus + mood_extra + s_extra)
         max_try = max(norm_cap, _bless_cap_for(kind, s_extra)) if has_b else norm_cap
         if cur_e < safe or cur_e >= max_try:
             return surge_on, max_try, None
@@ -6885,7 +6896,7 @@ def scalper_gamble_resell_gear(
     rng: random.Random,
     ticker: list[str],
 ) -> None:
-    """奇岩商人偶爾拿背包多餘白／藍裝或安定 0 飾品（戒/鍊/耳/臂甲）買捲賭強化轉賣"""
+    """奇岩商人偶爾拿背包多餘白／藍裝或安定 0 飾品（戒/鍊/耳/臂甲），優先吃背包祝福券、沒有才用一般卷賭強化轉賣（最高 +9）"""
     if npc["tier"] != "scalper" or npc["gold"] < 5_000_000 or rng.random() >= 0.28:
         return
     bag = npc.get("bag") or {}
@@ -6912,8 +6923,14 @@ def scalper_gamble_resell_gear(
     cands.sort(key=lambda c: (bag.get(c[0], 0), calc_expected_price(db, c[1], c[2], market)), reverse=True)
     key, iid, cur_e, aff_k, wx_o, safe, it = rng.choice(cands[: min(5, len(cands))])
     kind = it.get("kind", "armor")
+    b_scr_k = f"{SCROLL_WEAPON_BLESSED if kind == 'weapon' else SCROLL_ARMOR_BLESSED}:0:"
+    n_scr_k = f"{SCROLL_WEAPON_NORMAL if kind == 'weapon' else SCROLL_ARMOR_NORMAL}:0:"
     scr_cost = _town_scroll_cost(db, kind)
-    if npc["gold"] < scr_cost * 3 + 2_000_000:
+    if (
+        int(bag.get(b_scr_k, 0) or 0) <= 0
+        and int(bag.get(n_scr_k, 0) or 0) <= 0
+        and npc["gold"] < scr_cost * 3 + 2_000_000
+    ):
         return
 
     bag[key] -= 1
@@ -6931,10 +6948,24 @@ def scalper_gamble_resell_gear(
                 cont_p = (0.35 if safe == 0 else 0.42) * (0.62 ** (cur_e - (safe + 2)))
             if rng.random() >= cont_p:
                 break
-        if npc["gold"] < scr_cost + 2_000_000:
+        if npc["gold"] < 2_000_000:
             break
-        npc["gold"] -= scr_cost
-        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=False)
+        if int(bag.get(b_scr_k, 0) or 0) > 0:
+            bag[b_scr_k] -= 1
+            if bag[b_scr_k] <= 0:
+                del bag[b_scr_k]
+            blessed = True
+        elif int(bag.get(n_scr_k, 0) or 0) > 0:
+            bag[n_scr_k] -= 1
+            if bag[n_scr_k] <= 0:
+                del bag[n_scr_k]
+            blessed = False
+        else:
+            if npc["gold"] < scr_cost + 2_000_000:
+                break
+            npc["gold"] -= scr_cost
+            blessed = False
+        p = _npc_enchant_step_prob(kind, cur_e, safe, blessed=blessed)
         if rng.random() < p:
             cur_e += 1
         elif cur_e >= safe:
@@ -7269,7 +7300,7 @@ def restock_npc_shop(
 
         # 藥水、卷軸、材料、寶石（含配方原料）無論高低單價皆套用合理批發上架；
         # 強化捲一般自留 2 張，加強衝期間自留拉高至 4 張（休閒保留 2 張）；輔助藥水自留最多 10 瓶備戰（非本職二段藥水全數上架賣掉）
-        keep_scroll_npc = npc["tier"] in ("whale", "regular") or (npc["tier"] == "scalper" and npc["gold"] >= 10_000_000)
+        keep_scroll_npc = npc["tier"] in ("whale", "regular", "scalper")
         sec_self_id = _npc_sec_pot_id(npc["cls"])
         is_w_scr = iid in (SCROLL_WEAPON_NORMAL, SCROLL_WEAPON_BLESSED)
         is_a_scr = iid in (SCROLL_ARMOR_NORMAL, SCROLL_ARMOR_BLESSED)
@@ -7540,7 +7571,7 @@ def run_npc_market_clearing(
                 want = False
                 if tier == "scalper" and scalper_arbitrage_ok and ratio <= scalper_buy_max and star >= 2:
                     want = True
-                elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 10_000_000):
+                elif tier in ("whale", "regular", "scalper"):
                     eff_tol = 1.15 if tier == "scalper" else tol
                     if ratio <= eff_tol:
                         if _npc_mcard_wants_upgrade(buyer, db, mid, star):
@@ -7582,7 +7613,7 @@ def run_npc_market_clearing(
                 it_sc = db.items.get(iid, {})
                 if it_sc.get("type") in ("material", "gem", "scroll", "spellbook", "potion") or est >= 30_000:
                     want = True
-            elif tier in ("whale", "regular") or (tier == "scalper" and buyer["gold"] >= 10_000_000):
+            elif tier in ("whale", "regular", "scalper"):
                 it = db.items.get(iid, {})
                 eff_tol = 1.15 if tier == "scalper" else tol
                 if ratio <= eff_tol:
@@ -7849,7 +7880,7 @@ def update_market_prices(
 
     adv = [n["gold"] for n in npcs if n["tier"] != "scalper"]
     avg_gold = sum(adv) / max(1, len(adv))
-    damp = 0.992 if avg_gold > 22_000_000 else 1.003 if avg_gold < 3_000_000 else 1.0
+    damp = 0.992 if avg_gold > 40_000_000 else 1.003 if avg_gold < 3_000_000 else 1.0
 
     by_iid: dict[int, list[tuple[int, str]]] = {}
     ordered_mk = sorted(market.items(), key=lambda kv: (int(kv[0].split("_")[0]), int(kv[0].split("_")[1])))
