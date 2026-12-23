@@ -7,8 +7,21 @@
   <meta name="color-scheme" content="dark light">
   <title>奇岩廣場 70-NPC 生態與物價即時看板 · QKQK</title>
   <style>
+    @property --fade-start {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    @property --fade-end {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
     :root {
       color-scheme: dark light;
+      --target-size: 24px;
 
       --bg-dark: #0e1118;
       --surface-dark: #161b26;
@@ -265,7 +278,7 @@
 
     .ticker-tab[aria-pressed="true"] {
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-ink);
       border-color: var(--accent);
     }
 
@@ -363,13 +376,13 @@
     }
 
     .ev-pill.up {
-      color: #6ee7b7;
-      border-color: rgba(110, 231, 183, 0.35);
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 40%, transparent);
     }
 
     .ev-pill.down {
-      color: #fca5a5;
-      border-color: rgba(252, 165, 165, 0.35);
+      color: var(--warn);
+      border-color: color-mix(in srgb, var(--warn) 40%, transparent);
     }
 
     /* Tabs */
@@ -377,10 +390,41 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       scroll-snap-type: inline proximity;
+      scroll-padding-inline: 24px;
       border-block-end: 1px solid var(--border);
       margin-block-end: 14px;
-      scrollbar-width: thin;
+      scrollbar-width: none;
+    }
+
+    .tablist::-webkit-scrollbar {
+      display: none;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .tablist {
+        --fade-size: 2rem;
+        mask:
+          linear-gradient(black, black) no-clip subtract,
+          linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+          linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+        animation: reveal-fade-start linear both, hide-fade-end linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+      }
+    }
+
+    @keyframes reveal-fade-start {
+      to {
+        --fade-start: var(--fade-size);
+      }
+    }
+
+    @keyframes hide-fade-end {
+      from {
+        --fade-end: var(--fade-size);
+      }
     }
 
     .tablist button[role="tab"] {
@@ -431,6 +475,36 @@
     .controls input[type="search"] {
       flex: 1 1 220px;
       max-inline-size: 360px;
+    }
+
+    .chk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-block-size: 38px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-pill:has(input:checked) {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chk-pill input[type="checkbox"] {
+      inline-size: 16px;
+      block-size: 16px;
+      margin: 0;
+      flex: none;
     }
 
     .count-note {
@@ -718,11 +792,20 @@
         flex-direction: column;
         inline-size: 100%;
         min-inline-size: 0;
-        margin: 0 0 10px;
+        margin: 0 0 12px;
         border: 1px solid var(--border);
         border-radius: 10px;
         overflow: hidden;
         background: var(--surface);
+      }
+
+      .table-wrapper tr > td:last-of-type {
+        border-block-end: 0;
+      }
+
+      .npc-talk-line {
+        white-space: normal;
+        max-inline-size: 100%;
       }
 
       .table-wrapper tbody th {
@@ -1072,23 +1155,27 @@
     }
 
     @media (pointer: coarse) {
-      :is(.btn, .tablist button[role="tab"], .controls input[type="search"], .controls select) {
-        min-block-size: 42px;
+      :root {
+        --target-size: 44px;
       }
 
-      :is(.pager button, .pager select) {
-        min-block-size: 38px;
+      :is(.btn, .tablist button[role="tab"], .controls input[type="search"], .controls select, .chk-pill) {
+        min-block-size: var(--target-size);
+      }
+
+      :is(.pager button, .pager select, .ticker-tab) {
+        min-block-size: 40px;
       }
 
       .link-btn {
-        min-block-size: 32px;
+        min-block-size: 34px;
         padding: 4px 2px;
       }
     }
 
     @media (max-width: 640px) {
       .wrap {
-        padding: 10px 10px max(18px, env(safe-area-inset-bottom, 0px));
+        padding: 10px max(10px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
       }
 
       header.topbar {
@@ -1113,6 +1200,7 @@
         text-align: center;
         padding: 8px 8px;
         font-size: 0.84rem;
+        line-height: 1.25;
         min-inline-size: 0;
       }
 
@@ -1130,6 +1218,10 @@
         font-size: 1.12rem;
       }
 
+      .tier-intro-grid {
+        grid-template-columns: 1fr;
+      }
+
       .ticker-box {
         padding: 10px 12px;
       }
@@ -1139,8 +1231,8 @@
       }
 
       .ticker-tab {
-        font-size: 0.78rem;
-        padding: 5px 9px;
+        font-size: 0.8rem;
+        padding: 5px 10px;
       }
 
       .ticker-list {
@@ -1180,6 +1272,13 @@
         min-inline-size: 0;
       }
 
+      .chk-pill {
+        flex: 1 1 calc(50% - 4px);
+        justify-content: center;
+        font-size: 0.84rem;
+        padding: 6px 8px;
+      }
+
       .count-note {
         flex: 1 0 100%;
         margin-inline-start: 0;
@@ -1193,6 +1292,12 @@
       }
 
       .pager-btns {
+        inline-size: 100%;
+        justify-content: center;
+      }
+
+      .pager-btns label {
+        flex: 1 0 100%;
         justify-content: center;
       }
 
@@ -1216,13 +1321,13 @@
       }
 
       .dlg-body {
-        padding: 10px 12px;
+        padding: 12px 12px max(16px, env(safe-area-inset-bottom, 0px));
       }
 
       .dlg-meta {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
         font-size: 0.85rem;
       }
 
@@ -1232,7 +1337,7 @@
       }
 
       .dlg-stats {
-        grid-column: 1 / -1;
+        flex: 1 0 100%;
         justify-content: space-between;
         font-size: 0.82rem;
         gap: 4px 8px;
@@ -1261,7 +1366,7 @@
 
       .dlg-tabs button[role="tab"][aria-selected="true"] {
         border-color: var(--accent);
-        background: rgba(232, 200, 114, 0.14);
+        background: color-mix(in srgb, var(--accent) 16%, var(--surface));
       }
 
       .dlg-tabs button[role="tab"][aria-selected="true"]::after {
@@ -1271,6 +1376,10 @@
       .dlg-table-wrap .dlg-shop {
         min-inline-size: 0;
         font-size: 0.82rem;
+      }
+
+      .dlg-table-wrap .dlg-shop:has(th:nth-child(4)) {
+        min-inline-size: 460px;
       }
 
       .dlg-shop th,
@@ -1484,6 +1593,16 @@
           <option value="scalper">奇岩商人</option>
           <option value="casual">新手探險家</option>
         </select>
+        <select id="fNpcCls" aria-label="篩選職業">
+          <option value="all">全部職業</option>
+          <option value="royal">王族</option>
+          <option value="knight">騎士</option>
+          <option value="elf">妖精</option>
+          <option value="mage">法師</option>
+          <option value="darkelf">黑暗妖精</option>
+          <option value="dk">龍騎士</option>
+          <option value="ill">幻術師</option>
+        </select>
         <select id="fNpcState" aria-label="篩選所在狀態">
           <option value="all">全部狀態</option>
           <option value="village">奇岩村擺攤/逛街</option>
@@ -1549,8 +1668,11 @@
           <option value="armor">防具</option>
           <option value="potion">藥水／箭／其他</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.9rem;cursor:pointer;">
+        <label class="chk-pill">
           <input type="checkbox" id="chkMktStock"> 只看目前有貨上架
+        </label>
+        <label class="chk-pill">
+          <input type="checkbox" id="chkMktBagStock"> 只看全服背包有貨
         </label>
         <select id="sMarket" aria-label="行情表排序方式">
           <option value="3:descending">排序：基準行情 高→低</option>
@@ -1610,6 +1732,16 @@
           <option value="regular">一般冒險者</option>
           <option value="scalper">奇岩商人</option>
           <option value="casual">新手探險家</option>
+        </select>
+        <select id="fCombatCls" aria-label="篩選職業">
+          <option value="all">全部職業</option>
+          <option value="royal">王族</option>
+          <option value="knight">騎士</option>
+          <option value="elf">妖精</option>
+          <option value="mage">法師</option>
+          <option value="darkelf">黑暗妖精</option>
+          <option value="dk">龍騎士</option>
+          <option value="ill">幻術師</option>
         </select>
         <select id="sCombat" aria-label="戰鬥紀錄排序">
           <option value="0:descending">排序：時間 (新→舊)</option>
@@ -1757,6 +1889,16 @@
           <option value="regular">一般冒險者</option>
           <option value="scalper">奇岩商人</option>
           <option value="casual">新手探險家</option>
+        </select>
+        <select id="fActionCls" aria-label="篩選職業">
+          <option value="all">全部職業</option>
+          <option value="royal">王族</option>
+          <option value="knight">騎士</option>
+          <option value="elf">妖精</option>
+          <option value="mage">法師</option>
+          <option value="darkelf">黑暗妖精</option>
+          <option value="dk">龍騎士</option>
+          <option value="ill">幻術師</option>
         </select>
         <select id="sActions" aria-label="總行動紀錄排序">
           <option value="0:descending">排序：Tick (新→舊)</option>
@@ -2271,7 +2413,7 @@
           if (active) p.setAttribute('tabindex', '0');
           else p.removeAttribute('tabindex');
         }
-        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
       }
       for (const tab of tabs) {
         tab.addEventListener('click', () => selectTab(tab));
@@ -2566,6 +2708,8 @@
           if (aiDir.shopBias) aiDirChips.push('<span class="badge">擺攤：' + esc(SHOP_ZH[aiDir.shopBias] || aiDir.shopBias) + '</span>');
           if (aiDir.gamble) aiDirChips.push('<span class="badge">賭坊：' + esc(GAMBLE_ZH[aiDir.gamble] || aiDir.gamble) + '</span>');
           if (aiDir.upgFocus) aiDirChips.push('<span class="badge">鍛鍊：' + esc(UPG_ZH[aiDir.upgFocus] || aiDir.upgFocus) + (aiDir.upgAllow === false ? '(停練)' : '') + '</span>');
+          if (aiDir.farmMode && aiDir.farmMode !== 'normal') aiDirChips.push('<span class="badge">農圖：' + esc(AI_FARM_ZH[aiDir.farmMode] || aiDir.farmMode) + '</span>');
+          if (aiDir.avoidSeg) aiDirChips.push('<span class="badge">避圖：' + esc(aiDir.avoidSeg) + '</span>');
           if (aiDir.upgUnlockOff) aiDirChips.push('<span class="badge whale">已解鎖次要／跨職屬性</span>');
           if (aiDir.note) aiDirChips.push('<span class="badge whale">總監備註：' + esc(aiDir.note) + '</span>');
         }
@@ -2699,9 +2843,11 @@
         if (!WORLD) return;
         const q = document.getElementById('qNpc').value.trim().toLowerCase();
         const tier = document.getElementById('fNpcTier').value;
+        const clsF = document.getElementById('fNpcCls').value;
         const st = document.getElementById('fNpcState').value;
         const filtered = WORLD.npcs.filter(n => {
           if (tier !== 'all' && n.tier !== tier) return false;
+          if (clsF !== 'all' && n.cls !== clsF) return false;
           if (st !== 'all' && n.state !== st) return false;
           if (q) {
             const wName = (itemDef(n.weapon && n.weapon.id) || {}).name || '';
@@ -2782,9 +2928,11 @@
         const q = document.getElementById('qMarket').value.trim().toLowerCase();
         const cat = document.getElementById('fMktCat').value;
         const onlyStock = document.getElementById('chkMktStock').checked;
+        const onlyBagStock = document.getElementById('chkMktBagStock').checked;
         const filtered = ALL_MKT.filter(m => {
           if (cat !== 'all' && m.catKey !== cat) return false;
           if (onlyStock && m.supply <= 0) return false;
+          if (onlyBagStock && m.bagSupply <= 0) return false;
           if (q && !m.searchText.includes(q)) return false;
           return true;
         });
@@ -2866,9 +3014,11 @@
         const resF = document.getElementById('fCombatRes').value;
         const diffF = document.getElementById('fCombatDiff').value;
         const tierF = document.getElementById('fCombatTier').value;
+        const clsF = document.getElementById('fCombatCls').value;
         const baseFiltered = ALL_COMBAT.filter(r => {
           if (diffF !== 'all' && r.diff !== diffF) return false;
           if (tierF !== 'all' && r.tier !== tierF) return false;
+          if (clsF !== 'all' && r.cls !== clsF) return false;
           if (q && !r.searchText.includes(q)) return false;
           return true;
         });
@@ -3059,6 +3209,14 @@
       const AI_GAMBLE_ZH = { skip: '跳過賭坊', play: '小試手氣', high: '豪賭骰子' };
       const AI_DOLL_ZH = { always: '必帶娃娃', push: '衝圖攜帶', save: '省符保留' };
       const AI_UPG_ZH = { hp: '體力', mp: '精神', atk: '近戰', spd: '遠距', int: '魔攻', mag: '幸運', mv: '移速' };
+      const AI_FARM_ZH = {
+        normal: '正常挑圖',
+        push: '衝等越級',
+        safe: '穩刷降難',
+        gold: '農金幣(蟻洞/海音/古監深層)',
+        elf_mat: '農精靈材(妖精森林/眠龍)',
+        leather: '農皮革(說島/古監1-3F/奇監1-4F/妖森)',
+      };
       function formatAiActChip(raw) {
         const s = String(raw || '');
         if (s.startsWith('走位:')) { const p = s.slice(3).split('/'); return '走位:' + (AI_MODE_ZH[p[0]] || p[0]) + (p[1] ? ' ' + p[1] : ''); }
@@ -3066,6 +3224,7 @@
         if (s.startsWith('賭骰:')) return '賭骰:' + (AI_GAMBLE_ZH[s.slice(3)] || s.slice(3));
         if (s.startsWith('娃娃:')) return '娃娃:' + (AI_DOLL_ZH[s.slice(3)] || s.slice(3));
         if (s.startsWith('鍛鍊:')) return '鍛鍊:' + (AI_UPG_ZH[s.slice(3)] || s.slice(3));
+        if (s.startsWith('農圖:')) return '農圖:' + (AI_FARM_ZH[s.slice(3)] || s.slice(3));
         return s;
       }
       function renderAiLogs() {
@@ -3135,9 +3294,11 @@
         const q = document.getElementById('qActions').value.trim().toLowerCase();
         const cf = document.getElementById('fActionCat').value;
         const tf = document.getElementById('fActionTier').value;
+        const clsF = document.getElementById('fActionCls').value;
         const filtered = ALL_ACTIONS.filter(r => {
           if (cf !== 'all' && r.cat !== cf) return false;
           if (tf !== 'all' && r.tier !== tf) return false;
+          if (clsF !== 'all' && r.cls !== clsF) return false;
           if (q && !r.searchText.includes(q)) return false;
           return true;
         });
@@ -3183,11 +3344,11 @@
       });
 
       for (const id of ['qShop', 'fShopCat']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.shops.page = 1; renderShops(); });
-      for (const id of ['qNpc', 'fNpcTier', 'fNpcState']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.npcs.page = 1; renderNpcs(); });
-      for (const id of ['qMarket', 'fMktCat', 'chkMktStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
-      for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff', 'fCombatTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
+      for (const id of ['qNpc', 'fNpcTier', 'fNpcCls', 'fNpcState']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.npcs.page = 1; renderNpcs(); });
+      for (const id of ['qMarket', 'fMktCat', 'chkMktStock', 'chkMktBagStock']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.market.page = 1; renderMarket(); });
+      for (const id of ['qCombat', 'fCombatRes', 'fCombatDiff', 'fCombatTier', 'fCombatCls']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.combat.page = 1; renderCombat(); });
       for (const id of ['qTrades', 'fTradeBuyerTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.trades.page = 1; renderTrades(); });
-      for (const id of ['qActions', 'fActionCat', 'fActionTier']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
+      for (const id of ['qActions', 'fActionCat', 'fActionTier', 'fActionCls']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.actions.page = 1; renderActions(); });
       for (const id of ['qAi', 'fAiType']) document.getElementById(id).addEventListener('input', () => { PAGE_STATE.ai.page = 1; renderAiLogs(); });
 
       async function loadWorld() {
@@ -3461,10 +3622,11 @@
                 ALL_COMBAT.push(Object.assign({}, r, {
                   npcId: rn.id,
                   npcName: rn.name,
+                  cls: rn.cls,
                   tier: rn.tier,
                   cardTier: cTier,
                   cardZh: cZh,
-                  searchText: (rn.name + ' ' + (TIER_ZH[rn.tier] || '') + ' ' + r.seg + ' ' + (r.map || '') + ' ' + r.diff + ' ' + cZh + ' ' + (r.stop || '') + ' ' + flNames + ' ' + drNames).toLowerCase(),
+                  searchText: (rn.name + ' ' + (CLS_ZH[rn.cls] || '') + ' ' + (TIER_ZH[rn.tier] || '') + ' ' + r.seg + ' ' + (r.map || '') + ' ' + r.diff + ' ' + cZh + ' ' + (r.stop || '') + ' ' + flNames + ' ' + drNames).toLowerCase(),
                 }));
               }
               const items = [];

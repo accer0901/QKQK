@@ -3168,6 +3168,14 @@ _LEATHER_FARM_LABELS = frozenset({
     "妖精森林",
 })
 _FARM_MODES = frozenset({"normal", "push", "safe", "gold", "elf_mat", "leather"})
+_FARM_MODE_ZH: dict[str, str] = {
+    "normal": "正常挑圖",
+    "push": "衝等越級",
+    "safe": "穩刷降難",
+    "gold": "農金幣(蟻洞/海音/古監深層)",
+    "elf_mat": "農精靈材(妖精森林/眠龍)",
+    "leather": "農皮革(說島/古監1-3F/奇監1-4F/妖森)",
+}
 
 
 def _recent_loss_streaks(
@@ -4239,6 +4247,22 @@ def _can_reuse_headless_cache(
     return c_key, sig, cur_pwr, tpl
 
 
+STAGE_EXTRA_DROPS_MAPS = frozenset({4301, 19, 20})  # 妖精森林、眠龍洞穴 1F／2F：該圖不會掉元素石／皮革的怪各補 1%（不影響其他地圖同怪）
+STAGE_EXTRA_DROPS: tuple[dict[str, Any], ...] = (
+    {"item": 40515, "min": 1, "max": 1, "chance": 10000, "noMatk": True},
+    {"item": 40405, "min": 1, "max": 1, "chance": 10000},
+)
+
+
+def _monster_drops_for_stage(mon: dict[str, Any], map_id: int) -> list[dict[str, Any]]:
+    base = mon.get("drops") or []
+    if map_id not in STAGE_EXTRA_DROPS_MAPS:
+        return base
+    existing = {int(dr["item"]) for dr in base if dr.get("item") is not None}
+    extra = [dict(ex) for ex in STAGE_EXTRA_DROPS if int(ex["item"]) not in existing]
+    return (list(base) + extra) if extra else base
+
+
 def _roll_scaled_mob_drops(
     db: GameDatabase,
     rng: random.Random,
@@ -4247,6 +4271,7 @@ def _roll_scaled_mob_drops(
     diff: dict[str, Any],
     st_rec_lv: int,
     *,
+    st_map_id: int = 0,
     drop_pause_ids: set[int] | None = None,
     allow_affix: bool = False,
 ) -> list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]]:
@@ -4260,7 +4285,7 @@ def _roll_scaled_mob_drops(
         mon = db.monsters_by_id.get(rng.choice(pool))
         if not mon:
             continue
-        for dr in mon.get("drops", []):
+        for dr in _monster_drops_for_stage(mon, st_map_id):
             iid = int(dr["item"])
             if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or (drop_pause_ids and iid in drop_pause_ids):
                 continue
@@ -4268,7 +4293,8 @@ def _roll_scaled_mob_drops(
             if it.get("lg"):
                 continue
             drop_mult = diff["drop"]
-            ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * drop_mult) / 1_000_000.0
+            matk_mul = 1.0 if dr.get("noMatk") else db.matk.get(iid, 1.0)
+            ch = (int(dr.get("chance", 10000)) * matk_mul * drop_mult) / 1_000_000.0
             eff = ch * kill_scale
             hits = int(eff) + (1 if rng.random() < (eff - int(eff)) else 0)
             if hits <= 0:
@@ -4306,6 +4332,7 @@ def _roll_boss_scaled_drops(
     rng: random.Random,
     diff: dict[str, Any],
     *,
+    st_map_id: int = 0,
     st_tw: int = 0,
     drop_pause_ids: set[int] | None = None,
     allow_affix: bool = False,
@@ -4316,14 +4343,15 @@ def _roll_boss_scaled_drops(
 ) -> tuple[list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]], int | None]:
     """依首領倍率 × SIM_PLAYER_DR(0.04) 骰首領一般掉落與惡夢傲慢傳奇武器（傳奇武器與玩家端同為 1×）。"""
     out: list[tuple[int, int, int, dict[str, str] | None, dict[str, Any] | None]] = []
-    for dr in bmon.get("drops", []):
+    for dr in _monster_drops_for_stage(bmon, st_map_id):
         iid = int(dr["item"])
         if iid == GOLD_ID or iid in db.no_drop or iid not in db.items or (drop_pause_ids and iid in drop_pause_ids):
             continue
         it = db.items[iid]
         if it.get("lg"):
             continue
-        ch = (int(dr.get("chance", 10000)) * db.matk.get(iid, 1.0) * diff["drop"] * SIM_PLAYER_DR) / 1_000_000.0
+        matk_mul = 1.0 if dr.get("noMatk") else db.matk.get(iid, 1.0)
+        ch = (int(dr.get("chance", 10000)) * matk_mul * diff["drop"] * SIM_PLAYER_DR) / 1_000_000.0
         hits = int(ch) + (1 if rng.random() < min(1.0, ch - int(ch)) else 0)
         if hits <= 0:
             continue
@@ -4398,6 +4426,7 @@ def _replay_headless_from_cache(
             fk = base_fk + (1 if idx_f < rem_fk else 0)
             for iid_m, e_m, q_m, _aff_m, wx_m in _roll_scaled_mob_drops(
                 db, rng, st["pool"], fk, diff, int(st.get("recLv", 1)),
+                st_map_id=int(st.get("mapId", 0)),
                 drop_pause_ids=drop_pause_ids, allow_affix=False,
             ):
                 drops.append({"id": iid_m, "ench": e_m, "n": q_m, "wx": wx_m})
@@ -4408,7 +4437,7 @@ def _replay_headless_from_cache(
             st_b = boss_stages[bi % len(boss_stages)]
             bmon = db.monsters_by_id[st_b["bossId"]]
             b_items, _ = _roll_boss_scaled_drops(
-                bmon, db, rng, diff, st_tw=int(st_b.get("tw", 0)),
+                bmon, db, rng, diff, st_map_id=int(st_b.get("mapId", 0)), st_tw=int(st_b.get("tw", 0)),
                 drop_pause_ids=drop_pause_ids, allow_affix=False,
             )
             for iid_b, e_b, q_b, _aff_b, wx_b in b_items:
@@ -5351,6 +5380,7 @@ def simulate_tick(
                                 roll_npc_mcard_drops(npc, db, rng, pool, kills_kept, rec_lv=st["recLv"])
                                 for iid_l, e_l, q_l, aff_l, wx_l in _roll_scaled_mob_drops(
                                     db, rng, pool, kills_kept, diff, int(st["recLv"]),
+                                    st_map_id=int(st["mapId"]),
                                     drop_pause_ids=active_drop_pause_ids, allow_affix=True,
                                 ):
                                     self_bag_add(npc, iid_l, e_l, q_l, aff_l, wx_l)
@@ -5380,6 +5410,7 @@ def simulate_tick(
                         roll_npc_mcard_drops(npc, db, rng, pool, kills, rec_lv=st["recLv"])
                         for iid_l, e_l, q_l, aff_l, wx_l in _roll_scaled_mob_drops(
                             db, rng, pool, kills, diff, int(st["recLv"]),
+                            st_map_id=int(st["mapId"]),
                             drop_pause_ids=active_drop_pause_ids, allow_affix=True,
                         ):
                             self_bag_add(npc, iid_l, e_l, q_l, aff_l, wx_l)
@@ -5409,7 +5440,7 @@ def simulate_tick(
                                     self_bag_add(npc, 84072, 0, 1, None)
                                     _rec_drop(84072, 0, 1)
                                 b_items, lg_lid = _roll_boss_scaled_drops(
-                                    bmon, db, rng, diff, st_tw=int(st.get("tw", 0)),
+                                    bmon, db, rng, diff, st_map_id=int(st["mapId"]), st_tw=int(st.get("tw", 0)),
                                     drop_pause_ids=active_drop_pause_ids, allow_affix=True,
                                 )
                                 for iid_b, e_b, q_b, aff_b, wx_b in b_items:
@@ -5484,7 +5515,7 @@ def simulate_tick(
                                 self_bag_add(npc, 84072, 0, 1, None)
                                 _rec_drop(84072, 0, 1)
                             b_items_d, _ = _roll_boss_scaled_drops(
-                                bmon, db, rng, diff, st_tw=0,
+                                bmon, db, rng, diff, st_map_id=int(st["mapId"]), st_tw=0,
                                 drop_pause_ids=active_drop_pause_ids, allow_affix=True,
                                 unid_p=0.25, rolled_p=0.50, affix_p=0.25,
                             )
@@ -8919,7 +8950,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
             fm_val = str(od.get("farmMode", "")).strip().lower()
             if fm_val in _FARM_MODES:
                 ai_dir["farmMode"] = fm_val
-                act_parts.append(f"農圖:{fm_val}")
+                act_parts.append(f"農圖:{_FARM_MODE_ZH.get(fm_val, fm_val)}")
             if isinstance(od.get("avoidLastFail"), bool):
                 if od["avoidLastFail"]:
                     fail_seg = ""

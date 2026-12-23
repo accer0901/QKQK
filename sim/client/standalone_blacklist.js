@@ -2104,9 +2104,11 @@
           if (mDrops.length === 0) continue;
           const mStages = getMobStages(m);
           const cleanDrops = [];
+          const baseDropIds = new Set();
           for (const d of mDrops) {
             const id = Number(d.item);
             if (!id || id === 40308) continue;
+            baseDropIds.add(id);
             const def = getItemDef(id);
             const nm = (def && def.name) || d.name || ('道具 #' + id);
             const ch = d._origChance != null ? d._origChance : (d.chance || 0);
@@ -2118,6 +2120,33 @@
             if (ch > entry.maxChance) entry.maxChance = ch;
             entry.mobs.push({ id: m.id, name: m.name, lvl: m.lvl || 1, boss: !!m.boss, chance: ch, stages: mStages });
             mStages.forEach(s => { if (!entry.stageMap.has(s.idx)) entry.stageMap.set(s.idx, s); });
+          }
+          const extraFn = (window.__game && typeof window.__game.stageExtraDrops === 'function') ? window.__game.stageExtraDrops : null;
+          if (extraFn && mStages.length) {
+            const exByItem = new Map();
+            for (const s of mStages) {
+              for (const exd of (extraFn(s.mapId) || [])) {
+                const exId = Number(exd.item);
+                if (!exId || baseDropIds.has(exId)) continue;
+                if (!exByItem.has(exId)) exByItem.set(exId, { exd, stages: [] });
+                exByItem.get(exId).stages.push(s);
+              }
+            }
+            for (const [exId, info] of exByItem.entries()) {
+              const def = getItemDef(exId);
+              const nm = (def && def.name) || info.exd.name || ('道具 #' + exId);
+              const ch = info.exd.chance || 0;
+              const onlyLbl = '限' + info.stages.map(s => String(s.name || '').replace('眠龍洞穴 ', '眠龍')).join('/');
+              const onlyMapIds = info.stages.map(s => Number(s.mapId));
+              cleanDrops.push({ id: exId, name: nm, chance: ch, min: info.exd.min || 1, max: info.exd.max || 1, onlyStageMapIds: onlyMapIds, onlyStageLabel: onlyLbl });
+              if (!itemMap.has(exId)) {
+                itemMap.set(exId, { id: exId, name: nm, cat: getItemCategory(exId, def, nm), maxChance: ch, mobs: [], stageMap: new Map() });
+              }
+              const entry = itemMap.get(exId);
+              if (ch > entry.maxChance) entry.maxChance = ch;
+              entry.mobs.push({ id: m.id, name: m.name, lvl: m.lvl || 1, boss: !!m.boss, chance: ch, stages: info.stages, onlyStageLabel: onlyLbl });
+              info.stages.forEach(s => { if (!entry.stageMap.has(s.idx)) entry.stageMap.set(s.idx, s); });
+            }
           }
           cleanDrops.sort((a, b) => b.chance - a.chance);
           mons.push({ id: m.id, name: m.name, lvl: m.lvl || 1, boss: !!m.boss, stages: mStages, drops: cleanDrops });
@@ -2221,13 +2250,10 @@
         listHtml = curMapCardHtml + matched.slice(0, 120).map(it => {
           const blocked = isBlacklisted(it.id, it.name);
           const mobsPool = stageId
-            ? [...it.mobs].sort((a, b) => {
-                const aIn = a.stages && a.stages.some(s => String(s.mapId) === stageId) ? 0 : 1;
-                const bIn = b.stages && b.stages.some(s => String(s.mapId) === stageId) ? 0 : 1;
-                return aIn - bIn || b.chance - a.chance;
-              })
+            ? it.mobs.filter(m => m.stages && m.stages.some(s => String(s.mapId) === stageId))
             : it.mobs;
-          const topMobs = mobsPool.slice(0, 4).map(m => `${m.boss ? '👑' : ''}${m.name}(${fmtPct(m.chance)})`).join('、');
+          const maxShowChance = (stageId && mobsPool.length) ? Math.max(...mobsPool.map(m => m.chance)) : it.maxChance;
+          const topMobs = mobsPool.slice(0, 8).map(m => `${!stageId && m.onlyStageLabel ? '[' + m.onlyStageLabel + ']' : ''}${m.boss ? '👑' : ''}${m.name}(${fmtPct(m.chance)})`).join('、');
           const stageBadgesHtml = (it.stages && it.stages.length > 0)
             ? it.stages.slice(0, 4).map(s => {
                 const isCur = curStageIdStr && String(s.mapId) === curStageIdStr;
@@ -2248,7 +2274,7 @@
                     <span class="l1s-sb-name ${blocked ? 'blocked' : ''}">${escHtml(it.name)}</span>
                   </div>
                   <div style="font-size:10.5px; color:#94a3b8; margin-top:2px; overflow:hidden; text-overflow:ellipsis;">
-                    最高 ${fmtPct(it.maxChance)} ｜ ${escHtml(topMobs)}${it.mobs.length > 4 ? ` 等 ${it.mobs.length} 隻` : ''}
+                    最高 ${fmtPct(maxShowChance)} ｜ ${escHtml(topMobs)}${mobsPool.length > 8 ? ` 等 ${mobsPool.length} 隻` : ''}
                   </div>
                   ${stageBadgesHtml ? `<div style="font-size:10.5px; color:#38bdf8; margin-top:2px; overflow:hidden; text-overflow:ellipsis;">🗺️ ${stageBadgesHtml}</div>` : ''}
                 </div>
@@ -2276,14 +2302,16 @@
         listHtml = curMapCardHtml + '<div class="l1s-sb-empty">🔍 找不到符合的怪物或地圖</div>';
       } else {
         listHtml = curMapCardHtml + matched.slice(0, 60).map(m => {
-          const dropsHtml = m.drops.slice(0, 12).map(d => {
+          const visDrops = m.drops.filter(d => !d.onlyStageMapIds || !stageId || d.onlyStageMapIds.includes(Number(stageId)));
+          const dropsHtml = visDrops.map(d => {
             const blocked = isBlacklisted(d.id, d.name);
+            const scopeHint = (!stageId && d.onlyStageLabel) ? ` (${d.onlyStageLabel})` : '';
             return `
               <button class="l1s-sb-sm-btn dl-mob-drop ${blocked ? 'active' : ''}"
                 data-id="${d.id}" data-name="${escHtml(d.name)}"
                 style="${blocked ? 'background:#991b1b;border-color:#ef4444;text-decoration:line-through;' : ''}"
-                title="點擊切換封鎖狀態 (${fmtPct(d.chance)})">
-                ${blocked ? '🚫 ' : ''}${escHtml(d.name)} ${fmtPct(d.chance)}
+                title="點擊切換封鎖狀態 (${fmtPct(d.chance)}${d.onlyStageLabel ? ' · ' + escHtml(d.onlyStageLabel) : ''})">
+                ${blocked ? '🚫 ' : ''}${escHtml(d.name)} ${fmtPct(d.chance)}${escHtml(scopeHint)}
               </button>
             `;
           }).join('');
@@ -2301,7 +2329,7 @@
                 <span style="font-size:12.5px; font-weight:700; color:#f8fafc;">
                   ${m.boss ? '👑 ' : ''}${escHtml(m.name)} <span style="font-size:11px; color:#94a3b8;">Lv.${m.lvl} (#${m.id})</span>
                 </span>
-                <span style="font-size:10.5px; color:#60a5fa;">共 ${m.drops.length} 種掉落</span>
+                <span style="font-size:10.5px; color:#60a5fa;">共 ${visDrops.length} 種掉落</span>
               </div>
               <div style="font-size:10.5px; color:#38bdf8;">🗺️ ${monStagesHtml}</div>
               <div style="display:flex; gap:5px; flex-wrap:wrap;">${dropsHtml}</div>
