@@ -3273,7 +3273,7 @@ _ELF_MAT_FARM_LABELS = frozenset({
     "眠龍洞穴 1-3F",
 })
 LEATHER_ID = 40405
-LEATHER_SHORT_MIN = 500
+LEATHER_SHORT_MIN = 1200
 LEATHER_SAT_MAX = 3000
 _LEATHER_FARM_LABELS = frozenset({
     "說話之島",
@@ -6610,6 +6610,43 @@ def craft_npc_items(
             new_events.append(f"剛去妖精森林找工匠做出了一件 {out_name}！")
         break
 
+    # 裝備打造完成後才執行 NPC 寶石向上壓縮與過剩同階轉換（不搶佔當輪裝備配方用料）
+    for src_g, dst_g, keep_g, ratio_g in (
+        (40045, 40049, 15, 50),
+        (40046, 40050, 0, 50),
+        (40047, 40051, 0, 50),
+    ):
+        avail_g = bag_cnt(src_g) - keep_g
+        batches_g = avail_g // ratio_g
+        if batches_g > 0 and dst_g in db.items:
+            bag_take(src_g, batches_g * ratio_g)
+            self_bag_add(npc, dst_g, 0, batches_g, None)
+            new_events.append(f"兌換提煉 {db.items[dst_g].get('name', f'#{dst_g}')} ×{batches_g}")
+
+    for src_g, target_pool, keep_g, ratio_g in (
+        (40051, (40049, 40050, 40048), 5, 20),
+        (40053, (40052, 40054, 40055), 0, 20),
+    ):
+        avail_g = bag_cnt(src_g) - keep_g
+        batches_g = avail_g // ratio_g
+        if batches_g <= 0:
+            continue
+        valid_tgts = [gid for gid in target_pool if gid in db.items]
+        if not valid_tgts:
+            continue
+        bag_take(src_g, batches_g * ratio_g)
+        gained_map: dict[int, int] = {}
+        for _ in range(batches_g):
+            picked_g = min(valid_tgts, key=lambda gid: bag_cnt(gid))
+            self_bag_add(npc, picked_g, 0, 1, None)
+            gained_map[picked_g] = gained_map.get(picked_g, 0) + 1
+        gained_txt = "、".join(
+            f"{db.items[gid].get('name', f'#{gid}')}×{cnt_g}"
+            for gid, cnt_g in gained_map.items()
+        )
+        src_nm = db.items.get(src_g, {}).get("name", f"#{src_g}")
+        new_events.append(f"寶石轉換：{src_nm}×{batches_g * ratio_g} 換 {gained_txt}")
+
 
 def _record_npc_trade(
     state: dict[str, Any] | None,
@@ -7190,7 +7227,7 @@ def scalper_gamble_resell_gear(
         ticker.append(f"💥【加工成灰】「{npc['name']}」將庫存 {it['name']} 衝 +{cur_e+1} 失敗蒸發……")
 
 
-USELESS_CONSUMABLE_IDS: frozenset[int] = frozenset({40100, 40079, 40017, 40025})
+USELESS_CONSUMABLE_IDS: frozenset[int] = frozenset({40100, 40079, 40017, 40025, 240074, 240087})
 CONSUMABLE_OVERFLOW_CAPS: dict[int, int] = {
     40013: 120, 40014: 120, 40015: 120, 40016: 120, 40018: 120, 40068: 120,
     40010: 200, 40011: 200, 40012: 200,
@@ -7879,6 +7916,8 @@ def run_npc_market_clearing(
                 continue
 
             iid = lst["item"]
+            if _is_useless_etc_item(db, int(iid)):
+                continue
             ench = lst.get("ench", 0)
             aff_mult_l = _listing_aff_mult(lst)
             est = max(1, int(calc_live_price(db, iid, ench, market, state or {}) * aff_mult_l)) * max(1, lst.get("n", 1))
