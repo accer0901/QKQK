@@ -2642,7 +2642,7 @@
             '<td><strong>' + esc(r.seg) + '</strong>' + mapBadge + ' <span class="badge">' + esc(r.diff) + '</span> ' +
             '<span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span>' +
             '<div class="combat-floors">' + flHtml + '</div></td>' +
-            '<td data-align="end">' + fmtNum(r.k) + ' 隻<br><span style="color:var(--accent)">' + fmtNum(r.g) + ' 金</span></td>' +
+            '<td data-align="end">' + fmtNum(r.k) + ' 隻<br>' + renderCombatGoldHtml(r, true) + '</td>' +
             '<td style="font-size:0.82rem">' + esc(drTxt) + '</td>' +
             '</tr>';
         }).join('');
@@ -3009,6 +3009,28 @@
         }
         return '';
       }
+      function renderCombatGoldHtml(r, withUnit) {
+        const gVal = Number(r.g || 0);
+        const gColor = gVal >= 0 ? 'var(--accent)' : 'var(--warn)';
+        const parts = [];
+        if (typeof r.lfMul === 'number' && Number.isFinite(r.lfMul)) {
+          const lfTxt = '正義 ' + r.lfMul.toFixed(2) + '×';
+          const lfCls = r.lfMul > 1.005 ? ' res-win' : '';
+          parts.push('<span class="badge' + lfCls + '">' + esc(lfTxt) + '</span>');
+        }
+        if (Number(r.scMul || 1) > 1) {
+          parts.push('<span class="badge scalper">商人 ' + Number(r.scMul) + '×</span>');
+        }
+        if (r.potFree) {
+          parts.push('<span class="badge village">免水錢</span>');
+        } else if (typeof r.potCost === 'number' && r.potCost > 0) {
+          parts.push('<span class="badge">水 -' + fmtNum(r.potCost) + '</span>');
+        }
+        const sub = parts.length
+          ? '<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;margin-top:3px">' + parts.join('') + '</div>'
+          : '';
+        return '<strong style="color:' + gColor + '">' + (withUnit ? (fmtNum(gVal) + ' 金') : fmtNum(gVal)) + '</strong>' + sub;
+      }
       function renderCombat() {
         const q = document.getElementById('qCombat').value.trim().toLowerCase();
         const resF = document.getElementById('fCombatRes').value;
@@ -3065,7 +3087,7 @@
             '<td data-value="' + esc(r.seg) + '"><div class="cell-val"><strong>' + esc(r.seg) + '</strong><br>' + mapSub + '<span class="badge">' + esc(r.diff) + '</span> <span class="badge ' + (r.win ? 'res-win' : 'res-wipe') + '">' + (r.win ? '通關' : esc(r.stop || '撤退')) + '</span></div></td>' +
             '<td><div class="cell-val"><div class="combat-floors">' + flHtml + '</div></div></td>' +
             '<td data-align="end" data-value="' + r.k + '"><div class="cell-val">' + fmtNum(r.k) + ' 隻<br><span style="color:var(--muted);font-size:0.78rem">EXP +' + fmtNum(r.exp) + '</span></div></td>' +
-            '<td data-align="end" data-value="' + r.g + '"><span class="cell-val"><strong style="color:' + (r.g >= 0 ? 'var(--accent)' : 'var(--warn)') + '">' + fmtNum(r.g) + '</strong></span></td>' +
+            '<td data-align="end" data-value="' + r.g + '"><span class="cell-val">' + renderCombatGoldHtml(r, false) + '</span></td>' +
             '<td style="font-size:0.84rem"><span class="cell-val">' + esc(drTxt) + '</span></td>' +
             '</tr>';
         }).join('');

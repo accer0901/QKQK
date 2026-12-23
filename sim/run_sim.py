@@ -233,6 +233,14 @@ def _npc_lawful_gold_mul(lawful: int | float) -> float:
     t = (float(LAWFUL_MAX) - lf) / span
     return LAWFUL_GOLD_MIN + (LAWFUL_GOLD_MAX - LAWFUL_GOLD_MIN) * t
 
+
+def _npc_combat_gold_factors(npc: dict[str, Any]) -> tuple[int, float, float, float, bool]:
+    """回傳 (cur_lf, lf_gold_mul, sc_gold_mul, tot_gold_mul, pot_free)。"""
+    cur_lf = int(npc.get("lawful", 0))
+    lf_mul = _npc_lawful_gold_mul(cur_lf)
+    sc_mul = 2.0 if npc.get("tier") == "scalper" else 1.0
+    return cur_lf, lf_mul, sc_mul, lf_mul * sc_mul, (cur_lf < 0)
+
 SCROLL_ARMOR_NORMAL = 40074
 SCROLL_WEAPON_NORMAL = 40087
 SCROLL_ARMOR_BLESSED = 140074
@@ -2120,7 +2128,7 @@ def apply_merchant_loss_event(
     if tick_id < next_loss:
         return
 
-    cands = [n for n in npcs if n["tier"] == "scalper" and n.get("ageTicks", 0) >= 72 and n["gold"] >= 3_000_000]
+    cands = [n for n in npcs if n["tier"] == "scalper" and n.get("ageTicks", 0) >= 72 and n["gold"] >= 50_000_000]
     ev = state.get("dailyEvent") or {}
     avg_m = sum((ev.get("mults") or {}).values()) / max(1, len(ev.get("mults") or {})) if ev.get("mults") else 1.0
     bearish = avg_m < 0.90
@@ -2143,7 +2151,7 @@ def apply_merchant_loss_event(
             "合夥投資古龍期貨槓桿爆倉認賠",
         ]
         for m_npc in picked:
-            loss_pct = rng.uniform(0.45, 0.70) if bearish else rng.uniform(0.30, 0.65)
+            loss_pct = rng.uniform(0.14, 0.20) if bearish else rng.uniform(0.10, 0.16)
             old_g = m_npc["gold"]
             new_g = max(500_000, int(old_g * (1.0 - loss_pct)))
             lost = old_g - new_g
@@ -4957,8 +4965,7 @@ def _apply_headless_run_result(
             if npc["bag"][rev_k] <= 0:
                 del npc["bag"][rev_k]
 
-    cur_lf = int(npc.get("lawful", 0))
-    lf_gold_mul = _npc_lawful_gold_mul(cur_lf)
+    cur_lf, lf_gold_mul, sc_gold_mul, tot_gold_mul, pot_free = _npc_combat_gold_factors(npc)
     pot_id = int(mcfg.get("potId") or 40010)
     pot_p = db.shop_anchor.get(pot_id, 555 if pot_id == 40010 else 3000 if pot_id == 40011 else 9000)
     sec_id = int(hres.get("secId") or _npc_sec_pot_id(cls))
@@ -4966,7 +4973,7 @@ def _apply_headless_run_result(
     adv_haste_used = int(hres.get("advHasteUsed", 0))
     sec_used = int(hres["secUsed"]) if "secUsed" in hres else (1 if mcfg.get("sec", 0) > 0 or mcfg.get("useSecond") else 0)
     blue_used = int(hres.get("blueUsed", 0))
-    if cur_lf < 0:
+    if pot_free:
         pot_cost = 0
     else:
         pot_cost = (
@@ -4976,7 +4983,7 @@ def _apply_headless_run_result(
             + _consume_bag_or_gold(npc, sec_id, sec_used, _vendor_pot_price(db, sec_id))
             + _consume_bag_or_gold(npc, 40015, blue_used, _vendor_pot_price(db, 40015))
         )
-    adj_gold_gained = int(round(max(0, int(hres.get("goldGained", 0))) * lf_gold_mul))
+    adj_gold_gained = int(round(max(0, int(hres.get("goldGained", 0))) * tot_gold_mul))
     run_gold_acc = adj_gold_gained - pot_cost
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
     if not wiped:
@@ -5041,6 +5048,9 @@ def _apply_headless_run_result(
         "k": run_kills_acc,
         "exp": run_exp_acc,
         "g": run_gold_acc,
+        "lfMul": round(lf_gold_mul, 2),
+        **({"scMul": 2} if sc_gold_mul > 1.0 else {}),
+        **({"potFree": True} if pot_free else ({"potCost": pot_cost} if pot_cost > 0 else {})),
         "dr": [
             {"id": iid_r, "nm": db.items.get(iid_r, {}).get("name", f"#{iid_r}"), "e": e_r, "n": q_r}
             for (iid_r, e_r), q_r in sorted_drops
@@ -5355,11 +5365,11 @@ def simulate_tick(
                     dk_d = (iid_d, ench_d)
                     run_drops[dk_d] = run_drops.get(dk_d, 0) + qty_d
 
-                cur_lf_run = int(npc.get("lawful", 0))
-                lf_gold_mul_fl = _npc_lawful_gold_mul(cur_lf_run)
+                cur_lf_run, lf_gold_mul_fl, sc_gold_mul_fl, tot_gold_mul_fl, pot_free_fl = _npc_combat_gold_factors(npc)
+                upkeep_paid_fl = 0
                 for st in floors:
                     pool = st["pool"]
-                    upkeep_fl = 0 if cur_lf_run < 0 else (850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70))
+                    upkeep_fl = 0 if pot_free_fl else (850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70))
 
                     if not st.get("nopool") and pool:
                         # 1) 小怪推進與掉落（打不動 clr < 0.08 記 0 隻；先判定生存得出實殺數後再依 kills × SIM_PLAYER_DR 骰掉落）
@@ -5388,7 +5398,7 @@ def simulate_tick(
                                         if g_hits > 0:
                                             fl_gold += int(g_hits * rng.randint(int(dr.get("min", 25)), int(dr.get("max", 90))) * 3.5 * diff_gold_mult * floor_scale)
                         if fl_gold > 0:
-                            fl_gold = int(round(fl_gold * lf_gold_mul_fl))
+                            fl_gold = int(round(fl_gold * tot_gold_mul_fl))
 
                         # 小怪層撐不撐得過檢定（沒撐過就半途翻車：只算翻車前 25% 實殺數，不抽假保底也不重複打折）
                         if kills <= 0 or rng.random() > surv_p:
@@ -5407,6 +5417,7 @@ def simulate_tick(
                             exp_gain = int(exp_gain * 0.30)
                             run_exp_acc += exp_gain
                             fl_gold_net = max(0, int(fl_gold * 0.20) - upkeep_fl)
+                            upkeep_paid_fl += min(int(fl_gold * 0.20), upkeep_fl)
                             run_gold_acc += fl_gold_net
                             wiped = True
                             stop_reason = f"{st['name']}·怪潮"
@@ -5475,6 +5486,7 @@ def simulate_tick(
                                 # 在該層尾王倒下：小怪成果保留，但該層金幣打折、結束這趟流程
                                 boss_ok = False
                                 fl_gold_net = max(0, int(fl_gold * 0.75) - upkeep_fl)
+                                upkeep_paid_fl += min(int(fl_gold * 0.75), upkeep_fl)
                                 run_gold_acc += fl_gold_net
                                 run_exp_acc += exp_gain
                                 wiped = True
@@ -5497,6 +5509,7 @@ def simulate_tick(
                             "tk": round(fl_res["tank"], 2), "p": round(surv_p, 2), "ok": True, "bp": boss_p_val, "bok": boss_ok,
                         })
                         run_gold_acc += fl_gold - upkeep_fl
+                        upkeep_paid_fl += upkeep_fl
                         run_exp_acc += exp_gain
                         if npc["lv"] < retire_lv:
                             npc["exp"] += exp_gain
@@ -5521,8 +5534,9 @@ def simulate_tick(
                             for _, mc_nm in mc_drg_got:
                                 new_events.append(f"斬殺{bmon['name']}取得怪物卡【{mc_nm}】！")
                             run_exp_acc += exp_gain
-                            fl_gold = int(round(rng.randint(60000, 140000) * diff_gold_mult * lf_gold_mul_fl))
+                            fl_gold = int(round(rng.randint(60000, 140000) * diff_gold_mult * tot_gold_mul_fl))
                             run_gold_acc += fl_gold - upkeep_fl
+                            upkeep_paid_fl += upkeep_fl
                             _d_chest_mats = [m for m in db.chest_mats if m not in active_drop_pause_ids]
                             if rng.random() < min(0.95, 0.65 * diff["bossrw"] * SIM_PLAYER_DR) and _d_chest_mats:
                                 for _c in range(2):
@@ -5557,6 +5571,7 @@ def simulate_tick(
                                         ticker.append(f"🎉【滿級賀電】{CLS_ZH[cls]}「{npc['name']}」屠龍後達成 Lv.{retire_lv}！")
                         else:
                             run_gold_acc -= upkeep_fl
+                            upkeep_paid_fl += upkeep_fl
                             wiped = True
                             stop_reason = f"{st['name']}·{bmon['name']}"
                             run_floors.append({
@@ -5600,6 +5615,9 @@ def simulate_tick(
                     "k": run_kills_acc,
                     "exp": run_exp_acc,
                     "g": run_gold_acc,
+                    "lfMul": round(lf_gold_mul_fl, 2),
+                    **({"scMul": 2} if sc_gold_mul_fl > 1.0 else {}),
+                    **({"potFree": True} if pot_free_fl else ({"potCost": upkeep_paid_fl} if upkeep_paid_fl > 0 else {})),
                     "fl": run_floors,
                     "dr": [
                         {"id": iid_r, "nm": db.items.get(iid_r, {}).get("name", f"#{iid_r}"), "e": e_r, "n": q_r}
@@ -7141,8 +7159,11 @@ def restock_npc_shop(
             junk_sold.append((_jnm, _jn))
             junk_gold += cash
             continue
+        is_scalper_shop = npc["tier"] == "scalper"
+        disc_age = 24 if is_scalper_shop else 48
+        relist_age = 36 if is_scalper_shop else 60
         age = tick_id - lst.get("tick", tick_id)
-        if age >= 48:
+        if age >= disc_age:
             is_mc = "mcard" in lst
             mk = f"mc_{lst['mcard']}_{lst.get('star', 1)}" if is_mc else f"{lst['item']}_{lst.get('ench', 0)}"
             state.setdefault("unsoldPress", {})[mk] = state.get("unsoldPress", {}).get(mk, 0) + 1
@@ -7150,12 +7171,20 @@ def restock_npc_shop(
                 est_l = mcard_expected_price(db, int(lst["mcard"]), int(lst.get("star", 1)), state) * max(1, lst.get("n", 1))
             else:
                 est_l = int(calc_live_price(db, lst["item"], lst.get("ench", 0), market, state) * _listing_aff_mult(lst)) * max(1, lst.get("n", 1))
-            if age < 60:
-                floor_r = 0.75 if npc["tier"] == "scalper" else 0.72
+            scalper_direct_clear = (
+                is_scalper_shop
+                and age >= relist_age
+                and not is_mc
+                and est_l < 1_000_000
+                and not lst.get("wx")
+                and not (db.items.get(int(lst.get("item", 0))) or {}).get("lg")
+            )
+            if age < relist_age:
+                floor_r = 0.75 if is_scalper_shop else 0.72
                 floor_p = max(50, int(est_l * floor_r))
                 lst["price"] = max(floor_p, int(lst["price"] * 0.90))
                 kept.append(lst)
-            elif not lst.get("relisted"):
+            elif not lst.get("relisted") and not scalper_direct_clear:
                 relist_floor = max(50, int(est_l * 0.55))
                 lst["price"] = max(relist_floor, int(round(lst["price"] * 0.65 / 5.0) * 5))
                 lst["tick"] = tick_id
@@ -7170,7 +7199,7 @@ def restock_npc_shop(
                 elif est_l >= HIGH_VALUE_KEEP:
                     self_bag_add(npc, lst["item"], lst.get("ench", 0), lst.get("n", 1), lst.get("aff"), lst.get("wx"))
                 else:
-                    # 估值未達 500 萬且重掛仍流拍：依統一賣系統邏輯回收換水錢
+                    # 估值未達 500 萬且重掛仍流拍（或商人滿 36 ticks 未售出之一般商品）：直接賣商店回收換現金
                     _eiid = int(lst.get("item", 0))
                     _eench = int(lst.get("ench", 0))
                     _eqty = max(1, int(lst.get("n", 1)))
@@ -7236,6 +7265,11 @@ def restock_npc_shop(
         mcard_cands.sort(key=lambda x: (x[1], mcard_expected_price(db, x[0], x[1], state)), reverse=True)
     reserve_mc_slots = min(2, len(mcard_cands))
     bag_slot_cap = max(0, max_slots - reserve_mc_slots)
+    mc_total_cap = max_slots
+    if npc["tier"] == "scalper":
+        # 奇岩商人一般背包補貨上限壓在 10 格（總格數上限 12 格，保留低掃套利空間，避免 >=13 格觸發禁掃鎖死）
+        bag_slot_cap = min(bag_slot_cap, 10)
+        mc_total_cap = 12
 
     # 奸商優先高價／高流通品擺滿 15 格，避免貨架被便宜雜物卡死；一般玩家保留 1-2 張捲自用，其餘賣掉換金幣
     keys = list(bag.keys())
@@ -7327,6 +7361,24 @@ def restock_npc_shop(
             npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _vcash)
             junk_sold.append((it.get("name", f"#{iid}"), cnt))
             junk_gold += _vcash
+            del bag[key]
+            continue
+        # 奇岩商人過濾無人問津的低價 +0 普通白／藍裝（safe > 0、無詞綴、非神話傳奇、非奇古獸、市價 < 25 萬）：不佔貨架格直接變現
+        if (
+            npc["tier"] == "scalper"
+            and it.get("kind") in ("weapon", "armor")
+            and ench == 0
+            and not aff_k
+            and not wx_o
+            and not it.get("lg")
+            and it.get("type") != "kiringku"
+            and int(it.get("safe", 6 if it.get("kind") == "weapon" else 4)) > 0
+            and base_est < 250_000
+        ):
+            _sc_cash = _system_sell_unit_price(db, iid, ench, market, est_override=base_est) * cnt
+            npc["gold"] = min(TIER_GOLD_CAP[npc["tier"]], npc["gold"] + _sc_cash)
+            junk_sold.append((it.get("name", f"#{iid}"), cnt))
+            junk_gold += _sc_cash
             del bag[key]
             continue
         clean_keys.append(key)
@@ -7491,10 +7543,10 @@ def restock_npc_shop(
             del bag[key]
 
     # 上架多餘未鑲嵌怪物卡（先扣庫存再進個人商店，與道具同樣依 tier 溢價／折價定價）
-    if mcard_cands and len(shop) < max_slots:
+    if mcard_cands and len(shop) < mc_total_cap:
         own_mc = (npc.get("mcards") or {}).get("own") or {}
         for mid, star in mcard_cands:
-            if len(shop) >= max_slots:
+            if len(shop) >= mc_total_cap:
                 break
             arr = own_mc.get(str(mid))
             if not arr or int(arr[star - 1]) <= 0:
