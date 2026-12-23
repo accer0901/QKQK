@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-23T07:36:37.464828+00:00",
+  "updatedAt": "2026-12-23T08:09:03.448488+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -121322,6 +121322,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 678,
+      "worldVer": "sim_00678",
+      "avgLv": 37.4,
+      "avgGold": 7938502,
+      "totalListings": 572,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 188,
+        "armor": 120,
+        "mcard": 0,
+        "scroll": 15,
+        "weapon": 249
+      },
+      "dailyEvent": {
+        "title": "🌊【地監產能大過剩】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.2,
+          "armor": 3.2,
+          "weapon": 1.0
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 30,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.1,
+          "40497": 0.01,
+          "40502": 0.1,
+          "40503": 0.1,
+          "40504": 0.1,
+          "40505": 0.1,
+          "40508": 0.1,
+          "40509": 0.1,
+          "40520": 0.6,
+          "40521": 2.5
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 9,
+        "priceAdj": 6,
+        "purged": 0
+      },
+      "createdAt": "2026-12-23T08:08:57.18754+00:00"
+    },
+    {
       "tick": 674,
       "worldVer": "sim_00674",
       "avgLv": 37.3,
@@ -124281,69 +124344,6 @@
         "purged": 7
       },
       "createdAt": "2026-12-22T03:06:47.249272+00:00"
-    },
-    {
-      "tick": 466,
-      "worldVer": "sim_00466",
-      "avgLv": 34.8,
-      "avgGold": 5321294,
-      "totalListings": 637,
-      "onlineVillage": 34,
-      "onlineBattle": 36,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 276,
-        "armor": 98,
-        "mcard": 0,
-        "scroll": 71,
-        "weapon": 192
-      },
-      "dailyEvent": {
-        "title": "🌊【地監產能大過剩】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.1,
-          "armor": 1.5,
-          "weapon": 0.1
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 20,
-        "sellUrgency": 0.9,
-        "scalperBuyMax": 0.8,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.1,
-          "40497": 0.01,
-          "40502": 0.1,
-          "40503": 0.1,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.1,
-          "40509": 0.1,
-          "40520": 0.1,
-          "40521": 0.1
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.6-flash",
-        "applied": 5,
-        "priceAdj": 3,
-        "purged": 0
-      },
-      "createdAt": "2026-12-22T02:10:04.682771+00:00"
     }
   ]
 }
