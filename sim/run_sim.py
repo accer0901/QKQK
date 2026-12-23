@@ -6802,8 +6802,8 @@ def upgrade_npc_gear_and_enchant(
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
         stop_at = 2 if safe == 0 else (10 if kind == "weapon" else safe + 3)
-        # 高強化見好就收：武器 >= +10、防具 >= 安定+3、安定0 >= +2 皆保留 10% 機率停手（平時與加強衝皆適用，不扣額度）
-        if cur_e >= stop_at and rng.random() < 0.10:
+        # 高強化見好就收：武器 >= +10、防具 >= 安定+3、安定0 >= +2 僅保留 10% 機率繼續衝（90% 見好就收停手，平時與加強衝皆適用，不扣額度）
+        if cur_e >= stop_at and rng.random() >= 0.10:
             return "quit_ahead"
         b_k = bw_scr if kind == "weapon" else ba_scr
         blessed = use_key == b_k
@@ -6858,7 +6858,7 @@ def upgrade_npc_gear_and_enchant(
         if _asafe > 0:
             _enchant_to_safe(_a_obj, "armor", _asafe)
 
-    # B2. 過安定高風險強化：武/防皆套用防裸奔保護；防具骰中 10% 見好就收停手者跳過且不扣額度
+    # B2. 過安定高風險強化：武/防皆套用防裸奔保護；防具觸發 90% 見好就收停手者跳過且不扣額度
     w_attempts = rng.randint(2, 4) if weapon_surge else 1
     for _ in range(w_attempts):
         if "weapon" not in eq or not (npc["gold"] >= 3_000_000 or _has_bag_backup_for_slot("weapon")):
