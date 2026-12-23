@@ -45,6 +45,13 @@ class _ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     request_queue_size = 128
 
 
+def _resolve_client_entry(client_dir: Path) -> str:
+    for name in ("headless.html", "index.html"):
+        if (client_dir / name).exists():
+            return name
+    raise FileNotFoundError(f"找不到前端 client 入口 headless.html / index.html: {client_dir}")
+
+
 class HeadlessCombatEngine:
     """Single-worker Playwright browser for standalone synchronous matches."""
 
@@ -69,8 +76,7 @@ class HeadlessCombatEngine:
     def start(self) -> None:
         from playwright.sync_api import sync_playwright
 
-        if not (self.client_dir / "index.html").exists():
-            raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
+        entry_name = _resolve_client_entry(self.client_dir)
 
         if self._shared_base_url:
             self._base_url = self._shared_base_url
@@ -79,7 +85,7 @@ class HeadlessCombatEngine:
             handler = functools.partial(_QuietHandler, directory=str(self.client_dir))
             self._httpd = _ThreadingHTTPServer(("127.0.0.1", 0), handler)
             port = self._httpd.server_address[1]
-            self._base_url = f"http://127.0.0.1:{port}/index.html?headless=1"
+            self._base_url = f"http://127.0.0.1:{port}/{entry_name}?headless=1"
             self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
             self._thread.start()
 
@@ -171,8 +177,7 @@ class NodeCombatPool:
         self.close()
 
     def start(self) -> None:
-        if not (self.client_dir / "index.html").exists():
-            raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
+        _resolve_client_entry(self.client_dir)
         mjs = Path(__file__).resolve().parent / "node_combat.mjs"
         if not mjs.exists():
             raise FileNotFoundError(f"找不到 Node.js 模擬引擎: {mjs}")
@@ -385,12 +390,11 @@ class _PlaywrightCombatPool:
     def start(self) -> None:
         from playwright.sync_api import sync_playwright
 
-        if not (self.client_dir / "index.html").exists():
-            raise FileNotFoundError(f"找不到前端 client 入口 index.html: {self.client_dir}")
+        entry_name = _resolve_client_entry(self.client_dir)
         handler = functools.partial(_QuietHandler, directory=str(self.client_dir))
         self._httpd = _ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self._port = self._httpd.server_address[1]
-        self._base_url = f"http://127.0.0.1:{self._port}/index.html?headless=1"
+        self._base_url = f"http://127.0.0.1:{self._port}/{entry_name}?headless=1"
         self._http_thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
         self._http_thread.start()
 

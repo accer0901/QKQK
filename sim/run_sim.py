@@ -9718,9 +9718,12 @@ def main() -> None:
             cand_dirs = [
                 p for p in [args.client_dir, args.data_dir, sim_dir / "client", base_dir / "1_完整版"] if p is not None
             ]
-            c_dir = next((p for p in cand_dirs if (p / "index.html").exists()), None)
+            c_dir = next(
+                (p for p in cand_dirs if (p / "headless.html").exists() or (p / "index.html").exists()),
+                None,
+            )
             if c_dir is None:
-                raise FileNotFoundError(f"headless 模式找不到含 index.html 的前端目錄（已搜尋：{cand_dirs}）")
+                raise FileNotFoundError(f"headless 模式找不到含 headless.html / index.html 的前端目錄（已搜尋：{cand_dirs}）")
             from headless_combat import HeadlessCombatPool
 
             engine_ctx = HeadlessCombatPool(c_dir, workers=args.workers)

@@ -272,9 +272,12 @@ function parseIndexScripts(indexHtml) {
 }
 
 async function initGameContext(clientDir) {
-  const indexHtmlPath = path.join(clientDir, 'index.html');
+  const headlessHtmlPath = path.join(clientDir, 'headless.html');
+  const indexHtmlPath = fs.existsSync(headlessHtmlPath)
+    ? headlessHtmlPath
+    : path.join(clientDir, 'index.html');
   if (!fs.existsSync(indexHtmlPath)) {
-    throw new Error(`index.html not found in ${clientDir}`);
+    throw new Error(`headless.html / index.html not found in ${clientDir}`);
   }
   const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
   const scripts = parseIndexScripts(indexHtml);

@@ -81,8 +81,238 @@ async function listAllMissingAssets(kv) {
   return { keys, items };
 }
 
+const GATE_COOKIE_NAME = '__l1s_gate';
+const _gateEnc = new TextEncoder();
+
+async function gateSha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', _gateEnc.encode(String(str || '')));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function gateTimingSafeEq(a, b) {
+  const ba = _gateEnc.encode(String(a || ''));
+  const bb = _gateEnc.encode(String(b || ''));
+  const len = Math.max(ba.length, bb.length);
+  let diff = ba.length ^ bb.length;
+  for (let i = 0; i < len; i++) diff |= (ba[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+
+function gateB64UrlEncode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function gateB64UrlDecode(str) {
+  const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function parseGateCookies(cookieHeader) {
+  const out = Object.create(null);
+  if (!cookieHeader) return out;
+  for (const part of String(cookieHeader).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+async function gateHmacKey(secret) {
+  return crypto.subtle.importKey('raw', _gateEnc.encode(String(secret)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+async function signGateToken(secret, passVer) {
+  const payload = gateB64UrlEncode(_gateEnc.encode(JSON.stringify({
+    v: passVer,
+    exp: Date.now() + 30 * 24 * 3600 * 1000
+  })));
+  const key = await gateHmacKey(secret);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, _gateEnc.encode(payload)));
+  return `${payload}.${gateB64UrlEncode(sig)}`;
+}
+
+async function verifyGateToken(secret, token, expectedVer) {
+  if (!secret || !token || !expectedVer) return false;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return false;
+  const payloadB64 = token.slice(0, dot);
+  const sigB64 = token.slice(dot + 1);
+  try {
+    const key = await gateHmacKey(secret);
+    const ok = await crypto.subtle.verify('HMAC', key, gateB64UrlDecode(sigB64), _gateEnc.encode(payloadB64));
+    if (!ok) return false;
+    const data = JSON.parse(new TextDecoder().decode(gateB64UrlDecode(payloadB64)));
+    return Boolean(data && data.v === expectedVer && Number(data.exp || 0) > Date.now());
+  } catch (e) {
+    return false;
+  }
+}
+
+function isGateIpAllowed(request, url, env) {
+  const clientIp = String(request.headers.get('CF-Connecting-IP') || '').trim();
+  if (!clientIp && (url.hostname === '127.0.0.1' || url.hostname === 'localhost')) return true;
+  if (!clientIp) return false;
+  const rawList = String((env && env.ALLOWED_IPS) || '').trim();
+  if (!rawList) return false;
+  const allowed = rawList.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  return allowed.includes(clientIp);
+}
+
+async function getGateStatus(request, url, env) {
+  if (isGateIpAllowed(request, url, env)) return { ok: true, by: 'ip' };
+  const sitePass = String((env && env.SITE_PASS) || '').trim();
+  const sitePassHash = String((env && env.SITE_PASS_HASH) || '').trim().toLowerCase();
+  const hasPass = Boolean(sitePass || sitePassHash);
+  if (!hasPass) return { ok: false, hasPass: false };
+  const gateSecret = String((env && (env.GATE_SECRET || env.SITE_PASS || env.SITE_PASS_HASH || env.SUPABASE_SERVICE_KEY)) || '');
+  const passVer = (await gateSha256Hex(sitePass || sitePassHash)).slice(0, 12);
+  const cookies = parseGateCookies(request.headers.get('Cookie'));
+  const token = cookies[GATE_COOKIE_NAME] || '';
+  if (await verifyGateToken(gateSecret, token, passVer)) {
+    return { ok: true, by: 'cookie', hasPass: true, gateSecret, passVer };
+  }
+  return { ok: false, hasPass: true, sitePass, sitePassHash, gateSecret, passVer };
+}
+
+function safeGateRedirect(rawTarget) {
+  const s = String(rawTarget || '/').trim();
+  if (!s.startsWith('/') || s.startsWith('//') || s.startsWith('/__gate')) return '/';
+  return s;
+}
+
+function renderGateClosedHtml({ hasPass, errorMsg = '', nextPath = '/' }) {
+  const safeNext = safeGateRedirect(nextPath).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const errHtml = errorMsg ? `<p class="err">${errorMsg}</p>` : '';
+  const formHtml = hasPass
+    ? `<form method="post" action="/__gate" class="gate-form">
+        <input type="hidden" name="next" value="${safeNext}">
+        <label for="gate-pass">管理員通行密碼</label>
+        <input id="gate-pass" name="pass" type="password" autocomplete="current-password" required autofocus placeholder="請輸入通行密碼">
+        <button type="submit">驗證進入</button>
+      </form>`
+    : '<p class="muted">本系統目前已關閉對外開放，僅限授權管理員使用。</p>';
+  const html = `<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>系統未對外開放</title>
+<style>
+  :root{color-scheme:dark;--bg:#0b0f17;--card:#141b26;--bd:#283548;--tx:#e8edf5;--mu:#94a3b8;--ac:#f59e0b;--er:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--tx);font-family:"Microsoft JhengHei",system-ui,-apple-system,sans-serif}
+  main{width:min(400px,100%);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:24px;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+  h1{margin:0 0 8px;font-size:1.25rem;color:var(--ac)}
+  p{margin:0 0 14px;line-height:1.55;font-size:.94rem}
+  .muted{color:var(--mu)}
+  .err{color:var(--er);font-weight:700}
+  .gate-form{display:grid;gap:10px}
+  label{font-size:.86rem;color:var(--mu)}
+  input[type=password]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:1rem}
+  button{padding:10px 14px;border-radius:8px;border:0;background:var(--ac);color:#111;font-weight:700;font-size:.95rem;cursor:pointer}
+</style>
+</head>
+<body>
+  <main>
+    <h1>私人系統 · 未對外開放</h1>
+    <p class="muted">目前不開放外部玩家連線。</p>
+    ${errHtml}
+    ${formHtml}
+  </main>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 403,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow'
+    }
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    // -2. 整站對外封閉閘門（預設 Fail-Closed：僅允許 ALLOWED_IPS 白名單或通過 SITE_PASS 驗證的瀏覽器）
+    if (url.pathname === '/__gate/logout') {
+      const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
+      return new Response(null, {
+        status: 303,
+        headers: {
+          'Location': '/',
+          'Set-Cookie': `${GATE_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secureFlag}`,
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+
+    if (url.pathname === '/__gate' && request.method === 'POST') {
+      const gatePre = await getGateStatus(request, url, env);
+      if (!gatePre.hasPass && !gatePre.ok) {
+        return renderGateClosedHtml({ hasPass: false });
+      }
+      let inputPass = '';
+      let nextPath = '/';
+      try {
+        const ct = (request.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const j = await request.json();
+          inputPass = String((j && j.pass) || '');
+          nextPath = safeGateRedirect(j && j.next);
+        } else {
+          const fd = await request.formData();
+          inputPass = String(fd.get('pass') || '');
+          nextPath = safeGateRedirect(fd.get('next'));
+        }
+      } catch (e) {}
+      const sp = String((env && env.SITE_PASS) || '').trim();
+      const sph = String((env && env.SITE_PASS_HASH) || '').trim().toLowerCase();
+      let matched = false;
+      if (sp) matched = gateTimingSafeEq(inputPass, sp);
+      else if (sph) matched = gateTimingSafeEq(await gateSha256Hex(inputPass), sph);
+      if (!matched) {
+        return renderGateClosedHtml({ hasPass: Boolean(sp || sph), errorMsg: '密碼錯誤，無法進入。', nextPath });
+      }
+      const gateSecret = String((env && (env.GATE_SECRET || env.SITE_PASS || env.SITE_PASS_HASH || env.SUPABASE_SERVICE_KEY)) || '');
+      const passVer = (await gateSha256Hex(sp || sph)).slice(0, 12);
+      const token = await signGateToken(gateSecret, passVer);
+      const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
+      return new Response(null, {
+        status: 303,
+        headers: {
+          'Location': nextPath,
+          'Set-Cookie': `${GATE_COOKIE_NAME}=${token}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax${secureFlag}`,
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+
+    const gate = await getGateStatus(request, url, env);
+    if (!gate.ok) {
+      if (url.pathname.startsWith('/api/')) {
+        return new Response(JSON.stringify({ ok: false, error: '本系統目前未對外開放' }), {
+          status: 403,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow'
+          }
+        });
+      }
+      return renderGateClosedHtml({ hasPass: gate.hasPass, nextPath: url.pathname + url.search });
+    }
+
     // 處理 CORS 預檢請求
     if (request.method === 'OPTIONS') {
       return new Response(null, {
@@ -93,8 +323,6 @@ export default {
         }
       });
     }
-
-    const url = new URL(request.url);
 
     // -1. AI 專用帳號登入與 Supabase 雲端存檔／戰報同步 API（僅於 ?ai=1 且輸入指定 AI 帳號時觸發）
     if (url.pathname.startsWith('/api/ai/')) {
