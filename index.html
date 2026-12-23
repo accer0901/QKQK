@@ -1130,9 +1130,125 @@
         min-inline-size: 250px;
       }
 
+      #tblAi td:nth-child(1),
+      #tblAi td:nth-child(2),
+      #tblAi td:nth-child(3) {
+        white-space: nowrap;
+      }
+
+      #tblAi td:nth-child(3) {
+        min-inline-size: 135px;
+      }
+
+      #tblAi td:nth-child(4) {
+        min-inline-size: 220px;
+      }
+
+      #tblAi td:nth-child(5) {
+        min-inline-size: 280px;
+      }
+
+      #tblTrades td:nth-child(1),
+      #tblTrades td:nth-child(5),
+      #tblTrades td:nth-child(6),
+      #tblTrades td:nth-child(7) {
+        white-space: nowrap;
+      }
+
+      #tblTrades td:nth-child(2),
+      #tblTrades td:nth-child(3) {
+        white-space: nowrap;
+      }
+
+      #tblTrades th[scope="row"] {
+        min-inline-size: 210px;
+      }
+
       .badge.badge-doll {
         max-inline-size: clamp(165px, 14vw, 240px);
       }
+    }
+
+    #tblAi .badge {
+      white-space: nowrap;
+    }
+
+    .ai-tick-cell {
+      display: grid;
+      gap: 2px;
+      justify-items: start;
+    }
+
+    .ai-tick-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .ai-tok-sub {
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ai-acts-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-inline-size: clamp(240px, 26vw, 440px);
+    }
+
+    .ai-reason-list {
+      margin: 0;
+      padding-inline-start: 16px;
+      display: grid;
+      gap: 4px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .ai-reason-list li {
+      overflow-wrap: anywhere;
+    }
+
+    .trade-item-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      min-inline-size: 0;
+    }
+
+    .trade-item-wrap .item-icon {
+      margin-block-start: 2px;
+      flex: none;
+    }
+
+    .trade-item-body {
+      display: grid;
+      gap: 2px;
+      min-inline-size: 0;
+    }
+
+    .trade-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge.mythic {
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+      white-space: nowrap;
+    }
+
+    .trade-wx-stats {
+      font-size: 0.77rem;
+      color: var(--ok);
+      line-height: 1.38;
+      overflow-wrap: anywhere;
     }
 
     .npc-talk-line {
@@ -2366,6 +2482,41 @@
         const wxTxt = formatWxText(wx);
         return [affNm, wxTxt].filter(Boolean).join(' · ');
       }
+      function renderTradeItemCellHtml(tr, withQty) {
+        const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (withQty && Number(tr.n || 1) > 1 ? ' ×' + tr.n : '');
+        const rawWx = tr.wx === '未鑑定神話' ? '未鑑定' : String(tr.wx || '');
+        let wxBadge = '';
+        let wxSub = '';
+        if (rawWx) {
+          if (rawWx === '未鑑定') {
+            wxBadge = '<span class="badge res-wipe">未鑑定</span>';
+          } else {
+            const sepIdx = rawWx.indexOf('｜');
+            if (sepIdx >= 0) {
+              wxBadge = '<span class="badge mythic">' + esc(rawWx.slice(0, sepIdx)) + '</span>';
+              const subTxt = rawWx.slice(sepIdx + 1).trim();
+              if (subTxt) wxSub = '<div class="trade-wx-stats">' + esc(subTxt) + '</div>';
+            } else {
+              const dotIdx = rawWx.indexOf('·');
+              if (dotIdx >= 0) {
+                wxBadge = '<span class="badge mythic">' + esc(rawWx.slice(0, dotIdx)) + '</span>';
+                const subTxt = rawWx.slice(dotIdx + 1).trim();
+                if (subTxt) wxSub = '<div class="trade-wx-stats">' + esc(subTxt) + '</div>';
+              } else {
+                wxBadge = '<span class="badge mythic">' + esc(rawWx) + '</span>';
+              }
+            }
+          }
+        }
+        const affBadge = tr.aff ? '<span class="affix">[' + esc(tr.aff) + ']</span>' : '';
+        return '<div class="trade-item-wrap">' + iconHtml(tr.id) +
+          '<div class="trade-item-body">' +
+            '<div class="trade-item-top"><span>' + esc(disp) + '</span>' + wxBadge + affBadge + '</div>' +
+            wxSub +
+          '</div>' +
+        '</div>';
+      }
+
       function affixSpanHtml(aff, wx) {
         const txt = combineAffText(aff, wx);
         if (!txt) return '';
@@ -2839,15 +2990,12 @@
         const tSlice = tLogs.slice((_dlgPg.trade - 1) * DLG_PAGE_SIZE, _dlgPg.trade * DLG_PAGE_SIZE);
         const tradeRows = tSlice.map(tr => {
           const isBuy = tr.bId === n.id;
-          const disp = (tr.e > 0 ? '+' + tr.e + ' ' : '') + tr.nm + (tr.aff ? ' [' + tr.aff + ']' : '');
-          const wxTxt = tr.wx === '未鑑定神話' ? '未鑑定' : (tr.wx || '');
-          const wxSpan = wxTxt ? (' <span class="affix"' + (wxTxt === '未鑑定' ? ' style="color:var(--warn)"' : '') + '>[' + esc(wxTxt) + ']</span>') : '';
           const otherId = isBuy ? tr.sId : tr.bId;
           const otherNm = isBuy ? tr.s : tr.b;
           return '<tr>' +
             '<td data-align="end">#' + tr.t + '</td>' +
             '<td><span class="badge ' + (isBuy ? 'res-win' : 'whale') + '">' + (isBuy ? '買入' : '賣出') + '</span> <button type="button" class="link-btn" data-npc="' + esc(otherId) + '" style="color:' + lawfulColor(npcLawful(otherId)) + '">' + esc(otherNm) + '</button></td>' +
-            '<td><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + wxSpan + (tr.n > 1 ? ' ×' + tr.n : '') + '</span></span></td>' +
+            '<td>' + renderTradeItemCellHtml(tr, true) + '</td>' +
             '<td data-align="end"><strong style="color:var(--accent)">' + fmtNum(tr.p) + ' 金</strong> <span style="color:var(--muted);font-size:0.78rem">(' + Math.round((tr.r || 1) * 100) + '%)</span></td>' +
             '</tr>';
         }).join('');
@@ -3572,7 +3720,7 @@
             '<td data-align="end" data-value="' + tr.t + '"><span class="cell-val"><strong>#' + tr.t + '</strong></span></td>' +
             '<td data-value="' + esc(tr.b) + '"><div class="cell-val">' + actorCell(tr.bId, tr.b, tr.bt) + '</div></td>' +
             '<td data-value="' + esc(tr.s) + '"><div class="cell-val">' + actorCell(tr.sId, tr.s, tr.st) + '</div></td>' +
-            '<th scope="row" data-value="' + esc(disp) + '"><span class="item-cell">' + iconHtml(tr.id) + '<span>' + esc(disp) + (tr.wx ? ' <span class="affix"' + (tr.wx === '未鑑定' ? ' style="color:var(--warn)"' : '') + '>[' + esc(tr.wx) + ']</span>' : '') + (tr.aff ? ' <span class="affix">[' + esc(tr.aff) + ']</span>' : '') + '</span></span></th>' +
+            '<th scope="row" data-value="' + esc(disp) + '">' + renderTradeItemCellHtml(tr, false) + '</th>' +
             '<td data-align="end" data-value="' + (tr.n || 1) + '"><span class="cell-val">' + fmtNum(tr.n || 1) + '</span></td>' +
             '<td data-align="end" data-value="' + tr.p + '"><div class="cell-val"><strong style="color:var(--accent)">' + fmtNum(tr.p) + '</strong><br><span style="color:var(--muted);font-size:0.78rem">稅 -' + fmtNum(tr.tax || 0) + '</span></div></td>' +
             '<td data-align="end" data-value="' + (tr.r || 1) + '"><span class="cell-val">' + Math.round((tr.r || 1) * 100) + '%</span></td>' +
@@ -3639,13 +3787,19 @@
           } else {
             tgtHtml = '<strong>' + esc(r.targetName) + '</strong>';
           }
-          const actsHtml = (r.acts || []).map(a => '<span class="badge">' + esc(a) + '</span>').join(' ') || esc(r.actsText || '-');
+          const actsHtml = (r.acts || []).map(a => '<span class="badge">' + esc(a) + '</span>').join('') || esc(r.actsText || '-');
+          const reasonParts = r.type === 'macro' && String(r.reason || '').includes('｜')
+            ? String(r.reason).split(/\s*｜\s*/).filter(Boolean)
+            : null;
+          const reasonHtml = (reasonParts && reasonParts.length > 1)
+            ? '<ul class="ai-reason-list">' + reasonParts.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+            : '<span style="font-size:0.86rem;line-height:1.5">' + esc(r.reason || '-') + '</span>';
           return '<tr>' +
-            '<td data-align="end" data-value="' + r.t + '"><div class="cell-val"><strong>#' + r.t + '</strong><br>' + tierPill + (r.tokTxt ? ' <span style="color:var(--muted);font-size:0.76rem">' + esc(r.tokTxt) + '</span>' : '') + '</div></td>' +
+            '<td data-value="' + r.t + '"><div class="cell-val ai-tick-cell"><div class="ai-tick-top"><strong>#' + r.t + '</strong>' + tierPill + '</div>' + (r.tokTxt ? '<span class="ai-tok-sub">' + esc(r.tokTxt) + '</span>' : '') + '</div></td>' +
             '<td data-value="' + esc(r.typeLabel) + '"><span class="cell-val"><span class="badge ' + (r.type === 'purge' ? 'res-wipe' : r.type === 'price' ? 'whale' : '') + '">' + esc(r.typeLabel) + '</span></span></td>' +
             '<th scope="row" data-value="' + esc(r.targetName) + '"><div class="cell-val">' + tgtHtml + '</div></th>' +
-            '<td><div class="cell-val" style="display:flex;flex-wrap:wrap;gap:4px">' + actsHtml + '</div></td>' +
-            '<td style="font-size:0.86rem"><span class="cell-val">' + esc(r.reason || '-') + '</span></td>' +
+            '<td><div class="cell-val ai-acts-wrap">' + actsHtml + '</div></td>' +
+            '<td><div class="cell-val">' + reasonHtml + '</div></td>' +
             '</tr>';
         }).join('');
         renderPager('pgAi', 'ai', pg, renderAiLogs);

@@ -3363,6 +3363,11 @@ def choose_segment_and_diff(
     farm_mode = str(ai_dir.get("farmMode") or "normal").strip().lower()
     if farm_mode not in _FARM_MODES:
         farm_mode = "normal"
+    # 商人 (scalper) 排除 LLM 強制農素材 (elf_mat / leather)，保留 safe / push / gold 正常調度
+    if tier == "scalper" and farm_mode in ("elf_mat", "leather"):
+        farm_mode = "normal"
+        if isinstance(ai_dir, dict):
+            ai_dir.pop("farmMode", None)
     avoid_seg = ""
     if ai_dir.get("avoidSeg"):
         until_t = int(ai_dir.get("avoidUntil", 0) or 0)
@@ -3420,7 +3425,7 @@ def choose_segment_and_diff(
         else []
     )
     want_leather_farm = (farm_mode == "leather") or (
-        leather_short and farm_mode == "normal" and tier in ("casual", "regular", "scalper")
+        leather_short and farm_mode in ("normal", "safe") and tier in ("casual", "regular")
     )
     leather_segs = (
         _drop_avoid([g for g in db.segments if g.get("label") in _LEATHER_FARM_LABELS and _can_enter_seg(g)[0]])
@@ -3448,7 +3453,7 @@ def choose_segment_and_diff(
         gold_farm_segs = _drop_avoid(picked_gold[:4])
     if elf_mat_segs and rng.random() < 0.75:
         seg = rng.choice(elf_mat_segs)
-    elif leather_segs and rng.random() < (0.78 if farm_mode == "leather" else 0.16):
+    elif leather_segs and rng.random() < (0.85 if farm_mode == "leather" else 0.28):
         # 說話之島為單層全池掉革，農革效率最高，給 2 倍權重
         w_pool = [g for g in leather_segs for _ in range(2 if g.get("label") == "說話之島" else 1)]
         seg = rng.choice(w_pool or leather_segs)
@@ -7304,8 +7309,25 @@ def _wx_short_tag(wx: Any) -> str | None:
         return None
     r = int(wx.get("r") or 1)
     tier_lbl = "神話3階" if r >= 3 else ("神話2階" if r == 2 else "神話1階")
-    has_leech = any(k in ("leech", "drain") for k, _ in a_list)
-    return f"{tier_lbl}·吸血" if has_leech else tier_lbl
+    parts: list[str] = []
+    for row in (wx.get("t") or []):
+        if isinstance(row, (list, tuple)) and row:
+            lbl = str(row[0] or "").strip()
+            val = str(row[1] or "").strip() if len(row) > 1 else ""
+            if lbl:
+                parts.append(f"{lbl} {val}".strip())
+    if not parts:
+        for pair in a_list:
+            if isinstance(pair, (list, tuple)) and pair:
+                k = str(pair[0])
+                v = pair[1] if len(pair) > 1 else ""
+                d = WX_BYK_PY.get(k)
+                if d:
+                    val_s = "每場 1 次" if k == "orLife" else f"{d[6]}{v}{d[5]}"
+                    parts.append(f"{d[1]} {val_s}".strip())
+                else:
+                    parts.append(f"{k} {v}".strip())
+    return f"{tier_lbl}｜{' · '.join(parts)}" if parts else tier_lbl
 
 
 def _shop_stack_cap_for_unit_price(unit_p: int) -> int | None:
@@ -8547,9 +8569,9 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
     if urgent_items:
         alert_parts.append("素材急缺: " + "、".join(urgent_items))
     if elf_short and farm_cnt["elf_mat"] < 3:
-        alert_parts.append(f"目前農精靈料(elf_mat)僅{farm_cnt['elf_mat']}人，建議從【穩定組】挑2~4位戰力足夠者設farmMode:\"elf_mat\"")
+        alert_parts.append(f"目前農精靈料(elf_mat)僅{farm_cnt['elf_mat']}人，建議從【穩定組】挑2~4位非商人(嚴禁選 scalper)且戰力足夠者設farmMode:\"elf_mat\"")
     if leather_short_dir and farm_cnt["leather"] < 3:
-        alert_parts.append(f"目前農皮革(leather)僅{farm_cnt['leather']}人，建議從【穩定組】挑2~4位設farmMode:\"leather\"")
+        alert_parts.append(f"目前農皮革(leather)僅{farm_cnt['leather']}人，建議從【穩定組】挑2~4位非商人(嚴禁選 scalper)設farmMode:\"leather\"")
     if scarce_equip_zero:
         alert_parts.append("核心裝架上缺貨: " + "、".join(scarce_equip_zero[:6]))
     urgent_banner = ("⚠️【急缺預警】" + " ｜ ".join(alert_parts) + "\n") if alert_parts else ""
@@ -8722,7 +8744,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "2. 職業走位 mode 硬性配對（嚴禁跨界）：elf/mage/ill 僅可用 herd_kite 或 orbit_kite（嚴禁 snipe_ranged/chase）；knight 用 orbit_kite|snipe_ranged|chase；dk 用 chase|snipe_ranged；darkelf 用 snipe_ranged|chase；royal 用 herd_kite|chase。\n"
         "3. buildPreset 流派：bal均衡 / swd劍氣吸血(騎龍) / crt暴擊攻速(妖黑) / tnk坦度減傷(王) / mag法術範圍(法幻)；aiLevel=2(偶閃)~5(極限神走位)；藥水 pots(25~100)、potTier(auto/red/orange/white)、autoPotPct(70~90)。\n"
         "4. upgFocus 專精：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設 upgUnlockOff:true；常卡死可 talReset:true 改走 S 流。\n"
-        "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應先對照(背+架)真實總庫存調整 matExchangeBias(0.01~8.0，過剩即降回0.1~1.0)；熱銷欄「成」已排除雲端玩家大量兜售(雲賣)以免誤判。出現「🟢【庫存過剩降溫】」時嚴禁繼續哄抬該素材價格或維持8.0倍兌換，應降溫並取消多餘的 elf_mat/leather；僅在「⚠️【急缺預警】」缺元素石/精靈粉末/羽翼時，從【穩定組】挑2~4位戰力足夠者設 farmMode:\"elf_mat\"；缺皮革(40405)時則設 farmMode:\"leather\"。\n"
+        "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應先對照(背+架)真實總庫存調整 matExchangeBias(0.01~8.0，過剩即降回0.1~1.0)；熱銷欄「成」已排除雲端玩家大量兜售(雲賣)以免誤判。出現「🟢【庫存過剩降溫】」時嚴禁繼續哄抬該素材價格或維持8.0倍兌換，應降溫並取消多餘的 elf_mat/leather；僅在「⚠️【急缺預警】」缺元素石/精靈粉末/羽翼時，從【穩定組】挑2~4位非商人(嚴禁選 scalper)且戰力足夠者設 farmMode:\"elf_mat\"；缺皮革(40405)時則設 farmMode:\"leather\"（商人專心衝高金幣與轉賣，嚴禁指派農素材）。\n"
         f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
         "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績；內文只寫角色名稱，嚴禁寫出 npc_XX 或內部編號）。"
     )
@@ -8734,7 +8756,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         + ("\n".join(x[1] for x in focus_lines) if focus_lines else "（目前無戰敗／破產／卡關異常成員）")
         + "\n=== 市場供需與原料行情 ===\n"
         + f"{market_diag}\n"
-        + f"=== 穩定運作名單（{len(stable_lines)}位精簡摘要，僅供缺料抽調 farmMode:\"elf_mat\"/\"leather\" 或解鎖難度用） ===\n"
+        + f"=== 穩定運作名單（{len(stable_lines)}位精簡摘要，僅供缺料抽調非商人(禁選 scalper)設 farmMode:\"elf_mat\"/\"leather\" 或解鎖難度用） ===\n"
         + ("\n".join(x[1] for x in stable_lines) if stable_lines else "（無）")
         + "\n=== 輸出提醒 ===\n"
         "請先完成 macro、priceAdjust、purgeItems、unpurgeIds、orders 的精準調控，最後再於 news 欄位附上剛好 5 條老玩家口吻的奇岩廣場快報。"
@@ -9233,8 +9255,12 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
                     act_parts.append("暫停鍛鍊")
             fm_val = str(od.get("farmMode", "")).strip().lower()
             if fm_val in _FARM_MODES:
-                ai_dir["farmMode"] = fm_val
-                act_parts.append(f"農圖:{_FARM_MODE_ZH.get(fm_val, fm_val)}")
+                if npc.get("tier") == "scalper" and fm_val in ("elf_mat", "leather"):
+                    if ai_dir.get("farmMode") in ("elf_mat", "leather"):
+                        ai_dir.pop("farmMode", None)
+                else:
+                    ai_dir["farmMode"] = fm_val
+                    act_parts.append(f"農圖:{_FARM_MODE_ZH.get(fm_val, fm_val)}")
             if isinstance(od.get("avoidLastFail"), bool):
                 if od["avoidLastFail"]:
                     fail_seg = ""
