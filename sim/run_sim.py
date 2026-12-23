@@ -4613,6 +4613,11 @@ def _replay_headless_from_cache(
         "permExp": exp_n,
         "goldGained": gold_g,
         "potsUsed": pots_u,
+        **({"secId": int(tpl["secId"])} if "secId" in tpl else {}),
+        **({"hasteUsed": int(tpl["hasteUsed"])} if "hasteUsed" in tpl else {}),
+        **({"advHasteUsed": int(tpl["advHasteUsed"])} if "advHasteUsed" in tpl else {}),
+        **({"secUsed": int(tpl["secUsed"])} if "secUsed" in tpl else {}),
+        **({"blueUsed": int(tpl["blueUsed"])} if "blueUsed" in tpl else {}),
         "reviveUsed": 0,
         "dollUsed": doll_id if (doll_id and int((npc.get("dolls") or {}).get("tok", 0)) > 0) else "",
         "dollTokGained": 0,
@@ -4870,12 +4875,12 @@ def _npc_target_buff_stocks(npc: dict[str, Any], diff_idx: int = 1) -> dict[int,
     return targets
 
 
-def _consume_bag_or_gold(
+def _consume_bag_or_gold_detail(
     npc: dict[str, Any], iid: int, used: int, unit_gold: int
-) -> int:
-    """優先扣除背包內的藥水庫存，不足的部分才以 NPC 商店單價扣金幣。"""
+) -> tuple[int, int, int]:
+    """優先扣除背包內的藥水庫存，回傳 (扣背包瓶數, 現金補足瓶數, 現金扣款)。"""
     if used <= 0:
-        return 0
+        return 0, 0, 0
     bag = npc.setdefault("bag", {})
     key = f"{iid}:0:"
     have = int(bag.get(key, 0) or 0)
@@ -4885,7 +4890,14 @@ def _consume_bag_or_gold(
         if bag[key] <= 0:
             del bag[key]
     shortfall = used - from_bag
-    return shortfall * max(0, int(unit_gold))
+    return from_bag, shortfall, shortfall * max(0, int(unit_gold))
+
+
+def _consume_bag_or_gold(
+    npc: dict[str, Any], iid: int, used: int, unit_gold: int
+) -> int:
+    """優先扣除背包內的藥水庫存，不足的部分才以 NPC 商店單價扣金幣。"""
+    return _consume_bag_or_gold_detail(npc, iid, used, unit_gold)[2]
 
 
 def build_headless_match_cfg(
@@ -5103,21 +5115,36 @@ def _apply_headless_run_result(
     cur_lf, lf_gold_mul, sc_gold_mul, tot_gold_mul, pot_free = _npc_combat_gold_factors(npc)
     pot_id = int(mcfg.get("potId") or 40010)
     pot_p = db.shop_anchor.get(pot_id, 555 if pot_id == 40010 else 3000 if pot_id == 40011 else 9000)
+    pots_used = max(0, int(hres.get("potsUsed", 0)))
     sec_id = int(hres.get("secId") or _npc_sec_pot_id(cls))
-    haste_used = int(hres["hasteUsed"]) if "hasteUsed" in hres else (1 if mcfg.get("haste", 0) > 0 or mcfg.get("useHaste") else 0)
-    adv_haste_used = int(hres.get("advHasteUsed", 0))
-    sec_used = int(hres["secUsed"]) if "secUsed" in hres else (1 if mcfg.get("sec", 0) > 0 or mcfg.get("useSecond") else 0)
-    blue_used = int(hres.get("blueUsed", 0))
+    haste_used = max(0, int(hres["hasteUsed"]) if "hasteUsed" in hres else (1 if mcfg.get("haste", 0) > 0 or mcfg.get("useHaste") else 0))
+    adv_haste_used = max(0, int(hres.get("advHasteUsed", 0)))
+    sec_used = max(0, int(hres["secUsed"]) if "secUsed" in hres else (1 if mcfg.get("sec", 0) > 0 or mcfg.get("useSecond") else 0))
+    blue_used = max(0, int(hres.get("blueUsed", 0)))
+    if hres.get("cached"):
+        haste_used = min(haste_used, max(0, int(mcfg.get("haste", 0) or 0)))
+        adv_haste_used = min(adv_haste_used, max(0, int(mcfg.get("advHaste", 0) or 0)))
+        sec_used = min(sec_used, max(0, int(mcfg.get("sec", 0) or 0)))
+        blue_used = min(blue_used, max(0, int(mcfg.get("blue", 0) or 0)))
+
+    buff_det: list[dict[str, int]] = []
     if pot_free:
         pot_cost = 0
+        heal_bag, heal_cash, heal_cost = 0, 0, 0
+        for _pid, _cnt in ((40013, haste_used), (40018, adv_haste_used), (sec_id, sec_used), (40015, blue_used)):
+            if _cnt > 0:
+                buff_det.append({"id": _pid, "u": _cnt, "b": 0, "c": 0, "g": 0})
     else:
-        pot_cost = (
-            _consume_bag_or_gold(npc, pot_id, int(hres.get("potsUsed", 0)), pot_p)
-            + _consume_bag_or_gold(npc, 40013, haste_used, _vendor_pot_price(db, 40013))
-            + _consume_bag_or_gold(npc, 40018, adv_haste_used, _vendor_pot_price(db, 40018))
-            + _consume_bag_or_gold(npc, sec_id, sec_used, _vendor_pot_price(db, sec_id))
-            + _consume_bag_or_gold(npc, 40015, blue_used, _vendor_pot_price(db, 40015))
-        )
+        heal_bag, heal_cash, heal_cost = _consume_bag_or_gold_detail(npc, pot_id, pots_used, pot_p)
+        pot_cost = heal_cost
+        for _pid, _cnt in ((40013, haste_used), (40018, adv_haste_used), (sec_id, sec_used), (40015, blue_used)):
+            if _cnt > 0:
+                _b_b, _b_c, _b_g = _consume_bag_or_gold_detail(npc, _pid, _cnt, _vendor_pot_price(db, _pid))
+                pot_cost += _b_g
+                buff_det.append({"id": _pid, "u": _cnt, "b": _b_b, "c": _b_c, "g": _b_g})
+    pot_det: dict[str, Any] = {"pid": pot_id, "b": heal_bag, "c": heal_cash, "g": heal_cost}
+    if buff_det:
+        pot_det["bf"] = buff_det
     adj_gold_gained = int(round(max(0, int(hres.get("goldGained", 0))) * tot_gold_mul))
     run_gold_acc = adj_gold_gained - pot_cost
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
@@ -5172,8 +5199,9 @@ def _apply_headless_run_result(
         "sec": int(hres.get("sec", 0)),
         "dps": int(hres.get("dps", 0)),
         "dodge": int(hres.get("dodge", 0)),
-        "pots": int(hres.get("potsUsed", 0)),
+        "pots": pots_used,
         "potsCap": int(mcfg.get("pots", 0)),
+        "potDet": pot_det,
         "topSk": hres.get("topSk") or [],
         "hurtBy": hres.get("hurtBy") or [],
         "doll": (db.dolls.get(doll_id) or {}).get("name", "") if hres.get("dollUsed") else "",
@@ -5223,7 +5251,12 @@ def _apply_headless_run_result(
                     "bk": int(hres.get("bk", 0)),
                     "pxp": run_exp_acc,
                     "goldGained": max(0, int(hres.get("goldGained", 0))),
-                    "potsUsed": int(hres.get("potsUsed", 0)),
+                    "potsUsed": pots_used,
+                    "secId": sec_id,
+                    "hasteUsed": haste_used,
+                    "advHasteUsed": adv_haste_used,
+                    "secUsed": sec_used,
+                    "blueUsed": blue_used,
                     "topSk": hres.get("topSk") or [],
                     "hurtBy": hres.get("hurtBy") or [],
                 },

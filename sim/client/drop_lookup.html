@@ -249,7 +249,7 @@
 
     /* Sidebar - Items List */
     aside {
-      width: 380px;
+      width: clamp(340px, 24vw, 480px);
       min-width: 330px;
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
@@ -472,7 +472,7 @@
     main {
       flex: 1;
       overflow-y: auto;
-      padding: 24px 32px;
+      padding: clamp(20px, 2vw, 32px) clamp(24px, 3vw, 48px);
       background: var(--bg-main);
       display: flex;
       flex-direction: column;
@@ -1127,13 +1127,13 @@
 
     /* Explicit .mode-desktop overrides */
     body.mode-desktop aside {
-      width: 380px !important;
+      width: clamp(340px, 24vw, 480px) !important;
       min-width: 330px !important;
       display: flex !important;
     }
     body.mode-desktop main {
       display: flex !important;
-      padding: 24px 32px !important;
+      padding: clamp(20px, 2vw, 32px) clamp(24px, 3vw, 48px) !important;
     }
     body.mode-desktop .mobile-nav-bar,
     body.mode-desktop .mobile-back-bar {

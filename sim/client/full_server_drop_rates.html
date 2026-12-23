@@ -218,7 +218,7 @@
       .header-inner,
       .main-inner,
       .site-footer-inner {
-        max-inline-size: 1280px;
+        max-inline-size: min(2200px, 96vw);
         margin-inline: auto;
       }
 
@@ -467,10 +467,13 @@
 
       .monster-list {
         display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 760px), 1fr));
         gap: 1rem;
+        align-items: start;
       }
 
       .monster-card {
+        min-inline-size: 0;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 0.75rem;
@@ -609,7 +612,8 @@
       .table-wrapper {
         overflow: auto;
         max-inline-size: 100%;
-        max-block-size: min(560px, 78vh);
+        max-block-size: min(760px, 78vh);
+        max-block-size: min(760px, 78dvh);
         container-type: inline-size;
         border: 1px solid var(--border);
         border-radius: 0.55rem;

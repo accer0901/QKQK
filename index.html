@@ -126,9 +126,9 @@
 
     .wrap {
       inline-size: 100%;
-      max-inline-size: 1280px;
+      max-inline-size: min(2200px, 96vw);
       margin-inline: auto;
-      padding: clamp(12px, 2.5vw, 24px);
+      padding: clamp(12px, 2.2vw, 24px);
       overflow-x: clip;
     }
 
@@ -474,7 +474,7 @@
 
     .controls input[type="search"] {
       flex: 1 1 220px;
-      max-inline-size: 360px;
+      max-inline-size: clamp(280px, 26vw, 480px);
     }
 
     .chk-pill {
@@ -518,7 +518,8 @@
     .table-wrapper {
       overflow: auto;
       max-inline-size: 100%;
-      max-block-size: min(640px, 72vh);
+      max-block-size: min(820px, 74vh);
+      max-block-size: min(820px, 74dvh);
       border: 1px solid var(--border);
       border-radius: 10px;
       background: var(--surface);
@@ -747,7 +748,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 3px 4px;
-      max-inline-size: 320px;
+      max-inline-size: clamp(320px, 28vw, 680px);
       align-items: center;
     }
 
@@ -825,6 +826,34 @@
       margin: 0 0 8px;
       font-size: 0.9rem;
       color: var(--accent);
+    }
+
+    .combat-det-panel-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-block-end: 8px;
+    }
+
+    .combat-det-panel-hdr h3 {
+      margin: 0;
+    }
+
+    .combat-pot-sub {
+      margin-block-start: 3px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .combat-pot-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-inline-size: 0;
     }
 
     .combat-det-list {
@@ -1097,8 +1126,27 @@
         white-space: nowrap;
       }
 
-      #tblNpcs td:nth-child(7) {
-        min-inline-size: 250px;
+      .npc-talk-line {
+        max-inline-size: clamp(240px, 22vw, 440px);
+      }
+
+      .badge.badge-doll {
+        max-inline-size: clamp(165px, 14vw, 240px);
+      }
+    }
+
+    @media (min-width: 1440px) {
+      .ticker-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 24px;
+      }
+
+      dialog#npcDlg {
+        max-inline-size: min(1040px, 92vw);
+      }
+
+      dialog#combatDlg {
+        max-inline-size: min(920px, 92vw);
       }
     }
 
@@ -2928,6 +2976,77 @@
         });
       }
 
+      const POT_SHORT_ZH = {
+        40010: '紅水', 40011: '橙水', 40012: '白水',
+        40013: '綠水', 40018: '強綠',
+        40014: '勇水', 40016: '慎水', 40068: '精靈餅乾',
+        40015: '藍水',
+      };
+      function potShortName(id) {
+        const nid = Number(id || 0);
+        if (POT_SHORT_ZH[nid]) return POT_SHORT_ZH[nid];
+        const d = itemDef(nid);
+        return (d && d.name) ? d.name : ('藥水#' + nid);
+      }
+
+      function renderCombatPotDetailHtml(r) {
+        const det = (r && typeof r.potDet === 'object' && r.potDet) ? r.potDet : null;
+        const hasPots = det || r.pots != null || r.potsCap != null || r.potFree || (typeof r.potCost === 'number' && r.potCost > 0);
+        if (!hasPots) return '';
+        const pid = det ? Number(det.pid || 40010) : 0;
+        const healNm = pid ? potShortName(pid) : '回血藥水';
+        const used = Number(r.pots || 0);
+        const cap = Number(r.potsCap || 0);
+        const costTotal = typeof r.potCost === 'number' ? Number(r.potCost) : 0;
+        const hdrBadge = r.potFree
+          ? '<span class="badge village">邪惡免水錢</span>'
+          : (costTotal > 0
+            ? '<span class="badge">總水錢 -' + fmtNum(costTotal) + ' 金</span>'
+            : '<span class="badge">總水錢 0 金</span>');
+
+        const rows = [];
+        if (r.pots != null || r.potsCap != null || det) {
+          const left = '<span class="combat-pot-item">' + (pid ? iconHtml(pid) : '') + '<strong>' + esc(healNm) + '</strong> ' + fmtNum(used) + ' / ' + fmtNum(cap) + ' 瓶</span>';
+          let right = '';
+          if (r.potFree) {
+            right = '<span style="color:var(--ok)">邪惡免扣（背包 0 · 現金 0）</span>';
+          } else if (det) {
+            const b = Number(det.b || 0);
+            const c = Number(det.c || 0);
+            const g = Number(det.g || 0);
+            right = '背包 ' + fmtNum(b) + ' · 現金補 ' + fmtNum(c) + (g > 0 ? ('（-' + fmtNum(g) + ' 金）') : '（0 金）');
+          } else {
+            right = costTotal > 0 ? ('-' + fmtNum(costTotal) + ' 金（舊紀錄未分列背包／現金）') : '0 金（舊紀錄未分列）';
+          }
+          rows.push('<li>' + left + '<span>' + right + '</span></li>');
+        } else if (costTotal > 0) {
+          rows.push('<li><span>推演固定補給</span><span>-' + fmtNum(costTotal) + ' 金</span></li>');
+        }
+
+        if (det) {
+          const bf = Array.isArray(det.bf) ? det.bf : [];
+          if (bf.length) {
+            for (const item of bf) {
+              const bId = Number(item.id || 0);
+              const bNm = potShortName(bId);
+              const bUsed = Number(item.u || 0);
+              const bLeft = '<span class="combat-pot-item">' + (bId ? iconHtml(bId) : '') + '<strong>' + esc(bNm) + '</strong> ×' + fmtNum(bUsed) + '</span>';
+              const bRight = r.potFree
+                ? '<span style="color:var(--ok)">邪惡免扣（背包 0 · 現金 0）</span>'
+                : ('背包 ' + fmtNum(item.b || 0) + ' · 現金補 ' + fmtNum(item.c || 0) + (Number(item.g || 0) > 0 ? ('（-' + fmtNum(item.g) + ' 金）') : '（0 金）'));
+              rows.push('<li>' + bLeft + '<span>' + bRight + '</span></li>');
+            }
+          } else {
+            rows.push('<li><span style="color:var(--muted)">輔助藥水（綠／勇／慎／餅／藍）</span><span style="color:var(--muted)">本場無消耗</span></li>');
+          }
+        }
+
+        return '<div class="combat-det-panel" style="margin-block-end:12px">' +
+          '<div class="combat-det-panel-hdr"><h3>🧪 藥水消耗明細</h3>' + hdrBadge + '</div>' +
+          '<ul class="combat-det-list">' + rows.join('') + '</ul>' +
+          '</div>';
+      }
+
       function openCombatModal(cid) {
         const r = ALL_COMBAT[cid];
         if (!r) return;
@@ -2969,9 +3088,23 @@
             }).join('') + '</div>'
           : '<span style="color:var(--muted)">本場無紀錄戰利品</span>';
 
+        const det = (r && typeof r.potDet === 'object' && r.potDet) ? r.potDet : null;
+        const healLbl = (det && det.pid) ? (potShortName(det.pid) + ' ') : '';
         const potTxt = (r.pots != null || r.potsCap != null)
-          ? (fmtNum(r.pots || 0) + ' / ' + fmtNum(r.potsCap || 0) + ' 瓶')
+          ? (healLbl + fmtNum(r.pots || 0) + ' / ' + fmtNum(r.potsCap || 0) + ' 瓶')
           : '-';
+        let potSubTxt = '';
+        if (det) {
+          const baseSub = r.potFree
+            ? '邪惡免水錢（背包 0 · 現金 0）'
+            : ('背包 ' + fmtNum(det.b || 0) + ' · 現金補 ' + fmtNum(det.c || 0));
+          const bf = Array.isArray(det.bf) ? det.bf : [];
+          const bfTag = bf.length
+            ? (' · 輔助 ' + bf.map(x => potShortName(x.id) + '×' + fmtNum(x.u || 0)).join(' '))
+            : '';
+          potSubTxt = '<div class="combat-pot-sub">' + esc(baseSub + bfTag) + '</div>';
+        }
+        const potPanelHtml = renderCombatPotDetailHtml(r);
         const goldDetail = renderCombatGoldHtml(r, true);
 
         combatDlgBody.innerHTML =
@@ -2985,10 +3118,11 @@
           '<div class="combat-det-card"><div class="k">淨金幣收益</div><div class="v">' + goldDetail + '</div></div>' +
           '<div class="combat-det-card"><div class="k">擊殺數 / 經驗值</div><div class="v">' + fmtNum(r.k || 0) + ' 隻 / +' + fmtNum(r.exp || 0) + ' EXP</div></div>' +
           '<div class="combat-det-card"><div class="k">實戰秒傷 / 耗時</div><div class="v">' + fmtNum(r.dps || 0) + '/s · ' + fmtNum(r.sec || 0) + 's</div></div>' +
-          '<div class="combat-det-card"><div class="k">藥水消耗 / 閃避</div><div class="v">' + esc(potTxt) + ' · 閃 ' + fmtNum(r.dodge || 0) + '</div></div>' +
+          '<div class="combat-det-card"><div class="k">藥水消耗 / 閃避</div><div class="v">' + esc(potTxt) + ' · 閃 ' + fmtNum(r.dodge || 0) + '</div>' + potSubTxt + '</div>' +
           '<div class="combat-det-card"><div class="k">模擬類型</div><div class="v">' + esc(modeTxt) + '</div></div>' +
           '<div class="combat-det-card"><div class="k">娃娃 / 復活卷</div><div class="v">' + (r.doll ? ('🧸 ' + esc(r.doll)) : '無娃娃') + (r.rev ? ' · ✨ 觸發復活' : '') + '</div></div>' +
           '</div>' +
+          potPanelHtml +
           flSplitHtml +
           '<div class="combat-det-cols">' +
           '<div class="combat-det-panel"><h3>🔥 輸出傷害佔比</h3><ul class="combat-det-list">' + skHtml + '</ul></div>' +
