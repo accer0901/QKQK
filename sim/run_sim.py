@@ -3274,13 +3274,55 @@ _ELF_MAT_FARM_LABELS = frozenset({
 })
 LEATHER_ID = 40405
 LEATHER_SHORT_MIN = 1200
+LEATHER_RESUME_MAX = 1800
 LEATHER_SAT_MAX = 3000
+ELF_MAT_LIMITS: tuple[tuple[int, str, int, int, int], ...] = (
+    (40515, "元素石", 25, 50, 200),
+    (40520, "精靈粉末", 80, 140, 300),
+    (40521, "精靈羽翼", 8, 18, 60),
+)
 _LEATHER_FARM_LABELS = frozenset({
     "說話之島",
     "古魯丁地監 1-3F",
     "奇岩地監 1-4F",
     "妖精森林",
 })
+
+
+def _update_hysteresis_flag(
+    state: dict[str, Any] | None,
+    key: str,
+    should_open: bool,
+    should_close: bool,
+) -> bool:
+    """通用雙門檻遲滯開關：開啟條件成立時啟動，達回補關閉線才關閉，避免單一門檻反覆震盪。"""
+    if state is None:
+        return bool(should_open)
+    active = bool(state.get(key, False))
+    if active:
+        if should_close:
+            active = False
+    elif should_open:
+        active = True
+    state[key] = active
+    return active
+
+
+def _update_leather_farm_active(state: dict[str, Any] | None, leather_total: int) -> bool:
+    """皮革雙門檻遲滯開關：< 1,200 啟動農革，回補至 >= 1,800 才關閉。"""
+    return _update_hysteresis_flag(
+        state,
+        "leatherFarmActive",
+        leather_total < LEATHER_SHORT_MIN,
+        leather_total >= LEATHER_RESUME_MAX,
+    )
+
+
+def _update_elf_farm_active(state: dict[str, Any] | None, totals: dict[int, int]) -> bool:
+    """精靈素材雙門檻遲滯開關：元素石/粉末/羽翼任一低於 (25/80/8) 開啟，三項同時回補至 (50/140/18) 才關閉。"""
+    should_open = any(int(totals.get(iid, 0) or 0) < mn for iid, _, mn, _, _ in ELF_MAT_LIMITS)
+    should_close = all(int(totals.get(iid, 0) or 0) >= rsm for iid, _, _, rsm, _ in ELF_MAT_LIMITS)
+    return _update_hysteresis_flag(state, "elfFarmActive", should_open, should_close)
 _FARM_MODES = frozenset({"normal", "push", "safe", "gold", "elf_mat", "leather"})
 _FARM_MODE_ZH: dict[str, str] = {
     "normal": "正常挑圖",
@@ -5425,7 +5467,7 @@ def simulate_tick(
         for sl in (n.get("shop") or [])
         if "mcard" not in sl and int(sl.get("item", 0)) == LEATHER_ID
     )
-    leather_short = leather_total < LEATHER_SHORT_MIN
+    leather_short = _update_leather_farm_active(state, leather_total)
     gold_rank_labels = _rank_gold_farm_segs(npcs, min_samples=8)
     state["goldFarmTop"] = (
         gold_rank_labels[:4]
@@ -8529,37 +8571,35 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
 
     urgent_items: list[str] = []
     # 核心精靈素材與關鍵中間料庫存警戒線：(iid, 名稱, 低標總量)
-    for chk_id, chk_nm, chk_min in (
-        (40515, "元素石", 25),
-        (40520, "精靈粉末", 80),
-        (40521, "精靈羽翼", 8),
+    core_mat_checks = tuple((iid, nm, mn) for iid, nm, mn, _, _ in ELF_MAT_LIMITS) + (
         (40495, "米索莉線", 40),
         (40494, "純粹的米索莉塊", 30),
         (40507, "安特的樹枝", 60),
         (LEATHER_ID, "皮革", LEATHER_SHORT_MIN),
-    ):
+    )
+    for chk_id, chk_nm, chk_min in core_mat_checks:
         tot_have = bag_by_iid.get(chk_id, 0) + sup_qty_by_iid.get(chk_id, 0)
         if tot_have < chk_min:
             urgent_items.append(f"{chk_id}:{chk_nm}(背{bag_by_iid.get(chk_id, 0)}/架{sup_qty_by_iid.get(chk_id, 0)}<{chk_min})")
     saturated_items: list[str] = []
-    for sat_id, sat_nm, sat_max in (
-        (40515, "元素石", 200),
-        (40520, "精靈粉末", 300),
-        (40521, "精靈羽翼", 60),
+    sat_mat_checks = tuple((iid, nm, sat) for iid, nm, _, _, sat in ELF_MAT_LIMITS) + (
         (40495, "米索莉線", 600),
         (40494, "純粹的米索莉塊", 300),
         (40496, "粗糙的米索莉塊", 2000),
         (40519, "潘的鬃毛", 2000),
         (LEATHER_ID, "皮革", LEATHER_SAT_MAX),
-    ):
+    )
+    for sat_id, sat_nm, sat_max in sat_mat_checks:
         tot_sat = bag_by_iid.get(sat_id, 0) + sup_qty_by_iid.get(sat_id, 0)
         if tot_sat >= sat_max:
             saturated_items.append(f"{sat_id}:{sat_nm}(背{bag_by_iid.get(sat_id, 0)}/架{sup_qty_by_iid.get(sat_id, 0)}>={sat_max})")
-    elf_short = any(
-        (bag_by_iid.get(x_id, 0) + sup_qty_by_iid.get(x_id, 0)) < x_min
-        for x_id, x_min in ((40515, 25), (40520, 80), (40521, 8))
-    )
-    leather_short_dir = (bag_by_iid.get(LEATHER_ID, 0) + sup_qty_by_iid.get(LEATHER_ID, 0)) < LEATHER_SHORT_MIN
+    elf_totals_dir = {
+        iid: bag_by_iid.get(iid, 0) + sup_qty_by_iid.get(iid, 0)
+        for iid, _, _, _, _ in ELF_MAT_LIMITS
+    }
+    elf_short = _update_elf_farm_active(state, elf_totals_dir)
+    leather_total_dir = bag_by_iid.get(LEATHER_ID, 0) + sup_qty_by_iid.get(LEATHER_ID, 0)
+    leather_short_dir = _update_leather_farm_active(state, leather_total_dir)
     scarce_equip_zero = [
         f"{sid}:{(db.items.get(sid) or {}).get('name', sid)}"
         for sid in sorted(PRIORITY_SCARCE_EQUIP_IDS)
