@@ -222,6 +222,16 @@ ENCH_BLESS_A9 = 0.015
 SIM_PLAYER_DR = 0.04  # 對齊單機玩家預設 GMM.dr = 0.04 掉寶倍率（cached 與純 Python 備援共用）
 LAWFUL_MIN = -32768
 LAWFUL_MAX = 32767
+LAWFUL_GOLD_MAX = 3.0
+LAWFUL_GOLD_MIN = 0.9
+
+
+def _npc_lawful_gold_mul(lawful: int | float) -> float:
+    """依 NPC 正義值 [-32768, +32767] 線性換算戰鬥金幣倍率 (3.0x ~ 0.9x)。"""
+    lf = max(LAWFUL_MIN, min(LAWFUL_MAX, int(lawful)))
+    span = float(LAWFUL_MAX - LAWFUL_MIN)
+    t = (float(LAWFUL_MAX) - lf) / span
+    return LAWFUL_GOLD_MIN + (LAWFUL_GOLD_MAX - LAWFUL_GOLD_MIN) * t
 
 SCROLL_ARMOR_NORMAL = 40074
 SCROLL_WEAPON_NORMAL = 40087
@@ -4947,6 +4957,8 @@ def _apply_headless_run_result(
             if npc["bag"][rev_k] <= 0:
                 del npc["bag"][rev_k]
 
+    cur_lf = int(npc.get("lawful", 0))
+    lf_gold_mul = _npc_lawful_gold_mul(cur_lf)
     pot_id = int(mcfg.get("potId") or 40010)
     pot_p = db.shop_anchor.get(pot_id, 555 if pot_id == 40010 else 3000 if pot_id == 40011 else 9000)
     sec_id = int(hres.get("secId") or _npc_sec_pot_id(cls))
@@ -4954,16 +4966,19 @@ def _apply_headless_run_result(
     adv_haste_used = int(hres.get("advHasteUsed", 0))
     sec_used = int(hres["secUsed"]) if "secUsed" in hres else (1 if mcfg.get("sec", 0) > 0 or mcfg.get("useSecond") else 0)
     blue_used = int(hres.get("blueUsed", 0))
-    pot_cost = (
-        _consume_bag_or_gold(npc, pot_id, int(hres.get("potsUsed", 0)), pot_p)
-        + _consume_bag_or_gold(npc, 40013, haste_used, _vendor_pot_price(db, 40013))
-        + _consume_bag_or_gold(npc, 40018, adv_haste_used, _vendor_pot_price(db, 40018))
-        + _consume_bag_or_gold(npc, sec_id, sec_used, _vendor_pot_price(db, sec_id))
-        + _consume_bag_or_gold(npc, 40015, blue_used, _vendor_pot_price(db, 40015))
-    )
-    run_gold_acc = int(hres.get("goldGained", 0)) - pot_cost
+    if cur_lf < 0:
+        pot_cost = 0
+    else:
+        pot_cost = (
+            _consume_bag_or_gold(npc, pot_id, int(hres.get("potsUsed", 0)), pot_p)
+            + _consume_bag_or_gold(npc, 40013, haste_used, _vendor_pot_price(db, 40013))
+            + _consume_bag_or_gold(npc, 40018, adv_haste_used, _vendor_pot_price(db, 40018))
+            + _consume_bag_or_gold(npc, sec_id, sec_used, _vendor_pot_price(db, sec_id))
+            + _consume_bag_or_gold(npc, 40015, blue_used, _vendor_pot_price(db, 40015))
+        )
+    adj_gold_gained = int(round(max(0, int(hres.get("goldGained", 0))) * lf_gold_mul))
+    run_gold_acc = adj_gold_gained - pot_cost
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
-    cur_lf = int(npc.get("lawful", 0))
     if not wiped:
         npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 100))
     elif cur_lf < 0:
@@ -4995,7 +5010,7 @@ def _apply_headless_run_result(
     dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
     dq_progress(npc, "el", int(hres.get("ek", 0)), tick_id, db, rng, new_events)
     dq_progress(npc, "b", int(hres.get("bk", 0)), tick_id, db, rng, new_events)
-    dq_progress(npc, "g", max(0, int(hres.get("goldGained", 0))), tick_id, db, rng, new_events)
+    dq_progress(npc, "g", max(0, adj_gold_gained), tick_id, db, rng, new_events)
 
     sorted_drops = sorted(
         run_drops.items(),
@@ -5340,9 +5355,11 @@ def simulate_tick(
                     dk_d = (iid_d, ench_d)
                     run_drops[dk_d] = run_drops.get(dk_d, 0) + qty_d
 
+                cur_lf_run = int(npc.get("lawful", 0))
+                lf_gold_mul_fl = _npc_lawful_gold_mul(cur_lf_run)
                 for st in floors:
                     pool = st["pool"]
-                    upkeep_fl = 850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70)
+                    upkeep_fl = 0 if cur_lf_run < 0 else (850 + st["recLv"] * (210 if tier == "whale" else 135 if tier == "regular" else 70))
 
                     if not st.get("nopool") and pool:
                         # 1) 小怪推進與掉落（打不動 clr < 0.08 記 0 隻；先判定生存得出實殺數後再依 kills × SIM_PLAYER_DR 骰掉落）
@@ -5370,6 +5387,8 @@ def simulate_tick(
                                         g_hits = int(ch_g) + (1 if rng.random() < (ch_g - int(ch_g)) else 0)
                                         if g_hits > 0:
                                             fl_gold += int(g_hits * rng.randint(int(dr.get("min", 25)), int(dr.get("max", 90))) * 3.5 * diff_gold_mult * floor_scale)
+                        if fl_gold > 0:
+                            fl_gold = int(round(fl_gold * lf_gold_mul_fl))
 
                         # 小怪層撐不撐得過檢定（沒撐過就半途翻車：只算翻車前 25% 實殺數，不抽假保底也不重複打折）
                         if kills <= 0 or rng.random() > surv_p:
@@ -5502,7 +5521,7 @@ def simulate_tick(
                             for _, mc_nm in mc_drg_got:
                                 new_events.append(f"斬殺{bmon['name']}取得怪物卡【{mc_nm}】！")
                             run_exp_acc += exp_gain
-                            fl_gold = int(rng.randint(60000, 140000) * diff_gold_mult)
+                            fl_gold = int(round(rng.randint(60000, 140000) * diff_gold_mult * lf_gold_mul_fl))
                             run_gold_acc += fl_gold - upkeep_fl
                             _d_chest_mats = [m for m in db.chest_mats if m not in active_drop_pause_ids]
                             if rng.random() < min(0.95, 0.65 * diff["bossrw"] * SIM_PLAYER_DR) and _d_chest_mats:
