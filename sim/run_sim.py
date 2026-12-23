@@ -2117,10 +2117,99 @@ def roll_daily_event(state: dict[str, Any], rng: random.Random, tick_id: int, al
     return ev
 
 
+def _generate_merchant_loss_story_llm(
+    m_npc: dict[str, Any],
+    lost: int,
+    old_g: int,
+    bearish: bool,
+    state: dict[str, Any],
+    db: GameDatabase | None = None,
+) -> str:
+    """事件觸發時呼叫 Gemini 依當下市況與商人庫存生成不重複的鉅虧原因（無金鑰／失敗回傳空字串走預設）。"""
+    key_cands = _resolve_gemini_api_keys()
+    if not key_cands:
+        return ""
+    ev = state.get("dailyEvent") or {}
+    ev_title = str(ev.get("title") or "平常市況")
+    # 蒐集商人手邊最顯眼的 3 樣商品名稱增加真實感
+    item_names: list[str] = []
+    if db is not None:
+        for lst in sorted(m_npc.get("shop") or [], key=lambda x: int(x.get("price", 0)), reverse=True):
+            if "mcard" not in lst:
+                nm = (db.items.get(int(lst.get("item", 0))) or {}).get("name")
+                if nm and nm not in item_names:
+                    item_names.append(nm)
+            if len(item_names) >= 3:
+                break
+        if len(item_names) < 3:
+            for bk in (m_npc.get("bag") or {}):
+                bi, _, _, _ = bag_key_parse(bk)
+                nm = (db.items.get(bi) or {}).get("name")
+                if nm and nm not in item_names and db.market_base.get(bi, 0) >= 50_000:
+                    item_names.append(nm)
+                if len(item_names) >= 3:
+                    break
+    goods_txt = "、".join(item_names) if item_names else "高價武防捲軸與稀有裝備"
+    recent_used = [str(s) for s in (state.get("recentLossStories") or [])[-6:]]
+    avoid_txt = ("；避免重複這些句子：" + "／".join(recent_used)) if recent_used else ""
+    prompt = (
+        f"你是奇幻 RPG《天堂倖存者》的奇岩財經記者。奇岩商人「{m_npc['name']}」剛發生資產蒸發：\n"
+        f"- 原本現金：{old_g:,} 金幣，損失：{lost:,} 金幣\n"
+        f"- 今日全服市況：{ev_title}（{'偏空低迷' if bearish else '一般波動'}）\n"
+        f"- 手邊主要商品：{goods_txt}\n"
+        f"請想 1 個生動合理又帶點黑色幽默的鉅虧原因（限繁體中文 14～28 字，主詞不要寫角色名，不要引號或句尾標點，"
+        f"須能直接放進「「{m_npc['name']}」____，資產蒸發 {lost:,} 金幣！」裡讀起來通順）{avoid_txt}。"
+    )
+    director_model = (os.environ.get("GEMINI_DIRECTOR_MODEL") or GEMINI_FREE_MODEL).strip()
+    payload = json.dumps(
+        {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.9,
+                "maxOutputTokens": 128,
+                "thinkingConfig": {"thinkingLevel": "low"},
+            },
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+    tried_models: list[tuple[str, str]] = []
+    for cand_tier, cand_key in key_cands:
+        if cand_tier == "free":
+            for fm in [director_model] + [m for m in GEMINI_FREE_FALLBACK_MODELS if m != director_model]:
+                tried_models.append((fm, cand_key))
+        else:
+            tried_models.append((director_model, cand_key))
+    for cand_model, cand_key in tried_models[:4]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
+        try:
+            req = urllib.request.Request(
+                url, data=payload,
+                headers={"Content-Type": "application/json", "x-goog-api-key": cand_key},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            raw_txt = str(data["candidates"][0]["content"]["parts"][0]["text"] or "").strip()
+            line = raw_txt.splitlines()[0].strip().strip("「」『』\"'。，！!、 ")
+            npc_nm = str(m_npc.get("name") or "")
+            if npc_nm and line.startswith(npc_nm):
+                line = line[len(npc_nm):].lstrip("因被遭在 ")
+            if 8 <= len(line) <= 48:
+                return line
+        except Exception:
+            continue
+    return ""
+
+
 def apply_merchant_loss_event(
-    npcs: list[dict[str, Any]], state: dict[str, Any], rng: random.Random, tick_id: int, ticker: list[str]
+    npcs: list[dict[str, Any]],
+    state: dict[str, Any],
+    rng: random.Random,
+    tick_id: int,
+    ticker: list[str],
+    db: GameDatabase | None = None,
 ) -> None:
-    """奇岩商人每 3~5 天 (72~120 ticks) 遭遇鉅額虧損風險（不破產、保留至少 50 萬營運金）"""
+    """奇岩商人每 3~5 天 (72~120 ticks) 遭遇鉅額虧損風險（不破產、保留至少 50 萬營運金）；有金鑰時由 LLM 動態撰寫理由"""
     next_loss = state.get("nextMerchantLossTick")
     if next_loss is None:
         state["nextMerchantLossTick"] = tick_id + rng.randint(72, 120)
@@ -2158,7 +2247,13 @@ def apply_merchant_loss_event(
             if lost > 0:
                 m_npc["gold"] = new_g
                 state["merchantLossCount"] = state.get("merchantLossCount", 0) + 1
-                story = rng.choice(stories)
+                story = _generate_merchant_loss_story_llm(m_npc, lost, old_g, bearish, state, db)
+                if not story:
+                    story = rng.choice(stories)
+                hist = state.setdefault("recentLossStories", [])
+                hist.append(story)
+                if len(hist) > 8:
+                    state["recentLossStories"] = hist[-8:]
                 m_npc["lastEvent"] = f"{story}，痛失 {lost:,} 金幣…"
                 ticker.append(f"💸【商會鉅虧】「{m_npc['name']}」{story}，資產蒸發 {lost:,} 金幣！")
 
@@ -3168,9 +3263,10 @@ def _normalize_diff_unlock(val: Any) -> str:
 
 
 _SCALPER_GOLD_FARM_LABELS = frozenset({
+    "奇岩地監 1-4F",
+    "象牙塔 1-4F",
+    "騎士洞窟 1-4F",
     "螞蟻洞窟 1-3F",
-    "海音地監 1-2F",
-    "古魯丁地監 4-6F（含7F）",
 })
 _ELF_MAT_FARM_LABELS = frozenset({
     "妖精森林",
@@ -3190,10 +3286,35 @@ _FARM_MODE_ZH: dict[str, str] = {
     "normal": "正常挑圖",
     "push": "衝等越級",
     "safe": "穩刷降難",
-    "gold": "農金幣(蟻洞/海音/古監深層)",
+    "gold": "農金幣(自動高金幣前4圖)",
     "elf_mat": "農精靈材(妖精森林/眠龍)",
     "leather": "農皮革(說島/古監1-3F/奇監1-4F/妖森)",
 }
+
+
+def _rank_gold_farm_segs(npcs: list[dict[str, Any]], min_samples: int = 8) -> list[str]:
+    """依全服最近 combatLog 真實淨金幣均值（扣除商人 2× 加成還原圖面收益）排序農金幣熱門圖。"""
+    acc: dict[str, list[float]] = {}
+    for n in npcs:
+        for c in n.get("combatLog") or []:
+            seg = c.get("seg")
+            if not seg:
+                continue
+            sc_mul = max(1.0, float(c.get("scMul") or 1.0))
+            base_g = float(c.get("g", 0) or 0) / sc_mul
+            rec = acc.get(seg)
+            if rec is None:
+                acc[seg] = [base_g, 1.0]
+            else:
+                rec[0] += base_g
+                rec[1] += 1.0
+    ranked = [
+        (tot_g / cnt, cnt, seg)
+        for seg, (tot_g, cnt) in acc.items()
+        if cnt >= min_samples and tot_g > 0
+    ]
+    ranked.sort(reverse=True)
+    return [seg for _, _, seg in ranked]
 
 
 def _recent_loss_streaks(
@@ -3234,6 +3355,7 @@ def choose_segment_and_diff(
     ai_macro: dict[str, Any] | None = None,
     tick_id: int = 0,
     leather_short: bool = False,
+    gold_rank_labels: list[str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     lv = npc["lv"]
     tier = npc["tier"]
@@ -3306,11 +3428,24 @@ def choose_segment_and_diff(
         else []
     )
     want_gold_farm = (farm_mode == "gold") or (tier == "scalper" and int(npc.get("gold", 0)) < 30_000_000 and lv >= 16 and farm_mode == "normal")
-    gold_farm_segs = (
-        _drop_avoid([g for g in db.segments if g.get("label") in _SCALPER_GOLD_FARM_LABELS and _can_enter_seg(g)[0]])
-        if want_gold_farm
-        else []
-    )
+    gold_farm_segs: list[dict[str, Any]] = []
+    if want_gold_farm:
+        seg_by_lbl = {g.get("label"): g for g in db.segments if g.get("label")}
+        picked_gold: list[dict[str, Any]] = []
+        seen_lbls: set[str] = set()
+        if gold_rank_labels:
+            for lbl_g in gold_rank_labels:
+                sg_g = seg_by_lbl.get(lbl_g)
+                if sg_g and _can_enter_seg(sg_g)[0] and lbl_g not in seen_lbls:
+                    picked_gold.append(sg_g)
+                    seen_lbls.add(lbl_g)
+        if len(picked_gold) < 4:
+            for sg_f in db.segments:
+                lbl_f = sg_f.get("label")
+                if lbl_f in _SCALPER_GOLD_FARM_LABELS and lbl_f not in seen_lbls and _can_enter_seg(sg_f)[0]:
+                    picked_gold.append(sg_f)
+                    seen_lbls.add(lbl_f)
+        gold_farm_segs = _drop_avoid(picked_gold[:4])
     if elf_mat_segs and rng.random() < 0.75:
         seg = rng.choice(elf_mat_segs)
     elif leather_segs and rng.random() < (0.78 if farm_mode == "leather" else 0.16):
@@ -5195,7 +5330,7 @@ def simulate_tick(
         refresh_daily_event_signals(state)
 
     # --- 0b. 奇岩商人每 3~5 天鉅額虧損事件（不破產）---
-    apply_merchant_loss_event(npcs, state, rng, tick_id, ticker)
+    apply_merchant_loss_event(npcs, state, rng, tick_id, ticker, db=db)
 
     # 確保所有 70 人都有合理市場基準
     used_names = {n["name"] for n in npcs}
@@ -5253,6 +5388,12 @@ def simulate_tick(
         if "mcard" not in sl and int(sl.get("item", 0)) == LEATHER_ID
     )
     leather_short = leather_total < LEATHER_SHORT_MIN
+    gold_rank_labels = _rank_gold_farm_segs(npcs, min_samples=8)
+    state["goldFarmTop"] = (
+        gold_rank_labels[:4]
+        if len(gold_rank_labels) >= 4
+        else [s["label"] for s in db.segments if s.get("label") in _SCALPER_GOLD_FARM_LABELS][:4]
+    )
 
     if combat_engine is not None:
         max_waves = max((ctx["n_runs"] for ctx in npc_ctxs), default=0)
@@ -5264,7 +5405,7 @@ def simulate_tick(
                     continue
                 npc = ctx["npc"]
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id, leather_short=leather_short)
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id, leather_short=leather_short, gold_rank_labels=gold_rank_labels)
                 carry_rev = npc_prepare_revive_scroll(npc, db, rng)
                 doll_id = choose_npc_doll(npc, db, diff)
                 mcfg = build_headless_match_cfg(npc, seg, diff, db, rng, doll_id=doll_id, carry_revive=carry_rev)
@@ -5335,7 +5476,7 @@ def simulate_tick(
         if combat_engine is None:
             for _ in range(n_runs):
                 npc["runs"] = npc.get("runs", 0) + 1
-                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id, leather_short=leather_short)
+                seg, diff = choose_segment_and_diff(npc, db, rng, force_hard=force_hard_ev, ai_macro=state.get("aiMacro"), tick_id=tick_id, leather_short=leather_short, gold_rank_labels=gold_rank_labels)
                 run_luck = rng.uniform(0.76, 1.32)
                 floors = seg["stages"]
                 if tier == "whale":
