@@ -1126,27 +1126,12 @@
         white-space: nowrap;
       }
 
-      .npc-talk-line {
-        max-inline-size: clamp(240px, 22vw, 440px);
+      #tblNpcs td:nth-child(7) {
+        min-inline-size: 250px;
       }
 
       .badge.badge-doll {
         max-inline-size: clamp(165px, 14vw, 240px);
-      }
-    }
-
-    @media (min-width: 1440px) {
-      .ticker-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px 24px;
-      }
-
-      dialog#npcDlg {
-        max-inline-size: min(1040px, 92vw);
-      }
-
-      dialog#combatDlg {
-        max-inline-size: min(920px, 92vw);
       }
     }
 
@@ -1158,6 +1143,22 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-inline-size: min(240px, 100%);
+    }
+
+    @media (min-width: 761px) {
+      .npc-talk-line {
+        max-inline-size: clamp(240px, 22vw, 440px);
+      }
+    }
+
+    @media (min-width: 1440px) {
+      dialog#npcDlg {
+        max-inline-size: min(1040px, 92vw);
+      }
+
+      dialog#combatDlg {
+        max-inline-size: min(920px, 92vw);
+      }
     }
 
     .dlg-hdr {
