@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-24T03:07:26.093219+00:00",
+  "updatedAt": "2026-12-24T04:05:25.867080+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -120111,6 +120111,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 774,
+      "worldVer": "sim_00774",
+      "avgLv": 38.3,
+      "avgGold": 14168299,
+      "totalListings": 559,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 168,
+        "armor": 124,
+        "mcard": 0,
+        "scroll": 17,
+        "weapon": 250
+      },
+      "dailyEvent": {
+        "title": "☠️【魔王軍團突襲警報】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.45,
+          "armor": 1.2,
+          "weapon": 0.75
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 40,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.5,
+          "40495": 1.2,
+          "40497": 0.01,
+          "40502": 0.4,
+          "40503": 0.1,
+          "40504": 0.1,
+          "40505": 0.1,
+          "40508": 0.2,
+          "40509": 0.1,
+          "40520": 0.6,
+          "40521": 4.0
+        }
+      },
+      "aiDirector": {
+        "tier": "paid",
+        "model": "gemini-3.8-flash",
+        "applied": 14,
+        "priceAdj": 7,
+        "purged": 9
+      },
+      "createdAt": "2026-12-24T04:05:20.711014+00:00"
+    },
+    {
       "tick": 770,
       "worldVer": "sim_00770",
       "avgLv": 38.3,
@@ -123070,69 +123133,6 @@
         "purged": 1
       },
       "createdAt": "2026-12-22T18:24:13.25246+00:00"
-    },
-    {
-      "tick": 554,
-      "worldVer": "sim_00554",
-      "avgLv": 36.0,
-      "avgGold": 3148138,
-      "totalListings": 634,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 293,
-        "armor": 119,
-        "mcard": 0,
-        "scroll": 55,
-        "weapon": 167
-      },
-      "dailyEvent": {
-        "title": "☠️【魔王軍團突襲警報】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.1,
-          "armor": 2.5,
-          "weapon": 0.1
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 25,
-        "sellUrgency": 0.9,
-        "scalperBuyMax": 0.8,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.1,
-          "40497": 0.01,
-          "40502": 0.1,
-          "40503": 0.1,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.2,
-          "40509": 0.1,
-          "40520": 0.1,
-          "40521": 0.1
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 40,
-        "priceAdj": 1,
-        "purged": 0
-      },
-      "createdAt": "2026-12-22T18:11:14.128694+00:00"
     }
   ]
 }
