@@ -6242,6 +6242,22 @@ def _manage_drop_pauses(
     return {int(k) for k, v in dp_map.items() if tick_id < int(v)}
 
 
+def _scroll_shop_qty(state: dict[str, Any] | None, scroll_ids: tuple[int, ...]) -> dict[int, int]:
+    """統計指定卷軸目前在全服 NPC 商店貨架上的總上架張數。"""
+    qty: dict[int, int] = {}
+    for npc in (state or {}).get("npcs") or []:
+        for lst in npc.get("shop") or []:
+            if "mcard" in lst:
+                continue
+            try:
+                liid = int(lst.get("item", 0))
+            except Exception:
+                continue
+            if liid in scroll_ids:
+                qty[liid] = qty.get(liid, 0) + max(1, int(lst.get("n", 1)))
+    return qty
+
+
 def _is_scroll_below_threshold(
     db: GameDatabase,
     state: dict[str, Any],
@@ -6250,7 +6266,11 @@ def _is_scroll_below_threshold(
 ) -> bool:
     scales = state.get("marketBaseScale") or {}
     market = state.get("market") or {}
+    shop_qty = _scroll_shop_qty(state, scroll_ids)
     for iid in scroll_ids:
+        # 貨架上完全沒有供給的卷軸不得觸發或延續加強衝
+        if shop_qty.get(iid, 0) <= 0:
+            continue
         try:
             if float(scales.get(str(iid), 1.0)) < thresh:
                 return True
@@ -6271,7 +6291,7 @@ def _manage_scroll_surges(
     tick_id: int,
     ticker: list[str],
 ) -> tuple[bool, bool]:
-    """武器／防具卷軸任一低於 0.7 時啟動 12 tick 加強衝；到期若仍低於 0.7 直接延續 12 tick（無冷卻）。"""
+    """只檢查祝福武／防強化卷：貨架有貨且低於 0.7 基準價時啟動 12 tick 加強衝；到期若仍符合直接延續，售罄歸零則提前退潮。"""
     surge_until = state.setdefault("scrollSurgeUntil", {})
     surge_cd = state.setdefault("scrollSurgeCooldownUntil", {})
     if not isinstance(surge_until, dict):
@@ -6284,18 +6304,20 @@ def _manage_scroll_surges(
         surge_cd.clear()
 
     specs = (
-        ("weapon", "武器", (SCROLL_WEAPON_NORMAL, SCROLL_WEAPON_BLESSED)),
-        ("armor", "防具", (SCROLL_ARMOR_NORMAL, SCROLL_ARMOR_BLESSED)),
+        ("weapon", "武器", (SCROLL_WEAPON_BLESSED,)),
+        ("armor", "防具", (SCROLL_ARMOR_BLESSED,)),
     )
     active: dict[str, bool] = {}
     for key, zh_lbl, scr_ids in specs:
         exp_t = int(surge_until.get(key, 0) or 0)
+        shop_qty = _scroll_shop_qty(state, scr_ids)
+        has_supply = any(shop_qty.get(sid, 0) > 0 for sid in scr_ids)
         still_cheap = _is_scroll_below_threshold(db, state, scr_ids, 0.7)
         if exp_t > 0 and tick_id >= exp_t:
             if SURGE_COOLDOWN_TICKS <= 0 and still_cheap:
                 surge_until[key] = tick_id + SURGE_DURATION_TICKS
                 ticker.append(
-                    f"🔥【加強衝延續】全服{zh_lbl}強化卷仍低於 0.7 基準價，直接延續 {SURGE_DURATION_TICKS} tick（目標隨機 +1~+3）！"
+                    f"🔥【加強衝延續】全服{zh_lbl}祝福強化卷仍低於 0.7 基準價，直接延續 {SURGE_DURATION_TICKS} tick（目標隨機 +1~+3）！"
                 )
                 active[key] = True
                 continue
@@ -6305,10 +6327,17 @@ def _manage_scroll_surges(
                 ticker.append(
                     f"⏳【強化退潮】全服{zh_lbl}加強衝（{SURGE_DURATION_TICKS} tick）結束，進入 {SURGE_COOLDOWN_TICKS} tick 冷卻期！"
                 )
+            elif not has_supply:
+                ticker.append(f"⏳【強化退潮】全服{zh_lbl}加強衝結束，{zh_lbl}祝福強化卷已售罄（貨架歸零）！")
             else:
-                ticker.append(f"⏳【強化退潮】全服{zh_lbl}加強衝結束，卷軸價格已回升至 0.7 基準價以上！")
+                ticker.append(f"⏳【強化退潮】全服{zh_lbl}加強衝結束，祝福強化卷價格已回升至 0.7 基準價以上！")
             exp_t = 0
         if exp_t > 0 and tick_id < exp_t:
+            if not has_supply:
+                surge_until.pop(key, None)
+                ticker.append(f"⏳【強化退潮】全服{zh_lbl}祝福強化卷已售罄（貨架歸零），提前結束加強衝！")
+                active[key] = False
+                continue
             active[key] = True
             continue
         cd_t = int(surge_cd.get(key, 0) or 0)
@@ -6318,7 +6347,7 @@ def _manage_scroll_surges(
         if cd_t == 0 and still_cheap:
             surge_until[key] = tick_id + SURGE_DURATION_TICKS
             ticker.append(
-                f"🔥【卷軸降價加強衝】{zh_lbl}強化卷低於 0.7 基準價，啟動 {SURGE_DURATION_TICKS} tick 全服加強衝（目標隨機 +1~+3）！"
+                f"🔥【卷軸降價加強衝】{zh_lbl}祝福強化卷低於 0.7 基準價，啟動 {SURGE_DURATION_TICKS} tick 全服加強衝（目標隨機 +1~+3）！"
             )
             active[key] = True
         else:
@@ -8288,7 +8317,33 @@ def update_market_prices(
     trade_vwap = {mk: trade_sum[mk] / trade_qty[mk] for mk in trade_sum if trade_qty[mk] > 0}
 
     unsold_press = st.get("unsoldPress") or {}
-    base_scales = st.get("marketBaseScale") or {}
+    base_scales = st.get("marketBaseScale") if isinstance(st.get("marketBaseScale"), dict) else {}
+    purged_now = st.get("purgedShopIds") or {}
+
+    supply_by_iid: dict[int, int] = {}
+    for mk_s, cnt_s in supply.items():
+        iid_s0 = int(mk_s.split("_")[0])
+        supply_by_iid[iid_s0] = supply_by_iid.get(iid_s0, 0) + cnt_s
+    press_by_iid: dict[int, int] = {}
+    for uk_p, uv_p in unsold_press.items():
+        if str(uk_p).startswith("mc_"):
+            continue
+        iid_p0 = int(str(uk_p).split("_")[0])
+        press_by_iid[iid_p0] = press_by_iid.get(iid_p0, 0) + int(uv_p)
+
+    # 已被壓低倍率 (< 1.0) 但貨架已賣光歸零且無流拍壓力的非停產道具，每 tick 自動往 1.00 回正（避免低倍率缺貨隱形死鎖）
+    for k_sc in list(base_scales.keys()):
+        try:
+            iid_sc = int(k_sc)
+            v_sc = float(base_scales[k_sc])
+        except Exception:
+            continue
+        if v_sc < 1.0 and str(iid_sc) not in purged_now and supply_by_iid.get(iid_sc, 0) == 0 and press_by_iid.get(iid_sc, 0) == 0:
+            nxt_sc = round(min(1.0, v_sc + 0.08), 2)
+            if nxt_sc >= 0.98:
+                del base_scales[k_sc]
+            else:
+                base_scales[k_sc] = nxt_sc
 
     adv = [n["gold"] for n in npcs if n["tier"] != "scalper"]
     avg_gold = sum(adv) / max(1, len(adv))
@@ -8302,21 +8357,6 @@ def update_market_prices(
         cnt = supply.get(mk, 0)
         press = int(unsold_press.get(mk, 0))
         t_c = trade_qty.get(mk, 0)
-        if cnt >= 8 or press >= 5:
-            adj = 0.945
-        elif cnt >= 5 or press >= 3:
-            adj = 0.972
-        elif cnt == 0 and t_c >= 1:
-            adj = 1.015
-        elif cnt == 0:
-            adj = 1.006
-        else:
-            adj = 1.0
-        new_p = int(cur_p * adj * damp)
-        if mk in trade_vwap:
-            # 真實成交均價回饋 (EMA 30%)，讓市價自動貼近真實買氣
-            new_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
-
         base_p = db.market_base.get(iid, 100)
         it_m = db.items.get(iid, {})
         kind_m = it_m.get("kind", "armor")
@@ -8325,6 +8365,22 @@ def update_market_prices(
         init_p = _expected_ench_price(db, iid, ench, base_override=live_0, market=market) if ench > 0 else base_p
         ai_sc = max(0.25, min(3.5, float(base_scales.get(str(iid), 1.0))))
         eff_init = max(20, int(init_p * ai_sc))
+        if cnt >= 8 or press >= 5:
+            adj = 0.945
+        elif cnt >= 5 or press >= 3:
+            adj = 0.972
+        elif cnt == 0 and t_c >= 1:
+            adj = 1.015
+        elif cnt == 0 and press == 0 and cur_p < eff_init:
+            adj = 1.08
+        elif cnt == 0:
+            adj = 1.006
+        else:
+            adj = 1.0
+        new_p = int(cur_p * adj * damp)
+        if mk in trade_vwap:
+            # 真實成交均價回饋 (EMA 30%)，讓市價自動貼近真實買氣
+            new_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
         if ench > 0 and kind_m in ("weapon", "armor") and ench <= safe_m:
             # 安定內強化裝緊跟當前 +0 市價與捲軸成本，禁止無貨空漲推爆高階估價
             lo = max(20, int(eff_init * 0.90))
@@ -8520,6 +8576,20 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         key=lambda iid: (tr_cnt_iid.get(iid, 0) * 3 - sup_qty_by_iid.get(iid, 0) - bag_by_iid.get(iid, 0) // 4, tr_cnt_iid.get(iid, 0)),
         reverse=True,
     )[:10]
+    discounted_zero_cands: list[int] = []
+    for k_sc, v_sc in scales_now.items():
+        try:
+            iid_dz = int(k_sc)
+            sc_dz = float(v_sc)
+        except Exception:
+            continue
+        if sc_dz < 0.70 and str(iid_dz) not in purged_now and sup_by_iid.get(iid_dz, 0) == 0 and press_by_iid.get(iid_dz, 0) == 0:
+            discounted_zero_cands.append(iid_dz)
+    discounted_zero_cands.sort(
+        key=lambda iid: (iid in (SCROLL_ARMOR_BLESSED, SCROLL_WEAPON_BLESSED), db.market_base.get(iid, 0)),
+        reverse=True,
+    )
+    discounted_zero_cands = discounted_zero_cands[:8]
 
     def _fmt_item_stat(iid: int) -> str:
         nm = (db.items.get(iid) or {}).get("name", f"#{iid}")
@@ -8639,7 +8709,8 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         f"農圖模式人數：elf_mat={farm_cnt['elf_mat']} / leather={farm_cnt['leather']} / gold={farm_cnt['gold']} / push={farm_cnt['push']} / safe={farm_cnt['safe']}\n"
         "滯銷Top10: " + (", ".join(_fmt_item_stat(i) for i in stale_cands) or "無") + "\n"
         "熱銷Top10: " + (", ".join(_fmt_item_stat(i) for i in hot_cands) or "無") + "\n"
-        f"素材兌換供需(現行midBatchMax={int(cur_macro.get('midBatchMax', 12))}): " + " | ".join(ex_lines) +
+        + ("缺貨壓價待回正(系統每tick回溫): " + ", ".join(_fmt_item_stat(i) for i in discounted_zero_cands) + "\n" if discounted_zero_cands else "")
+        + f"素材兌換供需(現行midBatchMax={int(cur_macro.get('midBatchMax', 12))}): " + " | ".join(ex_lines) +
         f"\n新手(≤Lv18): {rookie_cnt}位 / 累計傳承退坑: {retired_cnt}次 | 已停產裝備(可藉unpurgeIds復出): " +
         (", ".join(purged_desc_list) if purged_desc_list else "無") +
         "\n已暫停掉落素材(36t去庫存): " + (", ".join(paused_desc_list) if paused_desc_list else "無")
@@ -8785,7 +8856,7 @@ def run_gemini_director(state: dict[str, Any], db: GameDatabase, rng: random.Ran
         "3. buildPreset 流派：bal均衡 / swd劍氣吸血(騎龍) / crt暴擊攻速(妖黑) / tnk坦度減傷(王) / mag法術範圍(法幻)；aiLevel=2(偶閃)~5(極限神走位)；藥水 pots(25~100)、potTier(auto/red/orange/white)、autoPotPct(70~90)。\n"
         "4. upgFocus 專精：atk=近戰(royal/knight/darkelf/dk), spd=遠距(僅elf), int=魔攻(僅mage/ill), mp=護盾(mage/ill核心,其餘預設禁), mag=幸運拾取, hp=體力, mv=移速；僅戰報出現「核心滿可解鎖」時設 upgUnlockOff:true；常卡死可 talReset:true 改走 S 流。\n"
         "5. 素材與農圖調控：模擬器已支援「遞迴展開製作＋高批量上架」，不需因粉末分散而硬拉高 craftBias.mid，應先對照(背+架)真實總庫存調整 matExchangeBias(0.01~8.0，過剩即降回0.1~1.0)；熱銷欄「成」已排除雲端玩家大量兜售(雲賣)以免誤判。出現「🟢【庫存過剩降溫】」時嚴禁繼續哄抬該素材價格或維持8.0倍兌換，應降溫並取消多餘的 elf_mat/leather；僅在「⚠️【急缺預警】」缺元素石/精靈粉末/羽翼時，從【穩定組】挑2~4位非商人(嚴禁選 scalper)且戰力足夠者設 farmMode:\"elf_mat\"；缺皮革(40405)時則設 farmMode:\"leather\"（商人專心衝高金幣與轉賣，嚴禁指派農素材）。\n"
-        f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
+        f"6. 市場校準與下架：priceAdjust(最多25件,0.10~5.0)勿對已壓到底(倍0.10~0.25)且無新成交品項重複降價，若見「缺貨壓價待回正」請調回 1.0；purgeItems(最多12件,maxEnch 0~5)嚴禁停產 etc/材料/吸血裝/傳奇裝/核心剛需裝[{scarce_protect_txt}]，也嚴禁重複填入「已停產裝備」內 ID；新手(≤Lv18)增加或貨源不足時填入 unpurgeIds 復出。\n"
         "7. 最後才生成 news：依本小時真實戰報與市場現況，撰寫剛好 5 條不同角度、具奇岩廣場老玩家口吻的生動快報（不可編造未發生的道具或戰績；內文只寫角色名稱，嚴禁寫出 npc_XX 或內部編號）。"
     )
     prompt = (

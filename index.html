@@ -4389,7 +4389,7 @@
               ALL_AI.push({
                 t: Number(WORLD.tick || 0), tier: snapTier, type: 'macro', typeLabel: '⚡ 捲軸加強衝',
                 targetName: nmS, acts: ['連點 2~4 次 / +1~+3 上限 · 餘' + remS + 't到期'], actsText: '加強衝 餘' + remS + 't',
-                reason: '一般捲軸市價低於 0.7× 自動觸發加強衝（持續 12 tick / 冷卻 8 tick）',
+                reason: '祝福強化卷架上有貨且市價低於 0.7× 基準價時啟動/延續 12 tick 加強衝（無冷卻；售罄即退潮）',
                 searchText: ('捲軸加強衝 ' + nmS).toLowerCase(),
               });
             }
