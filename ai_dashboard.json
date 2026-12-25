@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-25T11:06:04.020924+00:00",
+  "updatedAt": "2026-12-25T12:07:21.321252+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -120111,6 +120111,69 @@
   "marketDaily": [],
   "worldTicks": [
     {
+      "tick": 902,
+      "worldVer": "sim_00902",
+      "avgLv": 39.3,
+      "avgGold": 17556218,
+      "totalListings": 563,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 0,
+      "shopCounts": {
+        "etc": 185,
+        "armor": 124,
+        "mcard": 0,
+        "scroll": 15,
+        "weapon": 239
+      },
+      "dailyEvent": {
+        "title": "⚖️【奇岩商會減稅日】",
+        "key": null,
+        "taxRate": 0.03
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.45,
+          "armor": 1.6,
+          "weapon": 0.5
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 40,
+        "sellUrgency": 0.8,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.6,
+          "40495": 0.8,
+          "40497": 0.01,
+          "40502": 0.1,
+          "40503": 0.1,
+          "40504": 0.1,
+          "40505": 0.2,
+          "40508": 0.2,
+          "40509": 0.1,
+          "40520": 2.0,
+          "40521": 0.01
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.5-flash-lite",
+        "applied": 0,
+        "priceAdj": 0,
+        "purged": 0
+      },
+      "createdAt": "2026-12-25T12:07:16.144044+00:00"
+    },
+    {
       "tick": 898,
       "worldVer": "sim_00898",
       "avgLv": 39.3,
@@ -123070,69 +123133,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-23T13:08:27.324851+00:00"
-    },
-    {
-      "tick": 710,
-      "worldVer": "sim_00710",
-      "avgLv": 37.7,
-      "avgGold": 11043856,
-      "totalListings": 568,
-      "onlineVillage": 37,
-      "onlineBattle": 33,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 202,
-        "armor": 122,
-        "mcard": 0,
-        "scroll": 22,
-        "weapon": 222
-      },
-      "dailyEvent": {
-        "title": "📚【商會稀有囤貨潮】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.35,
-          "armor": 3.2,
-          "weapon": 0.6
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 35,
-        "sellUrgency": 0.85,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.1,
-          "40497": 0.01,
-          "40502": 0.1,
-          "40503": 0.1,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.1,
-          "40509": 0.1,
-          "40520": 0.5,
-          "40521": 2.0
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 30,
-        "priceAdj": 3,
-        "purged": 0
-      },
-      "createdAt": "2026-12-23T12:08:46.427924+00:00"
     }
   ]
 }
