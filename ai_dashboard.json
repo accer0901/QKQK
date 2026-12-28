@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-28T06:05:00.238296+00:00",
+  "updatedAt": "2026-12-28T07:08:22.800613+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -121642,6 +121642,69 @@
   ],
   "worldTicks": [
     {
+      "tick": 1170,
+      "worldVer": "sim_01170",
+      "avgLv": 32.3,
+      "avgGold": 38017508,
+      "totalListings": 565,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 46,
+      "shopCounts": {
+        "etc": 168,
+        "armor": 87,
+        "mcard": 0,
+        "scroll": 20,
+        "weapon": 290
+      },
+      "dailyEvent": {
+        "title": "🔮【象牙塔法師研討會】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.1,
+          "armor": 0.8,
+          "weapon": 0.5
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.8,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 2.0,
+          "40497": 0.01,
+          "40502": 1.5,
+          "40503": 0.05,
+          "40504": 0.1,
+          "40505": 0.2,
+          "40508": 0.1,
+          "40509": 0.1,
+          "40520": 0.5,
+          "40521": 0.5
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 17,
+        "priceAdj": 11,
+        "purged": 0
+      },
+      "createdAt": "2026-12-28T07:08:16.014384+00:00"
+    },
+    {
       "tick": 1166,
       "worldVer": "sim_01166",
       "avgLv": 32.2,
@@ -124601,69 +124664,6 @@
         "purged": 2
       },
       "createdAt": "2026-12-26T08:05:11.228638+00:00"
-    },
-    {
-      "tick": 978,
-      "worldVer": "sim_00978",
-      "avgLv": 39.7,
-      "avgGold": 22901674,
-      "totalListings": 570,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 0,
-      "shopCounts": {
-        "etc": 134,
-        "armor": 129,
-        "mcard": 0,
-        "scroll": 12,
-        "weapon": 295
-      },
-      "dailyEvent": {
-        "title": "🚨【警衛隊查緝走私】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.45,
-          "armor": 1.2,
-          "weapon": 0.35
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 40,
-        "sellUrgency": 0.8,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.3,
-          "40495": 0.5,
-          "40497": 0.01,
-          "40502": 0.2,
-          "40503": 0.1,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.2,
-          "40509": 0.1,
-          "40520": 0.8,
-          "40521": 4.0
-        }
-      },
-      "aiDirector": {
-        "tier": "paid",
-        "model": "gemini-3.8-flash",
-        "applied": 13,
-        "priceAdj": 8,
-        "purged": 2
-      },
-      "createdAt": "2026-12-26T07:04:38.236479+00:00"
     }
   ]
 }
