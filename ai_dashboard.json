@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-28T22:07:58.644626+00:00",
+  "updatedAt": "2026-12-28T23:11:03.091173+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -119441,13 +119441,13 @@
       "createdAt": "2026-12-23T17:58:52.077299+00:00"
     },
     {
-      "id": 1804,
+      "id": 1784,
       "slotId": "AI-01",
       "charName": "慕斯妖精",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_52",
-      "npcName": "深紅屠龍者",
+      "npcId": "npc_05",
+      "npcName": "血洗古魯丹",
       "npcTier": "casual",
       "itemId": 20033,
       "mcardId": null,
@@ -119510,21 +119510,21 @@
       "createdAt": "2026-12-23T17:58:52.077299+00:00"
     },
     {
-      "id": 1784,
+      "id": 1783,
       "slotId": "AI-01",
       "charName": "慕斯妖精",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_05",
-      "npcName": "血洗古魯丹",
-      "npcTier": "casual",
+      "npcId": "npc_70",
+      "npcName": "小仙女掛機中",
+      "npcTier": "regular",
       "itemId": 20033,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "armor",
       "ench": 0,
       "qty": 1,
-      "price": 983125,
+      "price": 1081435,
       "refPrice": 3277080,
       "aff": null,
       "wx": null,
@@ -119533,13 +119533,13 @@
       "createdAt": "2026-12-23T17:58:52.077299+00:00"
     },
     {
-      "id": 1781,
+      "id": 1804,
       "slotId": "AI-01",
       "charName": "慕斯妖精",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_57",
-      "npcName": "龍騎美眉",
+      "npcId": "npc_52",
+      "npcName": "深紅屠龍者",
       "npcTier": "casual",
       "itemId": 20033,
       "mcardId": null,
@@ -119602,21 +119602,21 @@
       "createdAt": "2026-12-23T17:58:52.077299+00:00"
     },
     {
-      "id": 1783,
+      "id": 1782,
       "slotId": "AI-01",
       "charName": "慕斯妖精",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_70",
-      "npcName": "小仙女掛機中",
-      "npcTier": "regular",
+      "npcId": "npc_68",
+      "npcName": "奇古獸研究員",
+      "npcTier": "casual",
       "itemId": 20033,
       "mcardId": null,
       "mcardStar": null,
       "itemKind": "armor",
       "ench": 0,
       "qty": 1,
-      "price": 1081435,
+      "price": 983125,
       "refPrice": 3277080,
       "aff": null,
       "wx": null,
@@ -119625,13 +119625,13 @@
       "createdAt": "2026-12-23T17:58:52.077299+00:00"
     },
     {
-      "id": 1782,
+      "id": 1781,
       "slotId": "AI-01",
       "charName": "慕斯妖精",
       "direction": "sell_to_npc",
       "status": "applied",
-      "npcId": "npc_68",
-      "npcName": "奇古獸研究員",
+      "npcId": "npc_57",
+      "npcName": "龍騎美眉",
       "npcTier": "casual",
       "itemId": 20033,
       "mcardId": null,
@@ -120248,6 +120248,23 @@
     {
       "day": "2026-12-21",
       "direction": "sell_to_npc",
+      "itemKey": "item:271",
+      "itemId": 271,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 1,
+      "totalQty": 1,
+      "totalGold": 1227795,
+      "minPrice": 1227795,
+      "maxPrice": 1227795,
+      "avgRefPrice": 3720591,
+      "updatedAt": "2026-12-28T23:01:13.339838+00:00"
+    },
+    {
+      "day": "2026-12-21",
+      "direction": "sell_to_npc",
       "itemKey": "item:148",
       "itemId": 148,
       "mcardId": null,
@@ -120536,6 +120553,40 @@
     },
     {
       "day": "2026-12-21",
+      "direction": "sell_to_npc",
+      "itemKey": "item:144",
+      "itemId": 144,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 3,
+      "totalQty": 3,
+      "totalGold": 297930,
+      "minPrice": 80640,
+      "maxPrice": 109210,
+      "avgRefPrice": 322886,
+      "updatedAt": "2026-12-28T23:01:13.339838+00:00"
+    },
+    {
+      "day": "2026-12-21",
+      "direction": "sell_to_npc",
+      "itemKey": "item:385",
+      "itemId": 385,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 1,
+      "totalQty": 1,
+      "totalGold": 289430,
+      "minPrice": 289430,
+      "maxPrice": 289430,
+      "avgRefPrice": 877058,
+      "updatedAt": "2026-12-28T23:01:13.339838+00:00"
+    },
+    {
+      "day": "2026-12-21",
       "direction": "buy_from_npc",
       "itemKey": "item:148",
       "itemId": 148,
@@ -120550,23 +120601,6 @@
       "maxPrice": 154315,
       "avgRefPrice": 76730,
       "updatedAt": "2026-12-28T11:01:12.725173+00:00"
-    },
-    {
-      "day": "2026-12-21",
-      "direction": "sell_to_npc",
-      "itemKey": "item:144",
-      "itemId": 144,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "weapon",
-      "txCount": 2,
-      "totalQty": 2,
-      "totalGold": 188720,
-      "minPrice": 80640,
-      "maxPrice": 108080,
-      "avgRefPrice": 302314,
-      "updatedAt": "2026-12-28T19:01:15.115395+00:00"
     },
     {
       "day": "2026-12-21",
@@ -120962,6 +120996,23 @@
     {
       "day": "2026-12-21",
       "direction": "sell_to_npc",
+      "itemKey": "item:369",
+      "itemId": 369,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 1,
+      "totalQty": 1,
+      "totalGold": 29740,
+      "minPrice": 29740,
+      "maxPrice": 29740,
+      "avgRefPrice": 99125,
+      "updatedAt": "2026-12-28T23:01:13.339838+00:00"
+    },
+    {
+      "day": "2026-12-21",
+      "direction": "sell_to_npc",
       "itemKey": "item:139",
       "itemId": 139,
       "mcardId": null,
@@ -121064,6 +121115,23 @@
     {
       "day": "2026-12-21",
       "direction": "sell_to_npc",
+      "itemKey": "item:143",
+      "itemId": 143,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 4,
+      "totalQty": 4,
+      "totalGold": 17925,
+      "minPrice": 3640,
+      "maxPrice": 6285,
+      "avgRefPrice": 13855,
+      "updatedAt": "2026-12-28T23:01:13.339838+00:00"
+    },
+    {
+      "day": "2026-12-21",
+      "direction": "sell_to_npc",
       "itemKey": "item:96",
       "itemId": 96,
       "mcardId": null,
@@ -121111,23 +121179,6 @@
       "maxPrice": 13635,
       "avgRefPrice": 36855,
       "updatedAt": "2026-12-28T01:01:16.412168+00:00"
-    },
-    {
-      "day": "2026-12-21",
-      "direction": "sell_to_npc",
-      "itemKey": "item:143",
-      "itemId": 143,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "weapon",
-      "txCount": 3,
-      "totalQty": 3,
-      "totalGold": 11640,
-      "minPrice": 3640,
-      "maxPrice": 4000,
-      "avgRefPrice": 12127,
-      "updatedAt": "2026-12-28T11:01:12.725173+00:00"
     },
     {
       "day": "2026-12-21",
@@ -121587,60 +121638,72 @@
       "maxPrice": 979010,
       "avgRefPrice": 2966700,
       "updatedAt": "2026-12-27T03:01:15.263355+00:00"
-    },
-    {
-      "day": "2026-12-20",
-      "direction": "sell_to_npc",
-      "itemKey": "item:98",
-      "itemId": 98,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "weapon",
-      "txCount": 1,
-      "totalQty": 1,
-      "totalGold": 919695,
-      "minPrice": 919695,
-      "maxPrice": 919695,
-      "avgRefPrice": 2786958,
-      "updatedAt": "2026-12-27T16:01:14.268567+00:00"
-    },
-    {
-      "day": "2026-12-20",
-      "direction": "sell_to_npc",
-      "itemKey": "item:20138",
-      "itemId": 20138,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "armor",
-      "txCount": 1,
-      "totalQty": 1,
-      "totalGold": 824905,
-      "minPrice": 824905,
-      "maxPrice": 824905,
-      "avgRefPrice": 2499705,
-      "updatedAt": "2026-12-27T08:01:16.6043+00:00"
-    },
-    {
-      "day": "2026-12-20",
-      "direction": "sell_to_npc",
-      "itemKey": "item:20056",
-      "itemId": 20056,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "armor",
-      "txCount": 28,
-      "totalQty": 28,
-      "totalGold": 777715,
-      "minPrice": 18605,
-      "maxPrice": 38330,
-      "avgRefPrice": 79727,
-      "updatedAt": "2026-12-27T23:01:26.332182+00:00"
     }
   ],
   "worldTicks": [
+    {
+      "tick": 1234,
+      "worldVer": "sim_01234",
+      "avgLv": 32.7,
+      "avgGold": 46382307,
+      "totalListings": 563,
+      "onlineVillage": 36,
+      "onlineBattle": 34,
+      "retiredCount": 51,
+      "shopCounts": {
+        "etc": 176,
+        "armor": 85,
+        "mcard": 0,
+        "scroll": 19,
+        "weapon": 283
+      },
+      "dailyEvent": {
+        "title": "📈【亞丁繁榮上漲日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.1,
+          "armor": 1.2,
+          "weapon": 0.5
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.8,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.8,
+          "40497": 0.1,
+          "40502": 0.5,
+          "40503": 0.1,
+          "40504": 0.1,
+          "40505": 0.1,
+          "40508": 0.1,
+          "40509": 0.1,
+          "40520": 0.8,
+          "40521": 0.8
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.8-flash",
+        "applied": 9,
+        "priceAdj": 13,
+        "purged": 3
+      },
+      "createdAt": "2026-12-28T23:10:56.022284+00:00"
+    },
     {
       "tick": 1230,
       "worldVer": "sim_01230",
@@ -124601,69 +124664,6 @@
         "purged": 0
       },
       "createdAt": "2026-12-27T00:09:37.262228+00:00"
-    },
-    {
-      "tick": 1042,
-      "worldVer": "sim_01042",
-      "avgLv": 35.1,
-      "avgGold": 23915766,
-      "totalListings": 566,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 20,
-      "shopCounts": {
-        "etc": 175,
-        "armor": 74,
-        "mcard": 0,
-        "scroll": 26,
-        "weapon": 291
-      },
-      "dailyEvent": {
-        "title": "🌤️【奇岩休整微震日】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.4,
-          "armor": 1.0,
-          "weapon": 0.2
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 50,
-        "sellUrgency": 0.8,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.35,
-          "40495": 0.6,
-          "40497": 0.01,
-          "40502": 0.1,
-          "40503": 0.05,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.2,
-          "40509": 0.1,
-          "40520": 0.2,
-          "40521": 8.0
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 16,
-        "priceAdj": 0,
-        "purged": 0
-      },
-      "createdAt": "2026-12-26T23:05:22.177813+00:00"
     }
   ]
 }
