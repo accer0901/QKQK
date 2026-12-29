@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-29T01:08:20.663859+00:00",
+  "updatedAt": "2026-12-29T02:08:24.666923+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -120110,6 +120110,23 @@
   ],
   "marketDaily": [
     {
+      "day": "2026-12-22",
+      "direction": "sell_to_npc",
+      "itemKey": "item:125",
+      "itemId": 125,
+      "mcardId": null,
+      "mcardStar": null,
+      "ench": 0,
+      "itemKind": "weapon",
+      "txCount": 1,
+      "totalQty": 1,
+      "totalGold": 6275,
+      "minPrice": 6275,
+      "maxPrice": 6275,
+      "avgRefPrice": 19010,
+      "updatedAt": "2026-12-29T02:01:37.231828+00:00"
+    },
+    {
       "day": "2026-12-21",
       "direction": "sell_to_npc",
       "itemKey": "item:40521",
@@ -121621,26 +121638,72 @@
       "maxPrice": 1038170,
       "avgRefPrice": 3460561,
       "updatedAt": "2026-12-27T15:01:14.530127+00:00"
-    },
-    {
-      "day": "2026-12-20",
-      "direction": "sell_to_npc",
-      "itemKey": "item:47",
-      "itemId": 47,
-      "mcardId": null,
-      "mcardStar": null,
-      "ench": 0,
-      "itemKind": "weapon",
-      "txCount": 1,
-      "totalQty": 1,
-      "totalGold": 979010,
-      "minPrice": 979010,
-      "maxPrice": 979010,
-      "avgRefPrice": 2966700,
-      "updatedAt": "2026-12-27T03:01:15.263355+00:00"
     }
   ],
   "worldTicks": [
+    {
+      "tick": 1246,
+      "worldVer": "sim_01246",
+      "avgLv": 33.2,
+      "avgGold": 47273487,
+      "totalListings": 562,
+      "onlineVillage": 34,
+      "onlineBattle": 36,
+      "retiredCount": 51,
+      "shopCounts": {
+        "etc": 194,
+        "armor": 74,
+        "mcard": 0,
+        "scroll": 15,
+        "weapon": 279
+      },
+      "dailyEvent": {
+        "title": "📈【亞丁繁榮上漲日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.2,
+          "armor": 1.4,
+          "weapon": 0.6
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.8,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 1.5,
+          "40497": 0.1,
+          "40502": 1.2,
+          "40503": 0.1,
+          "40504": 0.1,
+          "40505": 0.1,
+          "40508": 0.1,
+          "40509": 0.1,
+          "40520": 1.0,
+          "40521": 2.0
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.8-flash",
+        "applied": 9,
+        "priceAdj": 9,
+        "purged": 3
+      },
+      "createdAt": "2026-12-29T02:08:19.949037+00:00"
+    },
     {
       "tick": 1242,
       "worldVer": "sim_01242",
@@ -124601,69 +124664,6 @@
         "purged": 0
       },
       "createdAt": "2026-12-27T03:10:56.944736+00:00"
-    },
-    {
-      "tick": 1054,
-      "worldVer": "sim_01054",
-      "avgLv": 34.6,
-      "avgGold": 25187585,
-      "totalListings": 570,
-      "onlineVillage": 34,
-      "onlineBattle": 36,
-      "retiredCount": 23,
-      "shopCounts": {
-        "etc": 192,
-        "armor": 79,
-        "mcard": 0,
-        "scroll": 21,
-        "weapon": 278
-      },
-      "dailyEvent": {
-        "title": "🌤️【奇岩休整微震日】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.3,
-          "armor": 0.8,
-          "weapon": 0.2
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 50,
-        "sellUrgency": 0.8,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.6,
-          "40497": 0.01,
-          "40502": 0.1,
-          "40503": 0.05,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.2,
-          "40509": 0.1,
-          "40520": 0.1,
-          "40521": 0.5
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 11,
-        "priceAdj": 2,
-        "purged": 0
-      },
-      "createdAt": "2026-12-27T02:07:48.099585+00:00"
     }
   ]
 }
