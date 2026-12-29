@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-29T22:05:08.854726+00:00",
+  "updatedAt": "2026-12-29T23:05:14.595043+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -121642,6 +121642,69 @@
   ],
   "worldTicks": [
     {
+      "tick": 1330,
+      "worldVer": "sim_01330",
+      "avgLv": 34.5,
+      "avgGold": 51418077,
+      "totalListings": 572,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 53,
+      "shopCounts": {
+        "etc": 213,
+        "armor": 128,
+        "mcard": 0,
+        "scroll": 17,
+        "weapon": 214
+      },
+      "dailyEvent": {
+        "title": "🔥【皇室攻城大採購】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.35,
+          "armor": 2.0,
+          "weapon": 1.5
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.6,
+          "40497": 0.4,
+          "40502": 0.5,
+          "40503": 0.1,
+          "40504": 0.6,
+          "40505": 0.6,
+          "40508": 0.5,
+          "40509": 0.5,
+          "40520": 0.3,
+          "40521": 0.4
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 7,
+        "priceAdj": 1,
+        "purged": 0
+      },
+      "createdAt": "2026-12-29T23:05:09.592976+00:00"
+    },
+    {
       "tick": 1326,
       "worldVer": "sim_01326",
       "avgLv": 34.4,
@@ -124601,69 +124664,6 @@
         "purged": 0
       },
       "createdAt": "2026-12-28T00:07:57.262487+00:00"
-    },
-    {
-      "tick": 1138,
-      "worldVer": "sim_01138",
-      "avgLv": 32.4,
-      "avgGold": 35293449,
-      "totalListings": 571,
-      "onlineVillage": 38,
-      "onlineBattle": 32,
-      "retiredCount": 42,
-      "shopCounts": {
-        "etc": 212,
-        "armor": 54,
-        "mcard": 0,
-        "scroll": 17,
-        "weapon": 288
-      },
-      "dailyEvent": {
-        "title": "💰【大盤商聯合掃貨週】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.1,
-          "armor": 1.0,
-          "weapon": 0.4
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 50,
-        "sellUrgency": 0.8,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 1.5,
-          "40497": 0.01,
-          "40502": 1.0,
-          "40503": 0.05,
-          "40504": 0.1,
-          "40505": 0.1,
-          "40508": 0.1,
-          "40509": 0.1,
-          "40520": 0.5,
-          "40521": 1.0
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 14,
-        "priceAdj": 5,
-        "purged": 0
-      },
-      "createdAt": "2026-12-27T23:11:12.109782+00:00"
     }
   ]
 }
