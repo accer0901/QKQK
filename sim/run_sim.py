@@ -234,6 +234,18 @@ def _npc_lawful_gold_mul(lawful: int | float) -> float:
     return LAWFUL_GOLD_MIN + (LAWFUL_GOLD_MAX - LAWFUL_GOLD_MIN) * t
 
 
+def _update_npc_lawful(cur_lf: int, wiped: bool, kills: int) -> int:
+    """正義值更新 (K2)：通關藍+3g/紅+5g贖罪(g=kills//10)；藍人翻車反轉(-1500-0.9×lf)；紅人翻車-2500+g。"""
+    g = max(0, int(kills)) // 10
+    if not wiped:
+        nxt = cur_lf + g * (5 if cur_lf < 0 else 3)
+    elif cur_lf >= 0:
+        nxt = -1500 - int(cur_lf * 0.9)
+    else:
+        nxt = cur_lf - 2500 + g
+    return max(LAWFUL_MIN, min(LAWFUL_MAX, int(nxt)))
+
+
 def _npc_combat_gold_factors(npc: dict[str, Any]) -> tuple[int, float, float, float, bool]:
     """回傳 (cur_lf, lf_gold_mul, sc_gold_mul, tot_gold_mul, pot_free)。"""
     cur_lf = int(npc.get("lawful", 0))
@@ -5195,12 +5207,7 @@ def _apply_headless_run_result(
     adj_gold_gained = int(round(max(0, int(hres.get("goldGained", 0))) * tot_gold_mul))
     run_gold_acc = adj_gold_gained - pot_cost
     npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
-    if not wiped:
-        npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 100))
-    elif cur_lf < 0:
-        npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 100)))
-    else:
-        npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
+    npc["lawful"] = _update_npc_lawful(cur_lf, wiped, run_kills_acc)
 
     run_drops: dict[tuple[int, int], int] = {}
     for dr_it in hres.get("drops") or []:
@@ -5804,13 +5811,7 @@ def simulate_tick(
                             break
 
                 npc["gold"] = max(0, min(TIER_GOLD_CAP[tier], npc["gold"] + run_gold_acc))
-                cur_lf = int(npc.get("lawful", 0))
-                if not wiped:
-                    npc["lawful"] = min(LAWFUL_MAX, cur_lf + (run_kills_acc // 100))
-                elif cur_lf < 0:
-                    npc["lawful"] = max(LAWFUL_MIN, min(LAWFUL_MAX, cur_lf - 500 + (run_kills_acc // 100)))
-                else:
-                    npc["lawful"] = max(LAWFUL_MIN, cur_lf - 500)
+                npc["lawful"] = _update_npc_lawful(int(npc.get("lawful", 0)), wiped, run_kills_acc)
                 dq_progress(npc, "k", run_kills_acc, tick_id, db, rng, new_events)
                 dq_progress(npc, "g", max(0, run_gold_acc), tick_id, db, rng, new_events)
                 boss_wins_run = sum(1 for _fl in run_floors if _fl.get("bok"))
@@ -8331,7 +8332,7 @@ def update_market_prices(
         iid_p0 = int(str(uk_p).split("_")[0])
         press_by_iid[iid_p0] = press_by_iid.get(iid_p0, 0) + int(uv_p)
 
-    # 已被壓低倍率 (< 1.0) 但貨架已賣光歸零且無流拍壓力的非停產道具，每 tick 自動往 1.00 回正（避免低倍率缺貨隱形死鎖）
+    # 已被壓低倍率 (< 1.0) 但貨架已賣光歸零且無流拍壓力的非停產道具，每 tick 自動往 1.00 回正並同步拉回市價（避免低倍率缺貨隱形死鎖）
     for k_sc in list(base_scales.keys()):
         try:
             iid_sc = int(k_sc)
@@ -8342,8 +8343,14 @@ def update_market_prices(
             nxt_sc = round(min(1.0, v_sc + 0.08), 2)
             if nxt_sc >= 0.98:
                 del base_scales[k_sc]
+                nxt_sc = 1.0
             else:
                 base_scales[k_sc] = nxt_sc
+            mk0_sc = f"{iid_sc}_0"
+            if mk0_sc in market and iid_sc in db.market_base:
+                tgt_p = max(20, int(round((db.market_base[iid_sc] * nxt_sc) / 5.0) * 5))
+                if market[mk0_sc] < tgt_p:
+                    market[mk0_sc] = max(20, int(round((market[mk0_sc] * 0.8 + tgt_p * 0.2) / 5.0) * 5))
 
     adv = [n["gold"] for n in npcs if n["tier"] != "scalper"]
     avg_gold = sum(adv) / max(1, len(adv))
@@ -8369,18 +8376,22 @@ def update_market_prices(
             adj = 0.945
         elif cnt >= 5 or press >= 3:
             adj = 0.972
-        elif cnt == 0 and t_c >= 1:
-            adj = 1.015
         elif cnt == 0 and press == 0 and cur_p < eff_init:
             adj = 1.08
+        elif cnt == 0 and t_c >= 1:
+            adj = 1.015
+        elif cnt <= 2 and t_c >= 3 and press == 0 and cur_p < eff_init:
+            adj = 1.035
         elif cnt == 0:
             adj = 1.006
         else:
             adj = 1.0
         new_p = int(cur_p * adj * damp)
+        recover_mode = press == 0 and cur_p < eff_init and (cnt == 0 or (cnt <= 2 and t_c >= 3))
         if mk in trade_vwap:
-            # 真實成交均價回饋 (EMA 30%)，讓市價自動貼近真實買氣
-            new_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
+            # 真實成交均價回饋 (EMA 30%)；缺貨回溫期間不讓歷史低價成交把市價往下拽回地板
+            vwap_p = int(new_p * 0.70 + trade_vwap[mk] * 0.30)
+            new_p = max(new_p, vwap_p) if recover_mode else vwap_p
         if ench > 0 and kind_m in ("weapon", "armor") and ench <= safe_m:
             # 安定內強化裝緊跟當前 +0 市價與捲軸成本，禁止無貨空漲推爆高階估價
             lo = max(20, int(eff_init * 0.90))
