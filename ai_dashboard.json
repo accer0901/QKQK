@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-31T17:32:28.390514+00:00",
+  "updatedAt": "2026-12-31T17:48:35.490176+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -118191,6 +118191,69 @@
   ],
   "worldTicks": [
     {
+      "tick": 1506,
+      "worldVer": "sim_01506",
+      "avgLv": 37.0,
+      "avgGold": 51299184,
+      "totalListings": 558,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 54,
+      "shopCounts": {
+        "etc": 252,
+        "armor": 38,
+        "mcard": 0,
+        "scroll": 20,
+        "weapon": 248
+      },
+      "dailyEvent": {
+        "title": "📈【亞丁繁榮上漲日】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.25,
+          "armor": 2.2,
+          "weapon": 1.5
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.1,
+          "40495": 0.6,
+          "40497": 0.6,
+          "40502": 0.6,
+          "40503": 0.1,
+          "40504": 0.6,
+          "40505": 0.5,
+          "40508": 0.4,
+          "40509": 0.5,
+          "40520": 0.2,
+          "40521": 1.0
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.6-flash",
+        "applied": 12,
+        "priceAdj": 1,
+        "purged": 0
+      },
+      "createdAt": "2026-12-31T17:48:30.524352+00:00"
+    },
+    {
       "tick": 1502,
       "worldVer": "sim_01502",
       "avgLv": 37.0,
@@ -121150,69 +121213,6 @@
         "purged": 3
       },
       "createdAt": "2026-12-29T20:04:42.453512+00:00"
-    },
-    {
-      "tick": 1314,
-      "worldVer": "sim_01314",
-      "avgLv": 34.2,
-      "avgGold": 49425452,
-      "totalListings": 568,
-      "onlineVillage": 35,
-      "onlineBattle": 35,
-      "retiredCount": 53,
-      "shopCounts": {
-        "etc": 204,
-        "armor": 125,
-        "mcard": 0,
-        "scroll": 11,
-        "weapon": 228
-      },
-      "dailyEvent": {
-        "title": "🔮【象牙塔法師研討會】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.3,
-          "armor": 1.6,
-          "weapon": 0.8
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 50,
-        "sellUrgency": 0.85,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.6,
-          "40497": 0.2,
-          "40502": 0.8,
-          "40503": 0.1,
-          "40504": 0.3,
-          "40505": 0.4,
-          "40508": 0.2,
-          "40509": 0.2,
-          "40520": 0.1,
-          "40521": 0.2
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.5-flash-lite",
-        "applied": 8,
-        "priceAdj": 2,
-        "purged": 0
-      },
-      "createdAt": "2026-12-29T19:06:31.094733+00:00"
     }
   ]
 }
