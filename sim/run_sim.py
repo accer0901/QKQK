@@ -7001,7 +7001,7 @@ def upgrade_npc_gear_and_enchant(
         return min(ENCH_MAX_B, (8 + surge_extra) if surge_extra > 0 else ENCH_MAX)
 
     def _oversafe_cfg(slot_key: str, kind: str) -> tuple[bool, int, str | None]:
-        """過安定強化（含安定值到安定值+1 與安定=0 飾品/骷髏裝）強制只用祝福卷；取消一般裝備階層過安定偏置。"""
+        """過安定強化：安定值→安定值+1 改為 80% 一般卷 / 20% 祝福卷（於執行時擲骰）；其餘過安定區段強制只用祝福卷。"""
         obj = eq.get(slot_key)
         if not obj:
             return False, 0, None
@@ -7009,6 +7009,7 @@ def upgrade_npc_gear_and_enchant(
         default_safe = 6 if kind == "weapon" else 4
         safe = max(0, int(it.get("safe", default_safe)))
         cur_e = obj.get("ench", 0)
+        n_k = w_scr if kind == "weapon" else a_scr
         b_k = bw_scr if kind == "weapon" else ba_scr
         has_b = bag.get(b_k, 0) > 0
         surge_on = weapon_surge if kind == "weapon" else armor_surge
@@ -7018,6 +7019,9 @@ def upgrade_npc_gear_and_enchant(
         if safe == 0:
             base_cap_0 = 3 if (npc["tier"] == "whale" or npc["gold"] >= 30_000_000) else (2 if npc["tier"] in ("regular", "scalper") else 1)
             cap_0 = base_cap_0 + s_extra + ench_bonus + mood_extra
+            if cur_e == 0:
+                max_try = min(_bless_cap_for(kind, s_extra) if has_b else ENCH_MAX, cap_0)
+                return surge_on, max_try, (n_k if cur_e < max_try else None)
             max_try = min(_bless_cap_for(kind, s_extra), cap_0) if has_b else 0
             use_key = b_k if (has_b and cur_e < max_try) else None
             return surge_on, max_try, use_key
@@ -7029,7 +7033,7 @@ def upgrade_npc_gear_and_enchant(
         max_try = max(norm_cap, _bless_cap_for(kind, s_extra)) if has_b else norm_cap
         if cur_e < safe or cur_e >= max_try:
             return surge_on, max_try, None
-        use_key = b_k if has_b else None
+        use_key = n_k if cur_e == safe else (b_k if has_b else None)
         return surge_on, max_try, use_key
 
     def _buy_best_from_market(slot_key: str, kind: str) -> bool:
@@ -7162,6 +7166,9 @@ def upgrade_npc_gear_and_enchant(
         if cur_e >= stop_at and rng.random() >= 0.10:
             return "quit_ahead"
         b_k = bw_scr if kind == "weapon" else ba_scr
+        # 安定值 → 安定值+1：80% 用一般卷，20% 用祝福卷（沒祝福卷則自動退回一般卷）
+        if cur_e == safe and bag.get(b_k, 0) > 0 and rng.random() < 0.20:
+            use_key = b_k
         blessed = use_key == b_k
         if bag.get(use_key, 0) > 0:
             bag[use_key] -= 1
