@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updatedAt": "2027-01-02T02:05:08.631338+00:00",
+  "updatedAt": "2027-01-02T03:05:44.358633+00:00",
   "characters": [
     {
       "slotId": "AI-01",
@@ -118191,6 +118191,69 @@
   ],
   "worldTicks": [
     {
+      "tick": 1650,
+      "worldVer": "sim_01650",
+      "avgLv": 37.7,
+      "avgGold": 43965606,
+      "totalListings": 562,
+      "onlineVillage": 38,
+      "onlineBattle": 32,
+      "retiredCount": 56,
+      "shopCounts": {
+        "etc": 369,
+        "armor": 29,
+        "mcard": 0,
+        "scroll": 41,
+        "weapon": 123
+      },
+      "dailyEvent": {
+        "title": "🐉【屠龍慶典備戰】",
+        "key": null,
+        "taxRate": 0.1
+      },
+      "aiMacro": {
+        "boxMood": 0.2,
+        "upgMood": 1.0,
+        "craftBias": {
+          "mid": 0.3,
+          "armor": 2.5,
+          "weapon": 1.0
+        },
+        "gambleMood": 0.1,
+        "enchantMood": 0.6,
+        "midBatchMax": 50,
+        "sellUrgency": 0.85,
+        "scalperBuyMax": 0.75,
+        "tierDiffUnlock": {
+          "whale": "nightmare",
+          "casual": "hard",
+          "regular": "hard",
+          "scalper": "nightmare"
+        },
+        "matExchangeBias": {
+          "40494": 0.5,
+          "40495": 0.5,
+          "40497": 0.5,
+          "40502": 0.5,
+          "40503": 0.3,
+          "40504": 0.4,
+          "40505": 0.5,
+          "40508": 0.5,
+          "40509": 0.5,
+          "40520": 0.1,
+          "40521": 0.1
+        }
+      },
+      "aiDirector": {
+        "tier": "free",
+        "model": "gemini-3.5-flash-lite",
+        "applied": 5,
+        "priceAdj": 3,
+        "purged": 0
+      },
+      "createdAt": "2027-01-02T03:05:40.136164+00:00"
+    },
+    {
       "tick": 1646,
       "worldVer": "sim_01646",
       "avgLv": 38.2,
@@ -121150,69 +121213,6 @@
         "purged": 0
       },
       "createdAt": "2026-12-31T07:07:29.08936+00:00"
-    },
-    {
-      "tick": 1454,
-      "worldVer": "sim_01454",
-      "avgLv": 36.2,
-      "avgGold": 50088910,
-      "totalListings": 575,
-      "onlineVillage": 32,
-      "onlineBattle": 38,
-      "retiredCount": 54,
-      "shopCounts": {
-        "etc": 147,
-        "armor": 154,
-        "mcard": 0,
-        "scroll": 6,
-        "weapon": 268
-      },
-      "dailyEvent": {
-        "title": "🧪【新手補給救濟日】",
-        "key": null,
-        "taxRate": 0.1
-      },
-      "aiMacro": {
-        "boxMood": 0.2,
-        "upgMood": 1.0,
-        "craftBias": {
-          "mid": 0.25,
-          "armor": 1.6,
-          "weapon": 1.4
-        },
-        "gambleMood": 0.1,
-        "enchantMood": 0.6,
-        "midBatchMax": 50,
-        "sellUrgency": 0.85,
-        "scalperBuyMax": 0.75,
-        "tierDiffUnlock": {
-          "whale": "nightmare",
-          "casual": "hard",
-          "regular": "hard",
-          "scalper": "nightmare"
-        },
-        "matExchangeBias": {
-          "40494": 0.1,
-          "40495": 0.6,
-          "40497": 0.6,
-          "40502": 0.6,
-          "40503": 0.1,
-          "40504": 0.6,
-          "40505": 0.5,
-          "40508": 0.4,
-          "40509": 0.5,
-          "40520": 0.8,
-          "40521": 1.2
-        }
-      },
-      "aiDirector": {
-        "tier": "free",
-        "model": "gemini-3.6-flash",
-        "applied": 7,
-        "priceAdj": 7,
-        "purged": 0
-      },
-      "createdAt": "2026-12-31T06:05:38.953648+00:00"
     }
   ]
 }
